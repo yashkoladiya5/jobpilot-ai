@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
 const questionSchema = z.object({
-  question: z.string(),
+  question: z.string().min(10).max(300),
   category: z.enum(['HR', 'TECHNICAL', 'BEHAVIORAL', 'SITUATIONAL', 'FOLLOW_UP']),
   difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']),
-  expectedPoints: z.array(z.string()),
+  expectedPoints: z.array(z.string().min(3).max(300)).min(1).max(8),
 });
 
 export const interviewQuestionsSchema = z.object({

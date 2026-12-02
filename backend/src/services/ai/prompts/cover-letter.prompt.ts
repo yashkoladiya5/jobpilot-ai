@@ -17,6 +17,7 @@ The cover letter should:
 - Demonstrate knowledge of the company and role
 - Close with a confident call to action
 - Match the requested tone throughout
+- Use the company name and role from the job description; never invent placeholder names or addresses
 
 RESUME:
 ${resumeText}

@@ -24,5 +24,6 @@ Tailor questions to this candidate's specific background and the job requirement
   }
 
   prompt += `\n\nRemember: ONLY return valid JSON. No markdown, no explanations, no other text.`;
+  prompt += `\nEnsure a realistic difficulty mix (roughly 40% EASY, 40% MEDIUM, 20% HARD) and keep every question under 40 words.`;
   return prompt;
 }

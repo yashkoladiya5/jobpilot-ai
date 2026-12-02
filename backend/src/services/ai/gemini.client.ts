@@ -38,6 +38,15 @@ export async function generateStructuredResponse<T>(
       const response = result.response;
       const text = response.text();
 
+      if (!text || text.trim().length === 0) {
+        lastError = 'Gemini returned an empty response';
+        if (attempt < retries) {
+          await delay(geminiConfig.retryDelayMs * (attempt + 1));
+          continue;
+        }
+        return { success: false, error: lastError, rawResponse: text };
+      }
+
       const duration = Date.now() - startTime;
       logger.info(`[Gemini] Received response in ${duration}ms. Tokens used: ~${Math.round(text.length / 4)}`);
 

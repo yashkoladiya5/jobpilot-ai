@@ -130,14 +130,13 @@ export class MatchingService {
   }
 
   async predictWorkStyleFit(userId: string, resumeId: string, companyValuesText: string) {
-    await requireOwnedResume(userId, resumeId);
-
+    const resume = await requireOwnedResume(userId, resumeId);
     if (!companyValuesText || companyValuesText.trim().length === 0) {
       throw ApiError.badRequest("companyValuesText is required for work-style fit.");
     }
 
-    const resume = await prisma.resume.findUnique({ where: { id: resumeId } });
-    const resumeText = await readTextFileOrThrow(resume!.filePath, "Resume file could not be read.");
+    // Reuse the ownership-checked resume instead of a second, unscoped fetch.
+    const resumeText = await readTextFileOrThrow(resume.filePath, "Resume file could not be read.");
 
     const resumeLower = resumeText.toLowerCase();
     const valuesLower = companyValuesText.toLowerCase();
