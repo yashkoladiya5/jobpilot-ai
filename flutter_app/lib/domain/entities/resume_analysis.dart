@@ -47,4 +47,14 @@ class ResumeAnalysis {
 
   /// Returns whether the ATS score is considered excellent (>= 80).
   bool get isExcellentScore => atsScore >= 80;
+
+  /// Returns whether the resume needs significant rework (< 50).
+  bool get needsImprovement => atsScore < 50;
+
+  /// Total improvement items across weaknesses and suggestions.
+  int get actionItemCount => weaknesses.length + suggestions.length;
+
+  /// True when keyword optimization is the dominant gap.
+  bool get isKeywordGapCritical =>
+      missingKeywords.length > strengths.length;
 }

@@ -42,4 +42,21 @@ class JobAnalysis {
             ? List<String>.from(json['recommendedChanges'] as List)
             : [],
       );
+
+  /// Whole-number match score suitable for direct display (0-100).
+  int get displayScore => matchScore.round();
+
+  /// Combined must-have and nice-to-have skill list without duplicates.
+  List<String> get allSkills => {
+        ...requiredSkills,
+        ...preferredSkills,
+      }.toList(growable: false);
+
+  /// True when the analysis surfaced at least one skill gap to close.
+  bool get hasSkillGaps => missingSkills.isNotEmpty;
+
+  /// Best available title for list views, falling back sensibly.
+  String get displayTitle => (jobTitle?.trim().isNotEmpty ?? false)
+      ? jobTitle!.trim()
+      : 'Job Analysis';
 }
