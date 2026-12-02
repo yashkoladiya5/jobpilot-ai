@@ -285,16 +285,31 @@ export class ResumeService {
     
     // Cap it
     const totalScore = clampNumber(baseScore, 0, 100);
-    
+
+    const suggestions: string[] = [];
+    if (totalScore < 100) {
+      suggestions.push("Ensure you use action verbs for bullet points.");
+    }
+    if (resume.mimeType !== "application/pdf") {
+      suggestions.push("Consider saving your resume as a PDF to preserve formatting.");
+    }
+    if (resume.fileName.toLowerCase().includes("untitled")) {
+      suggestions.push("Rename your resume file to include your full name and the role.");
+    }
+    if (resume.fileSize < 50000) {
+      suggestions.push("Your resume looks light on content — expand achievements with measurable results.");
+    }
+    if (suggestions.length === 0) {
+      suggestions.push("Your resume format looks ATS-friendly.");
+    }
+
     return {
       resumeId: resume.id,
       fileName: resume.fileName,
       qualityScore: totalScore,
-      rating: totalScore >= 80 ? "Excellent" : totalScore >= 60 ? "Good" : "Needs Work",
-      suggestions: [
-        totalScore < 100 ? "Ensure you use action verbs for bullet points." : "Your resume format looks ATS-friendly.",
-        resume.mimeType !== "application/pdf" ? "Consider saving your resume as a PDF to preserve formatting." : "PDF format is optimal for ATS systems.",
-      ]
+      rating:
+        totalScore >= 80 ? "Excellent" : totalScore >= 60 ? "Good" : "Needs Work",
+      suggestions,
     };
   }
 

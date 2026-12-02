@@ -68,11 +68,21 @@ export class MatchingService {
   async getTopMatchesForResume(resumeId: string, userId: string, limit: number = 5) {
     await requireOwnedResume(userId, resumeId);
 
+    // Clamp the page size so an unvalidated query param cannot force a
+    // very large scan; project only the fields the client renders.
+    const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 5), 50);
+
     return prisma.jobAnalysis.findMany({
       where: { userId, resumeMatchScore: { not: null } },
       orderBy: { resumeMatchScore: "desc" },
-      take: limit,
-      include: { job: { select: { companyName: true, role: true } } },
+      take: safeLimit,
+      select: {
+        id: true,
+        resumeMatchScore: true,
+        missingSkills: true,
+        analyzedAt: true,
+        job: { select: { companyName: true, role: true } },
+      },
     });
   }
 

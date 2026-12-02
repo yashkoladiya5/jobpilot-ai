@@ -1,20 +1,22 @@
 import { Request, Response, NextFunction } from "express";
 import { logger } from "./logger";
+import { ApiError } from "./ApiError";
 
 /**
- * Wraps asynchronous Express middleware and route handlers to catch promise rejections.
- * Automatically passes any caught errors down to the global error handler via next().
- * Optionally logs unhandled promise rejections before passing to next.
- * 
- * @param fn - The async function to wrap
- * @param logErrors - Boolean to toggle error logging (default false)
+ * Wraps asynchronous Express middleware and route handlers to catch promise
+ * rejections and forward them to the global error handler via next().
+ *
+ * Client errors (4xx ApiError) are silent by default; unexpected failures
+ * are logged with the request path regardless of the logErrors flag so
+ * 5xx incidents are never invisible.
  */
 export const asyncHandler =
   (fn: (req: Request, res: Response, next: NextFunction) => Promise<void>, logErrors: boolean = false) =>
   (req: Request, res: Response, next: NextFunction): void => {
     Promise.resolve(fn(req, res, next)).catch((err) => {
-      if (logErrors) {
-        logger.error(`[AsyncHandler Error] Path: ${req.path}`, err);
+      const isClientError = err instanceof ApiError && err.isClientError;
+      if (logErrors || !isClientError) {
+        logger.error(`[AsyncHandler] ${req.method} ${req.originalUrl}`, err);
       }
       next(err);
     });

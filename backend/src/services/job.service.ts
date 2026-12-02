@@ -206,14 +206,22 @@ export class JobService {
     // Single-pass status counts instead of repeated filtering
     const counts = countBy(jobs, (job) => job.status);
 
+    const applied = counts['APPLIED'] || 0;
+    const interviewing = counts['INTERVIEW'] || 0;
+    const offers = counts['OFFER'] || 0;
+
     return {
       total: jobs.length,
       saved: counts['SAVED'] || 0,
-      applied: counts['APPLIED'] || 0,
-      interviewing: counts['INTERVIEW'] || 0,
-      offers: counts['OFFER'] || 0,
+      applied,
+      interviewing,
+      offers,
       rejected: counts['REJECTED'] || 0,
       withdrawn: counts['WITHDRAWN'] || 0,
+      // Derived funnel rates (0 when the upstream stage is empty).
+      appliedRate: jobs.length > 0 ? Math.round((applied / jobs.length) * 100) : 0,
+      interviewRate: applied > 0 ? Math.round((interviewing / applied) * 100) : 0,
+      offerRate: interviewing > 0 ? Math.round((offers / interviewing) * 100) : 0,
     };
   }
 
