@@ -29,42 +29,35 @@ export class ResumeAnalysisService {
     const prompt = buildResumeAnalysisPrompt(resumeText);
     const result = await generateStructuredResponse(prompt, resumeAnalysisSchema);
 
-    if (result.success && result.data) {
-      const updated = await prisma.resumeAnalysis.update({
-        where: { id: analysis.id },
-        data: {
-          status: AnalysisStatus.COMPLETED,
-          atsScore: result.data.atsScore,
-          strengths: result.data.strengths,
-          weaknesses: result.data.weaknesses,
-          missingKeywords: result.data.missingKeywords,
-          suggestions: result.data.suggestions,
-          experienceSummary: result.data.experienceSummary,
-          skillsSummary: result.data.skillsSummary,
-          recruiterFeedback: result.data.recruiterFeedback,
-          rawResponse: toRawResponseJson(result.rawResponse),
-          analyzedAt: new Date(),
-        },
-      });
-      return updated;
-    }
-
-    const failed = await prisma.resumeAnalysis.update({
+    return prisma.resumeAnalysis.update({
       where: { id: analysis.id },
-      data: {
-        status: AnalysisStatus.FAILED,
-        errorMessage: result.error || "Analysis failed",
-        rawResponse: toRawResponseJson(result.rawResponse),
-      },
+      data: result.success && result.data
+        ? {
+            status: AnalysisStatus.COMPLETED,
+            atsScore: result.data.atsScore,
+            strengths: result.data.strengths,
+            weaknesses: result.data.weaknesses,
+            missingKeywords: result.data.missingKeywords,
+            suggestions: result.data.suggestions,
+            experienceSummary: result.data.experienceSummary,
+            skillsSummary: result.data.skillsSummary,
+            recruiterFeedback: result.data.recruiterFeedback,
+            rawResponse: toRawResponseJson(result.rawResponse),
+            analyzedAt: new Date(),
+          }
+        : {
+            status: AnalysisStatus.FAILED,
+            errorMessage: result.error || "Analysis failed",
+            rawResponse: toRawResponseJson(result.rawResponse),
+          },
     });
-    return failed;
   }
 
   async getAnalysisByResume(resumeId: string, userId: string) {
     await requireOwnedResume(userId, resumeId);
 
     const analysis = await prisma.resumeAnalysis.findFirst({
-      where: { resumeId },
+      where: { resumeId, userId },
       orderBy: { createdAt: "desc" },
     });
 
@@ -88,17 +81,13 @@ export class ResumeAnalysisService {
   }
 
   async deleteResumeAnalysis(analysisId: string, userId: string) {
-    const analysis = await prisma.resumeAnalysis.findFirst({
+    const deleted = await prisma.resumeAnalysis.deleteMany({
       where: { id: analysisId, userId },
     });
 
-    if (!analysis) {
+    if (deleted.count === 0) {
       throw ApiError.notFound("Resume analysis not found");
     }
-
-    await prisma.resumeAnalysis.delete({
-      where: { id: analysisId },
-    });
   }
 
   async getLatestResumeAnalysis(userId: string) {
@@ -121,11 +110,11 @@ export class ResumeAnalysisService {
 
   async getResumeRedFlags(userId: string, resumeId: string) {
     const analysis = await this.getAnalysisByResume(resumeId, userId);
-    
-    // In a real implementation we'd prompt Gemini specifically for formatting 
+
+    // In a real implementation we'd prompt Gemini specifically for formatting
     // and layout red flags. Here we derive them from the existing weaknesses array
     // to simulate catching critical CV mistakes.
-    const redFlags = [];
+    const redFlags: { type: "CRITICAL" | "HIGH" | "LOW"; issue: string }[] = [];
     
     if ((analysis.atsScore ?? 0) < 60) {
       redFlags.push({ type: "CRITICAL", issue: "Severe ATS parse failure. Use a standard single-column layout." });

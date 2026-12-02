@@ -41,6 +41,18 @@ export class CareerInsightsService {
     const firstOfMonth = new Date();
     firstOfMonth.setDate(1);
 
+    // Shared filters: count and aggregate pairs always query the same rows.
+    const scoredResumeAnalysesWhere = {
+      userId,
+      status: AnalysisStatus.COMPLETED,
+      atsScore: { not: null },
+    };
+    const scoredJobAnalysesWhere = {
+      userId,
+      status: AnalysisStatus.COMPLETED,
+      resumeMatchScore: { not: null },
+    };
+
     const [
       totalApplications,
       applicationsByStatusRaw,
@@ -83,11 +95,11 @@ export class CareerInsightsService {
       prisma.resume.count({ where: { userId } }),
 
       prisma.resumeAnalysis.count({
-        where: { userId, status: AnalysisStatus.COMPLETED },
+        where: scoredResumeAnalysesWhere,
       }),
 
       prisma.resumeAnalysis.aggregate({
-        where: { userId, status: AnalysisStatus.COMPLETED, atsScore: { not: null } },
+        where: scoredResumeAnalysesWhere,
         _avg: { atsScore: true },
       }),
 
@@ -101,11 +113,11 @@ export class CareerInsightsService {
       }),
 
       prisma.jobAnalysis.count({
-        where: { userId, status: AnalysisStatus.COMPLETED, resumeMatchScore: { not: null } },
+        where: scoredJobAnalysesWhere,
       }),
 
       prisma.jobAnalysis.aggregate({
-        where: { userId, status: AnalysisStatus.COMPLETED, resumeMatchScore: { not: null } },
+        where: scoredJobAnalysesWhere,
         _avg: { resumeMatchScore: true },
       }),
     ]);
@@ -167,16 +179,10 @@ export class CareerInsightsService {
   }
 
   async getLatestInsights(userId: string) {
-    const latest = await prisma.careerInsight.findFirst({
+    return prisma.careerInsight.findFirst({
       where: { userId },
       orderBy: { createdAt: "desc" },
     });
-
-    if (!latest) {
-      return null;
-    }
-
-    return latest;
   }
 
   async getInsightsHistory(userId: string) {

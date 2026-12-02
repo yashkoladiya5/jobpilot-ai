@@ -6,12 +6,21 @@ import { jobAnalysisSchema } from "./schemas/job-analysis.schema";
 import { buildJobAnalysisPrompt } from "./prompts/job-analysis.prompt";
 import { readTextFileSafely } from "../../utils/fs";
 import { requireOwnedJob } from "../../utils/job";
+import { stringList } from "../../utils/collections";
 import { z } from "zod";
 
 /**
  * Service for analyzing job descriptions using AI to extract key skills and requirements.
  */
 export class JobAnalysisService {
+  /** Reads a resume file, falling back to a placeholder when extraction is unsupported. */
+  private readResumeText(resume: { filePath: string; fileName: string }): Promise<string> {
+    return readTextFileSafely(
+      resume.filePath,
+      `[Binary file: ${resume.fileName} - text extraction not yet supported]`,
+    );
+  }
+
   async analyzeJobDescription(userId: string, jobDescription: string, jobId?: string) {
     let resumeText: string | undefined;
 
@@ -19,10 +28,7 @@ export class JobAnalysisService {
       const job = await requireOwnedJob(userId, jobId, { resume: true });
 
       if (job.resume) {
-        resumeText = await readTextFileSafely(
-          job.resume.filePath,
-          `[Binary file: ${job.resume.fileName} - text extraction not yet supported]`,
-        );
+        resumeText = await this.readResumeText(job.resume);
       }
     }
 
@@ -38,33 +44,26 @@ export class JobAnalysisService {
     const prompt = buildJobAnalysisPrompt(jobDescription, resumeText);
     const result = await generateStructuredResponse(prompt, jobAnalysisSchema);
 
-    if (result.success && result.data) {
-      const updated = await prisma.jobAnalysis.update({
-        where: { id: analysis.id },
-        data: {
-          status: "COMPLETED",
-          requiredSkills: result.data.requiredSkills,
-          preferredSkills: result.data.preferredSkills,
-          experienceRequired: result.data.experienceRequired,
-          missingSkills: result.data.missingSkills,
-          resumeMatchScore: result.data.resumeMatchScore,
-          recommendedChanges: result.data.recommendedChanges,
-          rawResponse: toRawResponseJson(result.rawResponse),
-          analyzedAt: new Date(),
-        },
-      });
-      return updated;
-    }
-
-    const failed = await prisma.jobAnalysis.update({
+    return prisma.jobAnalysis.update({
       where: { id: analysis.id },
-      data: {
-        status: "FAILED",
-        errorMessage: result.error || "Job analysis failed",
-        rawResponse: toRawResponseJson(result.rawResponse),
-      },
+      data: result.success && result.data
+        ? {
+            status: "COMPLETED",
+            requiredSkills: result.data.requiredSkills,
+            preferredSkills: result.data.preferredSkills,
+            experienceRequired: result.data.experienceRequired,
+            missingSkills: result.data.missingSkills,
+            resumeMatchScore: result.data.resumeMatchScore,
+            recommendedChanges: result.data.recommendedChanges,
+            rawResponse: toRawResponseJson(result.rawResponse),
+            analyzedAt: new Date(),
+          }
+        : {
+            status: "FAILED",
+            errorMessage: result.error || "Job analysis failed",
+            rawResponse: toRawResponseJson(result.rawResponse),
+          },
     });
-    return failed;
   }
 
   async getAnalysisById(analysisId: string, userId: string) {
@@ -92,11 +91,13 @@ export class JobAnalysisService {
   }
 
   async deleteJobAnalysis(analysisId: string, userId: string) {
-    await this.getAnalysisById(analysisId, userId);
-
-    await prisma.jobAnalysis.delete({
-      where: { id: analysisId },
+    const deleted = await prisma.jobAnalysis.deleteMany({
+      where: { id: analysisId, userId },
     });
+
+    if (deleted.count === 0) {
+      throw ApiError.notFound("Job analysis not found");
+    }
   }
 
   async generateCoverLetter(userId: string, jobDescription: string, resumeId?: string) {
@@ -104,10 +105,7 @@ export class JobAnalysisService {
     if (resumeId) {
       const resume = await prisma.resume.findFirst({ where: { id: resumeId, userId } });
       if (resume) {
-        resumeText = await readTextFileSafely(
-          resume.filePath,
-          `[Binary file: ${resume.fileName} - text extraction not yet supported]`,
-        );
+        resumeText = await this.readResumeText(resume);
       }
     }
 
@@ -391,14 +389,10 @@ Format the output as a clean, ready-to-use email template.`;
         totalScore += a.resumeMatchScore;
         scoredCount++;
       }
-      if (Array.isArray(a.requiredSkills)) {
-        for (const skill of a.requiredSkills) {
-          if (typeof skill === "string") {
-            const normalized = skill.trim();
-            if (normalized) {
-              skillCounts[normalized] = (skillCounts[normalized] || 0) + 1;
-            }
-          }
+      for (const skill of stringList(a.requiredSkills)) {
+        const normalized = skill.trim();
+        if (normalized) {
+          skillCounts[normalized] = (skillCounts[normalized] || 0) + 1;
         }
       }
     }
