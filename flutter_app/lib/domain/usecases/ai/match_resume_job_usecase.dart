@@ -9,8 +9,22 @@ class MatchResumeJobUseCase {
 
   MatchResumeJobUseCase(this.repository);
 
+  /// Matches a resume against a raw job description, failing fast when
+  /// either input is blank to avoid wasted AI processing quota.
   Future<Either<Failure, Map<String, dynamic>>> call(
       String resumeId, String jobDescription) {
-    return repository.matchResumeAndJob(resumeId, jobDescription);
+    if (resumeId.trim().isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(message: 'Please select a resume')),
+      );
+    }
+    if (jobDescription.trim().isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'Job description cannot be empty',
+        )),
+      );
+    }
+    return repository.matchResumeAndJob(resumeId, jobDescription.trim());
   }
 }

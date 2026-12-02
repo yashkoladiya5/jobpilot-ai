@@ -9,7 +9,23 @@ class UploadResumeUseCase {
   final ResumeRepository repository;
   UploadResumeUseCase(this.repository);
 
+  /// Uploads a resume file, rejecting blank or obviously invalid paths.
   Future<Either<Failure, Resume>> call(String filePath) {
-    return repository.uploadResume(filePath);
+    final path = filePath.trim();
+    if (path.isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(message: 'Please choose a file to upload')),
+      );
+    }
+    final extension = path.split('.').last.toLowerCase();
+    const allowedExtensions = ['pdf', 'doc', 'docx'];
+    if (!allowedExtensions.contains(extension)) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'Only PDF, DOC, and DOCX files are supported',
+        )),
+      );
+    }
+    return repository.uploadResume(path);
   }
 }

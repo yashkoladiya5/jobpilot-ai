@@ -8,7 +8,13 @@ class DeleteJobUseCase {
   final JobRepository repository;
   DeleteJobUseCase(this.repository);
 
+  /// Deletes a job application by id, rejecting blank ids early.
   Future<Either<Failure, void>> call(String id) {
+    if (id.trim().isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(message: 'Job id is required')),
+      );
+    }
     return repository.deleteJob(id);
   }
 }
