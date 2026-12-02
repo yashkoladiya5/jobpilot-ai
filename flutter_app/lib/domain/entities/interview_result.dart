@@ -24,4 +24,26 @@ class InterviewResult {
             List<String>.from(json['improvements'] as List),
         summary: json['summary'] as String,
       );
+
+  /// Whole-number score suitable for direct display (0-100).
+  int get displayScore => (overallScore * 100).round();
+
+  /// The highest-scoring category, or null when no category scores exist.
+  MapEntry<String, double>? get bestCategory {
+    if (categoryScores.isEmpty) return null;
+    return categoryScores.entries.reduce(
+      (a, b) => a.value >= b.value ? a : b,
+    );
+  }
+
+  /// The weakest category, or null when no category scores exist.
+  MapEntry<String, double>? get weakestCategory {
+    if (categoryScores.isEmpty) return null;
+    return categoryScores.entries.reduce(
+      (a, b) => a.value <= b.value ? a : b,
+    );
+  }
+
+  /// True when the candidate has at least one clear strength to lean on.
+  bool get hasStrengths => strengths.isNotEmpty;
 }

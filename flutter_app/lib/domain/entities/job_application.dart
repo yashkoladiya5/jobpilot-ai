@@ -30,6 +30,23 @@ class JobApplication with _$JobApplication {
 
   bool get hasNotes => notes != null && notes!.trim().isNotEmpty;
   bool get hasSalaryInfo => salaryRange != null && salaryRange!.trim().isNotEmpty;
+
+  /// Company initials (up to two letters) for avatar placeholders.
+  String get companyInitials {
+    final parts = companyName.trim().split(RegExp(r'\s+'))..removeWhere((p) => p.isEmpty);
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return (parts.first[0] + parts.last[0]).toUpperCase();
+  }
+
+  /// True once the application has moved past the saved stage.
+  bool get isApplied => status != ApplicationStatus.saved;
+
+  /// True while the application is still actionable by the user.
+  bool get isActionable =>
+      status == ApplicationStatus.saved ||
+      status == ApplicationStatus.applied ||
+      status == ApplicationStatus.interview;
 }
 
 /// Standardized enum representing all possible stages of a job application.

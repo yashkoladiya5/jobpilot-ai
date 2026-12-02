@@ -22,4 +22,21 @@ class MatchResult {
         interviewRiskAreas:
             List<String>.from(json['interviewRiskAreas'] as List),
       );
+
+  /// Whole-number score suitable for direct display (0-100).
+  int get displayScore => (matchScore * 100).round();
+
+  /// Verdict label bucketing the raw score for quick scanning.
+  String get verdictLabel {
+    if (matchScore >= 0.8) return 'Excellent match';
+    if (matchScore >= 0.6) return 'Strong match';
+    if (matchScore >= 0.4) return 'Moderate match';
+    return 'Weak match';
+  }
+
+  /// Number of improvements to prioritize; capped for card layouts.
+  int get improvementCount => priorityImprovements.length;
+
+  /// True when the match surfaced at least one skill gap to address.
+  bool get hasSkillGaps => missingSkills.isNotEmpty;
 }
