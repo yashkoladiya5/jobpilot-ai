@@ -7,12 +7,14 @@ class ResumeCard extends StatelessWidget {
   final Resume resume;
   final VoidCallback? onDelete;
   final VoidCallback? onTap;
+  final VoidCallback? onSetPrimary;
 
   const ResumeCard({
     super.key,
     required this.resume,
     this.onDelete,
     this.onTap,
+    this.onSetPrimary,
   });
 
   @override
@@ -66,7 +68,7 @@ class ResumeCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      onPressed: onTap,
+                      onPressed: onSetPrimary ?? onTap,
                       icon: const Icon(Icons.star_border),
                       color: AppColors.warning,
                       tooltip: 'Set as primary',
@@ -138,12 +140,22 @@ class ResumeCard extends StatelessWidget {
 
   String _buildSubtitle() {
     final parts = <String>[];
+    final typeLabel = _fileTypeLabel();
+    if (typeLabel != null) parts.add(typeLabel);
     final size = _formatFileSize(resume.fileSize);
     if (size.isNotEmpty) parts.add(size);
     if (resume.createdAt != null) {
       parts.add(DateFormat('MMM dd, yyyy').format(resume.createdAt!));
     }
     return parts.join(' · ');
+  }
+
+  String? _fileTypeLabel() {
+    final mimeType = resume.mimeType?.toLowerCase() ?? '';
+    if (mimeType.contains('pdf')) return 'PDF';
+    if (mimeType.contains('word') || mimeType.contains('docx')) return 'DOCX';
+    if (mimeType.contains('text')) return 'TXT';
+    return null;
   }
 
   String _formatFileSize(int? bytes) {

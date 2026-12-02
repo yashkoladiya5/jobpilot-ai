@@ -55,12 +55,15 @@ class StatsCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              Text(
-                number,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  number,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                ),
               ),
               const SizedBox(height: 4),
               Text(

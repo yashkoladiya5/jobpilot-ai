@@ -17,10 +17,11 @@ class LoadingOverlay extends StatelessWidget {
     return Stack(
       children: [
         child,
-        if (isLoading)
-          AnimatedOpacity(
-            opacity: 1.0,
-            duration: const Duration(milliseconds: 300),
+        IgnorePointer(
+          ignoring: !isLoading,
+          child: AnimatedOpacity(
+            opacity: isLoading ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 200),
             child: Container(
               color: Colors.black45, // Darker backdrop for better contrast
               child: Center(
@@ -34,7 +35,10 @@ class LoadingOverlay extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const CircularProgressIndicator(strokeWidth: 3),
+                        Semantics(
+                          label: 'Loading',
+                          child: const CircularProgressIndicator(strokeWidth: 3),
+                        ),
                         if (message != null) ...[
                           const SizedBox(height: 20),
                           Text(
@@ -54,6 +58,7 @@ class LoadingOverlay extends StatelessWidget {
               ),
             ),
           ),
+        ),
       ],
     );
   }

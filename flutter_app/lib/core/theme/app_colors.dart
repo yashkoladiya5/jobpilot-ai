@@ -37,4 +37,12 @@ class AppColors {
   static const Color neutral600 = Color(0xFF757575);
   static const Color neutral700 = Color(0xFF616161);
   static const Color neutral800 = Color(0xFF424242);
+
+  // Dark theme palette
+  static const Color darkBackground = Color(0xFF121417);
+  static const Color darkSurface = Color(0xFF1C1F24);
+  static const Color darkCardBackground = Color(0xFF23272E);
+  static const Color darkTextPrimary = Color(0xFFF5F6F8);
+  static const Color darkTextSecondary = Color(0xFFA2A9B0);
+  static const Color darkDivider = Color(0xFF2E333B);
 }
