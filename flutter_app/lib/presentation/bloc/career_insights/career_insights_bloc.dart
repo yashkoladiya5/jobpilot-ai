@@ -1,11 +1,16 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/domain/usecases/ai/get_career_insights_usecase.dart';
 import 'package:jobpilot_ai/presentation/bloc/career_insights/career_insights_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/career_insights/career_insights_state.dart';
 
 @injectable
-class CareerInsightsBloc extends Bloc<CareerInsightsEvent, CareerInsightsState> {
-  CareerInsightsBloc() : super(CareerInsightsInitial()) {
+class CareerInsightsBloc
+    extends Bloc<CareerInsightsEvent, CareerInsightsState> {
+  final GetCareerInsightsUseCase _getCareerInsightsUseCase;
+
+  CareerInsightsBloc(this._getCareerInsightsUseCase)
+      : super(CareerInsightsInitial()) {
     on<LoadCareerInsights>(_onLoadCareerInsights);
     on<RefreshCareerInsights>(_onRefreshCareerInsights);
   }
@@ -15,6 +20,11 @@ class CareerInsightsBloc extends Bloc<CareerInsightsEvent, CareerInsightsState> 
     Emitter<CareerInsightsState> emit,
   ) async {
     emit(CareerInsightsLoading());
+    final result = await _getCareerInsightsUseCase();
+    result.fold(
+      (failure) => emit(CareerInsightsError(failure.message)),
+      (insight) => emit(CareerInsightsLoaded(insight)),
+    );
   }
 
   Future<void> _onRefreshCareerInsights(
@@ -22,5 +32,10 @@ class CareerInsightsBloc extends Bloc<CareerInsightsEvent, CareerInsightsState> 
     Emitter<CareerInsightsState> emit,
   ) async {
     emit(CareerInsightsLoading());
+    final result = await _getCareerInsightsUseCase();
+    result.fold(
+      (failure) => emit(CareerInsightsError(failure.message)),
+      (insight) => emit(CareerInsightsLoaded(insight)),
+    );
   }
 }

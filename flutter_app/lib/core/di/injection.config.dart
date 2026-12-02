@@ -135,9 +135,7 @@ extension GetItInjectableX on _i174.GetIt {
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final registerModule = _$RegisterModule();
-    gh.factory<_i783.CareerInsightsBloc>(() => _i783.CareerInsightsBloc());
     gh.factory<_i887.AiMatchBloc>(() => _i887.AiMatchBloc());
-    gh.factory<_i711.InterviewBloc>(() => _i711.InterviewBloc());
     gh.factory<_i97.AiJobBloc>(() => _i97.AiJobBloc());
     gh.factory<_i998.AiResumeBloc>(() => _i998.AiResumeBloc());
     gh.lazySingleton<_i558.FlutterSecureStorage>(
@@ -245,6 +243,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i1051.GetResumesUseCase>(
       () => _i1051.GetResumesUseCase(gh<_i621.ResumeRepository>()),
     );
+    gh.factory<_i711.InterviewBloc>(
+      () => _i711.InterviewBloc(
+        gh<_i246.GetInterviewSessionsUseCase>(),
+        gh<_i87.GetInterviewSessionUseCase>(),
+        gh<_i560.SubmitAnswerUseCase>(),
+        gh<_i741.CompleteInterviewUseCase>(),
+        gh<_i884.GetInterviewResultUseCase>(),
+      ),
+    );
     gh.factory<_i795.UpdateJobUseCase>(
       () => _i795.UpdateJobUseCase(gh<_i92.JobRepository>()),
     );
@@ -259,6 +266,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i817.GetJobsUseCase>(
       () => _i817.GetJobsUseCase(gh<_i92.JobRepository>()),
+    );
+    gh.factory<_i783.CareerInsightsBloc>(
+      () => _i783.CareerInsightsBloc(gh<_i233.GetCareerInsightsUseCase>()),
     );
     gh.factory<_i10.ResumeBloc>(
       () => _i10.ResumeBloc(
