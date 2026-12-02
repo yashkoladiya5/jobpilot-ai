@@ -18,40 +18,62 @@ class DashboardRepositoryImpl implements DashboardRepository {
 
   DashboardStats? _cachedStats;
   DateTime? _lastFetchTime;
+  Future<Either<Failure, DashboardStats>>? _inFlight;
   static const _cacheDuration = Duration(minutes: 5);
 
   @override
-  Future<Either<Failure, DashboardStats>> getStats() async {
-    // Check if we have a valid cached version first to save network calls
-    if (_cachedStats != null && _lastFetchTime != null) {
-      if (DateTime.now().difference(_lastFetchTime!) < _cacheDuration) {
-        return Right(_cachedStats!);
-      }
+  Future<Either<Failure, DashboardStats>> getStats() {
+    final cached = _cachedStats;
+    final lastFetch = _lastFetchTime;
+    if (cached != null &&
+        lastFetch != null &&
+        DateTime.now().difference(lastFetch) < _cacheDuration) {
+      return Future.value(Right(cached));
     }
+    // Deduplicate concurrent calls so parallel widgets share one
+    // network request instead of stampeding the backend.
+    final inFlight = _inFlight;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final request = _fetchStats();
+    _inFlight = request;
+    return request.whenComplete(() => _inFlight = null);
+  }
 
+  Future<Either<Failure, DashboardStats>> _fetchStats() async {
     try {
       final response = await _remoteDataSource.getStats();
       final apiResponse = ApiResponseModel<DashboardStats>.fromJson(
         response,
-        (data) =>
-            DashboardStats.fromJson(data as Map<String, dynamic>),
+        (data) => DashboardStats.fromJson(_parseMap(data)),
       );
-      if (apiResponse.data == null) {
-        return const Left(Failure.serverFailure(message: 'No stats data returned'));
+      final stats = apiResponse.data;
+      if (stats == null) {
+        return Left(_envelopeFailure(apiResponse, 'No stats data returned'));
       }
 
       // Update the cache on successful fetch
-      _cachedStats = apiResponse.data!;
+      _cachedStats = stats;
       _lastFetchTime = DateTime.now();
 
-      return Right(apiResponse.data!);
+      return Right(stats);
     } on DioException catch (e) {
       // Serve stale cache when a refresh fails and the network is
       // unreachable, so the dashboard still shows something useful.
-      if (_cachedStats != null && _isNetworkError(e)) {
-        return Right(_cachedStats!);
+      final cached = _cachedStats;
+      if (cached != null && _isNetworkError(e)) {
+        return Right(cached);
       }
       return Left(mapDioError(e));
+    } on FormatException {
+      final cached = _cachedStats;
+      if (cached != null) {
+        return Right(cached);
+      }
+      return const Left(
+        Failure.serverFailure(message: 'Invalid stats response from the server'),
+      );
     }
   }
 
@@ -72,4 +94,20 @@ class DashboardRepositoryImpl implements DashboardRepository {
     _cachedStats = null;
     _lastFetchTime = null;
   }
+}
+
+Map<String, dynamic> _parseMap(dynamic data) {
+  if (data is Map<String, dynamic>) return data;
+  if (data is Map) return Map<String, dynamic>.from(data);
+  throw const FormatException('Expected a JSON object in the response data');
+}
+
+Failure _envelopeFailure(
+  ApiResponseModel<dynamic> apiResponse,
+  String fallbackMessage,
+) {
+  final message = apiResponse.message.trim();
+  return Failure.serverFailure(
+    message: message.isNotEmpty ? message : fallbackMessage,
+  );
 }

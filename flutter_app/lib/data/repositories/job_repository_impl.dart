@@ -17,57 +17,60 @@ class JobRepositoryImpl implements JobRepository {
   JobRepositoryImpl(this._remoteDataSource);
 
   @override
-  Future<Either<Failure, List<JobApplication>>> getJobs() async {
-    try {
-      // Retrieve the user's jobs from the backend
+  Future<Either<Failure, List<JobApplication>>> getJobs() {
+    return _guard(() async {
       final response = await _remoteDataSource.getJobs();
-      final apiResponse = ApiResponseModel<List<JobApplication>>.fromJson(
+      return _envelopeList(
         response,
-        (data) => (data as List<dynamic>)
-            .map((e) =>
-                JobApplication.fromJson(e as Map<String, dynamic>))
-            .toList(),
+        JobApplication.fromJson,
+        fallbackMessage: 'Failed to load jobs',
+      ).fold(
+        (failure) => Left<Failure, List<JobApplication>>(failure),
+        (jobs) {
+          // Fallback local sorting to ensure newest applications are shown
+          // first in case the backend doesn't sort them correctly.
+          jobs.sort((a, b) => b.appliedDate.compareTo(a.appliedDate));
+          return Right<Failure, List<JobApplication>>(jobs);
+        },
       );
-      
-      final jobs = apiResponse.data ?? [];
-      
-      // Fallback local sorting to ensure newest applications are shown first
-      // In case the backend doesn't sort them correctly.
-      if (jobs.isNotEmpty) {
-        jobs.sort((a, b) => b.appliedDate.compareTo(a.appliedDate));
-      }
-      
-      return Right(jobs);
-    } on DioException catch (e) {
-      return Left(mapDioError(e));
-    }
+    });
   }
 
   @override
   Future<Either<Failure, JobApplication>> getJobById(String id) async {
-    try {
-      final response = await _remoteDataSource.getJobById(id);
-      final apiResponse = ApiResponseModel<JobApplication>.fromJson(
-        response,
-        (data) =>
-            JobApplication.fromJson(data as Map<String, dynamic>),
+    final jobId = id.trim();
+    if (jobId.isEmpty) {
+      return const Left(
+        Failure.validationFailure(message: 'Job id cannot be empty'),
       );
-      if (apiResponse.data == null) {
-        return const Left(Failure.serverFailure(message: 'Job not found'));
-      }
-      return Right(apiResponse.data!);
-    } on DioException catch (e) {
-      return Left(mapDioError(e));
     }
+    return _guard(() async {
+      final response = await _remoteDataSource.getJobById(jobId);
+      return _envelopeObject(
+        response,
+        JobApplication.fromJson,
+        fallbackMessage: 'Job not found',
+      );
+    });
   }
 
   @override
   Future<Either<Failure, JobApplication>> createJob(
-      CreateJobParams params) async {
-    try {
+    CreateJobParams params,
+  ) async {
+    final companyName = params.companyName.trim();
+    final role = params.role.trim();
+    if (companyName.isEmpty || role.isEmpty) {
+      return const Left(
+        Failure.validationFailure(
+          message: 'Company name and role are required',
+        ),
+      );
+    }
+    return _guard(() async {
       final data = {
-        'companyName': params.companyName,
-        'role': params.role,
+        'companyName': companyName,
+        'role': role,
         if (params.jobUrl != null) 'jobUrl': params.jobUrl,
         if (params.salaryRange != null) 'salaryRange': params.salaryRange,
         if (params.location != null) 'location': params.location,
@@ -78,88 +81,194 @@ class JobRepositoryImpl implements JobRepository {
           'appliedDate': params.appliedDate!.toIso8601String(),
       };
       final response = await _remoteDataSource.createJob(data);
-      final apiResponse = ApiResponseModel<JobApplication>.fromJson(
+      return _envelopeObject(
         response,
-        (data) =>
-            JobApplication.fromJson(data as Map<String, dynamic>),
+        JobApplication.fromJson,
+        fallbackMessage: 'Failed to create job',
       );
-      if (apiResponse.data == null) {
-        return const Left(Failure.serverFailure(message: 'Failed to create job'));
-      }
-      return Right(apiResponse.data!);
-    } on DioException catch (e) {
-      return Left(mapDioError(e));
-    }
+    });
   }
 
   @override
   Future<Either<Failure, JobApplication>> updateJob(
-      String id, UpdateJobParams params) async {
-    try {
-      final data = <String, dynamic>{
-        if (params.companyName != null) 'companyName': params.companyName,
-        if (params.role != null) 'role': params.role,
-        if (params.jobUrl != null) 'jobUrl': params.jobUrl,
-        if (params.salaryRange != null) 'salaryRange': params.salaryRange,
-        if (params.location != null) 'location': params.location,
-        if (params.status != null) 'status': params.status!.value,
-        if (params.notes != null) 'notes': params.notes,
-        if (params.resumeId != null) 'resumeId': params.resumeId,
-        if (params.appliedDate != null)
-          'appliedDate': params.appliedDate!.toIso8601String(),
-      };
-      final response = await _remoteDataSource.updateJob(id, data);
-      final apiResponse = ApiResponseModel<JobApplication>.fromJson(
-        response,
-        (data) =>
-            JobApplication.fromJson(data as Map<String, dynamic>),
+    String id,
+    UpdateJobParams params,
+  ) async {
+    final jobId = id.trim();
+    if (jobId.isEmpty) {
+      return const Left(
+        Failure.validationFailure(message: 'Job id cannot be empty'),
       );
-      if (apiResponse.data == null) {
-        return const Left(Failure.serverFailure(message: 'Failed to update job'));
-      }
-      return Right(apiResponse.data!);
-    } on DioException catch (e) {
-      return Left(mapDioError(e));
     }
+    final data = <String, dynamic>{
+      if (params.companyName != null) 'companyName': params.companyName,
+      if (params.role != null) 'role': params.role,
+      if (params.jobUrl != null) 'jobUrl': params.jobUrl,
+      if (params.salaryRange != null) 'salaryRange': params.salaryRange,
+      if (params.location != null) 'location': params.location,
+      if (params.status != null) 'status': params.status!.value,
+      if (params.notes != null) 'notes': params.notes,
+      if (params.resumeId != null) 'resumeId': params.resumeId,
+      if (params.appliedDate != null)
+        'appliedDate': params.appliedDate!.toIso8601String(),
+    };
+    if (data.isEmpty) {
+      return const Left(
+        Failure.validationFailure(
+          message: 'No changes were provided to update',
+        ),
+      );
+    }
+    return _guard(() async {
+      final response = await _remoteDataSource.updateJob(jobId, data);
+      return _envelopeObject(
+        response,
+        JobApplication.fromJson,
+        fallbackMessage: 'Failed to update job',
+      );
+    });
   }
 
   @override
   Future<Either<Failure, void>> deleteJob(String id) async {
-    try {
-      await _remoteDataSource.deleteJob(id);
-      return const Right(null);
-    } on DioException catch (e) {
-      return Left(mapDioError(e));
+    final jobId = id.trim();
+    if (jobId.isEmpty) {
+      return const Left(
+        Failure.validationFailure(message: 'Job id cannot be empty'),
+      );
     }
+    return _guard(() async {
+      final response = await _remoteDataSource.deleteJob(jobId);
+      return _envelopeVoid(response, 'Failed to delete job');
+    });
   }
 
   @override
-  Future<Either<Failure, Map<String, dynamic>>> getJobsAnalytics() async {
-    try {
+  Future<Either<Failure, Map<String, dynamic>>> getJobsAnalytics() {
+    return _guard(() async {
       final response = await _remoteDataSource.getJobsAnalytics();
       final apiResponse = ApiResponseModel<Map<String, dynamic>>.fromJson(
         response,
-        (data) => data as Map<String, dynamic>,
+        _parseMap,
       );
-      return Right(apiResponse.data ?? {});
-    } on DioException catch (e) {
-      return Left(mapDioError(e));
-    }
+      if (apiResponse.isFailure) {
+        return Left(
+          _envelopeFailure(apiResponse, 'Failed to load job analytics'),
+        );
+      }
+      return Right(apiResponse.data ?? <String, dynamic>{});
+    });
   }
 
   @override
   Future<Either<Failure, List<JobApplication>>> searchJobs(String query) async {
-    try {
-      final response = await _remoteDataSource.searchJobs(query);
-      final apiResponse = ApiResponseModel<List<JobApplication>>.fromJson(
-        response,
-        (data) => (data as List<dynamic>)
-            .map((e) => JobApplication.fromJson(e as Map<String, dynamic>))
-            .toList(),
+    final searchQuery = query.trim();
+    if (searchQuery.isEmpty) {
+      return const Left(
+        Failure.validationFailure(message: 'Search query cannot be empty'),
       );
-      return Right(apiResponse.data ?? []);
-    } on DioException catch (e) {
-      return Left(mapDioError(e));
     }
+    return _guard(() async {
+      final response = await _remoteDataSource.searchJobs(searchQuery);
+      return _envelopeList(
+        response,
+        JobApplication.fromJson,
+        fallbackMessage: 'Job search failed',
+      );
+    });
   }
+}
+
+Future<Either<Failure, T>> _guard<T>(
+  Future<Either<Failure, T>> Function() action,
+) async {
+  try {
+    return await action();
+  } on DioException catch (e) {
+    return Left(mapDioError(e));
+  } on FormatException catch (e) {
+    return Left(
+      Failure.serverFailure(message: 'Invalid server response: ${e.message}'),
+    );
+  } catch (e) {
+    return Left(Failure.unknownFailure(message: 'Unexpected error: $e'));
+  }
+}
+
+Map<String, dynamic> _parseMap(dynamic data) {
+  if (data is Map<String, dynamic>) return data;
+  if (data is Map) return Map<String, dynamic>.from(data);
+  throw const FormatException('Expected a JSON object in the response data');
+}
+
+List<T> _parseList<T>(
+  dynamic data,
+  T Function(Map<String, dynamic> json) fromJson,
+) {
+  if (data is! List) {
+    throw const FormatException('Expected a JSON array in the response data');
+  }
+  return data
+      .whereType<Map>()
+      .map((item) => fromJson(Map<String, dynamic>.from(item)))
+      .toList();
+}
+
+T _parseObject<T>(
+  dynamic data,
+  T Function(Map<String, dynamic> json) fromJson,
+) =>
+    fromJson(_parseMap(data));
+
+Failure _envelopeFailure(
+  ApiResponseModel<dynamic> apiResponse,
+  String fallbackMessage,
+) {
+  final message = apiResponse.message.trim();
+  return Failure.serverFailure(
+    message: message.isNotEmpty ? message : fallbackMessage,
+  );
+}
+
+Either<Failure, T> _envelopeObject<T>(
+  Map<String, dynamic> response,
+  T Function(Map<String, dynamic> json) fromJson, {
+  required String fallbackMessage,
+}) {
+  final apiResponse = ApiResponseModel<T>.fromJson(
+    response,
+    (data) => _parseObject(data, fromJson),
+  );
+  final data = apiResponse.data;
+  if (data == null) {
+    return Left(_envelopeFailure(apiResponse, fallbackMessage));
+  }
+  return Right(data);
+}
+
+Either<Failure, List<T>> _envelopeList<T>(
+  Map<String, dynamic> response,
+  T Function(Map<String, dynamic> json) fromJson, {
+  required String fallbackMessage,
+}) {
+  final apiResponse = ApiResponseModel<List<T>>.fromJson(
+    response,
+    (data) => _parseList(data, fromJson),
+  );
+  if (apiResponse.isFailure) {
+    return Left(_envelopeFailure(apiResponse, fallbackMessage));
+  }
+  return Right(apiResponse.data ?? []);
+}
+
+Either<Failure, void> _envelopeVoid(
+  Map<String, dynamic> response,
+  String fallbackMessage,
+) {
+  final apiResponse =
+      ApiResponseModel<dynamic>.fromJson(response, (data) => data);
+  if (apiResponse.isFailure) {
+    return Left(_envelopeFailure(apiResponse, fallbackMessage));
+  }
+  return const Right(null);
 }

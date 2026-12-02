@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
@@ -16,64 +18,181 @@ class ResumeRepositoryImpl implements ResumeRepository {
 
   ResumeRepositoryImpl(this._remoteDataSource);
 
+  /// Mirrors the extension whitelist accepted by the backend upload
+  /// endpoint, so unsupported files fail fast with a clear message
+  /// instead of being rejected after a full multipart upload.
+  static const _supportedExtensions = {'pdf', 'doc', 'docx', 'txt'};
+
   @override
-  Future<Either<Failure, List<Resume>>> getResumes() async {
-    try {
+  Future<Either<Failure, List<Resume>>> getResumes() {
+    return _guard(() async {
       final response = await _remoteDataSource.getResumes();
-      final apiResponse = ApiResponseModel<List<Resume>>.fromJson(
+      return _envelopeList(
         response,
-        (data) => (data as List<dynamic>)
-            .map((e) => Resume.fromJson(e as Map<String, dynamic>))
-            .toList(),
+        Resume.fromJson,
+        fallbackMessage: 'Failed to load resumes',
       );
-      return Right(apiResponse.data ?? []);
-    } on DioException catch (e) {
-      return Left(mapDioError(e));
-    }
+    });
   }
 
   @override
   Future<Either<Failure, Resume>> uploadResume(String filePath) async {
-    try {
-      final response = await _remoteDataSource.uploadResume(filePath);
-      final apiResponse = ApiResponseModel<Resume>.fromJson(
-        response,
-        (data) => Resume.fromJson(data as Map<String, dynamic>),
+    final path = filePath.trim();
+    if (path.isEmpty) {
+      return const Left(
+        Failure.validationFailure(message: 'Resume file path cannot be empty'),
       );
-      if (apiResponse.data == null) {
-        return const Left(Failure.serverFailure(message: 'Failed to upload resume'));
-      }
-      return Right(apiResponse.data!);
-    } on DioException catch (e) {
-      return Left(mapDioError(e));
     }
+    final extension = path.toLowerCase().split('.').last;
+    if (!_supportedExtensions.contains(extension)) {
+      return const Left(
+        Failure.validationFailure(
+          message:
+              'Unsupported resume format. Please upload a PDF, DOC, DOCX, or TXT file.',
+        ),
+      );
+    }
+    final file = File(path);
+    if (!file.existsSync()) {
+      return const Left(
+        Failure.validationFailure(
+          message: 'Resume file not found. Please pick the file again.',
+        ),
+      );
+    }
+    return _guard(() async {
+      final response = await _remoteDataSource.uploadResume(path);
+      return _envelopeObject(
+        response,
+        Resume.fromJson,
+        fallbackMessage: 'Failed to upload resume',
+      );
+    });
   }
 
   @override
   Future<Either<Failure, void>> deleteResume(String id) async {
-    try {
-      await _remoteDataSource.deleteResume(id);
-      return const Right(null);
-    } on DioException catch (e) {
-      return Left(mapDioError(e));
+    final resumeId = id.trim();
+    if (resumeId.isEmpty) {
+      return const Left(
+        Failure.validationFailure(message: 'Resume id cannot be empty'),
+      );
     }
+    return _guard(() async {
+      final response = await _remoteDataSource.deleteResume(resumeId);
+      return _envelopeVoid(response, 'Failed to delete resume');
+    });
   }
 
   @override
   Future<Either<Failure, Resume>> setPrimaryResume(String id) async {
-    try {
-      final response = await _remoteDataSource.setPrimaryResume(id);
-      final apiResponse = ApiResponseModel<Resume>.fromJson(
-        response,
-        (data) => Resume.fromJson(data as Map<String, dynamic>),
+    final resumeId = id.trim();
+    if (resumeId.isEmpty) {
+      return const Left(
+        Failure.validationFailure(message: 'Resume id cannot be empty'),
       );
-      if (apiResponse.data == null) {
-        return const Left(
-            Failure.serverFailure(message: 'Failed to set primary resume'));
-      }
-      return Right(apiResponse.data!);
-    } on DioException catch (e) {
-      return Left(mapDioError(e));
     }
+    return _guard(() async {
+      final response = await _remoteDataSource.setPrimaryResume(resumeId);
+      return _envelopeObject(
+        response,
+        Resume.fromJson,
+        fallbackMessage: 'Failed to set primary resume',
+      );
+    });
   }
+}
+
+Future<Either<Failure, T>> _guard<T>(
+  Future<Either<Failure, T>> Function() action,
+) async {
+  try {
+    return await action();
+  } on DioException catch (e) {
+    return Left(mapDioError(e));
+  } on FormatException catch (e) {
+    return Left(
+      Failure.serverFailure(message: 'Invalid server response: ${e.message}'),
+    );
+  } catch (e) {
+    return Left(Failure.unknownFailure(message: 'Unexpected error: $e'));
+  }
+}
+
+Map<String, dynamic> _parseMap(dynamic data) {
+  if (data is Map<String, dynamic>) return data;
+  if (data is Map) return Map<String, dynamic>.from(data);
+  throw const FormatException('Expected a JSON object in the response data');
+}
+
+List<T> _parseList<T>(
+  dynamic data,
+  T Function(Map<String, dynamic> json) fromJson,
+) {
+  if (data is! List) {
+    throw const FormatException('Expected a JSON array in the response data');
+  }
+  return data
+      .whereType<Map>()
+      .map((item) => fromJson(Map<String, dynamic>.from(item)))
+      .toList();
+}
+
+T _parseObject<T>(
+  dynamic data,
+  T Function(Map<String, dynamic> json) fromJson,
+) =>
+    fromJson(_parseMap(data));
+
+Failure _envelopeFailure(
+  ApiResponseModel<dynamic> apiResponse,
+  String fallbackMessage,
+) {
+  final message = apiResponse.message.trim();
+  return Failure.serverFailure(
+    message: message.isNotEmpty ? message : fallbackMessage,
+  );
+}
+
+Either<Failure, T> _envelopeObject<T>(
+  Map<String, dynamic> response,
+  T Function(Map<String, dynamic> json) fromJson, {
+  required String fallbackMessage,
+}) {
+  final apiResponse = ApiResponseModel<T>.fromJson(
+    response,
+    (data) => _parseObject(data, fromJson),
+  );
+  final data = apiResponse.data;
+  if (data == null) {
+    return Left(_envelopeFailure(apiResponse, fallbackMessage));
+  }
+  return Right(data);
+}
+
+Either<Failure, List<T>> _envelopeList<T>(
+  Map<String, dynamic> response,
+  T Function(Map<String, dynamic> json) fromJson, {
+  required String fallbackMessage,
+}) {
+  final apiResponse = ApiResponseModel<List<T>>.fromJson(
+    response,
+    (data) => _parseList(data, fromJson),
+  );
+  if (apiResponse.isFailure) {
+    return Left(_envelopeFailure(apiResponse, fallbackMessage));
+  }
+  return Right(apiResponse.data ?? []);
+}
+
+Either<Failure, void> _envelopeVoid(
+  Map<String, dynamic> response,
+  String fallbackMessage,
+) {
+  final apiResponse =
+      ApiResponseModel<dynamic>.fromJson(response, (data) => data);
+  if (apiResponse.isFailure) {
+    return Left(_envelopeFailure(apiResponse, fallbackMessage));
+  }
+  return const Right(null);
 }
