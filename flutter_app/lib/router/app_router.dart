@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
+import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
 import 'package:jobpilot_ai/presentation/pages/ai/ai_hub_screen.dart';
 import 'package:jobpilot_ai/presentation/pages/ai/career_insights_screen.dart';
@@ -36,6 +37,28 @@ class AppRouter {
   late final GoRouter router = GoRouter(
     initialLocation: AppConstants.splashRoute,
     redirect: (context, state) => authGuard.guard(context, state),
+    // Friendly fallback instead of a blank screen for unmatched deep links.
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Text('Page Not Found')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.map_outlined, size: 64, color: AppColors.textHint),
+            const SizedBox(height: 16),
+            Text(
+              'This page does not exist',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () => context.go(AppConstants.dashboardRoute),
+              child: const Text('Back to Dashboard'),
+            ),
+          ],
+        ),
+      ),
+    ),
     routes: [
       GoRoute(
         path: '/onboarding',
@@ -215,6 +238,7 @@ class AppShell extends StatelessWidget {
       body: navigationShell,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: navigationShell.currentIndex,
+        type: BottomNavigationBarType.fixed,
         onTap: (index) => navigationShell.goBranch(
           index,
           initialLocation: index == navigationShell.currentIndex,
