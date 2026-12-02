@@ -9,9 +9,17 @@ export interface AuthenticatedRequest extends Request {
 
 /**
  * Returns the authenticated user's id from an Express request.
+ * Throws a 401 ApiError when the request has no authenticated user, so
+ * handlers can assume a valid id instead of re-checking for null/undefined.
  * Callers should only use this within routes protected by `authenticate`.
  */
-export const getUserId = (req: Request): string => (req as AuthenticatedRequest).user.id;
+export const getUserId = (req: Request): string => {
+  const userId = (req as AuthenticatedRequest).user?.id;
+  if (!userId) {
+    throw ApiError.unauthorized("Unauthorized access: user ID is missing");
+  }
+  return userId;
+};
 
 /**
  * Middleware to protect routes by verifying JWT tokens.

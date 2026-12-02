@@ -16,11 +16,6 @@ const dashboardService = new DashboardService();
  */
 export const getStats = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const data = await dashboardService.getStats(userId);
   
@@ -38,11 +33,6 @@ export const getStats = asyncHandler(async (req: Request, res: Response) => {
 export const getRecentActivityLogs = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { limit } = req.query;
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const parsedLimit = parsePositiveIntOrThrow(limit, 10, "limit must be a positive integer.");
   
@@ -57,11 +47,6 @@ export const getRecentActivityLogs = asyncHandler(async (req: Request, res: Resp
 
 export const getActionItems = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const actionItems = await dashboardService.getActionItems(userId);
   
@@ -74,11 +59,6 @@ export const getActionItems = asyncHandler(async (req: Request, res: Response) =
 
 export const getDashboardSummary = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const summary = await dashboardService.getDashboardSummary(userId);
   
@@ -91,11 +71,6 @@ export const getDashboardSummary = asyncHandler(async (req: Request, res: Respon
 
 export const getDashboardAlerts = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const alerts = await dashboardService.getDashboardAlerts(userId);
   
@@ -108,11 +83,6 @@ export const getDashboardAlerts = asyncHandler(async (req: Request, res: Respons
 
 export const getUpcomingEvents = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const events = await dashboardService.getUpcomingEvents(userId);
   
@@ -125,11 +95,6 @@ export const getUpcomingEvents = asyncHandler(async (req: Request, res: Response
 
 export const getDailyGoals = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const goals = await dashboardService.getDailyGoals(userId);
   
@@ -142,11 +107,6 @@ export const getDailyGoals = asyncHandler(async (req: Request, res: Response) =>
 
 export const getRecommendedJobs = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const recommendations = await dashboardService.getRecommendedJobs(userId);
   
@@ -159,11 +119,6 @@ export const getRecommendedJobs = asyncHandler(async (req: Request, res: Respons
 
 export const getWeeklySnapshot = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const snapshot = await dashboardService.getWeeklySnapshot(userId);
   
@@ -176,11 +131,6 @@ export const getWeeklySnapshot = asyncHandler(async (req: Request, res: Response
 
 export const getTopSkillsTrending = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const trendingSkills = await dashboardService.getTopSkillsTrending(userId);
   
@@ -193,11 +143,6 @@ export const getTopSkillsTrending = asyncHandler(async (req: Request, res: Respo
 
 export const getGamificationScore = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const score = await dashboardService.getGamificationScore(userId);
   
@@ -210,11 +155,6 @@ export const getGamificationScore = asyncHandler(async (req: Request, res: Respo
 
 export const getBurnoutPredictor = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const predictor = await dashboardService.getBurnoutPredictor(userId);
   
@@ -227,11 +167,6 @@ export const getBurnoutPredictor = asyncHandler(async (req: Request, res: Respon
 
 export const getMorningBriefing = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const briefing = await dashboardService.getMorningBriefing(userId);
   
@@ -244,11 +179,6 @@ export const getMorningBriefing = asyncHandler(async (req: Request, res: Respons
 
 export const getConsistencyTracker = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const tracker = await dashboardService.getConsistencyTracker(userId);
   
@@ -261,11 +191,6 @@ export const getConsistencyTracker = asyncHandler(async (req: Request, res: Resp
 
 export const generateWeeklyReport = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
 
   const report = await dashboardService.generateWeeklyReport(userId);
   
@@ -279,12 +204,7 @@ export const generateWeeklyReport = asyncHandler(async (req: Request, res: Respo
 export const updateNotificationPreferences = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const preferences = req.body;
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
-  
+
   const result = await dashboardService.updateNotificationPreferences(userId, preferences);
   
   res.status(200).json({ 
@@ -360,12 +280,7 @@ export const clearAllActionItems = asyncHandler(async (req: Request, res: Respon
 export const updateWidgetPreferences = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const preferences = req.body;
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
-  
+
   const result = await dashboardService.updateWidgetPreferences(userId, preferences);
   
   res.status(200).json({ 
@@ -378,11 +293,6 @@ export const updateWidgetPreferences = asyncHandler(async (req: Request, res: Re
 export const getGoalStreaks = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
-  
   const streaks = await dashboardService.getGoalStreaks(userId);
   
   res.status(200).json({ 
@@ -394,11 +304,6 @@ export const getGoalStreaks = asyncHandler(async (req: Request, res: Response) =
 
 export const getCareerMilestones = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
   
   const milestones = await dashboardService.getCareerMilestones(userId);
   
@@ -423,11 +328,6 @@ export const getUpcomingDeadlines = asyncHandler(async (req: Request, res: Respo
 
 export const getApplicationSuggestions = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  
-  if (!userId) {
-     res.status(401).json({ success: false, message: "Unauthorized access: user ID is missing" });
-     return;
-  }
   
   const suggestions = await dashboardService.getApplicationSuggestions(userId);
   

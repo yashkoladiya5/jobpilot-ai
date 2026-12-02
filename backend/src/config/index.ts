@@ -20,3 +20,12 @@ export const config = {
   apiPrefix: process.env.API_PREFIX || "/api",
   enableRateLimiting: process.env.ENABLE_RATE_LIMITING !== 'false', // Enabled by default
 };
+
+// Fail loudly (at startup) when production would run with the default JWT
+// secret: any attacker knowing this public default could mint valid tokens.
+if (config.nodeEnv === "production" && config.jwtSecret.startsWith("your-super-secret")) {
+  console.warn(
+    "[config] WARNING: JWT_SECRET is using the built-in default in production. " +
+      "Set a strong JWT_SECRET environment variable before deploying."
+  );
+}

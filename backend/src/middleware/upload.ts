@@ -14,7 +14,8 @@ const storage = multer.diskStorage({
     cb(null, config.uploadDir);
   },
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
+    // Preserve only a sanitized extension: never trust the client filename.
+    const ext = path.extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, "");
     cb(null, `${uuidv4()}${ext}`);
   },
 });

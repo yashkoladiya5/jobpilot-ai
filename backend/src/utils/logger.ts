@@ -30,4 +30,7 @@ export const logger = winston.createLogger({
   levels,
   format,
   transports: [new winston.transports.Console()],
+  // Tests should not print log noise; crashes must not take the process down.
+  silent: config.nodeEnv === "test",
+  exitOnError: false,
 });
