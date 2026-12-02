@@ -63,7 +63,11 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
   }
 
   void _submitAnswer() {
-    final question = _session!.questions[_currentQuestionIndex];
+    final session = _session;
+    if (session == null || _currentQuestionIndex >= session.questions.length) {
+      return;
+    }
+    final question = session.questions[_currentQuestionIndex];
     final answer = _answerController.text.trim();
     if (answer.isEmpty || _isSubmitting) return;
 
@@ -84,7 +88,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
       setState(() {
         _showFeedback = false;
         _isSubmitting = false;
-        if (_currentQuestionIndex < _session!.questions.length - 1) {
+        if (_currentQuestionIndex < session.questions.length - 1) {
           _currentQuestionIndex++;
           _answerController.clear();
           _startTimer();
@@ -347,6 +351,12 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                     TextField(
                       controller: _answerController,
                       maxLines: 5,
+                      maxLength: 2000,
+                      buildCounter: (context,
+                              {required currentLength,
+                              required isFocused,
+                              maxLength}) =>
+                          null,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
                         hintText: 'Type your answer here using the STAR method...',

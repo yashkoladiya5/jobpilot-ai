@@ -41,9 +41,7 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
         body: RefreshIndicator(
           onRefresh: () async {
             final bloc = context.read<CareerInsightsBloc>();
-            await bloc.stream.firstWhere(
-              (s) => s is CareerInsightsLoaded || s is CareerInsightsError,
-            );
+            // Fire the refresh first, then await its resulting state.
             bloc.add(const RefreshCareerInsights());
             await bloc.stream.firstWhere(
               (s) => s is CareerInsightsLoaded || s is CareerInsightsError,

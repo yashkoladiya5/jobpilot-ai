@@ -246,12 +246,14 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
     );
   }
 
+  Color _scoreColor(double score) {
+    if (score >= 80) return AppColors.success;
+    if (score >= 50) return AppColors.warning;
+    return AppColors.error;
+  }
+
   Widget _buildScoreSection(double score) {
-    final color = score >= 80
-        ? AppColors.success
-        : score >= 50
-            ? AppColors.warning
-            : AppColors.error;
+    final color = _scoreColor(score);
     return Center(
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: score / 100),

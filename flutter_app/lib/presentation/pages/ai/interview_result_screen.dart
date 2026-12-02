@@ -324,12 +324,14 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
     );
   }
 
+  Color _scoreColor(double score) {
+    if (score >= 80) return AppColors.success;
+    if (score >= 50) return AppColors.warning;
+    return AppColors.error;
+  }
+
   Widget _buildOverallScore(double score) {
-    final color = score >= 80
-        ? AppColors.success
-        : score >= 50
-            ? AppColors.warning
-            : AppColors.error;
+    final color = _scoreColor(score);
 
     return Center(
       child: TweenAnimationBuilder<double>(
@@ -412,11 +414,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
   }
 
   Widget _buildCategoryBar(String category, double score) {
-    final color = score >= 80
-        ? AppColors.success
-        : score >= 50
-            ? AppColors.warning
-            : AppColors.error;
+    final color = _scoreColor(score);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -108,13 +108,9 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
   }
 
   void _shareText(String text) {
-    Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Cover letter copied to clipboard'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    // System share is not yet wired up; reuse the clipboard copy so the
+    // action behaves consistently instead of duplicating the copy logic.
+    _copyToClipboard(text);
   }
 
   List<String> _extractHighlights(String text) {
