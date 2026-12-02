@@ -595,37 +595,41 @@ export class DashboardService {
   async generateWeeklyReport(userId: string) {
     const oneWeekAgo = daysAgo(7);
 
-    // Get jobs applied to this week
-    const applicationsThisWeek = await prisma.jobApplication.findMany({
-      where: {
-        userId,
-        createdAt: { gte: oneWeekAgo }
-      }
-    });
-
-    // Get interviews scheduled this week
-    const interviewsThisWeek = await prisma.jobApplication.findMany({
-      where: {
-        userId,
-        status: ApplicationStatus.INTERVIEW,
-        updatedAt: { gte: oneWeekAgo }
-      }
-    });
-
-    // Get rejections this week
-    const rejectionsThisWeek = await prisma.jobApplication.count({
-      where: {
-        userId,
-        status: ApplicationStatus.REJECTED,
-        updatedAt: { gte: oneWeekAgo }
-      }
-    });
+    const [applicationsThisWeek, interviewsThisWeek, rejectionsThisWeek, activeJobsInPipeline] =
+      await Promise.all([
+        // Only company names are needed for the report body.
+        prisma.jobApplication.findMany({
+          where: {
+            userId,
+            createdAt: { gte: oneWeekAgo }
+          },
+          select: { companyName: true },
+          orderBy: { createdAt: "desc" }
+        }),
+        prisma.jobApplication.count({
+          where: {
+            userId,
+            status: ApplicationStatus.INTERVIEW,
+            updatedAt: { gte: oneWeekAgo }
+          }
+        }),
+        prisma.jobApplication.count({
+          where: {
+            userId,
+            status: ApplicationStatus.REJECTED,
+            updatedAt: { gte: oneWeekAgo }
+          }
+        }),
+        prisma.jobApplication.count({
+          where: { userId, status: { notIn: [ApplicationStatus.SAVED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN] } }
+        }),
+      ]);
 
     // Mocking an AI encouraging message
     let encouragement = "";
     if (applicationsThisWeek.length > 5) {
       encouragement = "Incredible momentum! You're putting yourself out there and the numbers prove it.";
-    } else if (interviewsThisWeek.length > 0) {
+    } else if (interviewsThisWeek > 0) {
       encouragement = "You scored an interview this week! Time to start prepping.";
     } else {
       encouragement = "Every week is a new opportunity. Keep refining your resume and keep pushing!";
@@ -636,9 +640,9 @@ export class DashboardService {
       reportPeriod: "Last 7 Days",
       metrics: {
         applicationsSent: applicationsThisWeek.length,
-        interviewsSecured: interviewsThisWeek.length,
+        interviewsSecured: interviewsThisWeek,
         rejections: rejectionsThisWeek,
-        activeJobsInPipeline: await prisma.jobApplication.count({ where: { userId, status: { notIn: [ApplicationStatus.SAVED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN] } } })
+        activeJobsInPipeline
       },
       topCompaniesApplied: applicationsThisWeek.map(app => app.companyName).slice(0, 3),
       encouragementMessage: encouragement,

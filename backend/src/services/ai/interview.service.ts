@@ -126,16 +126,15 @@ export class InterviewService {
       },
     });
 
-    for (const q of allQuestions) {
-      await prisma.interviewQuestion.create({
-        data: {
-          sessionId: session.id,
-          category: q.category,
-          question: q.question,
-          orderIndex: q.orderIndex,
-        },
-      });
-    }
+    // Bulk-insert all questions in one query instead of one create per question.
+    await prisma.interviewQuestion.createMany({
+      data: allQuestions.map((q) => ({
+        sessionId: session.id,
+        category: q.category,
+        question: q.question,
+        orderIndex: q.orderIndex,
+      })),
+    });
 
     return prisma.interviewSession.findUnique({
       where: { id: session.id },
