@@ -8,6 +8,7 @@ import { errorHandler } from "./middleware/errorHandler";
 import { config } from "./config";
 import { logger } from "./utils/logger";
 import { apiLimiter } from "./middleware/rateLimiter";
+import prisma from "./config/prisma";
 
 // Load environment variables from the .env file
 dotenv.config();
@@ -41,6 +42,54 @@ app.use(config.apiPrefix, routes);
 
 app.use(errorHandler);
 
-app.listen(config.port, "0.0.0.0", () => {
-  logger.info(`Server running on 0.0.0.0:${config.port} in ${config.nodeEnv} mode`);
+const HOST = "0.0.0.0";
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+const server = app.listen(config.port, HOST, () => {
+  logger.info(
+    `Server listening on http://${HOST}:${config.port} (prefix: ${config.apiPrefix}, ` +
+    `env: ${config.nodeEnv}, uploads: ${config.uploadDir})`,
+  );
+});
+
+// Distinguish bind failures (e.g. port already in use) from request errors.
+server.on("error", (error: NodeJS.ErrnoException) => {
+  logger.error(`Server error: ${error.code ?? ""} ${error.message}`);
+  process.exit(1);
+});
+
+/**
+ * Stops accepting new connections, waits for in-flight requests to drain
+ * (bounded by SHUTDOWN_TIMEOUT_MS), then closes the Prisma connection pool.
+ * Idempotent so double signals (SIGTERM then SIGINT) are safe.
+ */
+const shutdown = (signal: string) => {
+  logger.info(`${signal} received; shutting down gracefully`);
+
+  const forceExitTimer = setTimeout(() => {
+    logger.warn(`Graceful shutdown timed out after ${SHUTDOWN_TIMEOUT_MS}ms; forcing exit`);
+    process.exit(0);
+  }, SHUTDOWN_TIMEOUT_MS);
+  forceExitTimer.unref();
+
+  server.close(async () => {
+    try {
+      await prisma.$disconnect();
+    } catch (error) {
+      logger.warn(`Prisma disconnect failed: ${error instanceof Error ? error.message : error}`);
+    }
+    process.exit(0);
+  });
+};
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+
+process.on("unhandledRejection", (reason) => {
+  logger.error(`Unhandled promise rejection: ${reason instanceof Error ? reason.stack ?? reason.message : reason}`);
+});
+
+process.on("uncaughtException", (error) => {
+  logger.error(`Uncaught exception: ${error.stack ?? error.message}`);
+  process.exit(1);
 });

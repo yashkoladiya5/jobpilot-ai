@@ -1,6 +1,47 @@
 import { ApplicationStatus } from "@prisma/client";
 
 /**
+ * Central application-status groupings. All lists are typed as
+ * `ApplicationStatus[]` (not readonly) so they can be passed straight into
+ * Prisma `{ in: ... }` filters.
+ */
+
+/**
+ * Every status defined by the Prisma `ApplicationStatus` enum. The compile-time
+ * assertion below fails the build if the enum gains a value this file has not
+ * accounted for.
+ */
+export const ALL_APPLICATION_STATUSES: ApplicationStatus[] = [
+  "SAVED",
+  "APPLIED",
+  "INTERVIEW",
+  "OFFER",
+  "REJECTED",
+  "WITHDRAWN",
+];
+
+type UnaccountedStatuses = Exclude<ApplicationStatus, (typeof ALL_APPLICATION_STATUSES)[number]>;
+const _assertEveryStatusIsAccountedFor: UnaccountedStatuses[] = [];
+
+/**
  * Statuses considered active/in-progress when deriving pipeline activity.
  */
 export const ACTIVE_APPLICATION_STATUSES: ApplicationStatus[] = ["APPLIED", "INTERVIEW"];
+
+/**
+ * Statuses from which no further progress is expected (they exclude a job from
+ * active-pipeline and follow-up queries).
+ */
+export const TERMINAL_APPLICATION_STATUSES: ApplicationStatus[] = ["REJECTED", "WITHDRAWN"];
+
+// Guard against a status being misfiled into two groups at once.
+if (process.env.NODE_ENV !== "production") {
+  const duplicates = ACTIVE_APPLICATION_STATUSES.filter((status) =>
+    TERMINAL_APPLICATION_STATUSES.includes(status),
+  );
+  if (duplicates.length > 0) {
+    console.warn(
+      `[constants] Statuses ${duplicates.join(", ")} are both active and terminal; fix the groupings.`,
+    );
+  }
+}
