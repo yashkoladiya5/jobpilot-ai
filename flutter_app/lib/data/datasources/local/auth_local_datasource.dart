@@ -8,7 +8,7 @@ class AuthLocalDataSource {
   AuthLocalDataSource(this._storage);
 
   Future<void> saveToken(String token) async {
-    await _storage.write(key: AppConstants.authTokenKey, value: token);
+    await _storage.write(key: AppConstants.authTokenKey, value: token.trim());
   }
 
   Future<String?> getToken() async {
@@ -33,6 +33,13 @@ class AuthLocalDataSource {
 
   Future<bool> isAuthenticated() async {
     final token = await getToken();
-    return token != null && token.isNotEmpty;
+    return token != null && token.trim().isNotEmpty;
+  }
+
+  /// Clears every auth-related entry in one call so a failed or partial
+  /// logout cannot leave stale credentials behind.
+  Future<void> clearSession() async {
+    await deleteToken();
+    await deleteUserData();
   }
 }

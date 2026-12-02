@@ -7,18 +7,21 @@ class DashboardRemoteDataSource {
   final DioClient _dioClient;
   DashboardRemoteDataSource(this._dioClient);
 
-  Future<Map<String, dynamic>> getStats() async {
-    final response = await _dioClient.get(ApiConstants.dashboardStats);
-    return response.data as Map<String, dynamic>;
-  }
+  Future<Map<String, dynamic>> getStats() async =>
+      _getMap(ApiConstants.dashboardStats);
 
-  Future<Map<String, dynamic>> getPipelineAnalytics() async {
-    final response = await _dioClient.get(ApiConstants.pipelineAnalytics);
-    return response.data as Map<String, dynamic>;
-  }
+  Future<Map<String, dynamic>> getPipelineAnalytics() async =>
+      _getMap(ApiConstants.pipelineAnalytics);
 
-  Future<Map<String, dynamic>> getTimelineData() async {
-    final response = await _dioClient.get(ApiConstants.timelineAnalytics);
-    return response.data as Map<String, dynamic>;
+  Future<Map<String, dynamic>> getTimelineData() async =>
+      _getMap(ApiConstants.timelineAnalytics);
+
+  /// Fetches an endpoint and normalizes the payload to a JSON map, throwing
+  /// a descriptive exception when the backend returns an unexpected shape.
+  Future<Map<String, dynamic>> _getMap(String path) async {
+    final response = await _dioClient.get<Map<String, dynamic>>(path);
+    final data = response.data;
+    if (data is Map<String, dynamic>) return data;
+    throw Exception('Expected a JSON object from $path');
   }
 }

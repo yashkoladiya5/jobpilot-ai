@@ -23,21 +23,8 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Either<Failure, User>> login(String email, String password) async {
     try {
-      // Send login credentials to the remote API
       final response = await _remoteDataSource.login(email, password);
-      final apiResponse = ApiResponseModel<Map<String, dynamic>>.fromJson(
-        response,
-        (data) => data as Map<String, dynamic>,
-      );
-      final data = apiResponse.data;
-      if (data == null) {
-        return const Left(Failure.serverFailure(message: 'No data returned'));
-      }
-      final user = User.fromJson(data['user'] as Map<String, dynamic>);
-      final token = data['token'] as String;
-      await _localDataSource.saveToken(token);
-      await _localDataSource.saveUserData(jsonEncode(user.toJson()));
-      return Right(user);
+      return await _persistSession(response);
     } on DioException catch (e) {
       return Left(mapDioError(e, fallbackMessage: 'An unexpected network error occurred'));
     }
@@ -48,22 +35,34 @@ class AuthRepositoryImpl implements AuthRepository {
       String email, String password, String name) async {
     try {
       final response = await _remoteDataSource.register(email, password, name);
-      final apiResponse = ApiResponseModel<Map<String, dynamic>>.fromJson(
-        response,
-        (data) => data as Map<String, dynamic>,
-      );
-      final data = apiResponse.data;
-      if (data == null) {
-        return const Left(Failure.serverFailure(message: 'No data returned'));
-      }
-      final user = User.fromJson(data['user'] as Map<String, dynamic>);
-      final token = data['token'] as String;
-      await _localDataSource.saveToken(token);
-      await _localDataSource.saveUserData(jsonEncode(user.toJson()));
-      return Right(user);
+      return await _persistSession(response);
     } on DioException catch (e) {
       return Left(mapDioError(e, fallbackMessage: 'An unexpected network error occurred'));
     }
+  }
+
+  /// Extracts the user and token from a login/register response envelope and
+  /// persists the session locally before returning the user.
+  Future<Either<Failure, User>> _persistSession(Map<String, dynamic> response) async {
+    final apiResponse = ApiResponseModel<Map<String, dynamic>>.fromJson(
+      response,
+      (data) => data as Map<String, dynamic>,
+    );
+    final data = apiResponse.data;
+    if (data == null) {
+      return const Left(Failure.serverFailure(message: 'No data returned'));
+    }
+    final userJson = data['user'];
+    final token = data['token'];
+    if (userJson is! Map<String, dynamic> || token is! String || token.isEmpty) {
+      return const Left(Failure.serverFailure(
+        message: 'Malformed authentication response',
+      ));
+    }
+    final user = User.fromJson(userJson);
+    await _localDataSource.saveToken(token);
+    await _localDataSource.saveUserData(jsonEncode(user.toJson()));
+    return Right(user);
   }
 
   @override
@@ -88,8 +87,7 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Either<Failure, void>> logout() async {
     try {
-      await _localDataSource.deleteToken();
-      await _localDataSource.deleteUserData();
+      await _localDataSource.clearSession();
       return const Right(null);
     } catch (e) {
       return const Left(Failure.cacheFailure(message: 'Failed to clear session data'));
@@ -98,6 +96,10 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<bool> isAuthenticated() async {
-    return await _localDataSource.isAuthenticated();
+    try {
+      return await _localDataSource.isAuthenticated();
+    } catch (_) {
+      return false;
+    }
   }
 }

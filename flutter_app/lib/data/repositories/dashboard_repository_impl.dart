@@ -28,7 +28,7 @@ class DashboardRepositoryImpl implements DashboardRepository {
         return Right(_cachedStats!);
       }
     }
-    
+
     try {
       final response = await _remoteDataSource.getStats();
       final apiResponse = ApiResponseModel<DashboardStats>.fromJson(
@@ -39,14 +39,31 @@ class DashboardRepositoryImpl implements DashboardRepository {
       if (apiResponse.data == null) {
         return const Left(Failure.serverFailure(message: 'No stats data returned'));
       }
-      
+
       // Update the cache on successful fetch
       _cachedStats = apiResponse.data!;
       _lastFetchTime = DateTime.now();
-      
+
       return Right(apiResponse.data!);
     } on DioException catch (e) {
+      // Serve stale cache when a refresh fails and the network is
+      // unreachable, so the dashboard still shows something useful.
+      if (_cachedStats != null && _isNetworkError(e)) {
+        return Right(_cachedStats!);
+      }
       return Left(mapDioError(e));
+    }
+  }
+
+  bool _isNetworkError(DioException e) {
+    switch (e.type) {
+      case DioExceptionType.connectionError:
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.sendTimeout:
+        return true;
+      default:
+        return false;
     }
   }
 
