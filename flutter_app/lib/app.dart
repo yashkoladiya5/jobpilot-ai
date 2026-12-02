@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/di/injection.dart';
 import 'package:jobpilot_ai/core/theme/app_theme.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_bloc.dart';
@@ -18,14 +20,36 @@ import 'package:jobpilot_ai/router/auth_guard.dart';
 
 /// The root widget of the JobPilot AI application.
 /// It provides the global Bloc providers, routing, and theming.
-class JobPilotApp extends StatelessWidget {
+class JobPilotApp extends StatefulWidget {
   const JobPilotApp({super.key});
+
+  @override
+  State<JobPilotApp> createState() => _JobPilotAppState();
+}
+
+class _JobPilotAppState extends State<JobPilotApp> {
+  ThemeMode _themeMode = ThemeMode.light;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadThemeMode();
+  }
+
+  Future<void> _loadThemeMode() async {
+    final mode = await const FlutterSecureStorage()
+        .read(key: AppConstants.themeModeKey);
+    if (!mounted || mode == null) return;
+    setState(() {
+      _themeMode = mode == 'dark' ? ThemeMode.dark : ThemeMode.light;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     // Initialize the authentication guard to protect private routes.
     final authGuard = AuthGuard();
-    
+
     // Set up the application router with the auth guard.
     final appRouter = AppRouter(authGuard: authGuard);
 
@@ -47,11 +71,20 @@ class JobPilotApp extends StatelessWidget {
       child: MaterialApp.router(
         title: 'JobPilot AI',
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.0)),
+          // Clamp large system font scaling instead of forcing 1.0 so users
+          // keep some accessibility scaling without breaking dense layouts.
+          data: MediaQuery.of(context).copyWith(
+            textScaler: MediaQuery.textScalerOf(context).clamp(
+              minScaleFactor: 0.9,
+              maxScaleFactor: 1.5,
+            ),
+          ),
           child: child!,
         ),
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: _themeMode,
         routerConfig: appRouter.router,
       ),
     );

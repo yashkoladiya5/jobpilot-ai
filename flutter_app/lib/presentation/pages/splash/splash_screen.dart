@@ -96,8 +96,14 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _handleUnauthenticated() async {
-    final onboardingDone =
-        await _storage.read(key: AppConstants.onboardingDoneKey);
+    String? onboardingDone;
+    try {
+      onboardingDone =
+          await _storage.read(key: AppConstants.onboardingDoneKey);
+    } catch (_) {
+      // Storage failures must not trap the user on the splash screen.
+      onboardingDone = null;
+    }
     if (mounted) {
       if (onboardingDone == null) {
         context.go('/onboarding');

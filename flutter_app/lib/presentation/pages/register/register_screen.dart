@@ -125,7 +125,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             hint: 'Enter your full name',
                             prefixIcon: Icons.person_outlined,
                             keyboardType: TextInputType.name,
+                            textCapitalization: TextCapitalization.words,
                             textInputAction: TextInputAction.next,
+                            autofillHints: const [AutofillHints.name],
                             validator: Validators.name,
                           ),
                           const SizedBox(height: 16),
@@ -136,6 +138,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             prefixIcon: Icons.email_outlined,
                             keyboardType: TextInputType.emailAddress,
                             textInputAction: TextInputAction.next,
+                            autofillHints: const [AutofillHints.email],
                             validator: Validators.email,
                           ),
                           const SizedBox(height: 16),
@@ -146,6 +149,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             prefixIcon: Icons.lock_outlined,
                             obscureText: _obscurePassword,
                             textInputAction: TextInputAction.next,
+                            autofillHints: const [AutofillHints.newPassword],
                             suffixIcon: IconButton(
                               icon: Icon(
                                 _obscurePassword
