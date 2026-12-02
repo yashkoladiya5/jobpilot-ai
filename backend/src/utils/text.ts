@@ -3,14 +3,32 @@
  * job-description services (word stats, sentence splitting, term frequency).
  */
 
-export const countWords = (text: string): number =>
-  text.trim().split(/\s+/).filter(Boolean).length;
+/** Split points that are not real sentence boundaries (abbreviations, titles). */
+const NOT_SENTENCE_BOUNDARY = /(?<!\b(?:e\.g|i\.e|etc|Mr|Mrs|Ms|Dr|Prof|Jr|Sr|vs|St|Inc|Ltd))\.$/;
 
-export const splitSentences = (text: string): string[] =>
-  text
+export const countWords = (text: string): number => {
+  if (!text) return 0;
+  return text.split(/\s+/).filter(Boolean).length;
+};
+
+export const splitSentences = (text: string): string[] => {
+  if (!text) return [];
+  return text
     .split(/(?<=[.!?])\s+/)
     .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+    .filter((s) => s.length > 0)
+    // Re-join fragments that were cut right after an abbreviation dot
+    // (e.g. "Dr." or "e.g."), which are not real sentence boundaries.
+    .reduce<string[]>((sentences, fragment) => {
+      const previous = sentences[sentences.length - 1];
+      if (previous !== undefined && NOT_SENTENCE_BOUNDARY.test(previous)) {
+        sentences[sentences.length - 1] = `${previous} ${fragment}`;
+      } else {
+        sentences.push(fragment);
+      }
+      return sentences;
+    }, []);
+};
 
 export const termFrequency = (text: string, limit = 10): { term: string; count: number }[] => {
   const stop = new Set([
@@ -19,16 +37,22 @@ export const termFrequency = (text: string, limit = 10): { term: string; count: 
   ]);
 
   const counts = new Map<string, number>();
-  for (const raw of text.toLowerCase().split(/[^a-z0-9+#.-]+/)) {
-    const term = raw.trim();
-    if (term.length < 3 || stop.has(term)) continue;
-    counts.set(term, (counts.get(term) ?? 0) + 1);
+  if (text) {
+    for (const raw of text.toLowerCase().split(/[^a-z0-9+#.-]+/)) {
+      const term = raw.trim();
+      if (term.length < 3 || stop.has(term)) continue;
+      counts.set(term, (counts.get(term) ?? 0) + 1);
+    }
   }
+
+  // Negative or non-finite limits previously slipped through `slice`
+  // (e.g. -1 dropped one entry instead of capping the list); clamp to [0, ∞).
+  const max = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
 
   return Array.from(counts.entries())
     .map(([term, count]) => ({ term, count }))
     .sort((a, b) => b.count - a.count || a.term.localeCompare(b.term))
-    .slice(0, limit);
+    .slice(0, max);
 };
 
 export const averageSentenceLength = (text: string): number => {
@@ -36,4 +60,19 @@ export const averageSentenceLength = (text: string): number => {
   if (sentences.length === 0) return 0;
   const total = sentences.reduce((sum, s) => sum + countWords(s), 0);
   return Math.round((total / sentences.length) * 10) / 10;
+};
+
+/**
+ * Truncates `text` to at most `maxWords` words, appending `suffix` when
+ * anything was cut. Negative or non-finite limits return the suffix-less
+ * empty string. Useful for fitting free text into fixed-size AI prompts.
+ */
+export const truncateWords = (text: string, maxWords: number, suffix = "…"): string => {
+  if (!text) return "";
+  const max = Number.isFinite(maxWords) ? Math.max(0, Math.floor(maxWords)) : 0;
+  if (max === 0) return "";
+
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length <= max) return words.join(" ");
+  return `${words.slice(0, max).join(" ")}${suffix}`;
 };
