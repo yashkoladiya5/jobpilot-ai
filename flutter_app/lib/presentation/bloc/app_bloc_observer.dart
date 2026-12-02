@@ -1,29 +1,36 @@
 import 'dart:developer' as developer;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AppBlocObserver extends BlocObserver {
   @override
   void onCreate(BlocBase bloc) {
     super.onCreate(bloc);
-    developer.log('[BlocObserver] Created: ${bloc.runtimeType}');
+    _log('[BlocObserver] Created: ${bloc.runtimeType}');
   }
 
   @override
   void onEvent(Bloc bloc, Object? event) {
     super.onEvent(bloc, event);
-    developer.log('[BlocObserver] Event: ${bloc.runtimeType} -> $event');
+    _log('[BlocObserver] Event: ${bloc.runtimeType} -> $event');
   }
 
   @override
   void onTransition(Bloc bloc, Transition transition) {
     super.onTransition(bloc, transition);
-    developer.log('[BlocObserver] Transition: ${bloc.runtimeType} -> $transition');
+    _log('[BlocObserver] Transition: ${bloc.runtimeType} -> ${transition.currentState.runtimeType} => ${transition.nextState.runtimeType}');
   }
 
   @override
   void onError(BlocBase bloc, Object error, StackTrace stackTrace) {
     super.onError(bloc, error, stackTrace);
-    developer.log('[BlocObserver] Error: ${bloc.runtimeType} -> $error');
+    _log('[BlocObserver] Error: ${bloc.runtimeType} -> $error');
+  }
+
+  void _log(String message) {
+    // Keep only the last two frames of the log for transitions to avoid noise.
+    if (kReleaseMode) return;
+    developer.log(message);
   }
 }

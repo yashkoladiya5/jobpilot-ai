@@ -13,24 +13,12 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   DashboardBloc({required this.getStatsUseCase})
       : super(const DashboardInitial()) {
     on<LoadDashboard>(_onLoadDashboard);
-    on<RefreshDashboard>(_onRefreshDashboard);
+    on<RefreshDashboard>(_onLoadDashboard);
     on<ExportDashboardData>(_onExportDashboard);
   }
 
   Future<void> _onLoadDashboard(
-    LoadDashboard event,
-    Emitter<DashboardState> emit,
-  ) async {
-    emit(const DashboardLoading());
-    final result = await getStatsUseCase();
-    result.fold(
-      (failure) => emit(DashboardError(failure.message)),
-      (stats) => emit(DashboardLoaded(stats)),
-    );
-  }
-
-  Future<void> _onRefreshDashboard(
-    RefreshDashboard event,
+    DashboardEvent event,
     Emitter<DashboardState> emit,
   ) async {
     emit(const DashboardLoading());
@@ -46,20 +34,25 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     Emitter<DashboardState> emit,
   ) async {
     final currentState = state;
-    if (currentState is DashboardLoaded) {
-      emit(const DashboardLoading());
-      try {
-        // Simulate an export processing delay
-        await Future.delayed(const Duration(seconds: 2));
-        emit(DashboardExportSuccess(
-          currentState.stats, 
-          'Data exported successfully to ${event.format} format'
-        ));
-        // Revert back to the loaded state to restore normal UI
-        emit(currentState);
-      } catch (e) {
-        emit(DashboardError('Failed to export data: ${e.toString()}'));
-      }
+    if (currentState is! DashboardLoaded) return;
+
+    emit(const DashboardLoading());
+    try {
+      // Simulate an export processing delay
+      await Future.delayed(const Duration(seconds: 2));
+      emit(DashboardExportSuccess(
+        currentState.stats,
+        'Data exported successfully to ${event.format} format'
+      ));
+    } catch (e) {
+      emit(DashboardError('Failed to export data: ${e.toString()}'));
+    } finally {
+      // Restore the loaded state (with fresh stats) so the UI returns to normal
+      final result = await getStatsUseCase();
+      result.fold(
+        (failure) => emit(DashboardError(failure.message)),
+        (stats) => emit(DashboardLoaded(stats)),
+      );
     }
   }
 }

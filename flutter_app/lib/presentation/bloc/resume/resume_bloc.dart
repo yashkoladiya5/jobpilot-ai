@@ -32,11 +32,7 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     Emitter<ResumeState> emit,
   ) async {
     emit(const ResumeLoading());
-    final result = await _getResumesUseCase();
-    await result.fold(
-      (failure) async => emit(ResumeError(_mapFailureToMessage(failure))),
-      (resumes) async => emit(ResumesLoaded(resumes)),
-    );
+    await _loadList(emit);
   }
 
   Future<void> _onUploadResume(
@@ -55,7 +51,7 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
       (failure) async => emit(ResumeError(_mapFailureToMessage(failure))),
       (resume) async {
         emit(UploadSuccess(resume));
-        await _reload(emit);
+        await _loadList(emit);
       },
     );
   }
@@ -70,7 +66,7 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
       (failure) async => emit(ResumeError(_mapFailureToMessage(failure))),
       (_) async {
         emit(const ResumeOperationSuccess('Resume deleted successfully'));
-        await _reload(emit);
+        await _loadList(emit);
       },
     );
   }
@@ -85,16 +81,16 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
       (failure) async => emit(ResumeError(_mapFailureToMessage(failure))),
       (_) async {
         emit(const ResumeOperationSuccess('Primary resume updated'));
-        await _reload(emit);
+        await _loadList(emit);
       },
     );
   }
 
-  Future<void> _reload(Emitter<ResumeState> emit) async {
+  Future<void> _loadList(Emitter<ResumeState> emit) async {
     final result = await _getResumesUseCase();
-    await result.fold(
-      (failure) async => emit(ResumeError(_mapFailureToMessage(failure))),
-      (resumes) async => emit(ResumesLoaded(resumes)),
+    result.fold(
+      (failure) => emit(ResumeError(_mapFailureToMessage(failure))),
+      (resumes) => emit(ResumesLoaded(resumes)),
     );
   }
 

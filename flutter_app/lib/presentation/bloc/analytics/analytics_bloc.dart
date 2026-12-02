@@ -71,8 +71,11 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     Emitter<AnalyticsState> emit,
   ) async {
     emit(AnalyticsLoading());
-    final pipelineResult = await _getPipeline();
-    final timelineResult = await _getTimeline();
+    // Fetch both datasets concurrently to halve the refresh latency.
+    final pipelineFuture = _getPipeline();
+    final timelineFuture = _getTimeline();
+    final pipelineResult = await pipelineFuture;
+    final timelineResult = await timelineFuture;
     pipelineResult.fold(
       (failure) => emit(AnalyticsError(failure.message)),
       (analytics) {

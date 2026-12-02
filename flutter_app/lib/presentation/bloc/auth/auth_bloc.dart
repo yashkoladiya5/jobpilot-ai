@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/usecases/auth/login_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/auth/logout_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/auth/register_usecase.dart';
@@ -33,7 +32,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     final result = await _loginUseCase(event.email, event.password);
     result.fold(
-      (failure) => emit(AuthError(message: _mapFailureToMessage(failure))),
+      (failure) => emit(AuthError(message: failure.message)),
       (user) => emit(Authenticated(user: user)),
     );
   }
@@ -46,7 +45,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final result =
         await _registerUseCase(event.email, event.password, event.name);
     result.fold(
-      (failure) => emit(AuthError(message: _mapFailureToMessage(failure))),
+      (failure) => emit(AuthError(message: failure.message)),
       (user) => emit(Authenticated(user: user)),
     );
   }
@@ -79,22 +78,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     final result = await _logoutUseCase();
     result.fold(
-      (failure) => emit(AuthError(message: _mapFailureToMessage(failure))),
+      (failure) => emit(AuthError(message: failure.message)),
       (_) => emit(const Unauthenticated()),
-    );
-  }
-
-  String _mapFailureToMessage(Failure failure) {
-    return failure.maybeWhen(
-      serverFailure: (message, code) => message,
-      networkFailure: (message, code) => message,
-      authFailure: (message, code) => message,
-      validationFailure: (message, code) => message,
-      cacheFailure: (message, code) => message,
-      notFoundFailure: (message, code) => message,
-      timeoutFailure: (message, code) => message,
-      aiProcessingFailure: (message, code) => message,
-      orElse: () => failure.message,
     );
   }
 }
