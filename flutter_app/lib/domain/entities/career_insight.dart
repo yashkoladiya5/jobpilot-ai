@@ -57,7 +57,7 @@ class CareerInsight {
 
   /// Average of all tracked health dimensions as a 0-100 score.
   int get overallHealth {
-    const weights = [
+    final weights = [
       careerScore,
       interviewReadiness,
       resumeStrength,
