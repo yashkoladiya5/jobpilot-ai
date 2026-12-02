@@ -47,12 +47,21 @@ export class JobService {
       where.location = { contains: query.location, mode: "insensitive" };
     }
     if (query?.remoteOnly) {
-      where.location = { contains: "remote", mode: "insensitive" };
+      // Combine with an explicit location filter instead of overwriting it.
+      const remoteClause = { contains: "remote", mode: "insensitive" as const };
+      where.location = where.location
+        ? { AND: [where.location, remoteClause] }
+        : remoteClause;
     }
     if (query?.dateFrom || query?.dateTo) {
       where.appliedDate = {};
       if (query.dateFrom) where.appliedDate.gte = new Date(query.dateFrom);
-      if (query.dateTo) where.appliedDate.lte = new Date(query.dateTo);
+      if (query.dateTo) {
+        // Include the whole end day, not just midnight of it.
+        const end = new Date(query.dateTo);
+        end.setHours(23, 59, 59, 999);
+        where.appliedDate.lte = end;
+      }
     }
     const orderBy: Prisma.JobApplicationOrderByWithRelationInput = { appliedDate: "desc" };
     if (query?.sortBy) {

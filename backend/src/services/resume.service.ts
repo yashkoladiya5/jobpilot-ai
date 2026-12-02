@@ -69,7 +69,23 @@ export class ResumeService {
       // file may already be deleted, continue
     }
 
-    await prisma.resume.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      await tx.resume.delete({ where: { id } });
+      // Promote the most recent remaining resume when the primary is removed
+      // so the user is never left without a default resume for matching.
+      if (resume.isPrimary) {
+        const next = await tx.resume.findFirst({
+          where: { userId },
+          orderBy: { createdAt: "desc" },
+        });
+        if (next) {
+          await tx.resume.update({
+            where: { id: next.id },
+            data: { isPrimary: true },
+          });
+        }
+      }
+    });
   }
 
   async setPrimaryResume(userId: string, id: string) {

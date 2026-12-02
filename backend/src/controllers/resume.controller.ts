@@ -32,22 +32,29 @@ export const getResumes = asyncHandler(async (req: Request, res: Response) => {
   // Optional pagination parsing
   const parsedLimit = parsePositiveInt(limit, undefined);
   const parsedOffset = parsePositiveInt(offset, undefined);
-  
+
   if ((parsedLimit !== undefined && (isNaN(parsedLimit) || parsedLimit < 1)) ||
       (parsedOffset !== undefined && (isNaN(parsedOffset) || parsedOffset < 0))) {
     throw ApiError.badRequest("Limit must be a positive integer and offset must be a non-negative integer");
   }
 
-  const resumes = await resumeService.getResumes(userId);
+  const allResumes = await resumeService.getResumes(userId);
+
+  // Apply the requested pagination window before responding.
+  const start = parsedOffset ?? 0;
+  const resumes =
+    parsedLimit !== undefined
+      ? allResumes.slice(start, start + parsedLimit)
+      : allResumes.slice(start);
 
   res.status(200).json({
     success: true,
-    message: `Resumes fetched successfully for user ${userId}`,
+    message: "Resumes fetched successfully",
     data: resumes,
     meta: {
-       totalCount: resumes.length,
-       limit: parsedLimit || resumes.length,
-       offset: parsedOffset || 0
+       totalCount: allResumes.length,
+       limit: parsedLimit ?? allResumes.length,
+       offset: start,
     }
   });
 });
