@@ -170,7 +170,7 @@ class __$$DashboardStatsImplCopyWithImpl<$Res>
 
 /// @nodoc
 @JsonSerializable()
-class _$DashboardStatsImpl implements _DashboardStats {
+class _$DashboardStatsImpl extends _DashboardStats {
   const _$DashboardStatsImpl({
     required this.totalApplications,
     required final List<StatusCount> byStatus,
@@ -178,7 +178,8 @@ class _$DashboardStatsImpl implements _DashboardStats {
     required this.recentActivity,
     required this.resumeCount,
   }) : _byStatus = byStatus,
-       _recentApplications = recentApplications;
+       _recentApplications = recentApplications,
+       super._();
 
   factory _$DashboardStatsImpl.fromJson(Map<String, dynamic> json) =>
       _$$DashboardStatsImplFromJson(json);
@@ -258,7 +259,7 @@ class _$DashboardStatsImpl implements _DashboardStats {
   }
 }
 
-abstract class _DashboardStats implements DashboardStats {
+abstract class _DashboardStats extends DashboardStats {
   const factory _DashboardStats({
     required final int totalApplications,
     required final List<StatusCount> byStatus,
@@ -266,6 +267,7 @@ abstract class _DashboardStats implements DashboardStats {
     required final int recentActivity,
     required final int resumeCount,
   }) = _$DashboardStatsImpl;
+  const _DashboardStats._() : super._();
 
   factory _DashboardStats.fromJson(Map<String, dynamic> json) =
       _$DashboardStatsImpl.fromJson;
