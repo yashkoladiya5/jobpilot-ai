@@ -115,6 +115,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     required String description,
     required Color color,
   }) {
+    final theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color titleColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final Color bodyColor =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32),
       child: Column(
@@ -133,17 +140,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: titleColor,
                 ),
           ),
           const SizedBox(height: 16),
           Text(
             description,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: AppColors.textSecondary,
+            style: theme.textTheme.bodyLarge?.copyWith(
+                  color: bodyColor,
                   height: 1.4,
                 ),
           ),

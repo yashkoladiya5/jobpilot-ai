@@ -44,6 +44,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
 
+    final theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
@@ -81,12 +84,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 12),
                     Text(
                       AppConstants.appName,
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineSmall
-                          ?.copyWith(
+                      style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppColors.primaryDark,
+                            color: isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.primaryDark,
                             letterSpacing: -0.5,
                           ),
                     ),
@@ -94,10 +96,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       'Welcome back! Please sign in to continue managing your career journey.',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: AppColors.textSecondary, height: 1.4),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.textSecondary,
+                            height: 1.4,
+                          ),
                     ),
                     SizedBox(height: size.height * 0.04),
                     Form(
