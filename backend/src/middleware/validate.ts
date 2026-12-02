@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { ZodSchema, ZodError } from "zod";
+import { ZodSchema } from "zod";
 
 /**
  * Generic validation middleware using Zod schemas.
@@ -8,29 +8,38 @@ import { ZodSchema, ZodError } from "zod";
  */
 export const validate = (schema: ZodSchema) => {
   return (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      schema.parse({
-        body: req.body,
-        params: req.params,
-        query: req.query,
-      });
-      next();
-    } catch (error) {
-      if (error instanceof ZodError) {
-        const errors = error.errors.map((e) => ({
-          field: e.path.join("."),
-          message: e.message,
-        }));
+    const parsed = schema.safeParse({
+      body: req.body,
+      params: req.params,
+      query: req.query,
+    });
 
-        res.status(400).json({
-          success: false,
-          message: "Validation failed",
-          errors,
-          data: null,
-        });
-        return;
-      }
-      next(error);
+    if (!parsed.success) {
+      const errors = parsed.error.errors.map((e) => ({
+        field: e.path.join("."),
+        message: e.message,
+      }));
+
+      res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors,
+        data: null,
+      });
+      return;
     }
+
+    // Write the coerced/transformed values back onto the request so
+    // downstream handlers see normalized data (defaults applied, email
+    // lowercased, strings trimmed, etc.).
+    const { body, params, query } = parsed.data as {
+      body?: unknown;
+      params?: unknown;
+      query?: unknown;
+    };
+    if (body !== undefined) req.body = body;
+    if (params !== undefined) req.params = params as Request["params"];
+    if (query !== undefined) req.query = query as Request["query"];
+    next();
   };
 };

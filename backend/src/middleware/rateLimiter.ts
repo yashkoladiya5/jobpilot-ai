@@ -4,24 +4,35 @@ interface RateLimitConfig {
   windowMs: number;
   max: number;
   message: string;
+  /** Do not count successful (2xx) requests against the limit. */
+  skipSuccessfulRequests?: boolean;
 }
 
-const createLimiter = ({ windowMs, max, message }: RateLimitConfig) =>
+const createLimiter = ({
+  windowMs,
+  max,
+  message,
+  skipSuccessfulRequests = false,
+}: RateLimitConfig) =>
   rateLimit({
     windowMs,
     max,
     standardHeaders: true,
     legacyHeaders: false,
+    skipSuccessfulRequests,
     message: { success: false, message, data: null },
   });
 
 /**
  * Limits the number of authentication attempts to prevent brute-force attacks.
+ * Successful logins/registrations are not counted, so legitimate users are
+ * never locked out while repeated failures escalate quickly.
  */
 export const authLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   max: 10,
   message: "Too many attempts. Please try again after 15 minutes.",
+  skipSuccessfulRequests: true,
 });
 
 export const apiLimiter = createLimiter({

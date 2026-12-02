@@ -37,12 +37,12 @@ export class ApiError extends Error {
     return new ApiError(429, message);
   }
 
-  static internal(message: string): ApiError {
-    return new ApiError(500, message);
+  static payloadTooLarge(message: string): ApiError {
+    return new ApiError(413, message);
   }
 
-  static notImplemented(message: string = "Not Implemented"): ApiError {
-    return new ApiError(501, message);
+  static internal(message: string): ApiError {
+    return new ApiError(500, message);
   }
 
   static badGateway(message: string = "Bad Gateway"): ApiError {
@@ -51,5 +51,10 @@ export class ApiError extends Error {
   
   static serviceUnavailable(message: string = "Service Unavailable"): ApiError {
     return new ApiError(503, message);
+  }
+
+  /** True for client errors (4xx) that callers can reasonably recover from. */
+  get isClientError(): boolean {
+    return this.statusCode >= 400 && this.statusCode < 500;
   }
 }
