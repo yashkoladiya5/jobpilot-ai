@@ -34,3 +34,15 @@ export async function requireOwnedJob<T extends Prisma.JobApplicationInclude>(
   }
   return job;
 }
+/**
+ * Returns whether a job application exists and belongs to the user, sparing
+ * callers the findFirst + null-check boilerplate. A blank id is absent.
+ */
+export async function jobExistsForUser(userId: string, jobId: string): Promise<boolean> {
+  if (!userId?.trim() || !jobId?.trim()) return false;
+  const job = await prisma.jobApplication.findFirst({
+    where: { id: jobId, userId },
+    select: { id: true },
+  });
+  return job !== null;
+}

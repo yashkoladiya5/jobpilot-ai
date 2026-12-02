@@ -27,3 +27,15 @@ export async function requireOwnedResume<T extends Prisma.ResumeInclude>(
   }
   return resume;
 }
+/**
+ * Returns whether a resume exists and belongs to the user, sparing callers
+ * the findFirst + null-check boilerplate. A blank id is absent.
+ */
+export async function resumeExistsForUser(userId: string, resumeId: string): Promise<boolean> {
+  if (!userId?.trim() || !resumeId?.trim()) return false;
+  const resume = await prisma.resume.findFirst({
+    where: { id: resumeId, userId },
+    select: { id: true },
+  });
+  return resume !== null;
+}
