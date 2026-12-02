@@ -14,6 +14,9 @@ class StatusChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: config.backgroundColor,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: config.textColor.withValues(alpha: 0.25),
+        ),
       ),
       child: Text(
         _getStatusLabel(status),
@@ -111,5 +114,27 @@ extension ApplicationStatusExtensions on ApplicationStatus {
     return this == ApplicationStatus.offer || 
            this == ApplicationStatus.rejected || 
            this == ApplicationStatus.withdrawn;
+  }
+
+  bool get isActive {
+    return this == ApplicationStatus.applied || 
+           this == ApplicationStatus.interview;
+  }
+
+  String get label {
+    switch (this) {
+      case ApplicationStatus.saved:
+        return 'Saved';
+      case ApplicationStatus.applied:
+        return 'Applied';
+      case ApplicationStatus.interview:
+        return 'Interview';
+      case ApplicationStatus.offer:
+        return 'Offer';
+      case ApplicationStatus.rejected:
+        return 'Rejected';
+      case ApplicationStatus.withdrawn:
+        return 'Withdrawn';
+    }
   }
 }

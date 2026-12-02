@@ -43,13 +43,20 @@ class Validators {
     return null;
   }
 
-  static String? url(String? value) {
+  static String? url(String? value, {bool requireHttps = false}) {
     if (value == null || value.trim().isEmpty) {
       return null;
     }
     final uri = Uri.tryParse(value.trim());
     if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
       return 'Please enter a valid URL';
+    }
+    const allowedSchemes = ['http', 'https'];
+    if (!allowedSchemes.contains(uri.scheme.toLowerCase())) {
+      return 'URL must start with http:// or https://';
+    }
+    if (requireHttps && uri.scheme.toLowerCase() != 'https') {
+      return 'URL must use https://';
     }
     return null;
   }
@@ -75,6 +82,42 @@ class Validators {
     if (value == null || value.trim().isEmpty) return null;
     if (value.trim().length < min) {
       return '$fieldName must be at least $min characters';
+    }
+    return null;
+  }
+
+  static String? maxLength(String? value, int max, [String fieldName = 'Field']) {
+    if (value == null) return null;
+    if (value.length > max) {
+      return '$fieldName must not exceed $max characters';
+    }
+    return null;
+  }
+
+  static String? number(
+    String? value, {
+    double? min,
+    double? max,
+    String fieldName = 'Value',
+  }) {
+    if (value == null || value.trim().isEmpty) return null;
+    final parsed = double.tryParse(value.trim().replaceAll(',', ''));
+    if (parsed == null) {
+      return '$fieldName must be a valid number';
+    }
+    if (min != null && parsed < min) {
+      return '$fieldName must be at least $min';
+    }
+    if (max != null && parsed > max) {
+      return '$fieldName must not exceed $max';
+    }
+    return null;
+  }
+
+  static String? compose(List<String? Function()> validators) {
+    for (final validate in validators) {
+      final error = validate();
+      if (error != null) return error;
     }
     return null;
   }

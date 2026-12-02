@@ -11,7 +11,14 @@ class AuthTextField extends StatelessWidget {
   final String? Function(String?)? validator;
   final TextInputAction? textInputAction;
   final void Function(String)? onSubmitted;
+  final void Function(String)? onChanged;
   final int? maxLines;
+  final int? maxLength;
+  final bool enabled;
+  final AutovalidateMode? autovalidateMode;
+  final TextCapitalization textCapitalization;
+  final Iterable<String>? autofillHints;
+  final String? helperText;
 
   const AuthTextField({
     super.key,
@@ -25,7 +32,14 @@ class AuthTextField extends StatelessWidget {
     this.validator,
     this.textInputAction,
     this.onSubmitted,
+    this.onChanged,
     this.maxLines = 1,
+    this.maxLength,
+    this.enabled = true,
+    this.autovalidateMode,
+    this.textCapitalization = TextCapitalization.none,
+    this.autofillHints,
+    this.helperText,
   });
 
   @override
@@ -37,10 +51,26 @@ class AuthTextField extends StatelessWidget {
       validator: validator,
       textInputAction: textInputAction,
       onFieldSubmitted: onSubmitted,
+      onChanged: onChanged,
       maxLines: maxLines,
+      maxLength: maxLength,
+      enabled: enabled,
+      autovalidateMode: autovalidateMode,
+      textCapitalization: textCapitalization,
+      autofillHints: autofillHints,
+      buildCounter:
+          maxLength == null
+              ? null
+              : (
+                  context,
+                  {required currentLength,
+                  required isFocused,
+                  maxLength,
+                }) => null,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
+        helperText: helperText,
         prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
         suffixIcon: suffixIcon,
       ),

@@ -25,10 +25,13 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 86,
-              color: theme.colorScheme.primary.withValues(alpha: 0.4),
+            Semantics(
+              label: 'Empty state illustration',
+              child: Icon(
+                icon,
+                size: 86,
+                color: theme.colorScheme.primary.withValues(alpha: 0.4),
+              ),
             ),
             const SizedBox(height: 16),
             Text(
@@ -100,6 +103,26 @@ extension EmptyStatePresets on EmptyState {
       subtitle: 'You need to be logged in to view this content',
       actionLabel: onLogin != null ? 'Log In' : null,
       onAction: onLogin,
+    );
+  }
+
+  static EmptyState noResumes({VoidCallback? onUpload}) {
+    return EmptyState(
+      icon: Icons.description_outlined,
+      message: 'No resumes yet',
+      subtitle: 'Upload your first resume to unlock AI-powered matching and insights',
+      actionLabel: onUpload != null ? 'Upload Resume' : null,
+      onAction: onUpload,
+    );
+  }
+
+  static EmptyState noApplications({VoidCallback? onAdd}) {
+    return EmptyState(
+      icon: Icons.work_outline_rounded,
+      message: 'No applications tracked',
+      subtitle: 'Start tracking your job applications to see progress here',
+      actionLabel: onAdd != null ? 'Add Application' : null,
+      onAction: onAdd,
     );
   }
 }

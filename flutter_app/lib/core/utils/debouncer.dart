@@ -6,9 +6,16 @@ class Debouncer {
 
   Debouncer({required this.delay});
 
+  bool get isRunning => _timer?.isActive ?? false;
+
   void call(void Function() action) {
     _timer?.cancel();
     _timer = Timer(delay, action);
+  }
+
+  void runNow(void Function() action) {
+    _timer?.cancel();
+    action();
   }
 
   void dispose() {
@@ -23,6 +30,8 @@ class Throttler {
   bool _isThrottling = false;
 
   Throttler({required this.delay});
+
+  bool get isThrottling => _isThrottling;
 
   void call(void Function() action) {
     if (_isThrottling) return;
