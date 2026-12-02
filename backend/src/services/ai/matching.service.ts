@@ -146,7 +146,12 @@ export class MatchingService {
     }
 
     // Reuse the ownership-checked resume instead of a second, unscoped fetch.
-    const resumeText = await readTextFileOrThrow(resume.filePath, "Resume file could not be read.");
+    // Cap prompt size for very large resumes to protect token budgets.
+    const MAX_RESUME_CHARS = 60000;
+    const resumeText = (await readTextFileOrThrow(
+      resume.filePath,
+      "Resume file could not be read."
+    )).slice(0, MAX_RESUME_CHARS);
 
     const resumeLower = resumeText.toLowerCase();
     const valuesLower = companyValuesText.toLowerCase();

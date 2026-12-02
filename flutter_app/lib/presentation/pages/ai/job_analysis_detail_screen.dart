@@ -55,15 +55,13 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (analysis.jobTitle != null) ...[
-          Text(
-            analysis.jobTitle!,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+        Text(
+          analysis.displayTitle,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
           ),
-          const SizedBox(height: 4),
-        ],
+        ),
+        const SizedBox(height: 4),
         Text(
           'Analyzed on ${DateFormat('MMM dd, yyyy').format(analysis.analyzedAt)}',
           style: theme.textTheme.bodySmall?.copyWith(

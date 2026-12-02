@@ -254,11 +254,15 @@ class _MatchingScreenState extends State<MatchingScreen> {
                         Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              '${(value * 100).round()}%',
-                              style: theme.textTheme.displaySmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: scoreColor,
+                            Semantics(
+                              label:
+                                  'Match score ${result.displayScore} percent, ${result.verdictLabel}',
+                              child: Text(
+                                '${result.displayScore}%',
+                                style: theme.textTheme.displaySmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: scoreColor,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 4),

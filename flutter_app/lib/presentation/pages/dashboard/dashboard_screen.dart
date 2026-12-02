@@ -57,12 +57,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  int _statusCount(DashboardStats stats, String status) {
-    return stats.byStatus
-        .where((s) => s.status == status)
-        .fold(0, (sum, s) => sum + s.count);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -108,9 +102,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildDashboardContent(BuildContext context, DashboardStats stats) {
-    final interviewCount = _statusCount(stats, 'INTERVIEW');
-    final savedCount = _statusCount(stats, 'SAVED');
-    final offerCount = _statusCount(stats, 'OFFER');
+    final interviewCount = stats.countFor('INTERVIEW');
+    final savedCount = stats.countFor('SAVED');
+    final offerCount = stats.countFor('OFFER');
 
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
