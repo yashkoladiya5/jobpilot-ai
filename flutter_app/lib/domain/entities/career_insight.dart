@@ -54,4 +54,20 @@ class CareerInsight {
                     CareerHistoryPoint.fromJson(e as Map<String, dynamic>))
                 .toList() ?? [],
       );
+
+  /// Average of all tracked health dimensions as a 0-100 score.
+  int get overallHealth {
+    const weights = [
+      careerScore,
+      interviewReadiness,
+      resumeStrength,
+      jobMatchQuality,
+      applicationSuccessRate,
+    ];
+    final avg = weights.reduce((a, b) => a + b) / weights.length;
+    return avg.round();
+  }
+
+  /// True when at least one skill gap was flagged for follow-up.
+  bool get hasSkillGaps => skillGaps.isNotEmpty;
 }

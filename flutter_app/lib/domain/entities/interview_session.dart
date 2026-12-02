@@ -64,4 +64,20 @@ class InterviewSession {
             .toList(),
         createdAt: DateTime.parse(json['createdAt'] as String),
       );
+
+  /// True when the session has been fully answered and scored.
+  bool get isCompleted => status.toLowerCase() == 'completed';
+
+  /// Progress through the question set as a 0.0–1.0 fraction.
+  double get progress => totalQuestions == 0
+      ? 0
+      : (answeredQuestions / totalQuestions).clamp(0.0, 1.0);
+
+  /// Question currently awaiting an answer, or null when done.
+  InterviewQuestion? get nextQuestion {
+    for (final q in questions) {
+      if (q.answer == null || q.answer!.trim().isEmpty) return q;
+    }
+    return null;
+  }
 }
