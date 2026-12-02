@@ -40,9 +40,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       body: RefreshIndicator(
         onRefresh: () async {
           final bloc = context.read<AnalyticsBloc>();
-          await bloc.stream.firstWhere(
-            (s) => s is AnalyticsLoaded || s is AnalyticsError,
-          );
+          // Fire the refresh first, then await its resulting state.
           bloc.add(const RefreshAllAnalytics());
           await bloc.stream.firstWhere(
             (s) => s is AnalyticsLoaded || s is AnalyticsError,

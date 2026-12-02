@@ -9,7 +9,6 @@ import 'package:jobpilot_ai/presentation/bloc/ai_match/ai_match_state.dart';
 import 'package:jobpilot_ai/presentation/bloc/resume/resume_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/resume/resume_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/resume/resume_state.dart';
-import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
 import 'package:shimmer/shimmer.dart';
 
 class MatchingScreen extends StatefulWidget {
@@ -79,16 +78,23 @@ class _MatchingScreenState extends State<MatchingScreen> {
               if (matchState is AiMatchLoaded) {
                 setState(() => _lastResult = matchState.result);
               }
+              if (matchState is AiMatchError) {
+                // Keep the form on screen so the user's input is not lost.
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(matchState.message),
+                    backgroundColor: theme.colorScheme.error,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
             },
             builder: (context, matchState) {
               return switch (matchState) {
-                AiMatchInitial() => _buildForm(theme, resumes),
+                AiMatchInitial() || AiMatchError() =>
+                  _buildForm(theme, resumes),
                 AiMatchMatching() => const _MatchingShimmer(),
                 AiMatchLoaded(:final result) => _buildForm(theme, resumes, result),
-                AiMatchError(:final message) => ErrorDisplay(
-                    message: message,
-                    onRetry: _match,
-                  ),
               };
             },
           );

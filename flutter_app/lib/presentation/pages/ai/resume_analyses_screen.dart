@@ -29,12 +29,10 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
 
   Future<void> _onRefresh() {
     final bloc = context.read<AiResumeBloc>();
-    return bloc.stream
-        .firstWhere(
-          (s) => s is AiResumeAnalysesLoaded || s is AiResumeError,
-        )
-        .then(
-      (_) => bloc.add(const LoadAllResumeAnalyses()),
+    // Trigger the reload first so the awaited state is the fresh result.
+    bloc.add(const LoadAllResumeAnalyses());
+    return bloc.stream.firstWhere(
+      (s) => s is AiResumeAnalysesLoaded || s is AiResumeError,
     );
   }
 
@@ -69,9 +67,8 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
 
   Widget _buildList(List<ResumeAnalysis> analyses) {
     if (analyses.isEmpty) {
-      return const EmptyState(
-        icon: Icons.analytics_outlined,
-        message: 'No analyses yet.\nUpload a resume and analyze it.',
+      return EmptyState.noResumes(
+        onUpload: () => context.go('/resumes'),
       );
     }
 

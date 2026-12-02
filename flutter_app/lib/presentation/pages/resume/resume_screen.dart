@@ -220,9 +220,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
     return RefreshIndicator(
       onRefresh: () async {
         final bloc = context.read<ResumeBloc>();
-        await bloc.stream.firstWhere(
-          (s) => s is ResumesLoaded || s is ResumeError,
-        );
+        // Fire the reload first, then await its resulting state.
         bloc.add(const LoadResumes());
         await bloc.stream.firstWhere(
           (s) => s is ResumesLoaded || s is ResumeError,

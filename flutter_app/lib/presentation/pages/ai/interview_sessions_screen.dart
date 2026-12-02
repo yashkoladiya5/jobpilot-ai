@@ -52,9 +52,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
           return RefreshIndicator(
             onRefresh: () async {
               final bloc = context.read<InterviewBloc>();
-              await bloc.stream.firstWhere(
-                (s) => s is InterviewSessionsLoaded || s is InterviewError,
-              );
+              // Fire the reload first, then await its resulting state.
               bloc.add(const LoadInterviewSessions());
               await bloc.stream.firstWhere(
                 (s) => s is InterviewSessionsLoaded || s is InterviewError,

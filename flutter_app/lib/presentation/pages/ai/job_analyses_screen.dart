@@ -29,12 +29,10 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
 
   Future<void> _onRefresh() {
     final bloc = context.read<AiJobBloc>();
-    return bloc.stream
-        .firstWhere(
-          (s) => s is AiJobAnalysesLoaded || s is AiJobError,
-        )
-        .then(
-      (s) => bloc.add(const LoadAllJobAnalyses()),
+    // Trigger the reload first so the awaited state is the fresh result.
+    bloc.add(const LoadAllJobAnalyses());
+    return bloc.stream.firstWhere(
+      (s) => s is AiJobAnalysesLoaded || s is AiJobError,
     );
   }
 
@@ -69,9 +67,12 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
 
   Widget _buildList(List<JobAnalysis> analyses) {
     if (analyses.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.analytics_outlined,
-        message: 'No job analyses yet.\nPaste a job description to analyze.',
+        message: 'No job analyses yet',
+        subtitle: 'Paste a job description in the AI hub to get an instant ATS-style breakdown.',
+        actionLabel: 'Analyze a Job',
+        onAction: () => context.go('/ai'),
       );
     }
 

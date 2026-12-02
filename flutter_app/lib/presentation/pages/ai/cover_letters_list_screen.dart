@@ -49,9 +49,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
           return RefreshIndicator(
             onRefresh: () async {
               final bloc = context.read<CoverLetterBloc>();
-              await bloc.stream.firstWhere(
-                (s) => s is CoverLettersLoaded || s is CoverLetterError,
-              );
+              // Fire the reload first, then await its resulting state.
               bloc.add(const LoadCoverLetters());
               await bloc.stream.firstWhere(
                 (s) => s is CoverLettersLoaded || s is CoverLetterError,
