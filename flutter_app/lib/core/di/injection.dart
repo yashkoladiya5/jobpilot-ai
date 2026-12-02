@@ -8,10 +8,25 @@ import 'injection.config.dart';
 final getIt = GetIt.instance;
 
 /// Configures and initializes all generated dependencies.
-/// This must be called before the app starts to ensure all services are ready.
+///
+/// This must be called before the app starts to ensure all services are
+/// ready. The optional [environment] lets tests bootstrap a restricted
+/// registration set (matching the `@Environment` annotations in modules).
+///
+/// Calling it twice throws, which fails fast in debug builds instead of
+/// silently overwriting singletons with a second container population.
 @InjectableInit()
-void configureDependencies() {
-  developer.log('Initializing Dependency Injection...', name: 'GetIt');
-  getIt.init();
+void configureDependencies({String? environment}) {
+  if (_initialized) {
+    throw StateError('configureDependencies() was called more than once');
+  }
+  _initialized = true;
+  developer.log(
+    'Initializing Dependency Injection (env: ${environment ?? "default"})...',
+    name: 'GetIt',
+  );
+  getIt.$initGetIt(environment: environment);
   developer.log('Dependency Injection initialized successfully.', name: 'GetIt');
 }
+
+bool _initialized = false;

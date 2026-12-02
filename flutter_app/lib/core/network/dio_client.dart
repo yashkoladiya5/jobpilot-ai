@@ -12,13 +12,17 @@ class DioClient {
   late final Dio _dio;
   late final FlutterSecureStorage _storage;
 
+  /// Request timeout shared by every client call; surfaced as a constant so
+  /// timeouts in error copy stay in sync with actual behaviour.
+  static const requestTimeout = Duration(seconds: 30);
+
   DioClient() {
     _storage = const FlutterSecureStorage();
     _dio = Dio(
       BaseOptions(
         baseUrl: AppConstants.apiBaseUrl,
-        connectTimeout: const Duration(seconds: 30),
-        receiveTimeout: const Duration(seconds: 30),
+        connectTimeout: requestTimeout,
+        receiveTimeout: requestTimeout,
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -213,8 +217,9 @@ class _ErrorInterceptor extends Interceptor {
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
         rejectWith(
-          const TimeoutException(
-            message: 'The connection timed out after 30 seconds. Please check your network and try again.',
+          TimeoutException(
+            message:
+                'The connection timed out after ${DioClient.requestTimeout.inSeconds} seconds. Please check your network and try again.',
             statusCode: 408,
           ),
         );

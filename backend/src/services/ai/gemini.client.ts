@@ -25,6 +25,14 @@ export async function generateStructuredResponse<T>(
     return { success: false, error: 'GEMINI_API_KEY is not configured' };
   }
 
+  // Very large prompts waste tokens and degrade output quality; truncate
+  // long free-text inputs before they reach the model.
+  const MAX_PROMPT_CHARS = 120_000;
+  const effectivePrompt =
+    prompt.length > MAX_PROMPT_CHARS
+      ? `${prompt.slice(0, MAX_PROMPT_CHARS)}\n\n[Input truncated due to length]`
+      : prompt;
+
   let lastError: string = '';
 
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -34,7 +42,7 @@ export async function generateStructuredResponse<T>(
       const startTime = Date.now();
       logger.info(`[Gemini] Sending prompt (Attempt ${attempt + 1}/${retries + 1})...`);
 
-      const result = await model.generateContent(prompt);
+      const result = await model.generateContent(effectivePrompt);
       const response = result.response;
       const text = response.text();
 

@@ -65,7 +65,12 @@ export const errorHandler = (
     const message =
       err.code === "LIMIT_FILE_SIZE"
         ? "File too large. Maximum size is 5MB."
-        : err.message;
+        : err.code === "LIMIT_UNEXPECTED_FILE"
+          ? `Unexpected upload field "${err.field ?? "unknown"}". Upload resumes via the "resume" field.`
+          : err.code === "LIMIT_FILE_COUNT"
+            ? "Too many files uploaded at once."
+            : err.message;
+    logger.warn(`[Upload Error] ${err.code}: ${err.message}`);
     sendError(400, message);
     return;
   }
