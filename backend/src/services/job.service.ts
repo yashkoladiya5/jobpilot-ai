@@ -43,15 +43,24 @@ export class JobService {
         { notes: { contains: query.search, mode: "insensitive" } },
       ];
     }
+    // Location constraints compose with AND: an explicit location filter and
+    // remoteOnly can both apply without overwriting each other.
+    const locationFilters: Prisma.JobApplicationWhereInput[] = [];
     if (query?.location) {
-      where.location = { contains: query.location, mode: "insensitive" };
+      locationFilters.push({
+        location: { contains: query.location, mode: "insensitive" },
+      });
     }
     if (query?.remoteOnly) {
-      // Combine with an explicit location filter instead of overwriting it.
-      const remoteClause = { contains: "remote", mode: "insensitive" as const };
-      where.location = where.location
-        ? { AND: [where.location, remoteClause] }
-        : remoteClause;
+      locationFilters.push({
+        location: { contains: "remote", mode: "insensitive" },
+      });
+    }
+    if (locationFilters.length === 1) {
+      where.location = locationFilters[0].location;
+    } else if (locationFilters.length > 1) {
+      const existingAnd = Array.isArray(where.AND) ? where.AND : [];
+      where.AND = [...existingAnd, ...locationFilters];
     }
     if (query?.dateFrom || query?.dateTo) {
       where.appliedDate = {};
