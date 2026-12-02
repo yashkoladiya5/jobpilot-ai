@@ -135,9 +135,6 @@ extension GetItInjectableX on _i174.GetIt {
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final registerModule = _$RegisterModule();
-    gh.factory<_i887.AiMatchBloc>(() => _i887.AiMatchBloc());
-    gh.factory<_i97.AiJobBloc>(() => _i97.AiJobBloc());
-    gh.factory<_i998.AiResumeBloc>(() => _i998.AiResumeBloc());
     gh.lazySingleton<_i558.FlutterSecureStorage>(
       () => registerModule.secureStorage,
     );
@@ -243,6 +240,13 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i1051.GetResumesUseCase>(
       () => _i1051.GetResumesUseCase(gh<_i621.ResumeRepository>()),
     );
+    gh.factory<_i97.AiJobBloc>(
+      () => _i97.AiJobBloc(
+        gh<_i611.AnalyzeJobUseCase>(),
+        gh<_i694.GetJobAnalysisUseCase>(),
+        gh<_i430.GetJobAnalysesUseCase>(),
+      ),
+    );
     gh.factory<_i711.InterviewBloc>(
       () => _i711.InterviewBloc(
         gh<_i246.GetInterviewSessionsUseCase>(),
@@ -294,11 +298,21 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i73.AuthLocalDataSource>(),
       ),
     );
+    gh.factory<_i887.AiMatchBloc>(
+      () => _i887.AiMatchBloc(gh<_i1028.MatchResumeJobUseCase>()),
+    );
     gh.factory<_i1027.GetTimelineDataUseCase>(
       () => _i1027.GetTimelineDataUseCase(gh<_i1072.AnalyticsRepository>()),
     );
     gh.factory<_i274.GetPipelineAnalyticsUseCase>(
       () => _i274.GetPipelineAnalyticsUseCase(gh<_i1072.AnalyticsRepository>()),
+    );
+    gh.factory<_i998.AiResumeBloc>(
+      () => _i998.AiResumeBloc(
+        gh<_i384.AnalyzeResumeUseCase>(),
+        gh<_i409.GetResumeAnalysisUseCase>(),
+        gh<_i221.GetResumeAnalysesUseCase>(),
+      ),
     );
     gh.factory<_i67.AnalyticsBloc>(
       () => _i67.AnalyticsBloc(
