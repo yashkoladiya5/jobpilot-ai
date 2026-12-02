@@ -16,5 +16,6 @@ Respond ONLY with valid JSON matching this exact schema:
 RESUME TO ANALYZE:
 ${resumeText}
 
-Remember: ONLY return valid JSON. No markdown, no explanations, no other text.`;
+Remember: ONLY return valid JSON. No markdown, no explanations, no other text.`
+  + "\nGround every observation in concrete evidence from the resume; never invent employers, dates, or certifications.";
 }

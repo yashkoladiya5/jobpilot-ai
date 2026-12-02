@@ -24,5 +24,6 @@ Compare the resume against the job description to determine match score and miss
   }
 
   prompt += `\n\nRemember: ONLY return valid JSON. No markdown, no explanations, no other text.`;
+  prompt += `\nKeep every skill name short (1-3 words) and list requirements in the order the posting emphasizes them.`;
   return prompt;
 }
