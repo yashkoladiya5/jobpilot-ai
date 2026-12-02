@@ -10,6 +10,7 @@ class GetInterviewSessionsUseCase {
 
   GetInterviewSessionsUseCase(this.repository);
 
+  /// Delegates to the AI repository for the full collection.
   Future<Either<Failure, List<InterviewSession>>> call() {
     return repository.getInterviewSessions();
   }

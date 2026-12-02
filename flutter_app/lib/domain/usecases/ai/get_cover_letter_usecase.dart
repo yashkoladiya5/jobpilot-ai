@@ -10,7 +10,13 @@ class GetCoverLetterUseCase {
 
   GetCoverLetterUseCase(this.repository);
 
-  Future<Either<Failure, CoverLetter>> call(String id) {
+  /// Delegates to the AI repository after failing fast on blank inputs.
+  Future<Either<Failure, CoverLetter>> call(String id) async {
+    if (id.trim().isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(message: 'Cover letter id is required')),
+      );
+    }
     return repository.getCoverLetter(id);
   }
 }

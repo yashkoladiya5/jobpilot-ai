@@ -10,6 +10,7 @@ class GetCoverLettersUseCase {
 
   GetCoverLettersUseCase(this.repository);
 
+  /// Delegates to the AI repository for the full collection.
   Future<Either<Failure, List<CoverLetter>>> call() {
     return repository.getCoverLetters();
   }
