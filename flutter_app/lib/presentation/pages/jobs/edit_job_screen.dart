@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jobpilot_ai/core/utils/validators.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
 import 'package:jobpilot_ai/domain/repositories/job_repository.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_state.dart';
+import 'package:jobpilot_ai/presentation/widgets/status_chip.dart';
 
 class EditJobScreen extends StatefulWidget {
   final JobApplication job;
@@ -86,6 +88,19 @@ class _EditJobScreenState extends State<EditJobScreen> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
+    final jobUrl = _jobUrlController.text.trim();
+    final urlError = Validators.url(jobUrl);
+    if (urlError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(urlError),
+          backgroundColor: Theme.of(context).colorScheme.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
     final params = UpdateJobParams(
       companyName: _companyNameController.text.trim(),
       role: _roleController.text.trim(),
@@ -125,7 +140,8 @@ class _EditJobScreenState extends State<EditJobScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
-                backgroundColor: Colors.red,
+                backgroundColor: Theme.of(context).colorScheme.error,
+                behavior: SnackBarBehavior.floating,
               ),
             );
           }
@@ -148,22 +164,22 @@ class _EditJobScreenState extends State<EditJobScreen> {
           children: [
             TextFormField(
               controller: _companyNameController,
+              textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Company Name',
                 prefixIcon: Icon(Icons.business),
               ),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Required' : null,
+              validator: Validators.requiredField,
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _roleController,
+              textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Role',
                 prefixIcon: Icon(Icons.work_outline),
               ),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Required' : null,
+              validator: Validators.requiredField,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -173,6 +189,7 @@ class _EditJobScreenState extends State<EditJobScreen> {
                 prefixIcon: Icon(Icons.link),
               ),
               keyboardType: TextInputType.url,
+              validator: Validators.url,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -216,6 +233,12 @@ class _EditJobScreenState extends State<EditJobScreen> {
                 alignLabelWithHint: true,
               ),
               maxLines: 4,
+              maxLength: 500,
+              buildCounter: (context,
+                      {required currentLength,
+                      required isFocused,
+                      maxLength}) =>
+                  currentLength == 0 ? null : Text('$currentLength/$maxLength'),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
@@ -245,20 +268,5 @@ class _EditJobScreenState extends State<EditJobScreen> {
     );
   }
 
-  String _statusLabel(ApplicationStatus status) {
-    switch (status) {
-      case ApplicationStatus.saved:
-        return 'Saved';
-      case ApplicationStatus.applied:
-        return 'Applied';
-      case ApplicationStatus.interview:
-        return 'Interview';
-      case ApplicationStatus.offer:
-        return 'Offer';
-      case ApplicationStatus.rejected:
-        return 'Rejected';
-      case ApplicationStatus.withdrawn:
-        return 'Withdrawn';
-    }
-  }
+  String _statusLabel(ApplicationStatus status) => status.label;
 }

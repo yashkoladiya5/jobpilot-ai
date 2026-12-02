@@ -38,6 +38,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Edit job',
             onPressed: () {
               final state = context.read<JobBloc>().state;
               if (state is JobDetailLoaded) {
@@ -50,6 +51,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
+            tooltip: 'Delete job',
             onPressed: () => _confirmDelete(context),
           ),
         ],
@@ -103,12 +105,22 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
 
   Future<void> _openUrl(String url) async {
     final uri = Uri.tryParse(url);
-    if (uri != null && await canLaunchUrl(uri)) {
+    if (uri == null || !uri.hasScheme) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open URL')),
+        );
+      }
+      return;
+    }
+    try {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open URL')),
-      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open URL')),
+        );
+      }
     }
   }
 

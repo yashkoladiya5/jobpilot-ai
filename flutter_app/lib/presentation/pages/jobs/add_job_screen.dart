@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jobpilot_ai/core/utils/validators.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
 import 'package:jobpilot_ai/domain/repositories/job_repository.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_state.dart';
+import 'package:jobpilot_ai/presentation/widgets/status_chip.dart';
 
 class AddJobScreen extends StatefulWidget {
   const AddJobScreen({super.key});
@@ -70,13 +72,13 @@ class _AddJobScreenState extends State<AddJobScreen> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
-    // Additional validation for URL before submitting
     final urlText = _jobUrlController.text.trim();
-    if (urlText.isNotEmpty && !Uri.parse(urlText).isAbsolute) {
+    final urlError = Validators.url(urlText);
+    if (urlError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid absolute URL for the job.'),
-          backgroundColor: Colors.orange,
+        SnackBar(
+          content: Text(urlError),
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
       return;
@@ -122,7 +124,8 @@ class _AddJobScreenState extends State<AddJobScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
-                backgroundColor: Colors.red,
+                backgroundColor: Theme.of(context).colorScheme.error,
+                behavior: SnackBarBehavior.floating,
               ),
             );
           }
@@ -145,22 +148,22 @@ class _AddJobScreenState extends State<AddJobScreen> {
           children: [
             TextFormField(
               controller: _companyNameController,
+              textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Company Name',
                 prefixIcon: Icon(Icons.business),
               ),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Required' : null,
+              validator: Validators.requiredField,
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _roleController,
+              textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Role',
                 prefixIcon: Icon(Icons.work_outline),
               ),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Required' : null,
+              validator: Validators.requiredField,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -170,6 +173,7 @@ class _AddJobScreenState extends State<AddJobScreen> {
                 prefixIcon: Icon(Icons.link),
               ),
               keyboardType: TextInputType.url,
+              validator: Validators.url,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -213,6 +217,12 @@ class _AddJobScreenState extends State<AddJobScreen> {
                 alignLabelWithHint: true,
               ),
               maxLines: 4,
+              maxLength: 500,
+              buildCounter: (context,
+                      {required currentLength,
+                      required isFocused,
+                      maxLength}) =>
+                  currentLength == 0 ? null : Text('$currentLength/$maxLength'),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
@@ -242,20 +252,5 @@ class _AddJobScreenState extends State<AddJobScreen> {
     );
   }
 
-  String _statusLabel(ApplicationStatus status) {
-    switch (status) {
-      case ApplicationStatus.saved:
-        return 'Saved';
-      case ApplicationStatus.applied:
-        return 'Applied';
-      case ApplicationStatus.interview:
-        return 'Interview';
-      case ApplicationStatus.offer:
-        return 'Offer';
-      case ApplicationStatus.rejected:
-        return 'Rejected';
-      case ApplicationStatus.withdrawn:
-        return 'Withdrawn';
-    }
-  }
+  String _statusLabel(ApplicationStatus status) => status.label;
 }

@@ -69,9 +69,8 @@ class _JobsListScreenState extends State<JobsListScreen> {
           return RefreshIndicator(
             onRefresh: () async {
               final bloc = context.read<JobBloc>();
-              await bloc.stream.firstWhere(
-                (s) => s is JobsLoaded || s is JobError,
-              );
+              // Request the reload first, then await the resulting state so
+              // the refresh spinner lasts exactly one fetch cycle.
               bloc.add(const LoadJobs());
               await bloc.stream.firstWhere(
                 (s) => s is JobsLoaded || s is JobError,
@@ -94,28 +93,16 @@ class _JobsListScreenState extends State<JobsListScreen> {
           )
         );
       case JobLoading():
+      case JobOperationSuccess():
+      case JobDetailLoaded():
+      case AnalyticsLoaded():
+      case SearchResultsLoaded():
         return _lastLoadedJobs != null && _lastLoadedJobs!.isNotEmpty
             ? _buildJobsList(context, _lastLoadedJobs!)
             : const _JobsShimmer();
       case JobsLoaded(:final jobs):
         _lastLoadedJobs = jobs;
         return _buildJobsList(context, jobs);
-      case JobOperationSuccess():
-        return _lastLoadedJobs != null && _lastLoadedJobs!.isNotEmpty
-            ? _buildJobsList(context, _lastLoadedJobs!)
-            : const _JobsShimmer();
-      case JobDetailLoaded():
-        return _lastLoadedJobs != null && _lastLoadedJobs!.isNotEmpty
-            ? _buildJobsList(context, _lastLoadedJobs!)
-            : const _JobsShimmer();
-      case AnalyticsLoaded():
-        return _lastLoadedJobs != null && _lastLoadedJobs!.isNotEmpty
-            ? _buildJobsList(context, _lastLoadedJobs!)
-            : const _JobsShimmer();
-      case SearchResultsLoaded():
-        return _lastLoadedJobs != null && _lastLoadedJobs!.isNotEmpty
-            ? _buildJobsList(context, _lastLoadedJobs!)
-            : const _JobsShimmer();
       case JobError(:final message):
         return ErrorDisplay(
           message: message,
@@ -286,10 +273,8 @@ class _JobsListScreenState extends State<JobsListScreen> {
     // 6. Date Range Filter
     if (_advancedFilters.dateRange != 'all') {
       final now = DateTime.now();
-      int days = 3650;
-      if (_advancedFilters.dateRange == '7d') days = 7;
-      if (_advancedFilters.dateRange == '30d') days = 30;
-      if (_advancedFilters.dateRange == '90d') days = 90;
+      const dayOptions = {'7d': 7, '30d': 30, '90d': 90};
+      final days = dayOptions[_advancedFilters.dateRange] ?? 3650;
       final threshold = now.subtract(Duration(days: days));
       result = result.where((j) => j.appliedDate.isAfter(threshold)).toList();
     }
@@ -409,16 +394,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
       );
   }
 
-  String _statusLabel(ApplicationStatus status) {
-    switch (status) {
-      case ApplicationStatus.saved: return 'Saved';
-      case ApplicationStatus.applied: return 'Applied';
-      case ApplicationStatus.interview: return 'Interview';
-      case ApplicationStatus.offer: return 'Offer';
-      case ApplicationStatus.rejected: return 'Rejected';
-      case ApplicationStatus.withdrawn: return 'Withdrawn';
-    }
-  }
+  String _statusLabel(ApplicationStatus status) => status.label;
 }
 
 class _JobsShimmer extends StatelessWidget {

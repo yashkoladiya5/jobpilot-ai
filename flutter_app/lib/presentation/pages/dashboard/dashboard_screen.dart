@@ -34,6 +34,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
     context.read<CareerInsightsBloc>().add(const LoadCareerInsights());
   }
 
+  Future<void> _confirmLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text('You will need to sign in again to continue.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Log Out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      context.read<AuthBloc>().add(const LogoutRequested());
+    }
+  }
+
+  int _statusCount(DashboardStats stats, String status) {
+    return stats.byStatus
+        .where((s) => s.status == status)
+        .fold(0, (sum, s) => sum + s.count);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -42,8 +71,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () =>
-                context.read<AuthBloc>().add(const LogoutRequested()),
+            tooltip: 'Log out',
+            onPressed: _confirmLogout,
           ),
         ],
       ),
@@ -79,15 +108,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildDashboardContent(BuildContext context, DashboardStats stats) {
-    final interviewCount = stats.byStatus
-        .where((s) => s.status == 'INTERVIEW')
-        .fold(0, (sum, s) => sum + s.count);
-    final savedCount = stats.byStatus
-        .where((s) => s.status == 'SAVED')
-        .fold(0, (sum, s) => sum + s.count);
-    final offerCount = stats.byStatus
-        .where((s) => s.status == 'OFFER')
-        .fold(0, (sum, s) => sum + s.count);
+    final interviewCount = _statusCount(stats, 'INTERVIEW');
+    final savedCount = _statusCount(stats, 'SAVED');
+    final offerCount = _statusCount(stats, 'OFFER');
 
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
@@ -98,59 +121,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              InkWell(
-                onTap: () => context.go('/jobs'),
-                borderRadius: BorderRadius.circular(16),
-                child: StatsCard(
-                  icon: Icons.work_outline,
-                  iconBackgroundColor: AppColors.primary,
-                  number: stats.totalApplications.toString(),
-                  label: 'Total Applications',
-                ),
+              _buildStatsCard(
+                context,
+                icon: Icons.work_outline,
+                color: AppColors.primary,
+                number: stats.totalApplications.toString(),
+                label: 'Total Applications',
               ),
-              const SizedBox(width: 12),
-              InkWell(
-                onTap: () => context.go('/jobs'),
-                borderRadius: BorderRadius.circular(16),
-                child: StatsCard(
-                  icon: Icons.star_border,
-                  iconBackgroundColor: AppColors.warning,
-                  number: savedCount.toString(),
-                  label: 'Saved Jobs',
-                ),
+              _buildStatsCard(
+                context,
+                icon: Icons.star_border,
+                color: AppColors.warning,
+                number: savedCount.toString(),
+                label: 'Saved Jobs',
               ),
-              const SizedBox(width: 12),
-              InkWell(
-                onTap: () => context.go('/jobs'),
-                borderRadius: BorderRadius.circular(16),
-                child: StatsCard(
-                  icon: Icons.people_outline,
-                  iconBackgroundColor: AppColors.secondary,
-                  number: interviewCount.toString(),
-                  label: 'Interviews',
-                ),
+              _buildStatsCard(
+                context,
+                icon: Icons.people_outline,
+                color: AppColors.secondary,
+                number: interviewCount.toString(),
+                label: 'Interviews',
               ),
-              const SizedBox(width: 12),
-              InkWell(
-                onTap: () => context.go('/jobs'),
-                borderRadius: BorderRadius.circular(16),
-                child: StatsCard(
-                  icon: Icons.check_circle_outline,
-                  iconBackgroundColor: AppColors.success,
-                  number: offerCount.toString(),
-                  label: 'Offers',
-                ),
+              _buildStatsCard(
+                context,
+                icon: Icons.check_circle_outline,
+                color: AppColors.success,
+                number: offerCount.toString(),
+                label: 'Offers',
               ),
-              const SizedBox(width: 12),
-              InkWell(
-                onTap: () => context.go('/ai/pipeline'),
-                borderRadius: BorderRadius.circular(16),
-                child: StatsCard(
-                  icon: Icons.trending_up,
-                  iconBackgroundColor: AppColors.secondary,
-                  number: stats.recentActivity.toString(),
-                  label: 'Recent Activity',
-                ),
+              _buildStatsCard(
+                context,
+                icon: Icons.trending_up,
+                color: AppColors.secondary,
+                number: stats.recentActivity.toString(),
+                label: 'Recent Activity',
+                route: '/ai/pipeline',
               ),
             ],
           ),
@@ -168,19 +173,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         const SizedBox(height: 12),
         if (stats.recentApplications.isEmpty)
-          EmptyState(
-            icon: Icons.inbox_outlined,
-            message: 'No recent applications',
-            subtitle:
-                'Start tracking your job search by logging your first application or browsing openings.',
-            actionLabel: 'Browse Jobs',
-            onAction: () => context.goNamed('jobs'),
+          EmptyState.noApplications(
+            onAdd: () => context.goNamed('jobs'),
           )
         else
           ...stats.recentApplications.take(5).map(
                 (app) => _buildRecentApplicationItem(context, app),
               ),
       ],
+    );
+  }
+
+  Widget _buildStatsCard(
+    BuildContext context, {
+    required IconData icon,
+    required Color color,
+    required String number,
+    required String label,
+    String route = '/jobs',
+  }) {
+    return InkWell(
+      onTap: () => context.go(route),
+      borderRadius: BorderRadius.circular(16),
+      child: StatsCard(
+        icon: icon,
+        iconBackgroundColor: color,
+        number: number,
+        label: label,
+      ),
     );
   }
 
