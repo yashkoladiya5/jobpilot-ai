@@ -15,6 +15,15 @@ const SUPPORTED_COVER_LETTER_TONES: readonly string[] = ["professional", "enthus
  * Service for generating AI-powered cover letters using user resumes and job descriptions.
  */
 export class CoverLetterService {
+  /** Normalizes a requested tone to lowercase and rejects unsupported values. */
+  private assertSupportedTone(tone: string): string {
+    const normalized = tone.toLowerCase();
+    if (!SUPPORTED_COVER_LETTER_TONES.includes(normalized)) {
+      throw ApiError.badRequest(`Unsupported tone. Supported tones: ${SUPPORTED_COVER_LETTER_TONES.join(', ')}`);
+    }
+    return normalized;
+  }
+
   async generateCoverLetter(
     userId: string,
     resumeId: string,
@@ -46,29 +55,22 @@ export class CoverLetterService {
     const prompt = buildCoverLetterPrompt(resumeText, jobDescription, selectedTone);
     const result = await generateStructuredResponse(prompt, coverLetterSchema);
 
-    if (result.success && result.data) {
-      const updated = await prisma.coverLetter.update({
-        where: { id: coverLetterRecord.id },
-        data: {
-          status: AnalysisStatus.COMPLETED,
-          coverLetterText: result.data.coverLetter,
-          tone: result.data.tone,
-          rawResponse: toRawResponseJson(result.rawResponse),
-          generatedAt: new Date(),
-        },
-      });
-      return updated;
-    }
-
-    const failed = await prisma.coverLetter.update({
+    return prisma.coverLetter.update({
       where: { id: coverLetterRecord.id },
-      data: {
-        status: AnalysisStatus.FAILED,
-        errorMessage: result.error || "Cover letter generation failed",
-        rawResponse: toRawResponseJson(result.rawResponse),
-      },
+      data: result.success && result.data
+        ? {
+            status: AnalysisStatus.COMPLETED,
+            coverLetterText: result.data.coverLetter,
+            tone: result.data.tone,
+            rawResponse: toRawResponseJson(result.rawResponse),
+            generatedAt: new Date(),
+          }
+        : {
+            status: AnalysisStatus.FAILED,
+            errorMessage: result.error || "Cover letter generation failed",
+            rawResponse: toRawResponseJson(result.rawResponse),
+          },
     });
-    return failed;
   }
 
   async getCoverLetter(id: string, userId: string) {
@@ -102,25 +104,25 @@ export class CoverLetterService {
       throw ApiError.badRequest("Cannot update a cover letter that has not finished generating");
     }
 
-    if (tone && !SUPPORTED_COVER_LETTER_TONES.includes(tone)) {
-      throw ApiError.badRequest(`Unsupported tone. Supported tones: ${SUPPORTED_COVER_LETTER_TONES.join(', ')}`);
-    }
+    const normalizedTone = tone ? this.assertSupportedTone(tone) : undefined;
 
     return prisma.coverLetter.update({
       where: { id },
       data: {
         coverLetterText,
-        ...(tone ? { tone } : {}),
+        ...(normalizedTone ? { tone: normalizedTone } : {}),
       },
     });
   }
 
   async deleteCoverLetter(id: string, userId: string) {
-    const coverLetter = await this.getCoverLetter(id, userId);
-
-    await prisma.coverLetter.delete({
-      where: { id: coverLetter.id },
+    const deleted = await prisma.coverLetter.deleteMany({
+      where: { id, userId },
     });
+
+    if (deleted.count === 0) {
+      throw ApiError.notFound("Cover letter not found");
+    }
 
     return { deletedId: id };
   }
@@ -131,17 +133,13 @@ export class CoverLetterService {
     if (coverLetter.status !== AnalysisStatus.COMPLETED) {
       throw ApiError.badRequest("Cannot adjust tone of an incomplete cover letter");
     }
-    
-    // Check if tone is one of the supported ones
-    const requestedTone = newTone.toLowerCase();
-    if (!SUPPORTED_COVER_LETTER_TONES.includes(requestedTone)) {
-      throw ApiError.badRequest(`Unsupported tone. Supported tones: ${SUPPORTED_COVER_LETTER_TONES.join(', ')}`);
-    }
+
+    const requestedTone = this.assertSupportedTone(newTone);
 
     // Since we are mocking AI here without making an actual LLM call for simplicity:
     // In a real application, we'd call Gemini again with the new tone.
     let adjustedText = coverLetter.coverLetterText;
-    
+
     // Mock adjustments
     if (requestedTone === "enthusiastic") {
       adjustedText = adjustedText.replace("I am writing to express my interest", "I am absolutely thrilled to apply");
@@ -155,7 +153,7 @@ export class CoverLetterService {
       where: { id },
       data: {
         coverLetterText: adjustedText,
-        tone: newTone,
+        tone: requestedTone,
         updatedAt: new Date()
       },
     });
@@ -191,7 +189,7 @@ export class CoverLetterService {
     // Role/title presence: does the letter name the job from the description header?
     const roleMentioned = lower.includes("position of") || lower.includes("role of");
 
-    const words = text.split(/\s+/).filter(Boolean).length;
+    const words = countWords(text);
     const uniqueSignal = metricMatches.length * 15 + (roleMentioned ? 10 : 0) + (jobWords.size > 0 ? Math.min(jobWords.size, 20) : 0);
     const penalty = fillersFound.length * 12;
     const score = Math.max(0, Math.min(100, 40 + uniqueSignal - penalty + (words > 150 ? 5 : 0)));
@@ -217,10 +215,7 @@ export class CoverLetterService {
     const coverLetter = await this.getCoverLetter(id, userId);
     const text = coverLetter.coverLetterText ?? "";
 
-    const sentences = text
-      .split(/(?<=[.!?])\s+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const sentences = splitSentences(text);
 
     const closing = sentences.slice(-3).join(" ").toLowerCase();
 

@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import prisma from "../config/prisma";
 import { ApiError } from "../utils/ApiError";
 import { clampNumber, randInt } from "../utils/math";
@@ -21,8 +22,9 @@ const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 export class AuthService {
   /**
    * Fetches the user by id, throwing a 404 when the user does not exist.
+   * Pass an optional Prisma select shape to limit the returned columns.
    */
-  private async requireUser(userId: string, message = "User not found", select?: typeof userSelect) {
+  private async requireUser(userId: string, message = "User not found", select?: Prisma.UserSelect) {
     const user = await prisma.user.findUnique({ where: { id: userId }, select });
     if (!user) {
       throw ApiError.notFound(message);
@@ -105,6 +107,14 @@ export class AuthService {
     const isMatch: boolean = await bcrypt.compare(oldPassword, user.passwordHash);
     if (!isMatch) {
       throw ApiError.badRequest("Incorrect old password");
+    }
+
+    if (!newPassword || newPassword.length < 8) {
+      throw ApiError.badRequest("New password must be at least 8 characters");
+    }
+
+    if (oldPassword === newPassword) {
+      throw ApiError.badRequest("New password must be different from the current password");
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
@@ -301,7 +311,7 @@ export class AuthService {
   }
 
   async initiatePasswordlessLogin(email: string) {
-    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
+    const user = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
     if (!user) {
       // Return a generic message even if user is not found to prevent email enumeration
       return {
@@ -400,19 +410,12 @@ export class AuthService {
   }
 
   async exportUserData(userId: string) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        createdAt: true,
-      }
+    const user = await this.requireUser(userId, "User not found", {
+      id: true,
+      email: true,
+      name: true,
+      createdAt: true,
     });
-
-    if (!user) {
-      throw ApiError.notFound("User not found");
-    }
 
     const resumes = await prisma.resume.findMany({
       where: { userId },
@@ -1046,17 +1049,13 @@ export class AuthService {
   }
 
   async analyzePasswordAge(userId: string) {
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    
-    if (!user) {
-      throw ApiError.notFound("User not found");
-    }
+    const user = await this.requireUser(userId);
 
     // In a real application, we would track when the password was last updated.
     // Assuming createdAt is the last password change for this mock, or generate a random age.
     const now = new Date();
-    const lastChanged = user.createdAt; 
-    const daysOld = Math.floor((now.getTime() - lastChanged.getTime()) / (1000 * 3600 * 24));
+    const lastChanged = user.createdAt;
+    const daysOld = Math.floor((now.getTime() - lastChanged.getTime()) / MS_PER_DAY);
     
     const maxAge = 90; // Recommend changing every 90 days
     const needsChange = daysOld > maxAge;
@@ -1078,14 +1077,10 @@ export class AuthService {
   }
 
   async checkPasswordResetFlag(userId: string) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, email: true } // In a real schema, there might be a requiresPasswordReset field
+    const user = await this.requireUser(userId, "User not found", {
+      id: true,
+      email: true,
     });
-
-    if (!user) {
-      throw ApiError.notFound("User not found");
-    }
 
     // Mock logic to simulate some users needing a reset due to policy
     // We'll deterministically flag users with odd-length IDs for demonstration.
@@ -1104,15 +1099,11 @@ export class AuthService {
   async triggerPasswordReset(adminId: string, targetUserId: string) {
     // In a real application, we would check if the adminId belongs to an admin
     // For this mock, we assume they are an admin.
-    
-    const targetUser = await prisma.user.findUnique({
-      where: { id: targetUserId },
-      select: { id: true, email: true }
-    });
 
-    if (!targetUser) {
-      throw ApiError.notFound("Target user not found");
-    }
+    const targetUser = await this.requireUser(targetUserId, "Target user not found", {
+      id: true,
+      email: true,
+    });
 
     // Mock the action of setting a flag in the DB
     // e.g., await prisma.user.update({ where: { id: targetUserId }, data: { requiresPasswordReset: true } });
@@ -1128,14 +1119,10 @@ export class AuthService {
   }
 
   async enforceSessionTimeout(adminId: string, targetUserId: string) {
-    const targetUser = await prisma.user.findUnique({
-      where: { id: targetUserId },
-      select: { id: true, email: true }
+    const targetUser = await this.requireUser(targetUserId, "Target user not found", {
+      id: true,
+      email: true,
     });
-
-    if (!targetUser) {
-      throw ApiError.notFound("Target user not found");
-    }
 
     // Mock DB update
     return {
@@ -1224,18 +1211,15 @@ export class AuthService {
   }
 
   async getPasswordExpiryReminder(userId: string, rotationDays: number = 90) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, email: true, updatedAt: true }
-    });
-
-    if (!user) {
-      throw ApiError.notFound("User not found");
-    }
-
     if (!Number.isFinite(rotationDays) || rotationDays < 1) {
       throw ApiError.badRequest("rotationDays must be a positive number.");
     }
+
+    const user = await this.requireUser(userId, "User not found", {
+      id: true,
+      email: true,
+      updatedAt: true,
+    });
 
     const daysSinceUpdate = elapsedDays(user.updatedAt);
     const daysRemaining = rotationDays - daysSinceUpdate;
@@ -1367,19 +1351,12 @@ export class AuthService {
   }
 
   async getAccountSecurityChecklist(userId: string) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        email: true,
-        updatedAt: true,
-        createdAt: true,
-      },
+    const user = await this.requireUser(userId, "User not found", {
+      id: true,
+      email: true,
+      updatedAt: true,
+      createdAt: true,
     });
-
-    if (!user) {
-      throw ApiError.notFound("User not found");
-    }
 
     const items = [
       {

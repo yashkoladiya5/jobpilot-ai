@@ -222,6 +222,8 @@ export class AnalyticsService {
         userId,
         createdAt: { gte: oneWeekAgo },
       },
+      select: { status: true, companyName: true },
+      orderBy: { createdAt: "desc" },
     });
 
     const totalApplied = applicationsThisWeek.length;
@@ -241,8 +243,11 @@ export class AnalyticsService {
   async getResumeAnalytics(userId: string) {
     const resumes = await prisma.resume.findMany({
       where: { userId },
+      orderBy: { updatedAt: "desc" },
       include: {
-        resumeAnalyses: true,
+        resumeAnalyses: {
+          orderBy: { createdAt: "desc" },
+        },
       },
     });
 
@@ -250,16 +255,14 @@ export class AnalyticsService {
     let totalScore = 0;
     let analyzedResumes = 0;
 
-    resumes.forEach(resume => {
-      if (resume.resumeAnalyses && resume.resumeAnalyses.length > 0) {
-        // Find the latest analysis score
-        const latestAnalysis = resume.resumeAnalyses.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
-        if (latestAnalysis.atsScore) {
-          totalScore += latestAnalysis.atsScore;
-          analyzedResumes++;
-        }
+    for (const resume of resumes) {
+      // The included analyses are pre-sorted newest first, so index 0 is the latest.
+      const latestAnalysis = resume.resumeAnalyses[0];
+      if (latestAnalysis?.atsScore) {
+        totalScore += latestAnalysis.atsScore;
+        analyzedResumes++;
       }
-    });
+    }
 
     const averageResumeScore = analyzedResumes > 0 ? Math.round(totalScore / analyzedResumes) : 0;
 
@@ -389,11 +392,19 @@ export class AnalyticsService {
     };
   }
 
-  async getOfferNegotiationInsights(userId: string) {
-    const offerApplications = await prisma.jobApplication.findMany({
+  /**
+   * Shared fetch for the user's offer-stage applications, newest update first.
+   * Used by both negotiation insight endpoints.
+   */
+  private getOfferApplications(userId: string) {
+    return prisma.jobApplication.findMany({
       where: { userId, status: ApplicationStatus.OFFER },
       orderBy: { updatedAt: "desc" },
     });
+  }
+
+  async getOfferNegotiationInsights(userId: string) {
+    const offerApplications = await this.getOfferApplications(userId);
 
     if (offerApplications.length === 0) {
       return {
@@ -792,8 +803,10 @@ export class AnalyticsService {
     await requireUser(userId);
 
     // We'd generate a CSV or PDF in a real app, here we return a structured JSON representing the export
-    const basicStats = await this.getPipelineAnalytics(userId);
-    const funnel = await this.getWeeklyActivitySummary(userId);
+    const [basicStats, funnel] = await Promise.all([
+      this.getPipelineAnalytics(userId),
+      this.getWeeklyActivitySummary(userId),
+    ]);
     
     return {
       userId,
@@ -967,10 +980,7 @@ export class AnalyticsService {
   }
 
   async getOfferNegotiationLeverage(userId: string) {
-    const offerApplications = await prisma.jobApplication.findMany({
-      where: { userId, status: ApplicationStatus.OFFER },
-      orderBy: { updatedAt: "desc" },
-    });
+    const offerApplications = await this.getOfferApplications(userId);
 
     const activeInterviews = await prisma.jobApplication.count({
       where: { userId, status: ApplicationStatus.INTERVIEW }
