@@ -33,6 +33,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
       type: FileType.custom,
       allowedExtensions: ['pdf', 'doc', 'docx'],
     );
+    if (!mounted) return;
 
     if (result == null || result.files.isEmpty) return;
 
@@ -46,6 +47,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
   }
 
   Future<bool?> _showFileConfirmation(PlatformFile file) async {
+    final isPdf = _isPdf(file.name);
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -57,8 +59,8 @@ class _ResumeScreenState extends State<ResumeScreen> {
             Row(
               children: [
                 Icon(
-                  _isPdf(file.name) ? Icons.picture_as_pdf : Icons.description_outlined,
-                  color: _isPdf(file.name) ? AppColors.error : AppColors.primary,
+                  isPdf ? Icons.picture_as_pdf : Icons.description_outlined,
+                  color: isPdf ? AppColors.error : AppColors.primary,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -94,37 +96,38 @@ class _ResumeScreenState extends State<ResumeScreen> {
     );
   }
 
-  void _confirmDelete(Resume resume) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: AppColors.error),
-            SizedBox(width: 8),
-            Text('Delete Resume'),
-          ],
-        ),
-        content: Text('Are you sure you want to delete "${resume.fileName}"? This action cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
+  Future<bool> _confirmDelete(Resume resume) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.warning_amber_rounded, color: AppColors.error),
+                SizedBox(width: 8),
+                Text('Delete Resume'),
+              ],
             ),
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              context.read<ResumeBloc>().add(DeleteResume(resume.id));
-            },
-            child: const Text('Delete Permanently'),
+            content: Text(
+              'Are you sure you want to delete "${resume.fileName}"? '
+              'This action cannot be undone.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.error,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Delete Permanently'),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
+        ) ??
+        false;
   }
 
   @override
@@ -202,7 +205,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
   }
 
   String _loadingMessage(ResumeLoading state) {
-    return 'Please wait...';
+    return 'Updating your resume vault...';
   }
 
   Widget _buildResumeList(List<Resume> resumes) {
@@ -222,9 +225,13 @@ class _ResumeScreenState extends State<ResumeScreen> {
         final bloc = context.read<ResumeBloc>();
         // Fire the reload first, then await its resulting state.
         bloc.add(const LoadResumes());
-        await bloc.stream.firstWhere(
-          (s) => s is ResumesLoaded || s is ResumeError,
-        );
+        try {
+          await bloc.stream.firstWhere(
+            (s) => s is ResumesLoaded || s is ResumeError,
+          );
+        } on StateError {
+          // Bloc was closed before the refresh completed.
+        }
       },
       child: ListView.builder(
         padding: const EdgeInsets.only(top: 10, bottom: 96),
@@ -249,39 +256,24 @@ class _ResumeScreenState extends State<ResumeScreen> {
                 Icons.delete_outline,
                 color: Colors.white,
                 size: 28,
+                semanticLabel: 'Delete',
               ),
             ),
             confirmDismiss: (direction) async {
-              final shouldDelete = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Delete Resume'),
-                  content: Text(
-                    'Are you sure you want to delete "${resume.fileName}"?',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(ctx).pop(false),
-                      child: const Text('Cancel'),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.error,
-                      ),
-                      onPressed: () => Navigator.of(ctx).pop(true),
-                      child: const Text('Delete'),
-                    ),
-                  ],
-                ),
-              );
-              return shouldDelete ?? false;
+              if (!mounted) return false;
+              return _confirmDelete(resume);
             },
             onDismissed: (_) {
               context.read<ResumeBloc>().add(DeleteResume(resume.id));
             },
             child: ResumeCard(
               resume: resume,
-              onDelete: () => _confirmDelete(resume),
+              onDelete: () async {
+                final bloc = context.read<ResumeBloc>();
+                if (await _confirmDelete(resume) && mounted) {
+                  bloc.add(DeleteResume(resume.id));
+                }
+              },
               onTap: () => context.read<ResumeBloc>().add(SetPrimaryResume(resume.id)),
             ),
           );

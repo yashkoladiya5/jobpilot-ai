@@ -40,7 +40,7 @@ class JobsKanbanView extends StatelessWidget {
     List<JobApplication> columnJobs,
   ) {
     final statusColor = _statusColor(status);
-    final statusTitle = status.value[0] + status.value.substring(1).toLowerCase();
+    final statusTitle = _statusTitle(status);
 
     return Container(
       width: 280,
@@ -55,38 +55,42 @@ class JobsKanbanView extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: statusColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  statusTitle,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '${columnJobs.length}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+            child: Semantics(
+              header: true,
+              label: '$statusTitle column, ${columnJobs.length} jobs',
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
                       color: statusColor,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Text(
+                    statusTitle,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${columnJobs.length}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const Divider(height: 1),
@@ -107,9 +111,13 @@ class JobsKanbanView extends StatelessWidget {
                       : Colors.transparent,
                   child: columnJobs.isEmpty
                       ? Center(
-                          child: Text(
-                            'Drag here to move to $statusTitle',
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(
+                              'Drag here to move to $statusTitle',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                            ),
                           ),
                         )
                       : ListView.builder(
@@ -160,9 +168,11 @@ class JobsKanbanView extends StatelessWidget {
           ),
         ),
       ),
-      childWhenDragging: Opacity(
-        opacity: 0.35,
-        child: _buildCardContent(context, job),
+      childWhenDragging: ExcludeSemantics(
+        child: Opacity(
+          opacity: 0.35,
+          child: _buildCardContent(context, job),
+        ),
       ),
       child: _buildCardContent(context, job),
     );
@@ -193,7 +203,10 @@ class JobsKanbanView extends StatelessWidget {
                     ),
                   ),
                   if (job.isFavorite)
-                    const Icon(Icons.star, color: Colors.amber, size: 16),
+                    const Tooltip(
+                      message: 'Favorite job',
+                      child: Icon(Icons.star, color: Colors.amber, size: 16),
+                    ),
                 ],
               ),
               const SizedBox(height: 4),
@@ -207,7 +220,12 @@ class JobsKanbanView extends StatelessWidget {
               Row(
                 children: [
                   if (job.location != null) ...[
-                    Icon(Icons.location_on_outlined, size: 12, color: Colors.grey.shade600),
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 12,
+                      color: Colors.grey.shade600,
+                      semanticLabel: 'Location',
+                    ),
                     const SizedBox(width: 2),
                     Expanded(
                       child: Text(
@@ -229,6 +247,12 @@ class JobsKanbanView extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _statusTitle(ApplicationStatus status) {
+    final value = status.value;
+    if (value.isEmpty) return value;
+    return value[0].toUpperCase() + value.substring(1).toLowerCase();
   }
 
   Color _statusColor(ApplicationStatus status) {

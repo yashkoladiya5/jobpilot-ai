@@ -105,10 +105,11 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final session = _session;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_session != null
-            ? '${_session!.companyName} - ${_session!.role}'
+        title: Text(session != null
+            ? '${session.companyName} - ${session.role}'
             : 'Interview Session'),
       ),
       body: BlocConsumer<InterviewBloc, InterviewState>(
@@ -176,12 +177,15 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
             children: [
               Row(
                 children: [
-                  Text(
-                    'Question ${_currentQuestionIndex + 1} of ${questions.length}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Question ${_currentQuestionIndex + 1} of ${questions.length}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                    ),
                   ),
                   const Spacer(),
                   if (hasAnswer)
@@ -302,51 +306,64 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                     InkWell(
                       onTap: () => setState(() => _showStarGuide = !_showStarGuide),
                       borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: AppColors.secondary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.secondary.withValues(alpha: 0.2)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.lightbulb_outline, size: 16, color: AppColors.secondary),
-                            const SizedBox(width: 8),
-                            const Expanded(
-                              child: Text(
-                                'Interview Framework: Use STAR Method (Situation, Task, Action, Result)',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.secondaryDark),
+                      child: Tooltip(
+                        message: _showStarGuide ? 'Hide STAR guide' : 'Show STAR guide',
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.secondary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.secondary.withValues(alpha: 0.2)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.lightbulb_outline, size: 16, color: AppColors.secondary),
+                              const SizedBox(width: 8),
+                              const Expanded(
+                                child: Text(
+                                  'Interview Framework: Use STAR Method (Situation, Task, Action, Result)',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.secondaryDark),
+                                ),
                               ),
-                            ),
-                            Icon(_showStarGuide ? Icons.expand_less : Icons.expand_more, size: 16, color: AppColors.secondary),
-                          ],
+                              Icon(_showStarGuide ? Icons.expand_less : Icons.expand_more, size: 16, color: AppColors.secondary),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                    if (_showStarGuide) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.divider),
-                        ),
-                        child: const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('• Situation: Set the context and specify the challenge.', style: TextStyle(fontSize: 12)),
-                            SizedBox(height: 4),
-                            Text('• Task: Describe what your responsibility was.', style: TextStyle(fontSize: 12)),
-                            SizedBox(height: 4),
-                            Text('• Action: Detail the specific steps you took to address it.', style: TextStyle(fontSize: 12)),
-                            SizedBox(height: 4),
-                            Text('• Result: Share the measurable outcomes and what you learned.', style: TextStyle(fontSize: 12)),
-                          ],
-                        ),
-                      ),
-                    ],
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOut,
+                      alignment: Alignment.topCenter,
+                      child: !_showStarGuide
+                          ? const SizedBox(width: double.infinity)
+                          : Semantics(
+                              label: 'STAR method guide',
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: AppColors.divider),
+                                  ),
+                                  child: const Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('• Situation: Set the context and specify the challenge.', style: TextStyle(fontSize: 12)),
+                                      SizedBox(height: 4),
+                                      Text('• Task: Describe what your responsibility was.', style: TextStyle(fontSize: 12)),
+                                      SizedBox(height: 4),
+                                      Text('• Action: Detail the specific steps you took to address it.', style: TextStyle(fontSize: 12)),
+                                      SizedBox(height: 4),
+                                      Text('• Result: Share the measurable outcomes and what you learned.', style: TextStyle(fontSize: 12)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _answerController,
@@ -433,13 +450,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                     isSubmitting || _answerController.text.trim().isEmpty
                         ? null
                         : _submitAnswer,
-                child: Text(
-                  isSubmitting
-                      ? 'Submitting...'
-                      : isLastQuestion
-                          ? 'Submit Answer'
-                          : 'Submit Answer',
-                ),
+                child: Text(isSubmitting ? 'Submitting...' : 'Submit Answer'),
               ),
             ),
           ),

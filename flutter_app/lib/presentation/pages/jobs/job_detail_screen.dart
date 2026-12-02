@@ -125,6 +125,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
   }
 
   Widget _buildDetailContent(BuildContext context, JobApplication job) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -133,14 +135,13 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           Center(
             child: CircleAvatar(
               radius: 40,
-              backgroundColor:
-                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+              backgroundColor: colorScheme.primary.withValues(alpha: 0.15),
               child: Text(
                 job.companyName.isNotEmpty
                     ? job.companyName[0].toUpperCase()
                     : '?',
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: colorScheme.primary,
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
                 ),
@@ -151,7 +152,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           Center(
             child: Text(
               job.companyName,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              style: textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
             ),
@@ -160,8 +161,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           Center(
             child: Text(
               job.role,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+              style: textTheme.titleMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
                   ),
             ),
           ),
@@ -213,15 +214,15 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             const SizedBox(height: 8),
             Text(
               'Notes',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
             ),
             const SizedBox(height: 8),
             Text(
               job.notes!,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+              style: textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
                     height: 1.5,
                   ),
             ),
@@ -259,9 +260,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                   icon: const Icon(Icons.delete_outlined),
                   label: const Text('Delete'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.error,
-                    side: BorderSide(
-                        color: Theme.of(context).colorScheme.error),
+                    foregroundColor: colorScheme.error,
+                    side: BorderSide(color: colorScheme.error),
                   ),
                 ),
               ),
@@ -289,10 +289,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                 icon: const Icon(Icons.open_in_new),
                 label: const Text('Open URL'),
                 style: FilledButton.styleFrom(
-                  backgroundColor:
-                      Theme.of(context).colorScheme.secondary,
-                  foregroundColor:
-                      Theme.of(context).colorScheme.onSecondary,
+                  backgroundColor: colorScheme.secondary,
+                  foregroundColor: colorScheme.onSecondary,
                 ),
               ),
             ),
@@ -325,52 +323,66 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           final stageIdx = progression.indexOf(stage);
           final isPastOrCurrent = currentIndex != -1 && stageIdx <= currentIndex;
           final isCurrent = stage == job.status;
+          final stageLabel = _statusTitle(stage);
+          final primaryColor = Theme.of(context).colorScheme.primary;
 
-          return InkWell(
-            onTap: () {
-              if (stage != job.status) {
-                context.read<JobBloc>().add(
-                  UpdateJob(job.id, UpdateJobParams(status: stage)),
-                );
-              }
-            },
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircleAvatar(
-                    radius: isCurrent ? 14 : 11,
-                    backgroundColor: isCurrent
-                        ? Theme.of(context).colorScheme.primary
-                        : isPastOrCurrent
-                            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.4)
-                            : Colors.grey.shade300,
-                    child: Icon(
-                      isPastOrCurrent ? Icons.check : Icons.circle,
-                      size: isCurrent ? 14 : 10,
-                      color: isPastOrCurrent ? Colors.white : Colors.grey.shade600,
-                    ),
+          return Tooltip(
+            message: 'Set status to $stageLabel',
+            child: Semantics(
+              button: true,
+              selected: isCurrent,
+              label: 'Stage: $stageLabel',
+              child: InkWell(
+                onTap: () {
+                  if (stage != job.status) {
+                    context.read<JobBloc>().add(
+                      UpdateJob(job.id, UpdateJobParams(status: stage)),
+                    );
+                  }
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(
+                        radius: isCurrent ? 14 : 11,
+                        backgroundColor: isCurrent
+                            ? primaryColor
+                            : isPastOrCurrent
+                                ? primaryColor.withValues(alpha: 0.4)
+                                : Colors.grey.shade300,
+                        child: Icon(
+                          isPastOrCurrent ? Icons.check : Icons.circle,
+                          size: isCurrent ? 14 : 10,
+                          color: isPastOrCurrent ? Colors.white : Colors.grey.shade600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        stageLabel,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+                          color: isCurrent ? primaryColor : Colors.grey.shade700,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    stage.value[0] + stage.value.substring(1).toLowerCase(),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
-                      color: isCurrent
-                          ? Theme.of(context).colorScheme.primary
-                          : Colors.grey.shade700,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           );
         }).toList(),
       ),
     );
+  }
+
+  String _statusTitle(ApplicationStatus status) {
+    final value = status.value;
+    if (value.isEmpty) return value;
+    return value[0].toUpperCase() + value.substring(1).toLowerCase();
   }
 
   Widget _buildDetailRow(
@@ -380,48 +392,55 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     String value, {
     VoidCallback? onTap,
   }) {
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon,
+            size: 20,
+            color: Theme.of(context).colorScheme.onSurfaceVariant),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color:
+                          Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+              ),
+            ],
+          ),
+        ),
+        if (onTap != null)
+          Icon(
+            Icons.open_in_new,
+            size: 16,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+      ],
+    );
+
+    Widget child = InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: row,
+    );
+    if (onTap != null) {
+      child = Tooltip(message: 'Open $label', child: child);
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon,
-                size: 20,
-                color: Theme.of(context).colorScheme.onSurfaceVariant),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    value,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-            if (onTap != null)
-              Icon(
-                Icons.open_in_new,
-                size: 16,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-          ],
-        ),
-      ),
+      child: child,
     );
   }
 

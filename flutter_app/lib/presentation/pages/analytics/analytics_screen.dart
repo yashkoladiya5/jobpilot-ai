@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
@@ -32,6 +34,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh analytics',
             onPressed: () =>
                 context.read<AnalyticsBloc>().add(const RefreshAllAnalytics()),
           ),
@@ -144,59 +147,56 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         const SizedBox(height: 28),
         _buildFunnelSection(analytics),
         const SizedBox(height: 28),
-        Text(
-          'Status Breakdown',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
+        _buildSectionTitle('Status Breakdown'),
         const SizedBox(height: 12),
         _buildStatusBreakdown(analytics.byStatus),
         const SizedBox(height: 28),
-        Text(
-          'Conversion Rates',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
+        _buildSectionTitle('Conversion Rates'),
         const SizedBox(height: 12),
         _buildConversionRates(analytics.conversionRates),
         const SizedBox(height: 28),
-        Text(
-          'Top Companies',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
+        _buildSectionTitle('Top Companies'),
         const SizedBox(height: 12),
         _buildTopCompanies(analytics.topCompanies),
         const SizedBox(height: 28),
-        Text(
-          'Monthly Trend',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
+        _buildSectionTitle('Monthly Trend'),
         const SizedBox(height: 12),
         _buildMonthlyTrend(analytics.monthlyTrend),
         if (timeline != null && timeline.isNotEmpty) ...[
           const SizedBox(height: 28),
-          Text(
-            'Weekly Activity',
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
+          _buildSectionTitle('Weekly Activity'),
           const SizedBox(height: 12),
           _buildTimelineSection(timeline),
         ],
         const SizedBox(height: 32),
       ],
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(
+      title,
+      style: Theme.of(context)
+          .textTheme
+          .titleMedium
+          ?.copyWith(fontWeight: FontWeight.bold),
+    );
+  }
+
+  Widget _buildEmptyDataCard(String message) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Center(
+          child: Text(
+            message,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -260,60 +260,60 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final offerRate = analytics.conversionRates.interviewToOffer;
     return Row(
       children: [
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.mark_email_read_outlined, size: 16, color: AppColors.primary),
-                    SizedBox(width: 4),
-                    Text('Response Rate', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primaryDark)),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text('${(responseRate * 100).round()}%', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryDark)),
-                const SizedBox(height: 2),
-                Text(responseRate > 0.2 ? 'Above industry avg' : 'Needs attention', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
-              ],
-            ),
-          ),
+        _buildMetricCard(
+          icon: Icons.mark_email_read_outlined,
+          label: 'Response Rate',
+          value: '${(responseRate * 100).round()}%',
+          caption: responseRate > 0.2 ? 'Above industry avg' : 'Needs attention',
+          color: AppColors.primary,
+          textColor: AppColors.primaryDark,
         ),
         const SizedBox(width: 12),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.success.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.success.withValues(alpha: 0.2)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.workspace_premium_outlined, size: 16, color: AppColors.success),
-                    SizedBox(width: 4),
-                    Text('Interview-to-Offer', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.success)),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text('${(offerRate * 100).round()}%', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.success)),
-                const SizedBox(height: 2),
-                Text(offerRate > 0.3 ? 'High conversion' : 'Normal benchmark', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
-              ],
-            ),
-          ),
+        _buildMetricCard(
+          icon: Icons.workspace_premium_outlined,
+          label: 'Interview-to-Offer',
+          value: '${(offerRate * 100).round()}%',
+          caption: offerRate > 0.3 ? 'High conversion' : 'Normal benchmark',
+          color: AppColors.success,
         ),
       ],
+    );
+  }
+
+  Widget _buildMetricCard({
+    required IconData icon,
+    required String label,
+    required String value,
+    required String caption,
+    required Color color,
+    Color? textColor,
+  }) {
+    final valueColor = textColor ?? color;
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 16, color: color),
+                const SizedBox(width: 4),
+                Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: valueColor)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: valueColor)),
+            const SizedBox(height: 2),
+            Text(caption, style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -322,68 +322,68 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final color = _rateColor(rate);
 
     return Center(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: rate / 100),
-        duration: const Duration(milliseconds: 1200),
-        curve: Curves.easeOutCubic,
-        builder: (context, value, _) {
-          return SizedBox(
-            width: 160,
-            height: 160,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                SizedBox(
-                  width: 160,
-                  height: 160,
-                  child: CircularProgressIndicator(
-                    value: value,
-                    strokeWidth: 12,
-                    backgroundColor: AppColors.divider,
-                    valueColor: AlwaysStoppedAnimation(color),
-                    strokeCap: StrokeCap.round,
+      child: Semantics(
+        label: 'Overall success rate ${rate.toStringAsFixed(1)} percent',
+        excludeSemantics: true,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: rate / 100),
+          duration: const Duration(milliseconds: 1200),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, _) {
+            return SizedBox(
+              width: 160,
+              height: 160,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: 160,
+                    height: 160,
+                    child: CircularProgressIndicator(
+                      value: value,
+                      strokeWidth: 12,
+                      backgroundColor: AppColors.divider,
+                      valueColor: AlwaysStoppedAnimation(color),
+                      strokeCap: StrokeCap.round,
+                    ),
                   ),
-                ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${(value * 100).round()}%',
-                      style: Theme.of(context)
-                          .textTheme
-                          .displaySmall
-                          ?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: color,
-                          ),
-                    ),
-                    Text(
-                      'Success Rate',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${(value * 100).round()}%',
+                        style: Theme.of(context)
+                            .textTheme
+                            .displaySmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: color,
+                            ),
+                      ),
+                      Text(
+                        'Success Rate',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 
   Widget _buildFunnelSection(PipelineAnalytics analytics) {
     final statuses = analytics.byStatus;
-    if (statuses.isEmpty) return const SizedBox.shrink();
+    if (statuses.isEmpty) {
+      return _buildEmptyDataCard('No funnel data available');
+    }
 
     final funnelOrder = ['SAVED', 'APPLIED', 'INTERVIEW', 'OFFER'];
-    final funnelColors = <String, Color>{
-      'SAVED': AppColors.textSecondary,
-      'APPLIED': AppColors.primary,
-      'INTERVIEW': AppColors.warning,
-      'OFFER': AppColors.success,
-    };
 
     final orderedStatuses = funnelOrder
         .map((s) => statuses.firstWhere(
@@ -405,7 +405,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             for (var i = 0; i < orderedStatuses.length; i++) ...[
               _buildFunnelRow(
                 orderedStatuses[i],
-                funnelColors[orderedStatuses[i].status] ?? AppColors.textSecondary,
+                _statusColor(orderedStatuses[i].status),
                 maxCount,
               ),
               if (i < orderedStatuses.length - 1) ...[
@@ -510,20 +510,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   Widget _buildStatusBreakdown(List<StatusCount> statuses) {
     if (statuses.isEmpty) {
-      return Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Center(
-            child: Text(
-              'No status data available',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-            ),
-          ),
-        ),
-      );
+      return _buildEmptyDataCard('No status data available');
     }
 
     return Column(
@@ -642,20 +629,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   Widget _buildTopCompanies(List<CompanyCount> companies) {
     if (companies.isEmpty) {
-      return Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Center(
-            child: Text(
-              'No company data available',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-            ),
-          ),
-        ),
-      );
+      return _buildEmptyDataCard('No company data available');
     }
 
     final maxCount =
@@ -695,23 +669,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: fraction),
-                  duration: const Duration(milliseconds: 800),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, value, _) {
-                    return ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: value,
-                        minHeight: 6,
-                        backgroundColor: AppColors.divider,
-                        valueColor:
-                            const AlwaysStoppedAnimation(AppColors.primary),
-                      ),
-                    );
-                  },
-                ),
+                _buildAnimatedBar(fraction),
               ],
             ),
           ),
@@ -720,28 +678,35 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     );
   }
 
+  Widget _buildAnimatedBar(double fraction, {Color? color}) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: fraction.clamp(0.0, 1.0)),
+      duration: const Duration(milliseconds: 800),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, _) {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: value,
+            minHeight: 6,
+            backgroundColor: AppColors.divider,
+            valueColor: AlwaysStoppedAnimation(color ?? AppColors.primary),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildMonthlyTrend(List<MonthlyTrend> trends) {
     if (trends.isEmpty) {
-      return Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Center(
-            child: Text(
-              'No trend data available',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-            ),
-          ),
-        ),
-      );
+      return _buildEmptyDataCard('No trend data available');
     }
 
-    final maxValue = trends
-        .map((t) =>
-            [t.applications, t.interviews, t.offers].reduce((a, b) => a > b ? a : b))
-        .reduce((a, b) => a > b ? a : b);
+    final maxValue = trends.fold<int>(
+      0,
+      (max, t) => math.max(
+          max, math.max(t.applications, math.max(t.interviews, t.offers))),
+    );
 
     return Card(
       margin: EdgeInsets.zero,
@@ -862,7 +827,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   Widget _buildTimelineSection(List<TimelineEntry> timeline) {
     final maxCount =
-        timeline.map((t) => t.count).reduce((a, b) => a > b ? a : b);
+        timeline.fold<int>(0, (max, t) => math.max(max, t.count));
 
     return Card(
       margin: EdgeInsets.zero,
@@ -986,6 +951,29 @@ class _ConversionMetric {
 class _AnalyticsShimmer extends StatelessWidget {
   const _AnalyticsShimmer();
 
+  Widget _box(double height, [double? width, bool circle = false]) {
+    return Shimmer.fromColors(
+      baseColor: Colors.grey.shade300,
+      highlightColor: Colors.grey.shade100,
+      child: Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: circle ? BoxShape.circle : BoxShape.rectangle,
+          borderRadius: circle ? null : BorderRadius.circular(4),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(double height) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: _box(height, double.infinity),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -994,146 +982,26 @@ class _AnalyticsShimmer extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Shimmer.fromColors(
-              baseColor: Colors.grey.shade300,
-              highlightColor: Colors.grey.shade100,
-              child: Container(
-                height: 24,
-                width: 200,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
-            Shimmer.fromColors(
-              baseColor: Colors.grey.shade300,
-              highlightColor: Colors.grey.shade100,
-              child: Container(
-                height: 14,
-                width: 80,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
+            _box(24, 200),
+            _box(14, 80),
           ],
         ),
         const SizedBox(height: 32),
-        Center(
-          child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
-            child: Container(
-              width: 160,
-              height: 160,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-        ),
+        Center(child: _box(160, 160, true)),
         const SizedBox(height: 28),
-        Shimmer.fromColors(
-          baseColor: Colors.grey.shade300,
-          highlightColor: Colors.grey.shade100,
-          child: Container(
-            height: 140,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        ),
+        _box(140, double.infinity),
         const SizedBox(height: 28),
-        Shimmer.fromColors(
-          baseColor: Colors.grey.shade300,
-          highlightColor: Colors.grey.shade100,
-          child: Container(
-            height: 20,
-            width: 140,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
+        _box(20, 140),
         const SizedBox(height: 12),
-        ...List.generate(
-          4,
-          (_) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Shimmer.fromColors(
-              baseColor: Colors.grey.shade300,
-              highlightColor: Colors.grey.shade100,
-              child: Container(
-                height: 52,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-        ),
+        ...List.generate(4, (_) => _row(52)),
         const SizedBox(height: 28),
-        Shimmer.fromColors(
-          baseColor: Colors.grey.shade300,
-          highlightColor: Colors.grey.shade100,
-          child: Container(
-            height: 20,
-            width: 140,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
+        _box(20, 140),
         const SizedBox(height: 12),
-        ...List.generate(
-          3,
-          (_) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Shimmer.fromColors(
-              baseColor: Colors.grey.shade300,
-              highlightColor: Colors.grey.shade100,
-              child: Container(
-                height: 68,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-        ),
+        ...List.generate(3, (_) => _row(68)),
         const SizedBox(height: 28),
-        Shimmer.fromColors(
-          baseColor: Colors.grey.shade300,
-          highlightColor: Colors.grey.shade100,
-          child: Container(
-            height: 20,
-            width: 120,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
+        _box(20, 120),
         const SizedBox(height: 12),
-        Shimmer.fromColors(
-          baseColor: Colors.grey.shade300,
-          highlightColor: Colors.grey.shade100,
-          child: Container(
-            height: 200,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        ),
+        _box(200, double.infinity),
       ],
     );
   }
