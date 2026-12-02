@@ -10,6 +10,18 @@ import { CoverLetterService } from "../services/ai/cover-letter.service";
  */
 const coverLetterService = new CoverLetterService();
 
+/**
+ * Reads the required :id path parameter, throwing a 400 ApiError when absent
+ * so the global error handler emits the standard error envelope.
+ */
+function requireIdParam(req: Request): string {
+  const { id } = req.params;
+  if (!id) {
+    throw ApiError.badRequest("Cover letter ID is required.");
+  }
+  return id;
+}
+
 export const generateCoverLetter = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { resumeId, jobDescription, jobId, tone } = req.body;
@@ -26,7 +38,7 @@ export const generateCoverLetter = asyncHandler(async (req: Request, res: Respon
 
 export const getCoverLetter = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { id } = req.params;
+  const id = requireIdParam(req);
   const result = await coverLetterService.getCoverLetter(id, userId);
   res.status(200).json({
     success: true,
@@ -47,15 +59,14 @@ export const getCoverLetters = asyncHandler(async (req: Request, res: Response) 
 
 export const updateCoverLetter = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { id } = req.params;
+  const id = requireIdParam(req);
   const { coverLetterText, tone } = req.body;
-  
+
   if (!coverLetterText) {
     throw ApiError.badRequest("Cover letter text is required for update");
   }
 
   const result = await coverLetterService.updateCoverLetter(userId, id, coverLetterText, tone);
-  
   res.status(200).json({
     success: true,
     message: "Cover letter manually updated successfully",
@@ -65,10 +76,10 @@ export const updateCoverLetter = asyncHandler(async (req: Request, res: Response
 
 export const deleteCoverLetter = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { id } = req.params;
-  
+  const id = requireIdParam(req);
+
   await coverLetterService.deleteCoverLetter(id, userId);
-  
+
   res.status(200).json({
     success: true,
     message: "Cover letter deleted successfully",
@@ -78,15 +89,15 @@ export const deleteCoverLetter = asyncHandler(async (req: Request, res: Response
 
 export const adjustTone = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { id } = req.params;
+  const id = requireIdParam(req);
   const { tone } = req.body;
-  
+
   if (!tone) {
     throw ApiError.badRequest("Tone is required for adjustment");
   }
 
   const result = await coverLetterService.adjustCoverLetterTone(userId, id, tone);
-  
+
   res.status(200).json({
     success: true,
     message: `Cover letter tone adjusted to ${tone} successfully`,
@@ -96,7 +107,7 @@ export const adjustTone = asyncHandler(async (req: Request, res: Response) => {
 
 export const scoreLetterSpecificity = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { id } = req.params;
+  const id = requireIdParam(req);
 
   const result = await coverLetterService.scoreLetterSpecificity(userId, id);
 
@@ -109,7 +120,7 @@ export const scoreLetterSpecificity = asyncHandler(async (req: Request, res: Res
 
 export const checkCallToAction = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { id } = req.params;
+  const id = requireIdParam(req);
 
   const result = await coverLetterService.checkCallToAction(userId, id);
 
@@ -122,7 +133,7 @@ export const checkCallToAction = asyncHandler(async (req: Request, res: Response
 
 export const checkLengthConstraints = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { id } = req.params;
+  const id = requireIdParam(req);
 
   const result = await coverLetterService.checkLengthConstraints(userId, id);
 
@@ -132,9 +143,10 @@ export const checkLengthConstraints = asyncHandler(async (req: Request, res: Res
     data: result,
   });
 });
+
 export const scoreOpeningHook = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { id } = req.params;
+  const id = requireIdParam(req);
 
   const result = await coverLetterService.scoreOpeningHook(userId, id);
 
@@ -158,7 +170,7 @@ export const getCoverLetterStatistics = asyncHandler(async (req: Request, res: R
 
 export const getCoverLetterReadinessScore = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { id } = req.params;
+  const id = requireIdParam(req);
   const result = await coverLetterService.auditReadinessScore(userId, id);
 
   res.status(200).json({

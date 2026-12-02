@@ -3,6 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler";
 import { AuthService } from "../services/auth.service";
 import { generateToken, getUserId } from "../middleware/auth";
 import { ApiError } from "../utils/ApiError";
+import { parsePositiveIntOrThrow } from "../utils/numbers";
 
 const authService = new AuthService();
 
@@ -187,7 +188,11 @@ export const getLoginHistory = asyncHandler(async (req: Request, res: Response) 
 export const registerDevice = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { fingerprint, deviceName } = req.body;
-  
+
+  if (!fingerprint || typeof fingerprint !== "string") {
+    throw ApiError.badRequest("A device fingerprint is required");
+  }
+
   const result = await authService.registerDeviceFingerprint(userId, fingerprint, deviceName);
   
   res.status(200).json({
@@ -212,7 +217,11 @@ export const initiateMfaSetup = asyncHandler(async (req: Request, res: Response)
 export const verifyMfaSetup = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { code } = req.body;
-  
+
+  if (!code || typeof code !== "string") {
+    throw ApiError.badRequest("A verification code is required");
+  }
+
   const mfaData = await authService.verifyMfaSetup(userId, code);
   
   res.status(200).json({
@@ -323,7 +332,11 @@ export const getUserSecurityScore = asyncHandler(async (req: Request, res: Respo
 export const trustDevice = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { deviceId, deviceName } = req.body;
-  
+
+  if (!deviceId || typeof deviceId !== "string") {
+    throw ApiError.badRequest("A deviceId is required to trust a device");
+  }
+
   const result = await authService.trustDevice(userId, deviceId, deviceName);
   
   res.status(200).json({
@@ -410,7 +423,12 @@ export const revokeOtherSessions = asyncHandler(async (req: Request, res: Respon
 export const terminateIdleSessions = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { idleThresholdMinutes } = req.body;
-  
+
+  if (idleThresholdMinutes !== undefined &&
+      (typeof idleThresholdMinutes !== "number" || !Number.isFinite(idleThresholdMinutes) || idleThresholdMinutes <= 0)) {
+    throw ApiError.badRequest("idleThresholdMinutes must be a positive number");
+  }
+
   const result = await authService.terminateIdleSessions(userId, idleThresholdMinutes);
   
   res.status(200).json({
@@ -453,6 +471,11 @@ export const getEmailAliases = asyncHandler(async (req: Request, res: Response) 
 export const addEmailAlias = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { aliasEmail } = req.body;
+
+  if (!aliasEmail || typeof aliasEmail !== "string" || !aliasEmail.includes("@")) {
+    throw ApiError.badRequest("A valid alias email address is required");
+  }
+
   const result = await authService.addEmailAlias(userId, aliasEmail);
   res.status(201).json({ success: true, message: "Email alias added successfully", data: result });
 });
@@ -460,6 +483,11 @@ export const addEmailAlias = asyncHandler(async (req: Request, res: Response) =>
 export const removeEmailAlias = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { aliasEmail } = req.body;
+
+  if (!aliasEmail || typeof aliasEmail !== "string") {
+    throw ApiError.badRequest("An alias email address is required");
+  }
+
   const result = await authService.removeEmailAlias(userId, aliasEmail);
   res.status(200).json({ success: true, message: "Email alias removed successfully", data: result });
 });
@@ -492,7 +520,15 @@ export const renameTrustedDevice = asyncHandler(async (req: Request, res: Respon
   const userId = getUserId(req);
   const { deviceId } = req.params;
   const { newName } = req.body;
-  
+
+  if (!deviceId) {
+    throw ApiError.badRequest("A deviceId is required");
+  }
+
+  if (!newName || typeof newName !== "string" || newName.trim().length === 0) {
+    throw ApiError.badRequest("A valid new name is required");
+  }
+
   const result = await authService.renameTrustedDevice(userId, deviceId, newName);
   res.status(200).json({ success: true, message: result.message, data: result });
 });
@@ -501,7 +537,11 @@ export const requirePasswordReset = asyncHandler(async (req: Request, res: Respo
   const adminId = getUserId(req); // Assuming caller is admin
   const { targetUserId } = req.params;
   const { reason } = req.body;
-  
+
+  if (!targetUserId) {
+    throw ApiError.badRequest("A targetUserId path parameter is required");
+  }
+
   const result = await authService.requirePasswordReset(adminId, targetUserId, reason);
   res.status(200).json({ success: true, message: result.message, data: result });
 });
@@ -510,7 +550,11 @@ export const requireTwoFactorSetup = asyncHandler(async (req: Request, res: Resp
   const adminId = getUserId(req);
   const { targetUserId } = req.params;
   const { reason } = req.body;
-  
+
+  if (!targetUserId) {
+    throw ApiError.badRequest("A targetUserId path parameter is required");
+  }
+
   const result = await authService.requireTwoFactorSetup(adminId, targetUserId, reason);
   res.status(200).json({ success: true, message: result.message, data: result });
 });
@@ -553,12 +597,11 @@ export const checkPasswordResetFlag = asyncHandler(async (req: Request, res: Res
 export const triggerPasswordReset = asyncHandler(async (req: Request, res: Response) => {
   const adminId = getUserId(req); // assuming caller is an admin
   const { targetUserId } = req.body;
-  
+
   if (!targetUserId) {
-    res.status(400).json({ success: false, message: "Target user ID is required" });
-    return;
+    throw ApiError.badRequest("Target user ID is required");
   }
-  
+
   const result = await authService.triggerPasswordReset(adminId, targetUserId);
   res.status(200).json({ success: true, message: "Password reset triggered", data: result });
 });
@@ -566,12 +609,11 @@ export const triggerPasswordReset = asyncHandler(async (req: Request, res: Respo
 export const enforceSessionTimeout = asyncHandler(async (req: Request, res: Response) => {
   const adminId = getUserId(req); // assuming caller is an admin
   const { targetUserId } = req.body;
-  
+
   if (!targetUserId) {
-    res.status(400).json({ success: false, message: "Target user ID is required" });
-    return;
+    throw ApiError.badRequest("Target user ID is required");
   }
-  
+
   const result = await authService.enforceSessionTimeout(adminId, targetUserId);
   res.status(200).json({ success: true, message: "Session timeout enforced", data: result });
 });
@@ -592,7 +634,7 @@ export const getAccountActivityDigest = asyncHandler(async (req: Request, res: R
 
 export const getPasswordExpiryReminder = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const rotationDays = req.query.rotationDays ? Number(req.query.rotationDays) : 90;
+  const rotationDays = parsePositiveIntOrThrow(req.query.rotationDays, 90, "rotationDays must be a positive integer");
 
   const result = await authService.getPasswordExpiryReminder(userId, rotationDays);
   res.status(200).json({ success: true, message: "Password expiry reminder generated", data: result });
