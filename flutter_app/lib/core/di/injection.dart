@@ -25,7 +25,7 @@ void configureDependencies({String? environment}) {
     'Initializing Dependency Injection (env: ${environment ?? "default"})...',
     name: 'GetIt',
   );
-  getIt.$initGetIt(environment: environment);
+  getIt.init(environment: environment);
   developer.log('Dependency Injection initialized successfully.', name: 'GetIt');
 }
 
