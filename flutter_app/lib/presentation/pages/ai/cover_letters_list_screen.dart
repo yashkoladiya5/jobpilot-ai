@@ -36,6 +36,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/ai/cover-letter'),
+        tooltip: 'Create a new AI cover letter',
         icon: const Icon(Icons.add),
         label: const Text('New Cover Letter'),
       ),
@@ -56,7 +57,9 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
               );
             },
             child: switch (state) {
-              CoverLetterInitial() => const SizedBox.shrink(),
+              CoverLetterInitial() => _cachedLetters != null
+                  ? _buildList(_cachedLetters!)
+                  : const _CoverLettersShimmer(),
               CoverLetterGenerating() => _cachedLetters != null
                   ? _buildList(_cachedLetters!)
                   : const _CoverLettersShimmer(),
@@ -65,12 +68,14 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
               CoverLetterLoaded() => _cachedLetters != null
                   ? _buildList(_cachedLetters!)
                   : const _CoverLettersShimmer(),
-              CoverLetterError(:final message) => ErrorDisplay(
-                  message: message,
-                  onRetry: () => context
-                      .read<CoverLetterBloc>()
-                      .add(const LoadCoverLetters()),
-                ),
+              CoverLetterError(:final message) => _cachedLetters != null
+                  ? _buildList(_cachedLetters!, errorBanner: message)
+                  : ErrorDisplay(
+                      message: message,
+                      onRetry: () => context
+                          .read<CoverLetterBloc>()
+                          .add(const LoadCoverLetters()),
+                    ),
             },
           );
         },
@@ -78,7 +83,40 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
     );
   }
 
-  Widget _buildList(List<CoverLetter> letters) {
+  Widget _buildErrorBanner(String message) {
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      color: AppColors.error.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.error,
+                      ),
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () =>
+                  context.read<CoverLetterBloc>().add(const LoadCoverLetters()),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildList(List<CoverLetter> letters, {String? errorBanner}) {
     if (letters.isEmpty) {
       return EmptyState(
         icon: Icons.mark_email_unread_outlined,
@@ -99,40 +137,56 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
 
     return Column(
       children: [
+        if (errorBanner != null) _buildErrorBanner(errorBanner),
         _buildStatsHeader(letters),
         _buildToneFilterChips(letters),
         Expanded(
           child: filtered.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.filter_list_off,
-                          size: 44, color: AppColors.textHint),
-                      const SizedBox(height: 12),
-                      Text(
-                        'No $_selectedToneFilter tone cover letters',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () =>
-                            setState(() => _selectedToneFilter = 'All'),
-                        child: const Text('Reset Filter'),
-                      ),
-                    ],
-                  ),
-                )
+              ? _buildFilteredEmpty(letters.length)
               : ListView.builder(
                   padding: const EdgeInsets.only(top: 4, bottom: 88),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   itemCount: filtered.length,
                   itemBuilder: (context, index) =>
                       _buildLetterCard(filtered[index]),
                 ),
         ),
       ],
+    );
+  }
+
+  Widget _buildFilteredEmpty(int totalCount) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.filter_list_off,
+              size: 44, color: AppColors.textHint),
+          const SizedBox(height: 12),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              'No $_selectedToneFilter tone cover letters',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          Text(
+            '$totalCount letter${totalCount == 1 ? '' : 's'} available in other tones',
+            style: const TextStyle(
+              color: AppColors.textHint,
+              fontSize: 12,
+            ),
+          ),
+          TextButton(
+            onPressed: () => setState(() => _selectedToneFilter = 'All'),
+            child: const Text('Reset Filter'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -275,13 +329,18 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: InkWell(
-        onTap: () {
-          context.read<CoverLetterBloc>().add(LoadCoverLetter(letter.id));
-          context.push('/ai/cover-letter');
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
+      child: Semantics(
+        button: true,
+        label:
+            '${letter.resumeFileName.isNotEmpty ? letter.resumeFileName : 'Cover letter'}, '
+            '${_capitalize(letter.tone)} tone, status: ${_statusLabel(letter.status)}',
+        child: InkWell(
+          onTap: () {
+            context.read<CoverLetterBloc>().add(LoadCoverLetter(letter.id));
+            context.push('/ai/cover-letter');
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
@@ -354,6 +413,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
             ],
           ),
         ),
+        ),
       ),
     );
   }
@@ -373,27 +433,36 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
     }
   }
 
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'COMPLETED':
+        return AppColors.success;
+      case 'PROCESSING':
+        return AppColors.warning;
+      default:
+        return AppColors.error;
+    }
+  }
+
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'COMPLETED':
+        return 'Ready';
+      case 'PROCESSING':
+        return 'Generating';
+      default:
+        return 'Failed';
+    }
+  }
+
   String _capitalize(String s) {
     if (s.isEmpty) return s;
     return s[0].toUpperCase() + s.substring(1);
   }
 
   Widget _buildStatusBadge(String status) {
-    Color color;
-    String label;
-    switch (status) {
-      case 'COMPLETED':
-        color = AppColors.success;
-        label = 'Ready';
-        break;
-      case 'PROCESSING':
-        color = AppColors.warning;
-        label = 'Generating';
-        break;
-      default:
-        color = AppColors.error;
-        label = 'Failed';
-    }
+    final color = _statusColor(status);
+    final label = _statusLabel(status);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

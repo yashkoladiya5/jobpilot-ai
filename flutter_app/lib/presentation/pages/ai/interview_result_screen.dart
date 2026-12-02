@@ -20,10 +20,64 @@ class InterviewResultScreen extends StatefulWidget {
 }
 
 class _InterviewResultScreenState extends State<InterviewResultScreen> {
+  InterviewResult? _lastResult;
+  InterviewSession? _lastSession;
+
   @override
   void initState() {
     super.initState();
     context.read<InterviewBloc>().add(LoadInterviewResult(widget.sessionId));
+  }
+
+  void _reload() {
+    context
+        .read<InterviewBloc>()
+        .add(LoadInterviewResult(widget.sessionId));
+  }
+
+  Widget _buildErrorBanner(String message) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      color: AppColors.error.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.error,
+                      ),
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _reload,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget? _cachedContent({String? errorBanner}) {
+    final result = _lastResult;
+    final session = _lastSession;
+    if (result == null || session == null) return null;
+    return _buildContent(result, session, errorBanner: errorBanner);
+  }
+
+  Widget _onResultLoaded(InterviewResult result, InterviewSession session) {
+    _lastResult = result;
+    _lastSession = session;
+    return _buildContent(result, session);
   }
 
   @override
@@ -35,31 +89,40 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
       body: BlocBuilder<InterviewBloc, InterviewState>(
         builder: (context, state) {
           return switch (state) {
-            InterviewInitial() => const SizedBox.shrink(),
-            InterviewLoading() => const _ResultShimmer(),
             InterviewResultLoaded(:final result, :final session) =>
-              _buildContent(result, session),
-            InterviewSessionsLoaded() => const SizedBox.shrink(),
-            InterviewSessionLoaded() => const SizedBox.shrink(),
-            InterviewAnswerSubmitting() => const SizedBox.shrink(),
-            InterviewGenerated() => const SizedBox.shrink(),
-            InterviewError(:final message) => ErrorDisplay(
-                message: message,
-                onRetry: () => context
-                    .read<InterviewBloc>()
-                    .add(LoadInterviewResult(widget.sessionId)),
-              ),
+              _onResultLoaded(result, session),
+            InterviewInitial() ||
+            InterviewLoading() =>
+              _cachedContent() ?? const _ResultShimmer(),
+            InterviewResultLoaded() ||
+            InterviewSessionsLoaded() ||
+            InterviewSessionLoaded() ||
+            InterviewAnswerSubmitting() ||
+            InterviewGenerated() =>
+              _cachedContent() ?? const SizedBox.shrink(),
+            InterviewError(:final message) =>
+              _cachedContent(errorBanner: message) ??
+                  ErrorDisplay(
+                    message: message,
+                    onRetry: _reload,
+                  ),
           };
         },
       ),
     );
   }
 
-  Widget _buildContent(InterviewResult result, InterviewSession session) {
+  Widget _buildContent(
+    InterviewResult result,
+    InterviewSession session, {
+    String? errorBanner,
+  }) {
     final theme = Theme.of(context);
     return ListView(
       padding: const EdgeInsets.all(16),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
+        if (errorBanner != null) _buildErrorBanner(errorBanner),
         const SizedBox(height: 8),
         Center(
           child: Column(
@@ -94,29 +157,17 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
         _buildSectionHeader(theme, 'Strengths'),
         const SizedBox(height: 8),
         ...result.strengths.map(
-          (s) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: AppColors.success.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.check,
-                      size: 16, color: AppColors.success),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    s,
-                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
-                  ),
-                ),
-              ],
+          (s) => _buildBulletRow(
+            marker: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: AppColors.success.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check,
+                  size: 16, color: AppColors.success),
             ),
+            text: s,
           ),
         ),
         if (result.improvementAreas.isNotEmpty) ...[
@@ -125,22 +176,10 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
               color: AppColors.warning),
           const SizedBox(height: 8),
           ...result.improvementAreas.map(
-            (i) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.circle,
-                      size: 8, color: AppColors.warning),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      i,
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
-                    ),
-                  ),
-                ],
-              ),
+            (i) => _buildBulletRow(
+              marker: const Icon(Icons.circle,
+                  size: 8, color: AppColors.warning),
+              text: i,
             ),
           ),
         ],
@@ -176,109 +215,9 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
           const SizedBox(height: 28),
           _buildSectionHeader(theme, 'Question Analysis & Model Answers'),
           const SizedBox(height: 12),
-          ...session.questions.asMap().entries.map((entry) {
-            final idx = entry.key;
-            final q = entry.value;
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              elevation: 1,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: ExpansionTile(
-                tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                leading: CircleAvatar(
-                  backgroundColor: AppColors.primaryLight.withValues(alpha: 0.2),
-                  radius: 14,
-                  child: Text(
-                    '${idx + 1}',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
-                  ),
-                ),
-                title: Text(
-                  q.question,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  '${q.category.toUpperCase()} • ${q.difficulty.toUpperCase()}',
-                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                ),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Divider(),
-                        const Text(
-                          'Your Answer:',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.textSecondary),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          q.answer != null && q.answer!.isNotEmpty ? q.answer! : '(No response provided)',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontStyle: q.answer == null || q.answer!.isEmpty ? FontStyle.italic : FontStyle.normal,
-                          ),
-                        ),
-                        if (q.feedback != null && q.feedback!.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: AppColors.secondary.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Icon(Icons.auto_awesome, size: 16, color: AppColors.secondary),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    q.feedback!,
-                                    style: const TextStyle(fontSize: 12, height: 1.4),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.06),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Row(
-                                children: [
-                                  Icon(Icons.star_outline, size: 16, color: AppColors.primary),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'Recommended STAR Model Framework',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'State a concrete business problem (Situation), quantify your specific role (Task), describe technical/communication steps (Action), and close with quantified impact metrics (Result).',
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade700, height: 1.4),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+          ...session.questions.asMap().entries.map(
+                (entry) => _buildQuestionCard(entry.key, entry.value),
               ),
-            );
-          }),
         ],
         const SizedBox(height: 32),
         SafeArea(
@@ -300,6 +239,161 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
         ),
         const SizedBox(height: 16),
       ],
+    );
+  }
+
+  Widget _buildBulletRow({
+    required Widget marker,
+    required String text,
+  }) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          marker,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuestionCard(int index, InterviewQuestion q) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: ExpansionTile(
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: CircleAvatar(
+          backgroundColor: AppColors.primaryLight.withValues(alpha: 0.2),
+          radius: 14,
+          child: Text(
+            '${index + 1}',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: AppColors.primary,
+            ),
+          ),
+        ),
+        title: Text(
+          q.question,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          '${q.category.toUpperCase()} • ${q.difficulty.toUpperCase()}',
+          style: const TextStyle(
+            fontSize: 11,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Divider(),
+                const Text(
+                  'Your Answer:',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  q.answer != null && q.answer!.isNotEmpty
+                      ? q.answer!
+                      : '(No response provided)',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontStyle: q.answer == null || q.answer!.isEmpty
+                        ? FontStyle.italic
+                        : FontStyle.normal,
+                  ),
+                ),
+                if (q.feedback != null && q.feedback!.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.secondary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.auto_awesome,
+                            size: 16, color: AppColors.secondary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            q.feedback!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.15),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.star_outline,
+                              size: 16, color: AppColors.primary),
+                          SizedBox(width: 6),
+                          Text(
+                            'Recommended STAR Model Framework',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'State a concrete business problem (Situation), quantify your specific role (Task), describe technical/communication steps (Action), and close with quantified impact metrics (Result).',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade700,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -332,9 +426,17 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
 
   Widget _buildOverallScore(double score) {
     final color = _scoreColor(score);
+    final rating = score >= 80
+        ? 'Excellent!'
+        : score >= 50
+            ? 'Good Progress'
+            : 'Needs Practice';
 
     return Center(
-      child: TweenAnimationBuilder<double>(
+      child: Semantics(
+        label: 'Overall score: ${score.round()} out of 100, $rating',
+        excludeSemantics: true,
+        child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: score / 100),
         duration: const Duration(milliseconds: 1500),
         curve: Curves.easeOutCubic,
@@ -394,11 +496,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  score >= 80
-                      ? 'Excellent!'
-                      : score >= 50
-                          ? 'Good Progress'
-                          : 'Needs Practice',
+                  rating,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -409,6 +507,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
             ],
           );
         },
+        ),
       ),
     );
   }

@@ -36,6 +36,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showNewSessionDialog,
+        tooltip: 'Start a new AI interview session',
         icon: const Icon(Icons.add),
         label: const Text('New Interview'),
       ),
@@ -59,7 +60,9 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
               );
             },
             child: switch (state) {
-              InterviewInitial() => const SizedBox.shrink(),
+              InterviewInitial() => _cachedSessions != null
+                  ? _buildList(_cachedSessions!)
+                  : const _SessionsShimmer(),
               InterviewLoading() => _cachedSessions != null
                   ? _buildList(_cachedSessions!)
                   : const _SessionsShimmer(),
@@ -77,15 +80,51 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
               InterviewResultLoaded() => _cachedSessions != null
                   ? _buildList(_cachedSessions!)
                   : const _SessionsShimmer(),
-              InterviewError(:final message) => ErrorDisplay(
-                  message: message,
-                  onRetry: () => context
-                      .read<InterviewBloc>()
-                      .add(const LoadInterviewSessions()),
-                ),
+              InterviewError(:final message) => _cachedSessions != null
+                  ? _buildList(_cachedSessions!, errorBanner: message)
+                  : ErrorDisplay(
+                      message: message,
+                      onRetry: () => context
+                          .read<InterviewBloc>()
+                          .add(const LoadInterviewSessions()),
+                    ),
             },
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildErrorBanner(String message) {
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      color: AppColors.error.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.error,
+                      ),
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => context
+                  .read<InterviewBloc>()
+                  .add(const LoadInterviewSessions()),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -94,7 +133,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
     final companyController = TextEditingController();
     final roleController = TextEditingController();
 
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('New Interview Session'),
@@ -103,6 +142,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
           children: [
             TextField(
               controller: companyController,
+              textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Company Name',
                 prefixIcon: Icon(Icons.business),
@@ -111,6 +151,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: roleController,
+              textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Role',
                 prefixIcon: Icon(Icons.work),
@@ -140,28 +181,40 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() {
+      companyController.dispose();
+      roleController.dispose();
+    });
   }
 
-  Widget _buildList(List<InterviewSession> sessions) {
+  Widget _buildList(List<InterviewSession> sessions, {String? errorBanner}) {
     if (sessions.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.record_voice_over,
         message:
             'No interview sessions yet.\nStart practicing for your next interview!',
         actionLabel: 'Start Interview',
+        onAction: _showNewSessionDialog,
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 88),
-      itemCount: sessions.length + 1,
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return _buildReadinessSummaryBanner(sessions);
-        }
-        return _buildSessionCard(sessions[index - 1]);
-      },
+    return Column(
+      children: [
+        if (errorBanner != null) _buildErrorBanner(errorBanner),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.only(top: 8, bottom: 88),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            itemCount: sessions.length + 1,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return _buildReadinessSummaryBanner(sessions);
+              }
+              return _buildSessionCard(sessions[index - 1]);
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -239,19 +292,24 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: InkWell(
-        onTap: () {
-          if (session.status == 'completed') {
-            context.push('/ai/interview/result/${session.id}');
-          } else {
-            context.push(
-              '/ai/interview/session/${session.id}',
-              extra: session,
-            );
-          }
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
+      child: Semantics(
+        button: true,
+        label:
+            'Interview at ${session.companyName} for ${session.role} role, '
+            'status: ${_statusLabel(session.status)}',
+        child: InkWell(
+          onTap: () {
+            if (session.status == 'completed') {
+              context.push('/ai/interview/result/${session.id}');
+            } else {
+              context.push(
+                '/ai/interview/session/${session.id}',
+                extra: session,
+              );
+            }
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
@@ -343,6 +401,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -357,6 +416,17 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
     }
   }
 
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'completed':
+        return 'Completed';
+      case 'in_progress':
+        return 'In Progress';
+      default:
+        return 'Pending';
+    }
+  }
+
   Color _scoreColor(double score) {
     if (score >= 80) return AppColors.success;
     if (score >= 50) return AppColors.warning;
@@ -365,21 +435,12 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
 
   Widget _buildStatusBadge(String status) {
     final color = _statusColor(status);
-    String label;
-    IconData icon;
-    switch (status) {
-      case 'completed':
-        label = 'Completed';
-        icon = Icons.check;
-        break;
-      case 'in_progress':
-        label = 'In Progress';
-        icon = Icons.trending_up;
-        break;
-      default:
-        label = 'Pending';
-        icon = Icons.schedule;
-    }
+    final label = _statusLabel(status);
+    final icon = switch (status) {
+      'completed' => Icons.check,
+      'in_progress' => Icons.trending_up,
+      _ => Icons.schedule,
+    };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

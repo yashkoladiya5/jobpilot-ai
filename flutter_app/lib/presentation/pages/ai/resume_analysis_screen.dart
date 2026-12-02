@@ -6,6 +6,7 @@ import 'package:jobpilot_ai/domain/entities/resume_analysis.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_resume/ai_resume_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_resume/ai_resume_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_resume/ai_resume_state.dart';
+import 'package:jobpilot_ai/presentation/widgets/empty_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -19,10 +20,33 @@ class ResumeAnalysisScreen extends StatefulWidget {
 }
 
 class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
+  ResumeAnalysis? _lastAnalysis;
+
   @override
   void initState() {
     super.initState();
     context.read<AiResumeBloc>().add(LoadResumeAnalysis(widget.resumeId));
+  }
+
+  Future<void> _refresh() async {
+    final bloc = context.read<AiResumeBloc>();
+    // Fire the event first, then await the resulting terminal state.
+    bloc.add(LoadResumeAnalysis(widget.resumeId));
+    await bloc.stream.firstWhere(
+      (s) => s is AiResumeLoaded || s is AiResumeError,
+    );
+  }
+
+  void _reload() {
+    context.read<AiResumeBloc>().add(LoadResumeAnalysis(widget.resumeId));
+  }
+
+  void _analyzeNow() {
+    context.read<AiResumeBloc>().add(AnalyzeResume(widget.resumeId));
+  }
+
+  Widget _refreshable(Widget child) {
+    return RefreshIndicator(onRefresh: _refresh, child: child);
   }
 
   @override
@@ -35,20 +59,26 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
         builder: (context, state) {
           return switch (state) {
             AiResumeInitial() => _buildEmptyState(),
-            AiResumeAnalyzing() => const _AnalysisShimmer(),
-            AiResumeLoaded(:final analysis) => RefreshIndicator(
-                onRefresh: () async {
-                  context.read<AiResumeBloc>()
-                      .add(LoadResumeAnalysis(widget.resumeId));
-                },
-                child: _buildContent(analysis),
-              ),
-            AiResumeAnalysesLoaded() => const SizedBox.shrink(),
-            AiResumeError(:final message) => ErrorDisplay(
-                message: message,
-                onRetry: () => context.read<AiResumeBloc>()
-                    .add(LoadResumeAnalysis(widget.resumeId)),
-              ),
+            AiResumeAnalyzing() => _lastAnalysis != null
+                ? _refreshable(_buildContent(
+                    _lastAnalysis!,
+                    isAnalyzing: true,
+                  ))
+                : const _AnalysisShimmer(),
+            AiResumeLoaded(:final analysis) =>
+              _refreshable(_buildContent(_lastAnalysis = analysis)),
+            AiResumeAnalysesLoaded() => _lastAnalysis != null
+                ? _refreshable(_buildContent(_lastAnalysis!))
+                : _buildEmptyState(),
+            AiResumeError(:final message) => _lastAnalysis != null
+                ? _refreshable(_buildContent(
+                    _lastAnalysis!,
+                    errorBanner: message,
+                  ))
+                : ErrorDisplay(
+                    message: message,
+                    onRetry: _reload,
+                  ),
           };
         },
       ),
@@ -57,39 +87,84 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
   }
 
   Widget _buildEmptyState() {
-    final theme = Theme.of(context);
-    return Center(
+    return EmptyState(
+      icon: Icons.analytics_outlined,
+      message: 'No Analysis Yet',
+      subtitle:
+          'Run an AI-powered analysis to get ATS scoring\nand personalized resume feedback.',
+      actionLabel: 'Analyze Now',
+      onAction: _analyzeNow,
+    );
+  }
+
+  Widget _buildAnalyzingBanner() {
+    return Card(
+      margin: EdgeInsets.zero,
+      color: AppColors.primary.withValues(alpha: 0.06),
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.analytics_outlined,
-                size: 64,
-                color: AppColors.primary.withValues(alpha: 0.6),
+            Row(
+              children: [
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    'Running AI analysis...',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: const LinearProgressIndicator(minHeight: 4),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorBanner(String message) {
+    return Card(
+      margin: EdgeInsets.zero,
+      color: AppColors.error.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.error,
+                      ),
+                ),
               ),
             ),
-            const SizedBox(height: 24),
-            Text(
-              'No Analysis Yet',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Run an AI-powered analysis to get ATS scoring\nand personalized resume feedback.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-              ),
+            TextButton.icon(
+              onPressed: _reload,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Retry'),
             ),
           ],
         ),
@@ -107,8 +182,7 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: ElevatedButton.icon(
-              onPressed: () => context.read<AiResumeBloc>()
-                  .add(AnalyzeResume(widget.resumeId)),
+              onPressed: _analyzeNow,
               icon: const Icon(Icons.auto_awesome),
               label: const Text('Analyze Now'),
             ),
@@ -118,52 +192,48 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
     );
   }
 
-  Widget _buildContent(ResumeAnalysis analysis) {
+  Widget _buildContent(
+    ResumeAnalysis analysis, {
+    bool isAnalyzing = false,
+    String? errorBanner,
+  }) {
     final theme = Theme.of(context);
     return ListView(
       padding: const EdgeInsets.all(16),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
+        if (errorBanner != null) ...[
+          _buildErrorBanner(errorBanner),
+          const SizedBox(height: 16),
+        ],
+        if (isAnalyzing) ...[
+          _buildAnalyzingBanner(),
+          const SizedBox(height: 16),
+        ],
         _buildScoreCircle(analysis.atsScore),
         const SizedBox(height: 28),
         _buildSectionHeader(theme, 'Strengths', Icons.check_circle_outline),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: analysis.strengths.map((s) => Chip(
-            avatar: const Icon(Icons.check_circle, size: 18, color: AppColors.success),
-            label: Text(s, style: const TextStyle(fontSize: 13)),
-            backgroundColor: AppColors.success.withValues(alpha: 0.1),
-            side: BorderSide.none,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          )).toList(),
+        _buildSkillChips(
+          analysis.strengths,
+          backgroundColor: AppColors.success.withValues(alpha: 0.1),
+          avatar: const Icon(Icons.check_circle, size: 18, color: AppColors.success),
         ),
         const SizedBox(height: 24),
         _buildSectionHeader(theme, 'Weaknesses', Icons.warning_amber_outlined),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: analysis.weaknesses.map((w) => Chip(
-            avatar: const Icon(Icons.warning_amber, size: 18, color: AppColors.error),
-            label: Text(w, style: const TextStyle(fontSize: 13)),
-            backgroundColor: AppColors.error.withValues(alpha: 0.1),
-            side: BorderSide.none,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          )).toList(),
+        _buildSkillChips(
+          analysis.weaknesses,
+          backgroundColor: AppColors.error.withValues(alpha: 0.1),
+          avatar: const Icon(Icons.warning_amber, size: 18, color: AppColors.error),
         ),
         const SizedBox(height: 24),
         _buildSectionHeader(theme, 'Missing Keywords', Icons.highlight_off_outlined),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: analysis.missingKeywords.map((k) => Chip(
-            label: Text(k, style: const TextStyle(fontSize: 13)),
-            backgroundColor: Colors.transparent,
-            side: BorderSide(color: AppColors.warning.withValues(alpha: 0.5)),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          )).toList(),
+        _buildSkillChips(
+          analysis.missingKeywords,
+          backgroundColor: Colors.transparent,
+          borderColor: AppColors.warning.withValues(alpha: 0.5),
         ),
         const SizedBox(height: 24),
         _buildSectionHeader(theme, 'Suggestions', Icons.lightbulb_outline),
@@ -227,6 +297,32 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
     );
   }
 
+  Widget _buildSkillChips(
+    List<String> items, {
+    required Color backgroundColor,
+    Color? borderColor,
+    Widget? avatar,
+  }) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: items
+          .map((s) => Chip(
+                avatar: avatar,
+                label: Text(s, style: const TextStyle(fontSize: 13)),
+                backgroundColor: backgroundColor,
+                side: borderColor == null
+                    ? BorderSide.none
+                    : BorderSide(color: borderColor),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 2,
+                ),
+              ))
+          .toList(),
+    );
+  }
+
   Widget _buildSectionHeader(ThemeData theme, String title, IconData icon) {
     return Row(
       children: [
@@ -249,10 +345,13 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
             ? AppColors.warning
             : AppColors.error;
     return Center(
-      child: SizedBox(
-        width: 190,
-        height: 190,
-        child: Stack(
+      child: Semantics(
+        label: 'ATS score: $score out of 100',
+        excludeSemantics: true,
+        child: SizedBox(
+          width: 190,
+          height: 190,
+          child: Stack(
           alignment: Alignment.center,
           children: [
             TweenAnimationBuilder<double>(
@@ -294,6 +393,7 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
               ],
             ),
           ],
+        ),
         ),
       ),
     );

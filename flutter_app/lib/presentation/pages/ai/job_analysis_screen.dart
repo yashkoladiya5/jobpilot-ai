@@ -10,7 +10,6 @@ import 'package:jobpilot_ai/presentation/bloc/job/job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
-import 'package:shimmer/shimmer.dart';
 
 class JobAnalysisScreen extends StatefulWidget {
   const JobAnalysisScreen({super.key});
@@ -21,6 +20,7 @@ class JobAnalysisScreen extends StatefulWidget {
 
 class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
   final _descriptionController = TextEditingController();
+  JobAnalysis? _lastAnalysis;
 
   @override
   void initState() {
@@ -48,22 +48,90 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
       appBar: AppBar(
         title: const Text('Analyze Job Description'),
       ),
-      body: BlocConsumer<AiJobBloc, AiJobState>(
-        listener: (context, state) {},
+      body: BlocBuilder<AiJobBloc, AiJobState>(
         builder: (context, state) {
           return switch (state) {
             AiJobInitial() => _buildInputForm(theme, null),
-            AiJobAnalyzing() => const _JobAnalysisShimmer(),
-            AiJobLoaded(:final analysis) => _buildInputForm(theme, analysis),
+            AiJobAnalyzing() =>
+              _buildInputForm(theme, null, isAnalyzing: true),
+            AiJobLoaded(:final analysis) =>
+              _buildInputForm(theme, _lastAnalysis = analysis),
             AiJobAnalysesLoaded() => const SizedBox.shrink(),
-            AiJobError(:final message) => ErrorDisplay(
-                message: message,
-                onRetry: _analyze,
-              ),
+            AiJobError(:final message) => _lastAnalysis != null
+                ? _buildInputForm(theme, _lastAnalysis, errorBanner: message)
+                : ErrorDisplay(
+                    message: message,
+                    onRetry: _analyze,
+                  ),
           };
         },
       ),
       bottomNavigationBar: _buildBottomBar(),
+    );
+  }
+
+  Widget _buildAnalyzingBanner() {
+    return Card(
+      margin: EdgeInsets.zero,
+      color: AppColors.primary.withValues(alpha: 0.06),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                'Analyzing job description...',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w500,
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorBanner(String message) {
+    return Card(
+      margin: EdgeInsets.zero,
+      color: AppColors.error.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.error,
+                      ),
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _analyze,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -96,10 +164,20 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
     );
   }
 
-  Widget _buildInputForm(ThemeData theme, JobAnalysis? analysis) {
+  Widget _buildInputForm(
+    ThemeData theme,
+    JobAnalysis? analysis, {
+    bool isAnalyzing = false,
+    String? errorBanner,
+  }) {
     return ListView(
       padding: const EdgeInsets.all(16),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
+        if (errorBanner != null) ...[
+          _buildErrorBanner(errorBanner),
+          const SizedBox(height: 12),
+        ],
         Text(
           'Paste a job description below to analyze its requirements and get a compatibility assessment.',
           style: theme.textTheme.bodyMedium?.copyWith(
@@ -174,7 +252,11 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
             alignLabelWithHint: true,
           ),
         ),
-        if (analysis != null) ...[
+        if (isAnalyzing) ...[
+          const SizedBox(height: 24),
+          _buildAnalyzingBanner(),
+        ],
+        if (analysis != null && !isAnalyzing) ...[
           const SizedBox(height: 24),
           _buildResults(theme, analysis),
         ],
@@ -196,46 +278,37 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
           ],
           _buildSectionHeader(theme, 'Required Skills', Icons.checklist),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: analysis.requiredSkills.map((s) => Chip(
-              avatar: const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
-              label: Text(s, style: const TextStyle(fontSize: 13)),
-              backgroundColor: AppColors.primary.withValues(alpha: 0.08),
-              side: BorderSide.none,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            )).toList(),
+          _buildSkillChips(
+            analysis.requiredSkills,
+            backgroundColor: AppColors.primary.withValues(alpha: 0.08),
+            avatar: const Icon(
+              Icons.check_circle,
+              size: 16,
+              color: AppColors.primary,
+            ),
           ),
           if (analysis.preferredSkills.isNotEmpty) ...[
             const SizedBox(height: 24),
             _buildSectionHeader(theme, 'Preferred Skills', Icons.star_outline),
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: analysis.preferredSkills.map((s) => Chip(
-                label: Text(s, style: const TextStyle(fontSize: 13)),
-                backgroundColor: Colors.transparent,
-                side: BorderSide(color: AppColors.secondary.withValues(alpha: 0.5)),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              )).toList(),
+            _buildSkillChips(
+              analysis.preferredSkills,
+              backgroundColor: Colors.transparent,
+              borderColor: AppColors.secondary.withValues(alpha: 0.5),
             ),
           ],
           if (analysis.missingSkills.isNotEmpty) ...[
             const SizedBox(height: 24),
             _buildSectionHeader(theme, 'Missing Skills', Icons.highlight_off_outlined),
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: analysis.missingSkills.map((s) => Chip(
-                avatar: const Icon(Icons.warning_amber, size: 16, color: AppColors.error),
-                label: Text(s, style: const TextStyle(fontSize: 13)),
-                backgroundColor: AppColors.error.withValues(alpha: 0.1),
-                side: BorderSide.none,
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              )).toList(),
+            _buildSkillChips(
+              analysis.missingSkills,
+              backgroundColor: AppColors.error.withValues(alpha: 0.1),
+              avatar: const Icon(
+                Icons.warning_amber,
+                size: 16,
+                color: AppColors.error,
+              ),
             ),
           ],
           if (analysis.experienceRequired.isNotEmpty) ...[
@@ -311,6 +384,32 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
     );
   }
 
+  Widget _buildSkillChips(
+    List<String> skills, {
+    required Color backgroundColor,
+    Color? borderColor,
+    Widget? avatar,
+  }) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: skills
+          .map((s) => Chip(
+                avatar: avatar,
+                label: Text(s, style: const TextStyle(fontSize: 13)),
+                backgroundColor: backgroundColor,
+                side: borderColor == null
+                    ? BorderSide.none
+                    : BorderSide(color: borderColor),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 2,
+                ),
+              ))
+          .toList(),
+    );
+  }
+
   Widget _buildSectionHeader(ThemeData theme, String title, IconData icon) {
     return Row(
       children: [
@@ -332,107 +431,55 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
         : score >= 50
             ? AppColors.warning
             : AppColors.error;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: score / 100),
-      duration: const Duration(milliseconds: 1200),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, child) {
-        return Column(
-          children: [
-            SizedBox(
-              width: 140,
-              height: 140,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: 140,
-                    height: 140,
-                    child: CircularProgressIndicator(
-                      value: value,
-                      strokeWidth: 12,
-                      backgroundColor: AppColors.divider,
-                      valueColor: AlwaysStoppedAnimation(color),
-                      strokeCap: StrokeCap.round,
+    return Semantics(
+      label: 'Job match score: ${score.round()} out of 100',
+      excludeSemantics: true,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: score / 100),
+        duration: const Duration(milliseconds: 1200),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, child) {
+          return Column(
+            children: [
+              SizedBox(
+                width: 140,
+                height: 140,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox(
+                      width: 140,
+                      height: 140,
+                      child: CircularProgressIndicator(
+                        value: value,
+                        strokeWidth: 12,
+                        backgroundColor: AppColors.divider,
+                        valueColor: AlwaysStoppedAnimation(color),
+                        strokeCap: StrokeCap.round,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${(value * 100).round()}%',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: color,
+                    Text(
+                      '${(value * 100).round()}%',
+                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: color,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Match Score',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _JobAnalysisShimmer extends StatelessWidget {
-  const _JobAnalysisShimmer();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Center(
-          child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
-            child: Container(
-              width: 140,
-              height: 140,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 32),
-        ...List.generate(5, (_) => Padding(
-          padding: const EdgeInsets.only(bottom: 20),
-          child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  height: 18,
-                  width: 160,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Container(
-                  height: 70,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Match Score',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w500,
                 ),
-              ],
-            ),
-          ),
-        )),
-      ],
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
