@@ -6,7 +6,7 @@ class PipelineAnalytics {
   final List<CompanyCount> topCompanies;
   final List<MonthlyTrend> monthlyTrend;
 
-  PipelineAnalytics({
+  const PipelineAnalytics({
     required this.totalApplications,
     required this.byStatus,
     required this.conversionRates,
@@ -38,6 +38,19 @@ class PipelineAnalytics {
                 .toList() ??
             [],
       );
+
+  /// Count for one backend status key, 0 when absent.
+  int countFor(String status) => byStatus
+      .where((s) => s.status.toUpperCase() == status.toUpperCase())
+      .fold(0, (sum, s) => sum + s.count);
+
+  /// Most active month by application volume, or null when no trend data.
+  MonthlyTrend? get busiestMonth {
+    if (monthlyTrend.isEmpty) return null;
+    return monthlyTrend.reduce(
+      (a, b) => a.applications >= b.applications ? a : b,
+    );
+  }
 }
 
 class StatusCount {
