@@ -10,37 +10,53 @@ class JobRemoteDataSource {
 
   Future<Map<String, dynamic>> getJobs() async {
     final response = await _dioClient.get(ApiConstants.jobs);
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getJobById(String id) async {
     final response = await _dioClient.get(ApiConstants.jobDetail(id));
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> createJob(Map<String, dynamic> data) async {
     final response = await _dioClient.post(ApiConstants.jobs, data: data);
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> updateJob(
       String id, Map<String, dynamic> data) async {
-    final response = await _dioClient.put(ApiConstants.jobDetail(id), data: data);
-    return response.data as Map<String, dynamic>;
+    final response =
+        await _dioClient.put(ApiConstants.jobDetail(id), data: data);
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> deleteJob(String id) async {
     final response = await _dioClient.delete(ApiConstants.jobDetail(id));
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getJobsAnalytics() async {
-    final response = await _dioClient.get('${AppConstants.apiBaseUrl}/jobs/analytics/summary');
-    return response.data as Map<String, dynamic>;
+    final response = await _dioClient
+        .get('${AppConstants.apiBaseUrl}/jobs/analytics/summary');
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> searchJobs(String query) async {
-    final response = await _dioClient.get(ApiConstants.jobs, queryParameters: {'search': query});
-    return response.data as Map<String, dynamic>;
+    final response = await _dioClient.get(
+      ApiConstants.jobs,
+      queryParameters: {'search': query.trim()},
+    );
+    return _envelopeData(response.data);
   }
+}
+
+/// Validates that the response body is a JSON object before handing it to the
+/// repository, replacing an uncaught cast error with a catchable
+/// [FormatException] when the payload is malformed or empty.
+Map<String, dynamic> _envelopeData(dynamic data) {
+  if (data is Map<String, dynamic>) return data;
+  if (data is Map) return Map<String, dynamic>.from(data);
+  throw const FormatException(
+    'Expected a JSON object response from the server',
+  );
 }

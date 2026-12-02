@@ -43,21 +43,32 @@ class ResumeRemoteDataSource {
       ApiConstants.uploadResume,
       data: formData,
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getResumes() async {
     final response = await _dioClient.get(ApiConstants.resumes);
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> setPrimaryResume(String id) async {
     final response = await _dioClient.patch(ApiConstants.resumeSetPrimary(id));
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> deleteResume(String id) async {
     final response = await _dioClient.delete(ApiConstants.resumeDetail(id));
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
+}
+
+/// Validates that the response body is a JSON object before handing it to the
+/// repository, replacing an uncaught cast error with a catchable
+/// [FormatException] when the payload is malformed or empty.
+Map<String, dynamic> _envelopeData(dynamic data) {
+  if (data is Map<String, dynamic>) return data;
+  if (data is Map) return Map<String, dynamic>.from(data);
+  throw const FormatException(
+    'Expected a JSON object response from the server',
+  );
 }

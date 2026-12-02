@@ -12,19 +12,19 @@ class AiRemoteDataSource {
     final response = await _dioClient.post(
       ApiConstants.resumeAnalyze(resumeId),
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getResumeAnalysis(String resumeId) async {
     final response = await _dioClient.get(
       ApiConstants.resumeAnalysis(resumeId),
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getResumeAnalyses() async {
     final response = await _dioClient.get(ApiConstants.resumeAnalyses);
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   // Job Analysis
@@ -39,19 +39,19 @@ class AiRemoteDataSource {
         'jobId': ?jobId,
       },
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getJobAnalysis(String analysisId) async {
     final response = await _dioClient.get(
       ApiConstants.jobAnalysis(analysisId),
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getJobAnalyses() async {
     final response = await _dioClient.get(ApiConstants.jobAnalyses);
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   // Resume Matching
@@ -66,12 +66,12 @@ class AiRemoteDataSource {
         'jobDescription': jobDescription,
       },
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getMatchResult(String matchId) async {
     final response = await _dioClient.get(ApiConstants.matchResult(matchId));
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   // Interview Prep
@@ -79,19 +79,19 @@ class AiRemoteDataSource {
     final response = await _dioClient.post(
       ApiConstants.interviewGenerate(jobId),
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getInterviewSessions() async {
     final response = await _dioClient.get(ApiConstants.interviewSessions);
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getInterviewSession(String sessionId) async {
     final response = await _dioClient.get(
       ApiConstants.interviewSession(sessionId),
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> submitAnswer(
@@ -105,32 +105,32 @@ class AiRemoteDataSource {
         'answer': answer,
       },
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> completeInterview(String sessionId) async {
     final response = await _dioClient.post(
       ApiConstants.interviewComplete(sessionId),
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getInterviewResult(String sessionId) async {
     final response = await _dioClient.get(
       ApiConstants.interviewResult(sessionId),
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   // Career Insights
   Future<Map<String, dynamic>> getCareerInsights() async {
     final response = await _dioClient.get(ApiConstants.careerInsights);
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getCareerInsightsHistory() async {
     final response = await _dioClient.get(ApiConstants.careerInsightsHistory);
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   // Cover Letter
@@ -149,16 +149,27 @@ class AiRemoteDataSource {
         'tone': ?tone,
       },
     );
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getCoverLetter(String id) async {
     final response = await _dioClient.get(ApiConstants.coverLetter(id));
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> getCoverLetters() async {
     final response = await _dioClient.get(ApiConstants.coverLetterList);
-    return response.data as Map<String, dynamic>;
+    return _envelopeData(response.data);
   }
+}
+
+/// Validates that the response body is a JSON object before handing it to the
+/// repository, replacing an uncaught cast error with a catchable
+/// [FormatException] when the payload is malformed or empty.
+Map<String, dynamic> _envelopeData(dynamic data) {
+  if (data is Map<String, dynamic>) return data;
+  if (data is Map) return Map<String, dynamic>.from(data);
+  throw const FormatException(
+    'Expected a JSON object response from the server',
+  );
 }
