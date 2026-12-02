@@ -101,6 +101,15 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
     });
   }
 
+  bool _hasActiveFilters() {
+    return _statuses.isNotEmpty ||
+        _locationType != 'all' ||
+        _dateRange != 'all' ||
+        _minSalary > 0 ||
+        _favoritesOnly ||
+        _withNotesOnly;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -170,6 +179,16 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                 );
               }).toList(),
             ),
+            const SizedBox(height: 12),
+            if (_hasActiveFilters())
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: _reset,
+                  icon: const Icon(Icons.clear_all, size: 18),
+                  label: const Text('Clear all'),
+                ),
+              ),
             const SizedBox(height: 20),
             _buildSectionHeader('Workplace Type'),
             Row(

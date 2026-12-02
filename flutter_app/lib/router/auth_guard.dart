@@ -19,13 +19,16 @@ class AuthGuard {
   Future<String?> guard(BuildContext context, GoRouterState state) async {
     final location = state.uri.toString();
     final isAuthenticated = await _isLoggedIn();
-    final isPublicRoute = _publicRoutes.contains(location);
+    // Match on the path only so query parameters (e.g. /login?next=/jobs)
+    // still resolve as public routes.
+    final path = state.matchedLocation;
+    final isPublicRoute = _publicRoutes.contains(path);
 
     if (!isAuthenticated && !isPublicRoute) {
       return AppConstants.loginRoute;
     }
 
-    if (isAuthenticated && isPublicRoute && location != AppConstants.splashRoute) {
+    if (isAuthenticated && isPublicRoute && path != AppConstants.splashRoute) {
       return AppConstants.dashboardRoute;
     }
 
