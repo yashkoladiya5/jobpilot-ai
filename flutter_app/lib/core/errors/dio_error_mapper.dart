@@ -15,7 +15,7 @@ Failure mapDioError(
   // Timeouts without an embedded domain exception still deserve a precise
   // failure type instead of a generic server failure.
   if (_isTimeout(e)) {
-    return Failure.timeoutFailure(
+    return const Failure.timeoutFailure(
       message: 'The request took too long to complete. Please try again.',
       code: 408,
     );
