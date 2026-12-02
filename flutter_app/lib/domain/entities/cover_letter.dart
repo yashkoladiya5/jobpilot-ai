@@ -35,4 +35,22 @@ class CoverLetter {
         status: json['status'] as String? ?? 'COMPLETED',
         createdAt: DateTime.parse(json['createdAt'] as String),
       );
+
+  /// Whether generation has finished and the letter is ready to use.
+  bool get isReady => status.toUpperCase() == 'COMPLETED';
+
+  /// Whole-word count of the letter body for quick quality checks.
+  int get wordCount => coverLetterText
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .length;
+
+  /// First line heuristic used as a preview in list views.
+  String get preview {
+    final text = coverLetterText.trim();
+    if (text.isEmpty) return '';
+    final firstLine = text.split('\n').first.trim();
+    return firstLine.length > 80 ? '${firstLine.substring(0, 80)}…' : firstLine;
+  }
 }
