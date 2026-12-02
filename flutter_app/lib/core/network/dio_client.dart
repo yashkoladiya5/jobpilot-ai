@@ -1,4 +1,5 @@
 import 'dart:developer' as developer;
+import 'dart:io' show SocketException;
 
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -153,8 +154,8 @@ class _AuthInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     final token = await _storage.read(key: AppConstants.authTokenKey);
-    if (token != null && token.isNotEmpty) {
-      options.headers['Authorization'] = 'Bearer $token';
+    if (token != null && token.trim().isNotEmpty) {
+      options.headers['Authorization'] = 'Bearer ${token.trim()}';
     }
     handler.next(options);
   }
@@ -219,11 +220,11 @@ class _ErrorInterceptor extends Interceptor {
         );
       case DioExceptionType.badResponse:
         final statusCode = err.response?.statusCode ?? 0;
-        final message = (err.response?.data is Map
-                ? (err.response?.data as Map)['message']
-                : null) as String? ??
-            'An unexpected error occurred';
+        final message =
+            extractBackendMessage(err) ?? 'An unexpected error occurred';
         switch (statusCode) {
+          case 400:
+            rejectWith(ValidationException(message: message, statusCode: statusCode));
           case 401:
             rejectWith(AuthException(message: message, statusCode: statusCode));
           case 403:
@@ -233,6 +234,8 @@ class _ErrorInterceptor extends Interceptor {
             ));
           case 404:
             rejectWith(ServerException(message: message, statusCode: statusCode));
+          case 409:
+            rejectWith(ValidationException(message: message, statusCode: statusCode));
           case 422:
             rejectWith(ValidationException(message: message, statusCode: statusCode));
           case 429:
@@ -248,10 +251,17 @@ class _ErrorInterceptor extends Interceptor {
           default:
             rejectWith(ServerException(message: message, statusCode: statusCode));
         }
+      case DioExceptionType.badCertificate:
+        rejectWith(
+          const NetworkException(
+            message: 'The server certificate could not be verified.',
+          ),
+        );
       case DioExceptionType.cancel:
         handler.next(err);
       case DioExceptionType.unknown:
-        if (err.message?.contains('SocketException') ?? false) {
+        if (err.error is SocketException ||
+            err.message?.contains('SocketException') == true) {
           rejectWith(
             const NetworkException(
               message: 'No internet connection. Please check your network.',
@@ -272,4 +282,14 @@ class _ErrorInterceptor extends Interceptor {
         );
     }
   }
+}
+
+/// Extracts the backend-provided `message` from a Dio error response when the
+/// payload is a JSON object, returning null otherwise.
+String? extractBackendMessage(DioException err) {
+  final data = err.response?.data;
+  if (data is Map && data['message'] is String) {
+    return data['message'] as String;
+  }
+  return null;
 }

@@ -9,40 +9,15 @@ Failure mapDioError(
   DioException e, {
   String fallbackMessage = 'An unexpected error occurred',
 }) {
-  if (e.error is AuthException) {
-    return Failure.authFailure(
-      message: (e.error as AuthException).message,
-      code: (e.error as AuthException).statusCode,
-    );
+  if (e.error is AppException) {
+    return _fromAppException(e.error as AppException);
   }
-  if (e.error is ServerException) {
-    return Failure.serverFailure(
-      message: (e.error as ServerException).message,
-      code: (e.error as ServerException).statusCode,
-    );
-  }
-  if (e.error is NetworkException) {
-    return Failure.networkFailure(
-      message: (e.error as NetworkException).message,
-      code: (e.error as NetworkException).statusCode,
-    );
-  }
-  if (e.error is ValidationException) {
-    return Failure.validationFailure(
-      message: (e.error as ValidationException).message,
-      code: (e.error as ValidationException).statusCode,
-    );
-  }
-  if (e.error is CacheException) {
-    return Failure.cacheFailure(
-      message: (e.error as CacheException).message,
-      code: (e.error as CacheException).statusCode,
-    );
-  }
-  if (e.error is TimeoutException) {
+  // Timeouts without an embedded domain exception still deserve a precise
+  // failure type instead of a generic server failure.
+  if (_isTimeout(e)) {
     return Failure.timeoutFailure(
-      message: (e.error as TimeoutException).message,
-      code: (e.error as TimeoutException).statusCode,
+      message: 'The request took too long to complete. Please try again.',
+      code: 408,
     );
   }
   // Prefer the backend's human-readable message (which the error handler and
@@ -51,7 +26,33 @@ Failure mapDioError(
   final backendMessage = _backendMessage(e);
   return Failure.serverFailure(
     message: backendMessage ?? e.message ?? fallbackMessage,
+    code: e.response?.statusCode,
   );
+}
+
+bool _isTimeout(DioException e) {
+  switch (e.type) {
+    case DioExceptionType.connectionTimeout:
+    case DioExceptionType.sendTimeout:
+    case DioExceptionType.receiveTimeout:
+      return true;
+    default:
+      return false;
+  }
+}
+
+Failure _fromAppException(AppException error) {
+  final message = error.message;
+  final code = error.statusCode;
+  if (error is AuthException) return Failure.authFailure(message: message, code: code);
+  if (error is ValidationException) return Failure.validationFailure(message: message, code: code);
+  if (error is NetworkException) return Failure.networkFailure(message: message, code: code);
+  if (error is CacheException) return Failure.cacheFailure(message: message, code: code);
+  if (error is TimeoutException) return Failure.timeoutFailure(message: message, code: code);
+  if (error is RateLimitException) return Failure.rateLimitFailure(message: message, code: code);
+  if (error is PermissionException) return Failure.permissionFailure(message: message, code: code);
+  if (error is AiProcessingException) return Failure.aiProcessingFailure(message: message, code: code);
+  return Failure.serverFailure(message: message, code: code);
 }
 
 /// Extracts the human-readable `message` the backend included in its error

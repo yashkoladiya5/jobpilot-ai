@@ -33,12 +33,30 @@ class AppConstants {
   static const String resumesRoute = '/resumes';
   static const String profileRoute = '/profile';
   static const String settingsRoute = '/settings';
+  static const String aiHubRoute = '/ai';
   static const String aiCoverLetterRoute = '/ai/cover-letter';
+  static const String aiMatchingRoute = '/ai/matching';
+  static const String aiJobAnalysisRoute = '/ai/job-analysis';
+  static const String aiResumeAnalysisRoute = '/ai/resume-analysis';
+  static const String aiInterviewSessionsRoute = '/ai/interview/sessions';
+  static const String aiCareerInsightsRoute = '/ai/career-insights';
   
   // Analytics and tracking
   static const String analyticsDashboardRoute = '/analytics/dashboard';
   static const String analyticsSkillsMatchRoute = '/analytics/skills-match';
   static const String interviewPrepRoute = '/ai/interview-prep';
+}
+
+/// Standard animation and request duration constants for consistent motion.
+class AppTimingConstants {
+  AppTimingConstants._();
+
+  static const Duration animationShort = Duration(milliseconds: 150);
+  static const Duration animationMedium = Duration(milliseconds: 300);
+  static const Duration animationLong = Duration(milliseconds: 500);
+  static const Duration shimmerCycle = Duration(milliseconds: 1200);
+  static const Duration snackBarShort = Duration(seconds: 2);
+  static const Duration snackBarLong = Duration(seconds: 4);
 }
 
 /// Contains standardized padding, margin, and size constants for consistent UI.
