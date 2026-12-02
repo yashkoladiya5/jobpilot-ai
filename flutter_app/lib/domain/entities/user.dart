@@ -19,7 +19,7 @@ class User with _$User {
   factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
 
   /// Sentinel instance for "not logged in" states without null checks.
-  static const empty = User._(id: '', email: '', name: '');
+  static const empty = User(id: '', email: '', name: '');
 
   const User._();
 
