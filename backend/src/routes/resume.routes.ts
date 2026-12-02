@@ -53,18 +53,19 @@ import { upload } from "../middleware/upload";
 /**
  * Express router for resume file management.
  * Supports secure uploading, deletion, and primary selection operations.
+ *
+ * Route ordering matters: static literal paths (/primary, /stats,
+ * /activity/recent, /bulk/delete) are registered before dynamic /:id
+ * routes so they can never be shadowed.
  */
 const router = Router();
 
-// Define rate limiting config placeholder for file uploads to prevent abuse
-// e.g. const uploadLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 });
-// router.post("/upload", authenticate, uploadLimiter, upload.single("resume"), uploadResume);
-
+// Upload endpoint. A dedicated upload rate limiter should be added here if
+// upload abuse becomes a problem (kept out for now to preserve behavior).
 router.post("/upload", authenticate, upload.single("resume"), uploadResume);
 
 // -----------------------------------------------------------------------
-// Fetching operations
-// -----------------------------------------------------------------------
+// Fetching operations (static paths first, then dynamic /:id routes)
 // -----------------------------------------------------------------------
 router.get("/", authenticate, getResumes);
 router.get("/primary", authenticate, getPrimaryResume);
@@ -84,7 +85,7 @@ router.get("/:id/export/pdf", authenticate, exportResumeAsPdf);
 router.post("/:id/title-match-report", authenticate, generateJobTitleMatchReport);
 
 // -----------------------------------------------------------------------
-// Mutation operations
+// Mutation operations & per-resume analysis actions
 // -----------------------------------------------------------------------
 router.post("/bulk/delete", authenticate, bulkDeleteResumes);
 router.delete("/:id", authenticate, deleteResume);

@@ -23,37 +23,56 @@ import { getStats, getRecentActivityLogs, getActionItems, getDashboardSummary, g
 /**
  * Express router for dashboard endpoints.
  * Fetches user statistics and recent activity for the home view.
+ *
+ * Route ordering matters: static literal PATCH paths (/action-items/clear,
+ * /alerts/dismiss-all) are registered before any dynamic /alerts/:alertId
+ * routes that could otherwise capture them.
  */
 const router = Router();
 
+// -----------------------------------------------------------------------
+// Core dashboard data
+// -----------------------------------------------------------------------
 router.get("/stats", authenticate, getStats);
 router.get("/activity", authenticate, getRecentActivityLogs);
 router.get("/action-items", authenticate, getActionItems);
-router.patch("/action-items/clear", authenticate, clearAllActionItems);
 router.get("/summary", authenticate, getDashboardSummary);
 router.get("/alerts", authenticate, getDashboardAlerts);
 router.get("/upcoming-events", authenticate, getUpcomingEvents);
+router.get("/upcoming-deadlines", authenticate, getUpcomingDeadlines);
 router.get("/daily-goals", authenticate, getDailyGoals);
-router.get("/recommended-jobs", authenticate, getRecommendedJobs);
 router.get("/weekly-snapshot", authenticate, getWeeklySnapshot);
-router.get("/trending-skills", authenticate, getTopSkillsTrending);
-router.get("/gamification-score", authenticate, getGamificationScore);
-router.get("/skill-gaps", authenticate, getSkillGapAnalysis);
-router.get("/burnout-predictor", authenticate, getBurnoutPredictor);
-router.get("/morning-briefing", authenticate, getMorningBriefing);
-router.get("/consistency-tracker", authenticate, getConsistencyTracker);
+router.get("/weekly-performance", authenticate, getWeeklyPerformance);
 router.get("/weekly-report", authenticate, generateWeeklyReport);
+router.get("/career-milestones", authenticate, getCareerMilestones);
+
+// -----------------------------------------------------------------------
+// Alert & notification mutations
+// -----------------------------------------------------------------------
+router.patch("/action-items/clear", authenticate, clearAllActionItems);
 router.patch("/notifications/preferences", authenticate, updateNotificationPreferences);
 router.post("/notifications/snooze", authenticate, snoozeNotifications);
 router.post("/alerts/:alertId/dismiss", authenticate, dismissAlert);
 router.patch("/alerts/dismiss-all", authenticate, dismissAllAlerts);
 router.patch("/alerts/:alertId/pin", authenticate, pinAlert);
 router.patch("/widget/preferences", authenticate, updateWidgetPreferences);
-router.get("/goal-streaks", authenticate, getGoalStreaks);
-router.get("/career-milestones", authenticate, getCareerMilestones);
-router.get("/upcoming-deadlines", authenticate, getUpcomingDeadlines);
+
+// -----------------------------------------------------------------------
+// Job & skill insights
+// -----------------------------------------------------------------------
+router.get("/recommended-jobs", authenticate, getRecommendedJobs);
+router.get("/trending-skills", authenticate, getTopSkillsTrending);
+router.get("/gamification-score", authenticate, getGamificationScore);
+router.get("/skill-gaps", authenticate, getSkillGapAnalysis);
 router.get("/application-suggestions", authenticate, getApplicationSuggestions);
-router.get("/weekly-performance", authenticate, getWeeklyPerformance);
+router.get("/goal-streaks", authenticate, getGoalStreaks);
+
+// -----------------------------------------------------------------------
+// Suggestions, briefings & wellbeing
+// -----------------------------------------------------------------------
+router.get("/burnout-predictor", authenticate, getBurnoutPredictor);
+router.get("/morning-briefing", authenticate, getMorningBriefing);
+router.get("/consistency-tracker", authenticate, getConsistencyTracker);
 router.get("/interview-prep-guide", authenticate, getInterviewPrepGuide);
 router.get("/mental-health", authenticate, getDashboardMentalHealthCheck);
 router.get("/interview-confidence", authenticate, getInterviewConfidenceScore);

@@ -18,14 +18,25 @@ import { authenticate } from "../middleware/auth";
 /**
  * Express router for cover letter endpoints.
  * Handles generation and retrieval of AI-crafted cover letters.
+ *
+ * Route ordering matters: static literal GET paths (/list, /statistics)
+ * are registered before the dynamic /:id route so they can never be
+ * shadowed by it.
  */
 const router = Router();
 
 router.use(authenticate);
 
+// -----------------------------------------------------------------------
+// Generation & collection-level endpoints (static paths)
+// -----------------------------------------------------------------------
 router.post("/generate", generateCoverLetter);
 router.get("/list", getCoverLetters);
 router.get("/statistics", getCoverLetterStatistics);
+
+// -----------------------------------------------------------------------
+// Single cover letter CRUD & per-letter analysis actions
+// -----------------------------------------------------------------------
 router.get("/:id", getCoverLetter);
 router.patch("/:id", updateCoverLetter);
 router.delete("/:id", deleteCoverLetter);

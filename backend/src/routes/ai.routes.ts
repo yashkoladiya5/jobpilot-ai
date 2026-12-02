@@ -58,6 +58,7 @@ import { authenticate } from "../middleware/auth";
 /**
  * Express router for all AI-driven endpoints.
  * Mounts routes for resume parsing, job matching, and career insights.
+ * All routes below require authentication via the router-level middleware.
  */
 const router = Router();
 
@@ -66,6 +67,8 @@ router.use(authenticate);
 
 // Resume analysis endpoints
 // Triggers analysis and retrieves past AI evaluations
+// NOTE: the static path /resume/analyses/latest must stay registered before
+// any /resume/:resumeId/... route that could otherwise capture it.
 router.post("/resume/:resumeId/analyze", analyzeResume);
 router.get("/resume/:resumeId/red-flags", getResumeRedFlags);
 router.get("/resume/:resumeId/keyword-optimization", getResumeKeywordOptimization);
@@ -99,12 +102,13 @@ router.get("/match/:matchId/details", getMatchDetails);
 router.post("/match/resume/:resumeId/work-style-fit", predictWorkStyleFit);
 
 // Feedback endpoints for AI improvements
+// Inline stubs: they record nothing yet but must emit the standard envelope.
 router.post("/resume/analyses/:analysisId/feedback", (_req, res) => {
-  res.status(200).json({ success: true, message: "Resume analysis feedback recorded successfully" });
+  res.status(200).json({ success: true, message: "Resume analysis feedback recorded successfully", data: null });
 });
 
 router.post("/job/analyses/:analysisId/feedback", (_req, res) => {
-  res.status(200).json({ success: true, message: "Job analysis feedback recorded successfully" });
+  res.status(200).json({ success: true, message: "Job analysis feedback recorded successfully", data: null });
 });
 
 // Interview prep

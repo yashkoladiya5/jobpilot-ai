@@ -32,59 +32,90 @@ import { authLimiter } from "../middleware/rateLimiter";
 // Router instance specifically for authentication endpoints
 const router = Router();
 
+// -----------------------------------------------------------------------
+// Public endpoints (no authentication)
+// -----------------------------------------------------------------------
+// verify-domain is intentionally unauthenticated: it is used pre-signup to
+// check whether an email's domain is disposable/blocked.
 router.post("/verify-domain", verifyEmailDomain);
+// register/login are rate-limited (authLimiter) and schema-validated.
 router.post("/register", authLimiter, validate(registerSchema), register);
 router.post("/login", authLimiter, validate(loginSchema), login);
+// passwordless initiation is unauthenticated by design: it only sends a
+// magic link to the given address and never reveals account existence.
+router.post("/passwordless/initiate", initiatePasswordlessLogin);
+
+// -----------------------------------------------------------------------
+// Account profile & credentials
+// -----------------------------------------------------------------------
 router.get("/me", authenticate, getMe);
 router.delete("/me", authenticate, deleteAccount);
 router.patch("/password", authenticate, updatePassword);
 router.patch("/email", authenticate, updateEmail);
 router.patch("/name", authenticate, updateName);
+router.get("/profile-completeness", authenticate, getProfileCompleteness);
+router.get("/export", authenticate, exportUserData);
+
+// -----------------------------------------------------------------------
+// Devices & sessions
+// -----------------------------------------------------------------------
 router.get("/sessions", authenticate, getActiveSessions);
+router.delete("/sessions/other", authenticate, revokeOtherSessions);
+router.delete("/sessions/idle", authenticate, terminateIdleSessions);
+router.delete("/sessions", authenticate, revokeAllSessions);
+router.delete("/sessions/:sessionId", authenticate, revokeSession);
+router.get("/sessions/map", authenticate, getSessionMapCoordinates);
+router.get("/session/health", authenticate, verifySessionHealth);
 router.get("/login-history", authenticate, getLoginHistory);
 router.post("/device", authenticate, registerDevice);
 router.get("/device/trust", authenticate, getTrustedDevices);
 router.post("/device/trust", authenticate, trustDevice);
+router.patch("/device/:deviceId/rename", authenticate, renameTrustedDevice);
+router.post("/device/location", authenticate, registerDeviceLocation);
+router.get("/trusted-devices", authenticate, getTrustedDevices);
+router.get("/device-usage-report", authenticate, getDeviceUsageReport);
+
+// -----------------------------------------------------------------------
+// MFA (multi-factor authentication)
+// -----------------------------------------------------------------------
 router.post("/mfa/initiate", authenticate, initiateMfaSetup);
 router.post("/mfa/sms/initiate", authenticate, initiateSmsTwoFactor);
 router.post("/mfa/verify", authenticate, verifyMfaSetup);
 router.patch("/mfa/toggle", authenticate, toggleTwoFactorAuth);
 router.post("/mfa/backup-codes", authenticate, generateBackupCodes);
-router.post("/passwordless/initiate", initiatePasswordlessLogin);
-router.get("/streak", authenticate, getLoginStreak);
-router.delete("/sessions/other", authenticate, revokeOtherSessions);
-router.get("/sessions/map", authenticate, getSessionMapCoordinates);
-router.delete("/sessions/idle", authenticate, terminateIdleSessions);
-router.delete("/sessions", authenticate, revokeAllSessions);
-router.delete("/sessions/:sessionId", authenticate, revokeSession);
-router.get("/export", authenticate, exportUserData);
-router.get("/security-score", authenticate, getUserSecurityScore);
-router.get("/session/health", authenticate, verifySessionHealth);
-router.get("/profile-completeness", authenticate, getProfileCompleteness);
-router.get("/security-audit", authenticate, getAccountSecurityAudit);
+router.post("/2fa/backup-codes", authenticate, generateBackupCodes);
+router.get("/backup-codes/usage", authenticate, getBackupCodeUsageReport);
+
+// -----------------------------------------------------------------------
+// Email aliases
+// -----------------------------------------------------------------------
 router.get("/email-aliases", authenticate, getEmailAliases);
 router.post("/email-aliases", authenticate, addEmailAlias);
 router.delete("/email-aliases", authenticate, removeEmailAlias);
 
-router.get("/trusted-devices", authenticate, getTrustedDevices);
-router.patch("/device/:deviceId/rename", authenticate, renameTrustedDevice);
-router.post("/device/location", authenticate, registerDeviceLocation);
-router.post("/admin/require-password-reset/:targetUserId", authenticate, requirePasswordReset);
-router.post("/admin/require-2fa-setup/:targetUserId", authenticate, requireTwoFactorSetup);
+// -----------------------------------------------------------------------
+// Password hygiene & security analytics
+// -----------------------------------------------------------------------
 router.post("/password-strength", authenticate, checkPasswordStrength);
-router.post("/2fa/backup-codes", authenticate, generateBackupCodes);
 router.post("/password-breach-check", authenticate, checkPasswordBreach);
-router.get("/auth-patterns", authenticate, analyzeAuthenticationPatterns);
 router.get("/password-age", authenticate, analyzePasswordAge);
 router.get("/password-reset-flag", authenticate, checkPasswordResetFlag);
-router.post("/trigger-password-reset", authenticate, triggerPasswordReset);
-router.post("/admin/enforce-session-timeout", authenticate, enforceSessionTimeout);
-router.get("/device-usage-report", authenticate, getDeviceUsageReport);
-router.get("/activity-digest", authenticate, getAccountActivityDigest);
 router.get("/password-expiry", authenticate, getPasswordExpiryReminder);
-router.get("/geo-anomalies", authenticate, auditSessionGeoAnomalies);
-router.get("/backup-codes/usage", authenticate, getBackupCodeUsageReport);
-router.get("/sign-in-patterns", authenticate, getSignInPatternReport);
+router.get("/auth-patterns", authenticate, analyzeAuthenticationPatterns);
+router.get("/security-score", authenticate, getUserSecurityScore);
+router.get("/security-audit", authenticate, getAccountSecurityAudit);
 router.get("/security-checklist", authenticate, getAccountSecurityChecklist);
+router.get("/geo-anomalies", authenticate, auditSessionGeoAnomalies);
+router.get("/sign-in-patterns", authenticate, getSignInPatternReport);
+router.get("/activity-digest", authenticate, getAccountActivityDigest);
+router.get("/streak", authenticate, getLoginStreak);
+
+// -----------------------------------------------------------------------
+// Administrative actions (authenticated; caller is expected to be an admin)
+// -----------------------------------------------------------------------
+router.post("/admin/require-password-reset/:targetUserId", authenticate, requirePasswordReset);
+router.post("/admin/require-2fa-setup/:targetUserId", authenticate, requireTwoFactorSetup);
+router.post("/admin/enforce-session-timeout", authenticate, enforceSessionTimeout);
+router.post("/trigger-password-reset", authenticate, triggerPasswordReset);
 
 export default router;
