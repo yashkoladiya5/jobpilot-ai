@@ -65,4 +65,22 @@ void main() {
       });
     });
   });
+
+  group('Password strength', () {
+    test('scores empty and weak passwords low', () {
+      expect(Validators.passwordStrength(null), 0);
+      expect(Validators.passwordStrength(''), 0);
+      expect(Validators.passwordStrength('abc'), 0);
+    });
+
+    test('scores longer mixed passwords higher', () {
+      expect(Validators.passwordStrength('abcdefgh1'), greaterThanOrEqualTo(2));
+      expect(Validators.passwordStrength('Abcdefghij1!'), 4);
+    });
+
+    test('rejects passwords with leading or trailing whitespace', () {
+      expect(Validators.password(' abcdefgh1!'), isNotNull);
+      expect(Validators.password('abcdefgh1! '), isNotNull);
+    });
+  });
 }
