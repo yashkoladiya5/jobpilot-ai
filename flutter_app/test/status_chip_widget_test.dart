@@ -41,4 +41,22 @@ void main() {
       expect(find.text('Offer'), findsOneWidget);
     });
   });
+
+  group('ApplicationStatus extension', () {
+    test('exposes a distinct icon per status', () {
+      final icons = ApplicationStatus.values.map((s) => s.icon).toSet();
+      expect(icons.length, ApplicationStatus.values.length);
+    });
+
+    test('classifies active and completed statuses', () {
+      expect(ApplicationStatus.applied.isActive, isTrue);
+      expect(ApplicationStatus.interview.isActive, isTrue);
+      expect(ApplicationStatus.offer.isCompleted, isTrue);
+      expect(ApplicationStatus.rejected.isCompleted, isTrue);
+      expect(ApplicationStatus.withdrawn.isCompleted, isTrue);
+      expect(ApplicationStatus.saved.isActive, isFalse);
+      expect(ApplicationStatus.saved.isCompleted, isFalse);
+    });
+
+  });
 }
