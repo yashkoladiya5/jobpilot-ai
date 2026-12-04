@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
-import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
 import 'package:jobpilot_ai/presentation/pages/ai/ai_hub_screen.dart';
 import 'package:jobpilot_ai/presentation/pages/ai/career_insights_screen.dart';
@@ -44,13 +43,25 @@ class AppRouter {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.map_outlined, size: 64, color: AppColors.textHint),
+            Icon(
+              Icons.map_outlined,
+              size: 64,
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+            ),
             const SizedBox(height: 16),
             Text(
               'This page does not exist',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
+            Text(
+              state.error?.toString() ?? 'The link you followed may be broken.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+            ),
+            const SizedBox(height: 16),
             FilledButton(
               onPressed: () => context.go(AppConstants.dashboardRoute),
               child: const Text('Back to Dashboard'),
@@ -61,7 +72,7 @@ class AppRouter {
     ),
     routes: [
       GoRoute(
-        path: '/onboarding',
+        path: AppConstants.onboardingRoute,
         name: 'onboarding',
         builder: (context, state) => const OnboardingScreen(),
       ),

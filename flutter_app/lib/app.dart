@@ -28,7 +28,7 @@ class JobPilotApp extends StatefulWidget {
 }
 
 class _JobPilotAppState extends State<JobPilotApp> {
-  ThemeMode _themeMode = ThemeMode.light;
+  ThemeMode _themeMode = ThemeMode.system;
 
   @override
   void initState() {
@@ -41,8 +41,22 @@ class _JobPilotAppState extends State<JobPilotApp> {
         .read(key: AppConstants.themeModeKey);
     if (!mounted || mode == null) return;
     setState(() {
-      _themeMode = mode == 'dark' ? ThemeMode.dark : ThemeMode.light;
+      _themeMode = switch (mode) {
+        'dark' => ThemeMode.dark,
+        'light' => ThemeMode.light,
+        _ => ThemeMode.system,
+      };
     });
+  }
+
+  /// Persists the user's theme preference and applies it immediately.
+  Future<void> updateThemeMode(ThemeMode mode) async {
+    if (!mounted) return;
+    setState(() => _themeMode = mode);
+    await const FlutterSecureStorage().write(
+      key: AppConstants.themeModeKey,
+      value: mode.name,
+    );
   }
 
   @override

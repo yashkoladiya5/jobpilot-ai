@@ -20,6 +20,7 @@ class ResumeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final onSurface = theme.colorScheme.onSurface;
     final isPrimary = resume.isPrimary ?? false;
     final mimeType = resume.mimeType?.toLowerCase() ?? '';
     final isPdf = mimeType.contains('pdf');
@@ -43,7 +44,7 @@ class ResumeCard extends StatelessWidget {
                       resume.fileName,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.w500,
-                        color: AppColors.textPrimary,
+                        color: onSurface,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -52,7 +53,7 @@ class ResumeCard extends StatelessWidget {
                     Text(
                       _buildSubtitle(),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: onSurface.withValues(alpha: 0.6),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

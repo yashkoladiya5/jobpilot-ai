@@ -9,19 +9,22 @@ class AuthGuard {
   AuthGuard({FlutterSecureStorage? storage})
       : _storage = storage ?? const FlutterSecureStorage();
 
-  final Set<String> _publicRoutes = {
-    '/onboarding',
+  static const Set<String> _publicRoutes = {
+    AppConstants.onboardingRoute,
     AppConstants.splashRoute,
     AppConstants.loginRoute,
     AppConstants.registerRoute,
   };
+
+  /// Whether [location] can be accessed without an authenticated session.
+  bool isPublicLocation(String location) => _publicRoutes.contains(location);
 
   Future<String?> guard(BuildContext context, GoRouterState state) async {
     final isAuthenticated = await _isLoggedIn();
     // Match on the path only so query parameters (e.g. /login?next=/jobs)
     // still resolve as public routes.
     final path = state.matchedLocation;
-    final isPublicRoute = _publicRoutes.contains(path);
+    final isPublicRoute = isPublicLocation(path);
 
     if (!isAuthenticated && !isPublicRoute) {
       return AppConstants.loginRoute;

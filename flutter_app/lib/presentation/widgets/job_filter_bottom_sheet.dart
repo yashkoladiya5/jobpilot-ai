@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
+import 'package:jobpilot_ai/presentation/widgets/status_chip.dart';
 
 class JobFilterOptions {
   final Set<ApplicationStatus> statuses;
@@ -136,7 +137,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -164,7 +165,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
               children: ApplicationStatus.values.map((status) {
                 final isSelected = _statuses.contains(status);
                 return FilterChip(
-                  label: Text(_formatStatus(status)),
+                  label: Text(status.label),
                   selected: isSelected,
                   selectedColor: AppColors.primaryLight.withValues(alpha: 0.2),
                   onSelected: (selected) {
@@ -275,14 +276,14 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
   }
 
   Widget _buildSectionHeader(String title) {
+    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         title,
-        style: const TextStyle(
-          fontSize: 14,
+        style: theme.textTheme.titleSmall?.copyWith(
           fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
+          color: theme.colorScheme.onSurface,
         ),
       ),
     );
@@ -301,22 +302,5 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
       selectedColor: AppColors.primaryLight.withValues(alpha: 0.2),
       onSelected: (_) => onSelected(value),
     );
-  }
-
-  String _formatStatus(ApplicationStatus status) {
-    switch (status) {
-      case ApplicationStatus.saved:
-        return 'Saved';
-      case ApplicationStatus.applied:
-        return 'Applied';
-      case ApplicationStatus.interview:
-        return 'Interview';
-      case ApplicationStatus.offer:
-        return 'Offer';
-      case ApplicationStatus.rejected:
-        return 'Rejected';
-      case ApplicationStatus.withdrawn:
-        return 'Withdrawn';
-    }
   }
 }

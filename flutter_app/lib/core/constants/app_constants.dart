@@ -23,6 +23,7 @@ class AppConstants {
   static const String languageKey = 'app_language_code';
 
   static const String splashRoute = '/splash';
+  static const String onboardingRoute = '/onboarding';
   static const String loginRoute = '/login';
   static const String registerRoute = '/register';
   static const String dashboardRoute = '/dashboard';
