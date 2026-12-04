@@ -19,6 +19,8 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN || "*",
   apiPrefix: process.env.API_PREFIX || "/api",
   enableRateLimiting: process.env.ENABLE_RATE_LIMITING !== 'false', // Enabled by default
+  isProduction: process.env.NODE_ENV === "production",
+  isTest: process.env.NODE_ENV === "test",
 };
 
 // Fail loudly (at startup) when production would run with the default JWT

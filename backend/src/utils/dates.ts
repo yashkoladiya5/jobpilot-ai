@@ -49,3 +49,23 @@ export const elapsedDays = (from: Date, to: Date = new Date()): number => {
   const diff = Math.floor((to.getTime() - from.getTime()) / MS_PER_DAY);
   return Math.max(1, Number.isFinite(diff) ? diff : 1);
 };
+
+/**
+ * Returns a UTC-normalized copy of `date` truncated to midnight. Useful when
+ * day-bucketed metrics must not depend on the server's local timezone.
+ */
+export const startOfDayUtc = (date: Date): Date => {
+  if (Number.isNaN(date.getTime())) return date;
+  return new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+  );
+};
+
+/**
+ * Returns a UTC-normalized copy of `date` truncated to the first day of its
+ * month, for month-bucketed analytics groupings.
+ */
+export const startOfMonthUtc = (date: Date): Date => {
+  if (Number.isNaN(date.getTime())) return date;
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+};

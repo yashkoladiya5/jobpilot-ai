@@ -43,3 +43,17 @@ export const parsePositiveIntOrThrow = (
   }
   return parsed;
 };
+
+/**
+ * Parses an unknown (usually query) value as a boolean flag. Accepts the
+ * common truthy/falsy literals and booleans; anything else falls back to
+ * `fallback` instead of coercing surprising strings to true/false.
+ */
+export const parseBoolean = (value: unknown, fallback = false): boolean => {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (typeof value === "boolean") return value;
+  const raw = String(value).trim().toLowerCase();
+  if (["true", "1", "yes", "on"].includes(raw)) return true;
+  if (["false", "0", "no", "off"].includes(raw)) return false;
+  return fallback;
+};

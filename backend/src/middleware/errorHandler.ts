@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { MulterError } from "multer";
+import { Prisma } from "@prisma/client";
 import { ApiError } from "../utils/ApiError";
 import { config } from "../config";
 import { logger } from "../utils/logger";
@@ -44,6 +45,24 @@ export const errorHandler = (
   ) {
     sendError(400, "Invalid JSON format in the request body. Please verify the syntax.");
     return;
+  }
+
+  // Map common Prisma known-request errors to proper client-facing statuses
+  // instead of leaking a generic 500 for missing rows or constraint clashes.
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === "P2025") {
+      sendError(404, "The requested resource does not exist.");
+      return;
+    }
+    if (err.code === "P2002") {
+      sendError(409, "A record with these details already exists.");
+      return;
+    }
+    if (err.code === "P2003") {
+      sendError(400, "The operation violates a data relation constraint.");
+      return;
+    }
+    logger.warn(`[Prisma Error] code=${err.code}: ${err.message}`);
   }
 
   if (err.name === 'JsonWebTokenError') {

@@ -18,11 +18,17 @@ export const validate = (schema: ZodSchema) => {
       const errors = parsed.error.errors.map((e) => ({
         field: e.path.join("."),
         message: e.message,
+        code: e.code,
       }));
+
+      const first = parsed.error.errors[0];
+      const summary = first
+        ? `${first.path.join(".") || "request"}: ${first.message}`
+        : "Invalid request payload";
 
       res.status(400).json({
         success: false,
-        message: "Validation failed",
+        message: `Validation failed — ${summary}`,
         errors,
         data: null,
       });
