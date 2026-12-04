@@ -45,4 +45,34 @@ class AppColors {
   static const Color darkTextPrimary = Color(0xFFF5F6F8);
   static const Color darkTextSecondary = Color(0xFFA2A9B0);
   static const Color darkDivider = Color(0xFF2E333B);
+
+  // Semantic tinted variants for status surfaces and gradients
+  static const Color successLight = Color(0xFFA5D6A7);
+  static const Color warningLight = Color(0xFFFFCC80);
+  static const Color errorLight = Color(0xFFEF9A9A);
+  static const Color onPrimary = Color(0xFFFFFFFF);
+
+  // Scrim used behind dialogs, sheets and overlays
+  static const Color scrimLight = Color(0x52000000);
+  static const Color scrimDark = Color(0x8A000000);
+
+  // Shimmer placeholder colors for loading skeletons
+  static const Color shimmerBase = Color(0xFFE8EBF0);
+  static const Color shimmerHighlight = Color(0xFFF8FAFC);
+  static const Color shimmerBaseDark = Color(0xFF2A2F37);
+  static const Color shimmerHighlightDark = Color(0xFF3A404B);
+
+  /// Gradient applied to primary hero sections and branded headers.
+  static const LinearGradient primaryGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [primary, primaryLight],
+  );
+
+  /// Gradient applied to secondary accents such as progress banners.
+  static const LinearGradient secondaryGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [secondary, secondaryLight],
+  );
 }

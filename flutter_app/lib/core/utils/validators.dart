@@ -43,6 +43,36 @@ class Validators {
     return null;
   }
 
+  static String? confirmPassword(String? value, String? original) {
+    if (value == null || value.isEmpty) {
+      return 'Password confirmation is required';
+    }
+    if (value != original) {
+      return 'Passwords do not match';
+    }
+    return null;
+  }
+
+  static String? integer(
+    String? value, {
+    int? min,
+    int? max,
+    String fieldName = 'Value',
+  }) {
+    if (value == null || value.trim().isEmpty) return null;
+    final parsed = int.tryParse(value.trim());
+    if (parsed == null) {
+      return '$fieldName must be a whole number';
+    }
+    if (min != null && parsed < min) {
+      return '$fieldName must be at least $min';
+    }
+    if (max != null && parsed > max) {
+      return '$fieldName must not exceed $max';
+    }
+    return null;
+  }
+
   static String? url(String? value, {bool requireHttps = false}) {
     if (value == null || value.trim().isEmpty) {
       return null;

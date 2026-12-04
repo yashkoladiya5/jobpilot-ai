@@ -1,8 +1,10 @@
 import 'dart:async';
 
+/// Delays invoking [action] until [delay] elapses without another call.
 class Debouncer {
   final Duration delay;
   Timer? _timer;
+  void Function()? _pendingAction;
 
   Debouncer({required this.delay});
 
@@ -10,20 +12,39 @@ class Debouncer {
 
   void call(void Function() action) {
     _timer?.cancel();
-    _timer = Timer(delay, action);
+    _pendingAction = action;
+    _timer = Timer(delay, () {
+      _pendingAction = null;
+      action();
+    });
   }
 
+  /// Runs [action] immediately, discarding any pending debounced call.
   void runNow(void Function() action) {
     _timer?.cancel();
+    _pendingAction = null;
     action();
+  }
+
+  /// Executes the pending debounced action now, if one is queued.
+  void flush() {
+    final action = _pendingAction;
+    if (action != null) {
+      _timer?.cancel();
+      _timer = null;
+      _pendingAction = null;
+      action();
+    }
   }
 
   void dispose() {
     _timer?.cancel();
     _timer = null;
+    _pendingAction = null;
   }
 }
 
+/// Allows at most one [action] per [delay] window; later calls are dropped.
 class Throttler {
   final Duration delay;
   Timer? _timer;

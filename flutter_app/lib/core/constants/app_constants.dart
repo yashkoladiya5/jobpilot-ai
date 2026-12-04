@@ -77,3 +77,26 @@ class AppLayoutConstants {
   static const double iconSizeMedium = 24.0;
   static const double iconSizeLarge = 32.0;
 }
+
+/// Responsive breakpoints shared by adaptive layouts across the app.
+class AppBreakpoints {
+  AppBreakpoints._();
+
+  static const double compact = 600;
+  static const double medium = 840;
+  static const double expanded = 1200;
+
+  static const int kanbanCrossAxisCountCompact = 1;
+  static const int kanbanCrossAxisCountMedium = 2;
+  static const int kanbanCrossAxisCountExpanded = 3;
+}
+
+/// Retry and polling behaviour for network-bound operations.
+class AppRetryConstants {
+  AppRetryConstants._();
+
+  static const int maxRetries = 3;
+  static const Duration initialBackoff = Duration(milliseconds: 500);
+  static const Duration maxBackoff = Duration(seconds: 4);
+  static const Duration searchDebounce = Duration(milliseconds: 350);
+}
