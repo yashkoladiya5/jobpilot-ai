@@ -11,12 +11,22 @@ import { requireUser } from "../utils/user";
  * Provides data aggregation and statistical analysis for the user dashboard.
  */
 export class DashboardService {
-  /** Whether the user applied today or yesterday. */
-  private hasRecentActivity(activeDays: Set<string>): boolean {
-    return (
-      activeDays.has(dateKey(new Date())) ||
-      activeDays.has(dateKey(daysAgo(1)))
-    );
+  /**
+   * Counts consecutive active days ending today (or yesterday, granting a
+   * one-day grace period so a streak is not zeroed before the user applies
+   * today). Replaces the previous random mock streak with real data.
+   */
+  private computeCurrentStreak(activeDays: Set<string>): number {
+    const cursor = new Date();
+    if (!activeDays.has(dateKey(cursor))) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    let streak = 0;
+    while (activeDays.has(dateKey(cursor))) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
   }
 
   async getStats(userId: string) {
@@ -573,13 +583,9 @@ export class DashboardService {
     });
 
     const activeDays = new Set(applications.map(app => dateKey(app.createdAt)));
-    
-    // Mock current streak
-    let currentStreak = 0;
 
-    if (this.hasRecentActivity(activeDays)) {
-      currentStreak = randInt(1, 5); // mock
-    }
+    // Real streak computed from actual application days.
+    const currentStreak = this.computeCurrentStreak(activeDays);
 
     const consistencyScore = Math.round((activeDays.size / 30) * 100);
 
@@ -783,17 +789,25 @@ export class DashboardService {
     });
 
     const activeDays = new Set(applications.map(app => dateKey(app.createdAt)));
-    
-    let currentStreak = 0;
-    
-    if (this.hasRecentActivity(activeDays)) {
-       currentStreak = randInt(2, 6); 
+
+    const currentStreak = this.computeCurrentStreak(activeDays);
+
+    // Longest run of consecutive active days inside the 30-day window.
+    let longestStreak = 0;
+    let run = 0;
+    for (let i = 29; i >= 0; i--) {
+      if (activeDays.has(dateKey(daysAgo(i)))) {
+        run++;
+        longestStreak = Math.max(longestStreak, run);
+      } else {
+        run = 0;
+      }
     }
 
     return {
       userId,
       currentStreakDays: currentStreak,
-      longestStreakDays: Math.max(currentStreak, randInt(3, 12)),
+      longestStreakDays: Math.max(longestStreak, currentStreak),
       totalGoalDaysMet: activeDays.size,
       message: currentStreak > 0 ? `You are on a ${currentStreak}-day streak!` : "Start applying today to build your streak!"
     };
