@@ -10,7 +10,7 @@ import 'package:jobpilot_ai/presentation/bloc/resume/resume_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/resume/resume_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/resume/resume_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
 
 
 enum CoverLetterTone {
@@ -573,79 +573,25 @@ class _CoverLetterShimmer extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Center(
-          child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
-            child: Container(
-              width: 80,
-              height: 80,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.auto_awesome,
-                  size: 40, color: Colors.white),
-            ),
-          ),
+        const Center(
+          child: ShimmerPlaceholder(width: 80, height: 80, shape: BoxShape.circle),
         ),
         const SizedBox(height: 24),
-        Center(
-          child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
-            child: Container(
-              width: 200,
-              height: 18,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-        ),
+        const Center(child: ShimmerPlaceholder(width: 200, height: 18, borderRadius: 4)),
         const SizedBox(height: 8),
-        Center(
-          child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
-            child: Container(
-              width: 140,
-              height: 14,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-        ),
+        const Center(child: ShimmerPlaceholder(width: 140, height: 14, borderRadius: 4)),
         const SizedBox(height: 32),
-        ...List.generate(4, (_) => Padding(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: Shimmer.fromColors(
-                baseColor: Colors.grey.shade300,
-                highlightColor: Colors.grey.shade100,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      height: 18,
-                      width: 160,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      height: 60,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ],
-                ),
+        ...List.generate(4, (_) => const Padding(
+              padding: EdgeInsets.only(bottom: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ShimmerPlaceholder(width: 160, height: 18, borderRadius: 4),
+                  SizedBox(height: 12),
+                  ShimmerPlaceholder(width: double.infinity, height: 60),
+                  SizedBox(height: 8),
+                  ShimmerPlaceholder(width: double.infinity, height: 12, borderRadius: 4),
+                ],
               ),
             )),
       ],
