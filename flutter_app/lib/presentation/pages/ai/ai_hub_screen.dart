@@ -156,7 +156,7 @@ class _Header extends StatelessWidget {
             'Career Command Center',
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 4),
@@ -174,7 +174,7 @@ class _Header extends StatelessWidget {
             Text(
               'Your AI-powered career companion',
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
               ),
             ),
         ],
@@ -273,7 +273,7 @@ class _ScoreCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color =
-        score != null ? _scoreColor(score!) : AppColors.textHint;
+        score != null ? _scoreColor(score!) : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4);
 
     return Semantics(
       label: score != null
@@ -310,7 +310,7 @@ class _ScoreCard extends StatelessWidget {
                 Text(
                   label,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                     fontWeight: FontWeight.w500,
                   ),
                   maxLines: 1,
@@ -351,7 +351,7 @@ class _SectionHeader extends StatelessWidget {
         title,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
       ),
     );
@@ -488,13 +488,13 @@ class _ActionCard extends StatelessWidget {
                       Text(
                         data.description,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
+                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                             ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textHint),
+                Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4)),
               ],
             ),
           ),
@@ -646,7 +646,7 @@ class _ShimmerBoxState extends State<_ShimmerBox>
             borderRadius: BorderRadius.circular(widget.borderRadius),
             color: Color.lerp(
               AppColors.divider,
-              AppColors.textHint.withValues(alpha: 0.4),
+              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4).withValues(alpha: 0.4),
               _controller.value,
             ),
           ),

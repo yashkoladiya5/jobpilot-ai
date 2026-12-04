@@ -163,7 +163,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
         Text(
           'Select a resume and paste a job description to check compatibility.',
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: AppColors.textSecondary,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         const SizedBox(height: 20),
@@ -269,7 +269,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
                             Text(
                               'Match Score',
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppColors.textSecondary,
+                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

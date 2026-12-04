@@ -88,7 +88,7 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
             Text(
               'Updated: $lastUpdated',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
               ),
             ),
           ],
@@ -170,7 +170,7 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
                       style: Theme.of(context)
                           .textTheme
                           .bodyMedium
-                          ?.copyWith(color: AppColors.textSecondary),
+                          ?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
                     ),
                   ],
                 ),
@@ -266,7 +266,7 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
             Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                   ),
             ),
             const SizedBox(height: 10),
@@ -298,7 +298,7 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
               Text(
                 'No skill gaps identified!',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                     ),
               ),
             ],
@@ -332,13 +332,13 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const Icon(Icons.lightbulb_outline,
-                  color: AppColors.textSecondary),
+              Icon(Icons.lightbulb_outline,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
               const SizedBox(width: 12),
               Text(
                 'No recommendations yet.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                     ),
               ),
             ],
@@ -380,15 +380,15 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
                           style: Theme.of(context)
                               .textTheme
                               .labelSmall
-                              ?.copyWith(color: AppColors.textSecondary),
+                              ?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
                         ),
                         const SizedBox(height: 2),
                         Text(recommendation),
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right,
-                      color: AppColors.textSecondary, size: 20),
+                  Icon(Icons.chevron_right,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65), size: 20),
                 ],
               ),
             ),
@@ -426,7 +426,7 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
               Text(
                 'Career score trend over time',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                     ),
               ),
             ],

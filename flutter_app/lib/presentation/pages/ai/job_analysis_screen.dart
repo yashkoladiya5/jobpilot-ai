@@ -181,7 +181,7 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
         Text(
           'Paste a job description below to analyze its requirements and get a compatibility assessment.',
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: AppColors.textSecondary,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         const SizedBox(height: 20),
@@ -472,7 +472,7 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
               Text(
                 'Match Score',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                   fontWeight: FontWeight.w500,
                 ),
               ),
