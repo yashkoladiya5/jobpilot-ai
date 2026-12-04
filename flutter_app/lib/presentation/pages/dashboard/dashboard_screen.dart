@@ -72,7 +72,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       body: RefreshIndicator(
         color: AppColors.primary,
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         strokeWidth: 3.0,
         onRefresh: () async {
           context.read<DashboardBloc>().add(const RefreshDashboard());
@@ -199,6 +199,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildPipelineSummaryBar(BuildContext context, DashboardStats stats) {
+    final theme = Theme.of(context);
     final stages = [
       {'status': 'SAVED', 'label': 'Saved', 'color': AppColors.warning},
       {'status': 'APPLIED', 'label': 'Applied', 'color': AppColors.primary},
@@ -209,9 +210,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: theme.dividerColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,9 +220,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Application Pipeline Status',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               InkWell(
                 onTap: () => context.go('/ai/pipeline'),
@@ -257,7 +260,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       const SizedBox(height: 2),
                       Text(
                         st['label'] as String,
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        ),
                       ),
                     ],
                   ),
@@ -344,7 +349,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Text(
                       'Your overall career health score',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.6),
                           ),
                     ),
                   ],
@@ -369,15 +377,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildCIShimmer() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Shimmer.fromColors(
-      baseColor: Colors.grey.shade300,
-      highlightColor: Colors.grey.shade100,
+      baseColor: isDark ? AppColors.shimmerBaseDark : AppColors.shimmerBase,
+      highlightColor:
+          isDark ? AppColors.shimmerHighlightDark : AppColors.shimmerHighlight,
       child: Card(
         margin: EdgeInsets.zero,
         child: Container(
           height: 88,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
           ),
         ),
@@ -461,7 +471,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 label,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.7),
                     ),
               ),
             ],
@@ -483,6 +496,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
+        onTap: () => context.goNamed('jobs'),
         leading: CircleAvatar(
           backgroundColor: AppColors.primary.withValues(alpha: 0.15),
           child: Text(
@@ -509,7 +523,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Text(
               DateFormat('MMM dd, yyyy').format(app.appliedDate),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
                   ),
             ),
           ],
@@ -523,18 +540,23 @@ class _DashboardShimmer extends StatelessWidget {
   const _DashboardShimmer();
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final base = isDark ? AppColors.shimmerBaseDark : AppColors.shimmerBase;
+    final highlight =
+        isDark ? AppColors.shimmerHighlightDark : AppColors.shimmerHighlight;
+    final surface = Theme.of(context).colorScheme.surface;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Shimmer.fromColors(
-          baseColor: Colors.grey.shade300,
-          highlightColor: Colors.grey.shade100,
+          baseColor: base,
+          highlightColor: highlight,
           child: Card(
             margin: EdgeInsets.zero,
             child: Container(
               height: 88,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: surface,
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
@@ -547,13 +569,13 @@ class _DashboardShimmer extends StatelessWidget {
             children: List.generate(4, (_) => Padding(
                   padding: const EdgeInsets.only(right: 12),
                   child: Shimmer.fromColors(
-                    baseColor: Colors.grey.shade300,
-                    highlightColor: Colors.grey.shade100,
+                    baseColor: base,
+                    highlightColor: highlight,
                     child: Container(
                       width: 150,
                       height: 100,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: surface,
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
@@ -563,13 +585,13 @@ class _DashboardShimmer extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         Shimmer.fromColors(
-          baseColor: Colors.grey.shade300,
-          highlightColor: Colors.grey.shade100,
+          baseColor: base,
+          highlightColor: highlight,
           child: Container(
             height: 20,
             width: 120,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: surface,
               borderRadius: BorderRadius.circular(4),
             ),
           ),
@@ -578,12 +600,12 @@ class _DashboardShimmer extends StatelessWidget {
         ...List.generate(3, (_) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Shimmer.fromColors(
-                baseColor: Colors.grey.shade300,
-                highlightColor: Colors.grey.shade100,
+                baseColor: base,
+                highlightColor: highlight,
                 child: Container(
                   height: 72,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: surface,
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
