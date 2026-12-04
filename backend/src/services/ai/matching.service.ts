@@ -16,6 +16,14 @@ export class MatchingService {
     resumeId: string,
     jobDescription: string
   ): Promise<{ matchResult: ResumeMatchingOutput; analysisId: string }> {
+    const trimmedDescription = jobDescription?.trim() ?? "";
+    if (trimmedDescription.length === 0) {
+      throw ApiError.badRequest("A job description is required for matching.");
+    }
+    if (trimmedDescription.length > 60_000) {
+      throw ApiError.badRequest("Job description is too long. Please limit it to 60,000 characters.");
+    }
+
     const resume = await requireOwnedResume(userId, resumeId);
 
     const resumeText = await readTextFileOrThrow(
@@ -26,12 +34,12 @@ export class MatchingService {
     const analysis = await prisma.jobAnalysis.create({
       data: {
         userId,
-        jobDescription,
+        jobDescription: trimmedDescription,
         status: AnalysisStatus.PROCESSING,
       },
     });
 
-    const prompt = buildResumeMatchingPrompt(resumeText, jobDescription);
+    const prompt = buildResumeMatchingPrompt(resumeText, trimmedDescription);
     const response = await generateStructuredResponse(prompt, resumeMatchingSchema);
 
     if (!response.success || !response.data) {
@@ -113,15 +121,23 @@ export class MatchingService {
   }
 
   async getRecentMatches(userId: string, limit: number = 5) {
+    // Clamp the page size like getTopMatchesForResume so unvalidated query
+    // params cannot force oversized scans; select only rendered fields.
+    const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 5), 50);
+
     const recentMatches = await prisma.jobAnalysis.findMany({
-      where: { 
-        userId, 
+      where: {
+        userId,
         resumeMatchScore: { not: null },
         status: AnalysisStatus.COMPLETED
       },
       orderBy: { analyzedAt: "desc" },
-      take: limit,
-      include: {
+      take: safeLimit,
+      select: {
+        id: true,
+        resumeMatchScore: true,
+        recommendedChanges: true,
+        analyzedAt: true,
         job: { select: { companyName: true, role: true, location: true } },
       }
     });

@@ -160,20 +160,27 @@ export class CareerInsightsService {
       };
     }
 
-    await prisma.careerInsight.create({
-      data: {
-        userId,
-        careerScore: response.data.careerScore,
-        interviewReadiness: response.data.interviewReadiness,
-        resumeStrength: response.data.resumeStrength,
-        jobMatchQuality: response.data.jobMatchQuality,
-        applicationSuccessRate: response.data.applicationSuccessRate,
-        skillGaps: response.data.skillGaps,
-        recommendations: response.data.recommendations,
-        insightsData: careerData as unknown as Prisma.InputJsonValue,
-        weekStart,
-      },
-    });
+    await prisma.$transaction([
+      // Refresh-in-place: replace any row for this week so repeated force
+      // refreshes do not duplicate entries in the weekly history.
+      prisma.careerInsight.deleteMany({
+        where: { userId, weekStart },
+      }),
+      prisma.careerInsight.create({
+        data: {
+          userId,
+          careerScore: response.data.careerScore,
+          interviewReadiness: response.data.interviewReadiness,
+          resumeStrength: response.data.resumeStrength,
+          jobMatchQuality: response.data.jobMatchQuality,
+          applicationSuccessRate: response.data.applicationSuccessRate,
+          skillGaps: response.data.skillGaps,
+          recommendations: response.data.recommendations,
+          insightsData: careerData as unknown as Prisma.InputJsonValue,
+          weekStart,
+        },
+      }),
+    ]);
 
     return response.data;
   }
