@@ -133,172 +133,175 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Filter Applications',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                TextButton(onPressed: _reset, child: const Text('Reset All')),
-              ],
-            ),
-            const Divider(height: 24),
-            _buildSectionHeader('Application Status'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: ApplicationStatus.values.map((status) {
-                final isSelected = _statuses.contains(status);
-                return FilterChip(
-                  label: Text(status.label),
-                  selected: isSelected,
-                  selectedColor: AppColors.primaryLight.withValues(alpha: 0.2),
-                  onSelected: (selected) {
-                    setState(() {
-                      if (selected) {
-                        _statuses.add(status);
-                      } else {
-                        _statuses.remove(status);
-                      }
-                    });
-                  },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 12),
-            if (_hasActiveFilters())
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: _reset,
-                  icon: const Icon(Icons.clear_all, size: 18),
-                  label: const Text('Clear all'),
-                ),
               ),
-            const SizedBox(height: 20),
-            _buildSectionHeader('Workplace Type'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final entry in const {
-                  'all': 'All',
-                  'remote': 'Remote',
-                  'hybrid': 'Hybrid',
-                  'onsite': 'Onsite',
-                }.entries)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Filter Applications',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  TextButton(onPressed: _reset, child: const Text('Reset All')),
+                ],
+              ),
+              const Divider(height: 24),
+              _buildSectionHeader('Application Status'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: ApplicationStatus.values.map((status) {
+                  final isSelected = _statuses.contains(status);
+                  return FilterChip(
+                    label: Text(status.label),
+                    selected: isSelected,
+                    selectedColor: AppColors.primaryLight.withValues(
+                      alpha: 0.2,
+                    ),
+                    onSelected: (selected) {
+                      setState(() {
+                        if (selected) {
+                          _statuses.add(status);
+                        } else {
+                          _statuses.remove(status);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 12),
+              if (_hasActiveFilters())
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _reset,
+                    icon: const Icon(Icons.clear_all, size: 18),
+                    label: const Text('Clear all'),
+                  ),
+                ),
+              const SizedBox(height: 20),
+              _buildSectionHeader('Workplace Type'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final entry in const {
+                    'all': 'All',
+                    'remote': 'Remote',
+                    'hybrid': 'Hybrid',
+                    'onsite': 'Onsite',
+                  }.entries)
+                    _buildChoiceChip(
+                      entry.value,
+                      entry.key,
+                      _locationType,
+                      (val) => setState(() => _locationType = val),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              _buildSectionHeader('Applied Date Range'),
+              Wrap(
+                spacing: 8,
+                children: [
                   _buildChoiceChip(
-                    entry.value,
-                    entry.key,
-                    _locationType,
-                    (val) => setState(() => _locationType = val),
+                    'All Time',
+                    'all',
+                    _dateRange,
+                    (val) => setState(() => _dateRange = val),
                   ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            _buildSectionHeader('Applied Date Range'),
-            Wrap(
-              spacing: 8,
-              children: [
-                _buildChoiceChip(
-                  'All Time',
-                  'all',
-                  _dateRange,
-                  (val) => setState(() => _dateRange = val),
-                ),
-                _buildChoiceChip(
-                  'Last 7 Days',
-                  '7d',
-                  _dateRange,
-                  (val) => setState(() => _dateRange = val),
-                ),
-                _buildChoiceChip(
-                  'Last 30 Days',
-                  '30d',
-                  _dateRange,
-                  (val) => setState(() => _dateRange = val),
-                ),
-                _buildChoiceChip(
-                  'Last 90 Days',
-                  '90d',
-                  _dateRange,
-                  (val) => setState(() => _dateRange = val),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            _buildSectionHeader('Minimum Target Salary'),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _minSalary > 0
-                      ? '\$${_minSalary.toInt()}k+/yr'
-                      : 'Any salary',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
+                  _buildChoiceChip(
+                    'Last 7 Days',
+                    '7d',
+                    _dateRange,
+                    (val) => setState(() => _dateRange = val),
                   ),
-                ),
-              ],
-            ),
-            Slider(
-              value: _minSalary,
-              max: 250,
-              divisions: 25,
-              label: _minSalary > 0 ? '\$${_minSalary.toInt()}k' : 'Any',
-              onChanged: (val) => setState(() => _minSalary = val),
-            ),
-            const SizedBox(height: 12),
-            _buildSectionHeader('Preferences'),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Starred / Favorites only'),
-              value: _favoritesOnly,
-              onChanged: (v) => setState(() => _favoritesOnly = v),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Has personal notes'),
-              value: _withNotesOnly,
-              onChanged: (v) => setState(() => _withNotesOnly = v),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: () {
-                  widget.onApply(_buildOptions());
-                  Navigator.pop(context);
-                },
-                child: Text(
-                  _hasActiveFilters()
-                      ? 'Apply ${_buildOptions().activeFilterCount} Filter(s)'
-                      : 'Apply Filters',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  _buildChoiceChip(
+                    'Last 30 Days',
+                    '30d',
+                    _dateRange,
+                    (val) => setState(() => _dateRange = val),
+                  ),
+                  _buildChoiceChip(
+                    'Last 90 Days',
+                    '90d',
+                    _dateRange,
+                    (val) => setState(() => _dateRange = val),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              _buildSectionHeader('Minimum Target Salary'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    _minSalary > 0
+                        ? '\$${_minSalary.toInt()}k+/yr'
+                        : 'Any salary',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              Slider(
+                value: _minSalary,
+                max: 250,
+                divisions: 25,
+                label: _minSalary > 0 ? '\$${_minSalary.toInt()}k' : 'Any',
+                onChanged: (val) => setState(() => _minSalary = val),
+              ),
+              const SizedBox(height: 12),
+              _buildSectionHeader('Preferences'),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Starred / Favorites only'),
+                value: _favoritesOnly,
+                onChanged: (v) => setState(() => _favoritesOnly = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Has personal notes'),
+                value: _withNotesOnly,
+                onChanged: (v) => setState(() => _withNotesOnly = v),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: () {
+                    widget.onApply(_buildOptions());
+                    Navigator.pop(context);
+                  },
+                  child: Text(
+                    _hasActiveFilters()
+                        ? 'Apply ${_buildOptions().activeFilterCount} Filter(s)'
+                        : 'Apply Filters',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -314,7 +317,6 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
           fontWeight: FontWeight.w700,
           color: theme.colorScheme.onSurface,
         ),
-      ),
       ),
     );
   }
