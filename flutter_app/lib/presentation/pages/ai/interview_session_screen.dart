@@ -8,7 +8,7 @@ import 'package:jobpilot_ai/presentation/bloc/interview/interview_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/interview/interview_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/interview/interview_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
 
 class InterviewSessionScreen extends StatefulWidget {
   final String sessionId;
@@ -404,7 +404,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                             const SizedBox(width: 6),
                             Text(
                               'Voice recording active... (transcribing simulation)',
-                              style: TextStyle(fontSize: 11, color: Colors.grey.shade700, fontStyle: FontStyle.italic),
+                              style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6), fontStyle: FontStyle.italic),
                             ),
                           ],
                         ),
@@ -416,7 +416,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                         children: [
                           Text(
                             '${_answerController.text.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).length} words',
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55)),
                           ),
                         ],
                       ),
@@ -710,61 +710,20 @@ class _SessionShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
-            child: Container(
-              height: 6,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: ShimmerPlaceholder(width: double.infinity, height: 6, borderRadius: 4),
         ),
         const SizedBox(height: 16),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(16),
-            children: [
-              Shimmer.fromColors(
-                baseColor: Colors.grey.shade300,
-                highlightColor: Colors.grey.shade100,
-                child: Container(
-                  height: 24,
-                  width: 120,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Shimmer.fromColors(
-                baseColor: Colors.grey.shade300,
-                highlightColor: Colors.grey.shade100,
-                child: Container(
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Shimmer.fromColors(
-                baseColor: Colors.grey.shade300,
-                highlightColor: Colors.grey.shade100,
-                child: Container(
-                  height: 140,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
+            children: const [
+              ShimmerPlaceholder(width: 120, height: 24, borderRadius: 4),
+              SizedBox(height: 20),
+              ShimmerPlaceholder(width: double.infinity, height: 80),
+              SizedBox(height: 24),
+              ShimmerPlaceholder(width: double.infinity, height: 140),
             ],
           ),
         ),
