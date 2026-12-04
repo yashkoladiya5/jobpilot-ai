@@ -21,10 +21,15 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     DashboardEvent event,
     Emitter<DashboardState> emit,
   ) async {
-    emit(const DashboardLoading());
+    // Refreshes keep previously loaded stats visible instead of flashing a
+    // full-screen loading state over populated content.
+    final hasData = state is DashboardLoaded;
+    if (!hasData) emit(const DashboardLoading());
     final result = await getStatsUseCase();
     result.fold(
-      (failure) => emit(DashboardError(failure.message)),
+      (failure) {
+        if (!hasData) emit(DashboardError(failure.message));
+      },
       (stats) => emit(DashboardLoaded(stats)),
     );
   }

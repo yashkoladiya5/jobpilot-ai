@@ -26,6 +26,19 @@ class AppBlocObserver extends BlocObserver {
   void onError(BlocBase bloc, Object error, StackTrace stackTrace) {
     super.onError(bloc, error, stackTrace);
     _log('[BlocObserver] Error: ${bloc.runtimeType} -> $error');
+    if (!kReleaseMode && stackTrace.toString().isNotEmpty) {
+      developer.log(
+        'Stack trace for ${bloc.runtimeType}',
+        stackTrace: stackTrace,
+        name: 'BlocObserver',
+      );
+    }
+  }
+
+  @override
+  void onClose(BlocBase bloc) {
+    super.onClose(bloc);
+    _log('[BlocObserver] Disposed: ${bloc.runtimeType}');
   }
 
   void _log(String message) {

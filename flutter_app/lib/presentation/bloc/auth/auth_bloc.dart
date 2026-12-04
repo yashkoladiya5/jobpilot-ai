@@ -29,8 +29,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     LoginSubmitted event,
     Emitter<AuthState> emit,
   ) async {
+    final email = event.email.trim();
+    if (email.isEmpty || event.password.isEmpty) {
+      emit(const AuthError(message: 'Email and password are required'));
+      return;
+    }
     emit(const AuthLoading());
-    final result = await _loginUseCase(event.email, event.password);
+    final result = await _loginUseCase(email, event.password);
     result.fold(
       (failure) => emit(AuthError(message: failure.message)),
       (user) => emit(Authenticated(user: user)),
@@ -41,9 +46,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     RegisterSubmitted event,
     Emitter<AuthState> emit,
   ) async {
+    final email = event.email.trim();
+    final name = event.name.trim();
+    if (email.isEmpty || event.password.isEmpty || name.isEmpty) {
+      emit(const AuthError(message: 'All fields are required to register'));
+      return;
+    }
     emit(const AuthLoading());
     final result =
-        await _registerUseCase(event.email, event.password, event.name);
+        await _registerUseCase(email, event.password, name);
     result.fold(
       (failure) => emit(AuthError(message: failure.message)),
       (user) => emit(Authenticated(user: user)),

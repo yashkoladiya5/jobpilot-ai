@@ -70,20 +70,34 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     RefreshAllAnalytics event,
     Emitter<AnalyticsState> emit,
   ) async {
-    emit(AnalyticsLoading());
+    final hadData = state is AnalyticsLoaded;
+    if (!hadData) emit(AnalyticsLoading());
     // Fetch both datasets concurrently to halve the refresh latency.
     final pipelineFuture = _getPipeline();
     final timelineFuture = _getTimeline();
     final pipelineResult = await pipelineFuture;
     final timelineResult = await timelineFuture;
+    final timelineFailure = timelineResult.fold<dynamic>(
+      (failure) => failure,
+      (_) => null,
+    );
     pipelineResult.fold(
-      (failure) => emit(AnalyticsError(failure.message)),
+      (failure) {
+        // A stale dataset on screen beats a blank error page during refresh.
+        if (!hadData) emit(AnalyticsError(failure.message));
+      },
       (analytics) {
-        timelineResult.fold(
-          (failure) => emit(AnalyticsLoaded(analytics: analytics)),
-          (timeline) => emit(
-              AnalyticsLoaded(analytics: analytics, timeline: timeline)),
-        );
+        if (timelineFailure != null) {
+          emit(AnalyticsLoaded(analytics: analytics));
+        } else {
+          emit(AnalyticsLoaded(
+            analytics: analytics,
+            timeline: timelineResult.fold(
+              (_) => null,
+              (timeline) => timeline,
+            ),
+          ));
+        }
       },
     );
   }

@@ -84,8 +84,15 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     UpdateJob event,
     Emitter<JobState> emit,
   ) async {
+    final params = event.params;
+    if ((params.companyName ?? '').trim().isEmpty ||
+        (params.role ?? '').trim().isEmpty) {
+      emit(const JobError('Company Name and Role cannot be empty'));
+      return;
+    }
+
     emit(const JobLoading());
-    final result = await updateJobUseCase(event.id, event.params);
+    final result = await updateJobUseCase(event.id, params);
     result.fold(
       (failure) => emit(JobError(failure.message)),
       (_) {
@@ -126,8 +133,14 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     SearchJobs event,
     Emitter<JobState> emit,
   ) async {
+    final query = event.query.trim();
+    if (query.isEmpty) {
+      emit(const JobError('Enter a search term to look up applications'));
+      return;
+    }
+
     emit(const JobLoading());
-    final result = await jobRepository.searchJobs(event.query);
+    final result = await jobRepository.searchJobs(query);
     result.fold(
       (failure) => emit(JobError(failure.message)),
       (results) => emit(SearchResultsLoaded(results)),
