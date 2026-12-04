@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
+import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_event.dart';
@@ -86,11 +87,13 @@ class _JobsListScreenState extends State<JobsListScreen> {
   Widget _buildStateContent(JobState state) {
     switch (state) {
       case JobInitial():
-        return const Center(
+        return Center(
           child: Text(
             'Initializing jobs data...',
-            style: TextStyle(color: Colors.grey),
-          )
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+            ),
+          ),
         );
       case JobLoading():
       case JobOperationSuccess():
@@ -299,6 +302,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
 
   Widget _buildJobsList(BuildContext context, List<JobApplication> jobs) {
     final filtered = _filterAndSort(jobs);
+    final theme = Theme.of(context);
 
     if (_isKanbanMode) {
       return Column(
@@ -342,9 +346,33 @@ class _JobsListScreenState extends State<JobsListScreen> {
                   background: Container(
                     alignment: Alignment.centerRight,
                     padding: const EdgeInsets.only(right: 24),
-                    color: Colors.red.shade400,
+                    color: theme.colorScheme.error,
                     child: const Icon(Icons.delete, color: Colors.white),
                   ),
+                  confirmDismiss: (direction) async {
+                    // Swipe-to-delete is destructive; require confirmation.
+                    if (direction != DismissDirection.endToStart) return false;
+                    return await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('Delete application?'),
+                            content: Text(
+                              'Remove ${job.companyName} — ${job.role} from your pipeline?',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(ctx).pop(false),
+                                child: const Text('Cancel'),
+                              ),
+                              ElevatedButton(
+                                onPressed: () => Navigator.of(ctx).pop(true),
+                                child: const Text('Delete'),
+                              ),
+                            ],
+                          ),
+                        ) ??
+                        false;
+                  },
                   onDismissed: (_) {
                     context.read<JobBloc>().add(DeleteJob(job.id));
                   },
@@ -352,13 +380,14 @@ class _JobsListScreenState extends State<JobsListScreen> {
                     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: Colors.blue.shade50,
+                        backgroundColor:
+                            theme.colorScheme.primary.withValues(alpha: 0.12),
                         child: Text(
                           job.companyName.isNotEmpty
                               ? job.companyName[0].toUpperCase()
                               : '?',
                           style: TextStyle(
-                            color: Colors.blue.shade700,
+                            color: theme.colorScheme.primary,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -375,7 +404,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
                           Text(
                             DateFormat('MMM dd, yyyy').format(job.appliedDate),
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: Colors.grey,
+                                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
                                 ),
                           ),
                         ],
@@ -401,17 +430,19 @@ class _JobsShimmer extends StatelessWidget {
   const _JobsShimmer();
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: List.generate(6, (_) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Shimmer.fromColors(
-          baseColor: Colors.grey.shade300,
-          highlightColor: Colors.grey.shade100,
+          baseColor: isDark ? AppColors.shimmerBaseDark : Colors.grey.shade300,
+          highlightColor:
+              isDark ? AppColors.shimmerHighlightDark : Colors.grey.shade100,
           child: Container(
             height: 72,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? AppColors.darkCardBackground : Colors.white,
               borderRadius: BorderRadius.circular(12),
             ),
           ),
