@@ -10,7 +10,7 @@ import 'package:jobpilot_ai/presentation/widgets/empty_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
 import 'package:jobpilot_ai/presentation/widgets/loading_overlay.dart';
 import 'package:jobpilot_ai/presentation/widgets/resume_card.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
 
 class ResumeScreen extends StatefulWidget {
   const ResumeScreen({super.key});
@@ -283,6 +283,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
   }
 
   Widget _buildVaultInfoBanner(List<Resume> resumes) {
+    final theme = Theme.of(context);
     Resume? primaryResume;
     for (final r in resumes) {
       if (r.isPrimary == true) {
@@ -310,7 +311,13 @@ class _ResumeScreenState extends State<ResumeScreen> {
                   primaryResume != null
                       ? 'Primary Resume: ${primaryResume.fileName}'
                       : 'No primary resume set',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryDark),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? theme.colorScheme.primary
+                        : AppColors.primaryDark,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -345,19 +352,9 @@ class _ResumeShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.only(top: 8, bottom: 88),
-      children: List.generate(3, (_) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: Shimmer.fromColors(
-          baseColor: Colors.grey.shade300,
-          highlightColor: Colors.grey.shade100,
-          child: Container(
-            height: 72,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        ),
+      children: List.generate(3, (_) => const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: ShimmerPlaceholder(width: double.infinity, height: 72),
       )),
     );
   }
