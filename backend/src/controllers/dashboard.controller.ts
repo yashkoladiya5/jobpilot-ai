@@ -373,7 +373,11 @@ export const getDailyFocusSuggestion = asyncHandler(async (req: Request, res: Re
 
 export const trackWeeklyGoalProgress = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const target = Number(req.query.target ?? 10);
+  const target = parsePositiveIntOrThrow(
+    req.query.target ?? 10,
+    10,
+    "target must be a positive integer."
+  );
 
   const result = await dashboardService.trackWeeklyGoalProgress(userId, target);
 
