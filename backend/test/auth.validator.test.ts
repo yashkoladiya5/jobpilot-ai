@@ -7,7 +7,7 @@ describe("Auth Validators Unit Tests", () => {
     const valid = {
       body: {
         email: "alex@example.com",
-        password: "password123",
+        password: "Password123!",
         name: "Alex Smith",
       },
     };
@@ -15,11 +15,11 @@ describe("Auth Validators Unit Tests", () => {
     assert.equal(result.success, true);
   });
 
-  it("registerSchema rejects invalid email or short password/name", () => {
+  it("registerSchema rejects invalid email or weak password/name", () => {
     const invalidEmail = {
       body: {
         email: "not-an-email",
-        password: "password123",
+        password: "Password123!",
         name: "Alex",
       },
     };
@@ -34,10 +34,19 @@ describe("Auth Validators Unit Tests", () => {
     };
     assert.equal(registerSchema.safeParse(shortPassword).success, false);
 
+    const missingSpecialChar = {
+      body: {
+        email: "alex@example.com",
+        password: "Password1234",
+        name: "Alex",
+      },
+    };
+    assert.equal(registerSchema.safeParse(missingSpecialChar).success, false);
+
     const shortName = {
       body: {
         email: "alex@example.com",
-        password: "password123",
+        password: "Password123!",
         name: "A",
       },
     };
