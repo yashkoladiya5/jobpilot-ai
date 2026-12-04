@@ -32,12 +32,11 @@ export const authenticate = (
 ): void => {
   const authHeader = req.headers.authorization;
 
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  if (!authHeader || !/^bearer\s/i.test(authHeader)) {
     return next(ApiError.unauthorized("Authentication required: Missing or invalid authorization header format"));
   }
 
-  const token = authHeader.split(" ")[1];
-  
+  const token = authHeader.replace(/^bearer\s+/i, "").trim();
   if (!token) {
     return next(ApiError.unauthorized("Authentication required: Token is missing"));
   }
@@ -82,7 +81,7 @@ export const inspectToken = (
   token: string
 ): { decoded: string | jwt.JwtPayload | null; isValid: boolean; expired: boolean } => {
   try {
-    const decoded = jwt.verify(token, config.jwtSecret);
+    const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"] });
     return { decoded, isValid: true, expired: false };
   } catch (error) {
     return {

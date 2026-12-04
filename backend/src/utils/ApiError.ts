@@ -33,6 +33,10 @@ export class ApiError extends Error {
     return new ApiError(422, message);
   }
 
+  static conflict(message: string): ApiError {
+    return new ApiError(409, message);
+  }
+
   static tooManyRequests(message: string): ApiError {
     return new ApiError(429, message);
   }
@@ -56,5 +60,10 @@ export class ApiError extends Error {
   /** True for client errors (4xx) that callers can reasonably recover from. */
   get isClientError(): boolean {
     return this.statusCode >= 400 && this.statusCode < 500;
+  }
+
+  /** True for server faults (5xx) that usually need operator attention. */
+  get isServerError(): boolean {
+    return this.statusCode >= 500 && this.statusCode < 600;
   }
 }

@@ -17,3 +17,13 @@ export const requireStringArray = (value: unknown, message: string): string[] =>
     )
   );
 };
+
+/**
+ * Returns a trimmed string body value, or `undefined` when the value is
+ * absent/blank — the standard way to read optional free-text fields.
+ */
+export const optionalTrimmedString = (value: unknown): string | undefined => {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+};

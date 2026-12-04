@@ -1,9 +1,14 @@
 import multer from "multer";
 import path from "path";
+import fs from "fs";
 import { v4 as uuidv4 } from "uuid";
 import { config } from "../config";
 import { ApiError } from "../utils/ApiError";
 import { logger } from "../utils/logger";
+
+// The upload destination must exist before multer writes the first file;
+// a missing directory would otherwise surface as an unhandled runtime error.
+fs.mkdirSync(config.uploadDir, { recursive: true });
 
 /**
  * Disk storage configuration for uploaded files.
@@ -27,15 +32,22 @@ const allowedMimeTypes = [
   "text/plain", // Adding basic text format support
 ];
 
+const allowedExtensions = [".pdf", ".doc", ".docx", ".txt"];
+
 const fileFilter = (
   _req: Express.Request,
   file: Express.Multer.File,
   cb: multer.FileFilterCallback
 ) => {
-  if (allowedMimeTypes.includes(file.mimetype)) {
+  const ext = path.extname(file.originalname).toLowerCase();
+  const mimeOk = allowedMimeTypes.includes(file.mimetype);
+  const extOk = allowedExtensions.includes(ext);
+  if (mimeOk && extOk) {
     cb(null, true);
   } else {
-    logger.warn(`[Upload] Rejected file: ${file.originalname} (${file.mimetype}) - Unauthorized format`);
+    logger.warn(
+      `[Upload] Rejected file: ${file.originalname} (${file.mimetype}${ext ? `, ext ${ext}` : ""}) - Unauthorized format`
+    );
     cb(ApiError.badRequest(`Unsupported file format '${file.mimetype}'. Only PDF, DOC, DOCX, and TXT files are allowed`));
   }
 };

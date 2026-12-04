@@ -51,3 +51,16 @@ export const sumBy = <T>(items: readonly T[], valueFn: (item: T) => number): num
   }
   return total;
 };
+
+/**
+ * Groups items into buckets keyed by `keyFn`, preserving encounter order
+ * within each bucket. Returns an empty object for empty input.
+ */
+export const groupBy = <T>(items: readonly T[], keyFn: (item: T) => string): Record<string, T[]> => {
+  const groups: Record<string, T[]> = {};
+  for (const item of items) {
+    const key = keyFn(item);
+    (groups[key] ??= []).push(item);
+  }
+  return groups;
+};
