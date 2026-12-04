@@ -33,7 +33,24 @@ export class JobService {
     // Initialize base query filtering by the authenticated user
     const where: Prisma.JobApplicationWhereInput = { userId };
     if (query?.status) {
+      // An unknown status from the client must be a 400, not a Prisma 500.
+      if (!Object.values($Enums.ApplicationStatus).includes(query.status as $Enums.ApplicationStatus)) {
+        throw ApiError.badRequest(`Unknown status filter "${query.status}".`);
+      }
       where.status = query.status as $Enums.ApplicationStatus;
+    }
+    if (query?.dateFrom || query?.dateTo) {
+      const start = query.dateFrom ? new Date(query.dateFrom) : null;
+      const endExclusive = query.dateTo ? new Date(query.dateTo) : null;
+      if (start === null || Number.isNaN(start.getTime()) || endExclusive === null || Number.isNaN(endExclusive.getTime())) {
+        throw ApiError.badRequest("dateFrom and dateTo must be valid dates.");
+      }
+      where.appliedDate = {};
+      where.appliedDate.gte = start;
+      // Include the whole end day, not just midnight of it.
+      const end = new Date(endExclusive);
+      end.setHours(23, 59, 59, 999);
+      where.appliedDate.lte = end;
     }
     if (query?.search) {
       where.OR = [
@@ -61,16 +78,6 @@ export class JobService {
     } else if (locationFilters.length > 1) {
       const existingAnd = Array.isArray(where.AND) ? where.AND : [];
       where.AND = [...existingAnd, ...locationFilters];
-    }
-    if (query?.dateFrom || query?.dateTo) {
-      where.appliedDate = {};
-      if (query.dateFrom) where.appliedDate.gte = new Date(query.dateFrom);
-      if (query.dateTo) {
-        // Include the whole end day, not just midnight of it.
-        const end = new Date(query.dateTo);
-        end.setHours(23, 59, 59, 999);
-        where.appliedDate.lte = end;
-      }
     }
     const orderBy: Prisma.JobApplicationOrderByWithRelationInput = { appliedDate: "desc" };
     if (query?.sortBy) {

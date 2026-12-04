@@ -363,10 +363,16 @@ export const getJobMarketTrends = asyncHandler(async (req: Request, res: Respons
 
 export const getJobSalaryEstimates = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const role = req.query.role as string;
-  
+  const role = typeof req.query.role === "string" && req.query.role.trim().length > 0
+    ? req.query.role.trim()
+    : undefined;
+
+  if (!role) {
+    throw ApiError.badRequest("A role query parameter is required.");
+  }
+
   const estimates = await jobService.getJobSalaryEstimates(userId, role);
-  
+
   ok(res, "Salary estimates fetched successfully", estimates);
 });
 
@@ -516,7 +522,7 @@ export const estimateListingExpiry = asyncHandler(async (req: Request, res: Resp
 
 export const getDemandedSkillsReport = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const limit = req.query.limit ? Number(req.query.limit) : 15;
+  const limit = parsePositiveIntOrThrow(req.query.limit, 15, "limit must be a positive integer");
 
   const result = await jobService.getDemandedSkillsReport(userId, limit);
 
@@ -525,7 +531,7 @@ export const getDemandedSkillsReport = asyncHandler(async (req: Request, res: Re
 
 export const getFollowUpDigest = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const quietDays = req.query.quietDays ? Number(req.query.quietDays) : 7;
+  const quietDays = parsePositiveIntOrThrow(req.query.quietDays, 7, "quietDays must be a positive integer");
 
   const result = await jobService.getFollowUpDigest(userId, quietDays);
 
