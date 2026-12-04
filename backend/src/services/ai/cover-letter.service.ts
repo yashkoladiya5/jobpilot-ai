@@ -31,6 +31,11 @@ export class CoverLetterService {
     jobId?: string,
     tone?: string
   ) {
+    const trimmedDescription = jobDescription?.trim() ?? '';
+    if (trimmedDescription.length === 0) {
+      throw ApiError.badRequest('A job description is required to generate a cover letter.');
+    }
+
     const resume = await requireOwnedResume(userId, resumeId);
 
     const resumeText = await readTextFileSafely(
@@ -45,14 +50,14 @@ export class CoverLetterService {
         userId,
         resumeId,
         jobId: jobId || null,
-        jobDescription,
+        jobDescription: trimmedDescription,
         tone: selectedTone,
         coverLetterText: "",
         status: AnalysisStatus.PROCESSING,
       },
     });
 
-    const prompt = buildCoverLetterPrompt(resumeText, jobDescription, selectedTone);
+    const prompt = buildCoverLetterPrompt(resumeText, trimmedDescription, selectedTone);
     const result = await generateStructuredResponse(prompt, coverLetterSchema);
 
     return prisma.coverLetter.update({
@@ -89,6 +94,7 @@ export class CoverLetterService {
     return prisma.coverLetter.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
+      take: 100,
       include: {
         resume: {
           select: { id: true, fileName: true },
