@@ -52,6 +52,11 @@ class AppColors {
   static const Color errorLight = Color(0xFFEF9A9A);
   static const Color onPrimary = Color(0xFFFFFFFF);
 
+  // Dark-mode semantic variants tuned for dark surfaces
+  static const Color darkSuccess = Color(0xFF81C784);
+  static const Color darkWarning = Color(0xFFFFB74D);
+  static const Color darkInfo = Color(0xFF64B5F6);
+
   // Scrim used behind dialogs, sheets and overlays
   static const Color scrimLight = Color(0x52000000);
   static const Color scrimDark = Color(0x8A000000);

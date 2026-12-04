@@ -206,6 +206,14 @@ class AppTheme {
         ),
         showDragHandle: true,
       ),
+      listTileTheme: const ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        iconColor: AppColors.textSecondary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+        ),
+      ),
+      iconTheme: const IconThemeData(color: AppColors.primary, size: 24),
     );
   }
 
@@ -402,6 +410,26 @@ class AppTheme {
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
+      listTileTheme: const ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        iconColor: AppColors.darkTextSecondary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.primaryLight
+              : AppColors.darkTextSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.primaryLight.withValues(alpha: 0.4)
+              : AppColors.darkDivider,
+        ),
+      ),
+      iconTheme: const IconThemeData(color: AppColors.primaryLight, size: 24),
     );
   }
 }

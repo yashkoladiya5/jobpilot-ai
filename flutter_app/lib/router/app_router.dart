@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
+import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
 import 'package:jobpilot_ai/presentation/pages/ai/ai_hub_screen.dart';
 import 'package:jobpilot_ai/presentation/pages/ai/career_insights_screen.dart';
@@ -128,9 +129,17 @@ class AppRouter {
                         path: 'edit',
                         name: 'jobEdit',
                         builder: (context, state) {
-                          return EditJobScreen(
-                            job: state.extra as JobApplication,
-                          );
+                          final extra = state.extra;
+                          if (extra is! JobApplication) {
+                            // A missing/invalid extra (e.g. after a process
+                            // restore) must not crash with a cast error.
+                            return const Scaffold(
+                              body: Center(
+                                child: Text('Job context unavailable. Go back and retry.'),
+                              ),
+                            );
+                          }
+                          return EditJobScreen(job: extra);
                         },
                       ),
                     ],
@@ -245,11 +254,19 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: navigationShell.currentIndex,
         type: BottomNavigationBarType.fixed,
+        backgroundColor: isDark ? AppColors.darkSurface : AppColors.surface,
+        selectedItemColor: theme.colorScheme.primary,
+        unselectedItemColor: isDark
+            ? AppColors.darkTextSecondary
+            : AppColors.textSecondary,
+        elevation: isDark ? 0 : 8,
         onTap: (index) => navigationShell.goBranch(
           index,
           initialLocation: index == navigationShell.currentIndex,

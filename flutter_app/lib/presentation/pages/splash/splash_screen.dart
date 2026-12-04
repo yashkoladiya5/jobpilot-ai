@@ -45,6 +45,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) async {
         state.whenOrNull(
@@ -70,6 +71,7 @@ class _SplashScreenState extends State<SplashScreen>
                         Icons.work_history_rounded,
                         size: 84,
                         color: AppColors.primary,
+                        semanticLabel: 'JobPilot AI logo',
                       ),
                       const SizedBox(height: 20),
                       Text(
@@ -85,7 +87,14 @@ class _SplashScreenState extends State<SplashScreen>
                     ],
                   ),
                 ),
-                const SizedBox(height: 48),
+                const SizedBox(height: 12),
+                Text(
+                  'Track. Analyze. Land the offer.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                ),
+                const SizedBox(height: 36),
                 const CircularProgressIndicator(),
               ],
             ),

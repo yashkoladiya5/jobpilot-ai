@@ -17,7 +17,13 @@ class AuthGuard {
   };
 
   /// Whether [location] can be accessed without an authenticated session.
-  bool isPublicLocation(String location) => _publicRoutes.contains(location);
+  /// Trailing slashes are normalized so `/login/` still resolves as public.
+  bool isPublicLocation(String location) {
+    final normalized = location.length > 1 && location.endsWith('/')
+        ? location.substring(0, location.length - 1)
+        : location;
+    return _publicRoutes.contains(normalized);
+  }
 
   Future<String?> guard(BuildContext context, GoRouterState state) async {
     final isAuthenticated = await _isLoggedIn();
