@@ -35,4 +35,15 @@ describe("ApiError Class Unit Tests", () => {
     const serverErr = ApiError.internal("Unexpected error");
     assert.equal(serverErr.statusCode, 500);
   });
+
+  it("conflict factory returns 409 and the server/client predicates match", () => {
+    const conflict = ApiError.conflict("Duplicate");
+    assert.equal(conflict.statusCode, 409);
+    assert.equal(conflict.isClientError, true);
+    assert.equal(conflict.isServerError, false);
+
+    const server = ApiError.internal("Boom");
+    assert.equal(server.isServerError, true);
+    assert.equal(server.isClientError, false);
+  });
 });
