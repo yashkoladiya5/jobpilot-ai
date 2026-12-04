@@ -238,7 +238,7 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
             if (_descriptionController.text.isNotEmpty)
               Text(
                 '${_descriptionController.text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length} words',
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55)),
               ),
           ],
         ),

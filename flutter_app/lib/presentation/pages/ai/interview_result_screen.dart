@@ -382,7 +382,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
                         'State a concrete business problem (Situation), quantify your specific role (Task), describe technical/communication steps (Action), and close with quantified impact metrics (Result).',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey.shade700,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                           height: 1.4,
                         ),
                       ),
