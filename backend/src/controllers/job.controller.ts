@@ -2,8 +2,8 @@ import { Request, Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler";
 import { logger } from "../utils/logger";
 import { getUserId } from "../middleware/auth";
-import { parsePositiveIntOrThrow } from "../utils/numbers";
-import { requireStringArray } from "../utils/request";
+import { parseBoolean, parsePositiveIntOrThrow } from "../utils/numbers";
+import { optionalTrimmedString, requireStringArray } from "../utils/request";
 import { ApiError } from "../utils/ApiError";
 import { JobService } from "../services/job.service";
 
@@ -24,14 +24,14 @@ export const getJobs = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { search, status, location, remoteOnly, dateFrom, dateTo, sortBy, sortOrder } = req.query;
   const jobs = await jobService.getJobs(userId, {
-    search: search as string | undefined,
-    status: status as string | undefined,
-    location: location as string | undefined,
-    remoteOnly: remoteOnly === "true" || remoteOnly === "1",
-    dateFrom: dateFrom as string | undefined,
-    dateTo: dateTo as string | undefined,
-    sortBy: sortBy as string | undefined,
-    sortOrder: sortOrder as string | undefined,
+    search: optionalTrimmedString(search),
+    status: optionalTrimmedString(status),
+    location: optionalTrimmedString(location),
+    remoteOnly: parseBoolean(remoteOnly, false),
+    dateFrom: optionalTrimmedString(dateFrom),
+    dateTo: optionalTrimmedString(dateTo),
+    sortBy: optionalTrimmedString(sortBy),
+    sortOrder: optionalTrimmedString(sortOrder),
   });
   ok(res, "Job applications fetched successfully", jobs);
 });
