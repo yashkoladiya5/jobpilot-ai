@@ -1389,8 +1389,8 @@ export class DashboardService {
     }
 
     const now = new Date();
-    const daysSinceUpdate = Math.floor((now.getTime() - latestResume.updatedAt.getTime()) / (1000 * 3600 * 24));
-    
+    const daysSinceUpdate = elapsedDays(latestResume.updatedAt, now);
+
     // Suggest an update if the resume hasn't been touched in over 60 days
     const needsUpdate = daysSinceUpdate > 60;
 
@@ -1447,8 +1447,7 @@ export class DashboardService {
 
   async suggestMotivation(userId: string) {
     // Basic logic to check recent activity to decide on the type of quote
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+    const oneWeekAgo = daysAgo(7);
 
     const recentApps = await prisma.jobApplication.count({
       where: {
@@ -1481,13 +1480,10 @@ export class DashboardService {
   }
 
   async suggestRest(userId: string) {
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-
     const recentApps = await prisma.jobApplication.count({
       where: {
         userId,
-        createdAt: { gte: oneWeekAgo }
+        createdAt: { gte: daysAgo(7) }
       }
     });
 
@@ -1535,7 +1531,7 @@ export class DashboardService {
       select: { id: true, status: true, updatedAt: true },
     });
 
-    const staleThreshold = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const staleThreshold = daysAgo(7);
     const interviews = applications.filter((a) => a.status === ApplicationStatus.INTERVIEW);
     const offers = applications.filter((a) => a.status === ApplicationStatus.OFFER);
     const staleApplied = applications.filter(
