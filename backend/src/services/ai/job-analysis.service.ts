@@ -6,6 +6,7 @@ import { jobAnalysisSchema } from "./schemas/job-analysis.schema";
 import { buildJobAnalysisPrompt } from "./prompts/job-analysis.prompt";
 import { readTextFileSafely } from "../../utils/fs";
 import { requireOwnedJob } from "../../utils/job";
+import { requireOwnedResume } from "../../utils/resume";
 import { stringList } from "../../utils/collections";
 import { z } from "zod";
 
@@ -22,6 +23,14 @@ export class JobAnalysisService {
   }
 
   async analyzeJobDescription(userId: string, jobDescription: string, jobId?: string) {
+    const trimmedDescription = jobDescription?.trim() ?? "";
+    if (trimmedDescription.length === 0) {
+      throw ApiError.badRequest("A job description is required for analysis.");
+    }
+    if (trimmedDescription.length > 60_000) {
+      throw ApiError.badRequest("Job description is too long. Please limit it to 60,000 characters.");
+    }
+
     let resumeText: string | undefined;
 
     if (jobId) {
@@ -36,12 +45,12 @@ export class JobAnalysisService {
       data: {
         jobId: jobId ?? null,
         userId,
-        jobDescription,
+        jobDescription: trimmedDescription,
         status: "PROCESSING",
       },
     });
 
-    const prompt = buildJobAnalysisPrompt(jobDescription, resumeText);
+    const prompt = buildJobAnalysisPrompt(trimmedDescription, resumeText);
     const result = await generateStructuredResponse(prompt, jobAnalysisSchema);
 
     return prisma.jobAnalysis.update({
@@ -101,15 +110,20 @@ export class JobAnalysisService {
   }
 
   async generateCoverLetter(userId: string, jobDescription: string, resumeId?: string) {
-    let resumeText = "";
-    if (resumeId) {
-      const resume = await prisma.resume.findFirst({ where: { id: resumeId, userId } });
-      if (resume) {
-        resumeText = await this.readResumeText(resume);
-      }
+    const trimmedDescription = jobDescription?.trim() ?? "";
+    if (trimmedDescription.length === 0) {
+      throw ApiError.badRequest("A job description is required to draft a cover letter.");
     }
 
-    const prompt = `Write a professional, compelling, and tailored cover letter for the following job description.\n\nJob Description:\n${jobDescription}\n\n${resumeText ? `Use my resume information below to highlight relevant skills and experience:\n${resumeText}` : 'Highlight general enthusiasm and strong communication skills.'}\n\nKeep it under 400 words, use standard professional formatting, and make it engaging.`;
+    let resumeText = "";
+    if (resumeId) {
+      // Ownership-checked load: an unknown or foreign resume id is a 404
+      // instead of silently generating a letter without resume context.
+      const resume = await requireOwnedResume(userId, resumeId);
+      resumeText = await this.readResumeText(resume);
+    }
+
+    const prompt = `Write a professional, compelling, and tailored cover letter for the following job description.\n\nJob Description:\n${trimmedDescription}\n\n${resumeText ? `Use my resume information below to highlight relevant skills and experience:\n${resumeText}` : 'Highlight general enthusiasm and strong communication skills.'}\n\nKeep it under 400 words, use standard professional formatting, and make it engaging.`;
 
     const result = await generateStructuredResponse(prompt, z.object({
       coverLetterText: z.string().describe("The full text of the cover letter"),
