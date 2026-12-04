@@ -325,6 +325,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           final isCurrent = stage == job.status;
           final stageLabel = _statusTitle(stage);
           final primaryColor = Theme.of(context).colorScheme.primary;
+          final onSurfaceVariant = Theme.of(context).colorScheme.onSurfaceVariant;
 
           return Tooltip(
             message: 'Set status to $stageLabel',
@@ -352,11 +353,13 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                             ? primaryColor
                             : isPastOrCurrent
                                 ? primaryColor.withValues(alpha: 0.4)
-                                : Colors.grey.shade300,
+                                : onSurfaceVariant.withValues(alpha: 0.25),
                         child: Icon(
                           isPastOrCurrent ? Icons.check : Icons.circle,
                           size: isCurrent ? 14 : 10,
-                          color: isPastOrCurrent ? Colors.white : Colors.grey.shade600,
+                          color: isPastOrCurrent
+                              ? Colors.white
+                              : onSurfaceVariant.withValues(alpha: 0.7),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -365,7 +368,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
-                          color: isCurrent ? primaryColor : Colors.grey.shade700,
+                          color: isCurrent ? primaryColor : onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -379,11 +382,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     );
   }
 
-  String _statusTitle(ApplicationStatus status) {
-    final value = status.value;
-    if (value.isEmpty) return value;
-    return value[0].toUpperCase() + value.substring(1).toLowerCase();
-  }
+  String _statusTitle(ApplicationStatus status) => status.label;
 
   Widget _buildDetailRow(
     BuildContext context,
