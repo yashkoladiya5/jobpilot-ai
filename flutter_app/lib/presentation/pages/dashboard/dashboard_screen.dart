@@ -205,6 +205,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       {'status': 'APPLIED', 'label': 'Applied', 'color': AppColors.primary},
       {'status': 'INTERVIEW', 'label': 'Interview', 'color': AppColors.secondary},
       {'status': 'OFFER', 'label': 'Offer', 'color': AppColors.success},
+      {'status': 'REJECTED', 'label': 'Rejected', 'color': AppColors.error},
     ];
 
     return Container(
@@ -228,11 +229,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               InkWell(
                 onTap: () => context.go('/ai/pipeline'),
-                child: const Row(
-                  children: [
-                    Text('Analytics', style: TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w600)),
-                    Icon(Icons.chevron_right, size: 16, color: AppColors.primary),
-                  ],
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Analytics',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 16,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

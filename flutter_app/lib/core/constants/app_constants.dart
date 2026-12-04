@@ -22,6 +22,10 @@ class AppConstants {
   static const String themeModeKey = 'app_theme_mode';
   static const String languageKey = 'app_language_code';
 
+  /// Query parameter used to carry the original destination through the
+  /// login screen after an auth redirect.
+  static const String redirectFromKey = 'from';
+
   static const String splashRoute = '/splash';
   static const String onboardingRoute = '/onboarding';
   static const String loginRoute = '/login';

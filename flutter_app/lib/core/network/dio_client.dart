@@ -166,6 +166,22 @@ class _AuthInterceptor extends Interceptor {
 }
 
 class _LoggingInterceptor extends Interceptor {
+  static const _sensitiveKeys = {'password', 'token', 'authorization'};
+
+  /// Redacts obvious credential fields so tokens/passwords never reach logs.
+  dynamic _redact(dynamic data) {
+    if (data is Map) {
+      return data.map((key, value) => MapEntry(
+            key,
+            _sensitiveKeys.contains(key.toString().toLowerCase())
+                ? '••••••'
+                : _redact(value),
+          ));
+    }
+    if (data is List) return data.map(_redact).toList();
+    return data;
+  }
+
   @override
   void onRequest(
     RequestOptions options,
@@ -173,7 +189,7 @@ class _LoggingInterceptor extends Interceptor {
   ) {
     developer.log('[HTTP] --> ${options.method} ${options.path}');
     if (options.data != null) {
-      developer.log('[HTTP] Body: ${options.data}');
+      developer.log('[HTTP] Body: ${_redact(options.data)}');
     }
     handler.next(options);
   }
@@ -290,11 +306,25 @@ class _ErrorInterceptor extends Interceptor {
 }
 
 /// Extracts the backend-provided `message` from a Dio error response when the
-/// payload is a JSON object, returning null otherwise.
+/// payload is a JSON object, falling back to the first validation error in
+/// `errors[]` and finally to a plain-text body, null otherwise.
 String? extractBackendMessage(DioException err) {
   final data = err.response?.data;
-  if (data is Map && data['message'] is String) {
-    return data['message'] as String;
+  if (data is Map) {
+    final message = data['message'];
+    if (message is String && message.trim().isNotEmpty) {
+      return message;
+    }
+    final errors = data['errors'];
+    if (errors is List && errors.isNotEmpty) {
+      final first = errors.first;
+      if (first is Map && first['message'] is String) {
+        return first['message'] as String;
+      }
+    }
+  }
+  if (data is String && data.trim().isNotEmpty && !data.trim().startsWith('<')) {
+    return data.trim();
   }
   return null;
 }

@@ -176,7 +176,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
-                                  ?.copyWith(color: AppColors.textHint),
+                                  ?.copyWith(
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.4),
+                                  ),
                             ),
                           ),
                           AuthTextField(
@@ -247,11 +250,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildPasswordStrengthIndicator() {
     if (_password.isEmpty) return const SizedBox.shrink();
 
-    int strength = 0;
-    if (_password.length >= 8) strength++;
-    if (RegExp(r'[A-Za-z]').hasMatch(_password)) strength++;
-    if (RegExp(r'[0-9]').hasMatch(_password)) strength++;
-    if (RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(_password)) strength++;
+    final strength = Validators.passwordStrength(_password);
 
     Color strengthColor;
     String strengthLabel;
