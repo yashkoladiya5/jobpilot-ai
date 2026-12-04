@@ -150,10 +150,11 @@ export class AnalyticsService {
     const rejectedApplications = await prisma.jobApplication.findMany({
       where: { userId, status: ApplicationStatus.REJECTED },
       orderBy: { updatedAt: "desc" },
+      select: { role: true, companyName: true, updatedAt: true },
     });
 
     const totalRejections = rejectedApplications.length;
-    
+
     const roleCounts = countBy(rejectedApplications, (app) => app.role.toLowerCase());
 
     const topRejectedRoles = Object.entries(roleCounts)
@@ -176,11 +177,13 @@ export class AnalyticsService {
    * Shared helper for analytics on applications grouped by a single status
    * (e.g. OFFER, INTERVIEW). Returns the total count, the list of companies,
    * and the five most recently updated applications with a common shape.
+   * Only the fields consumed by callers are selected to keep the query light.
    */
   private async getApplicationAnalyticsByStatus(userId: string, status: ApplicationStatus) {
     const applications = await prisma.jobApplication.findMany({
       where: { userId, status },
       orderBy: { updatedAt: "desc" },
+      select: { companyName: true, role: true, updatedAt: true },
     });
 
     return {
@@ -394,12 +397,14 @@ export class AnalyticsService {
 
   /**
    * Shared fetch for the user's offer-stage applications, newest update first.
-   * Used by both negotiation insight endpoints.
+   * Used by both negotiation insight endpoints; only the consumed fields are
+   * selected since offers can accumulate many rows over time.
    */
   private getOfferApplications(userId: string) {
     return prisma.jobApplication.findMany({
       where: { userId, status: ApplicationStatus.OFFER },
       orderBy: { updatedAt: "desc" },
+      select: { companyName: true, role: true, salaryRange: true },
     });
   }
 
@@ -980,11 +985,12 @@ export class AnalyticsService {
   }
 
   async getOfferNegotiationLeverage(userId: string) {
-    const offerApplications = await this.getOfferApplications(userId);
-
-    const activeInterviews = await prisma.jobApplication.count({
-      where: { userId, status: ApplicationStatus.INTERVIEW }
-    });
+    const [offerApplications, activeInterviews] = await Promise.all([
+      this.getOfferApplications(userId),
+      prisma.jobApplication.count({
+        where: { userId, status: ApplicationStatus.INTERVIEW }
+      }),
+    ]);
 
     if (offerApplications.length === 0) {
       return {
