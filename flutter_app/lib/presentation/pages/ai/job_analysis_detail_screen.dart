@@ -7,7 +7,7 @@ import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
 
 class JobAnalysisDetailScreen extends StatefulWidget {
   final String analysisId;
@@ -311,47 +311,23 @@ class _DetailShimmer extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Center(
-          child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-            ),
+        const Center(
+          child: ShimmerPlaceholder(
+            width: 150,
+            height: 150,
+            shape: BoxShape.circle,
           ),
         ),
         const SizedBox(height: 32),
-        ...List.generate(5, (_) => Padding(
-          padding: const EdgeInsets.only(bottom: 20),
-          child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  height: 18,
-                  width: 160,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  height: 70,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ],
-            ),
+        ...List.generate(5, (_) => const Padding(
+          padding: EdgeInsets.only(bottom: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ShimmerPlaceholder(width: 160, height: 18, borderRadius: 4),
+              SizedBox(height: 12),
+              ShimmerPlaceholder(width: double.infinity, height: 70),
+            ],
           ),
         )),
       ],
