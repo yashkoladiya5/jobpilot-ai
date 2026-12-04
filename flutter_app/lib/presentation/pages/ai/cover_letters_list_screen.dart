@@ -9,7 +9,7 @@ import 'package:jobpilot_ai/presentation/bloc/cover_letter/cover_letter_event.da
 import 'package:jobpilot_ai/presentation/bloc/cover_letter/cover_letter_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/empty_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
 
 class CoverLettersListScreen extends StatefulWidget {
   const CoverLettersListScreen({super.key});
@@ -493,17 +493,7 @@ class _CoverLettersShimmer extends StatelessWidget {
         4,
         (_) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
-            child: Container(
-              height: 96,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
+          child: ShimmerPlaceholder(width: double.infinity, height: 96),
         ),
       ),
     );

@@ -9,7 +9,7 @@ import 'package:jobpilot_ai/presentation/bloc/ai_resume/ai_resume_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_resume/ai_resume_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/empty_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
 
 class ResumeAnalysesScreen extends StatefulWidget {
   const ResumeAnalysesScreen({super.key});
@@ -181,19 +181,9 @@ class _AnalysesShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      children: List.generate(4, (_) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-        child: Shimmer.fromColors(
-          baseColor: Colors.grey.shade300,
-          highlightColor: Colors.grey.shade100,
-          child: Container(
-            height: 80,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        ),
+      children: List.generate(4, (_) => const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        child: ShimmerPlaceholder(width: double.infinity, height: 80),
       )),
     );
   }

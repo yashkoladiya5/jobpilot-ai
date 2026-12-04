@@ -9,7 +9,7 @@ import 'package:jobpilot_ai/presentation/bloc/interview/interview_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/interview/interview_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/empty_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
 
 class InterviewSessionsScreen extends StatefulWidget {
   const InterviewSessionsScreen({super.key});
@@ -476,19 +476,9 @@ class _SessionsShimmer extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: List.generate(
         4,
-        (_) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
-            child: Container(
-              height: 96,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
+        (_) => const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: ShimmerPlaceholder(width: double.infinity, height: 96),
         ),
       ),
     );
