@@ -1,5 +1,5 @@
 import prisma from "../../config/prisma";
-import { Prisma } from "@prisma/client";
+import { AnalysisStatus, Prisma } from "@prisma/client";
 import { generateStructuredResponse, toRawResponseJson } from "./gemini.client";
 import { buildInterviewQuestionsPrompt } from "./prompts/interview.prompt";
 import { interviewQuestionsSchema, InterviewQuestionsOutput } from "./schemas/interview.schema";
@@ -161,6 +161,11 @@ export class InterviewService {
   }
 
   async submitAnswer(questionId: string, answer: string, userId: string) {
+    const trimmedAnswer = answer?.trim() ?? "";
+    if (trimmedAnswer.length === 0) {
+      throw ApiError.badRequest("An answer is required before submitting.");
+    }
+
     const question = await prisma.interviewQuestion.findUnique({
       where: { id: questionId },
       include: { session: true },
@@ -172,12 +177,12 @@ export class InterviewService {
 
     const session = question.session;
 
-    const score = answer.length > 50 ? 8 : answer.length > 20 ? 6 : 4;
+    const score = trimmedAnswer.length > 50 ? 8 : trimmedAnswer.length > 20 ? 6 : 4;
 
     await prisma.interviewQuestion.update({
       where: { id: questionId },
       data: {
-        answer,
+        answer: trimmedAnswer,
         score,
         answeredAt: new Date(),
       },
@@ -204,7 +209,7 @@ export class InterviewService {
         improvementTip: z.string(),
       });
       const feedbackResult = await generateStructuredResponse(
-        `Evaluate this interview answer:\n\nQuestion: ${question.question}\n\nAnswer: ${answer}\n\nProvide structured feedback.`,
+        `Evaluate this interview answer:\n\nQuestion: ${question.question}\n\nAnswer: ${trimmedAnswer}\n\nProvide structured feedback.`,
         feedbackSchema
       );
       if (feedbackResult.success && feedbackResult.data) {
@@ -223,6 +228,12 @@ export class InterviewService {
 
   async completeSession(sessionId: string, userId: string) {
     const session = await this.requireSession(userId, sessionId, { questions: true });
+
+    // Completing twice would stack duplicate result rows and skew the
+    // performance summaries, so reject repeat completions explicitly.
+    if (session.status === "COMPLETED") {
+      throw ApiError.badRequest("This session has already been completed.");
+    }
 
     const answered = session.questions.filter(q => q.answeredAt);
     const totalScore = answered.reduce((sum, q) => sum + (q.score || 0), 0);
@@ -296,11 +307,12 @@ export class InterviewService {
       },
     });
 
-    // Reset session progress
+    // Reset session progress — a reset session is retryable, so it goes back
+    // to PENDING (was incorrectly marked COMPLETED, which blocked re-runs).
     const updatedSession = await prisma.interviewSession.update({
       where: { id: sessionId },
       data: {
-        status: "COMPLETED",
+        status: AnalysisStatus.PENDING,
         answeredQuestions: 0,
         currentQuestionIndex: 0,
         score: null,
