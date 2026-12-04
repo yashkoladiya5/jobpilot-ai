@@ -8,6 +8,7 @@ import 'package:jobpilot_ai/domain/entities/job_application.dart';
 import 'package:jobpilot_ai/domain/repositories/job_repository.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_event.dart';
+import 'package:jobpilot_ai/presentation/widgets/status_chip.dart';
 
 class JobsKanbanView extends StatelessWidget {
   final List<JobApplication> jobs;
@@ -41,14 +42,20 @@ class JobsKanbanView extends StatelessWidget {
   ) {
     final statusColor = _statusColor(status);
     final statusTitle = _statusTitle(status);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       width: 280,
       margin: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: isDark
+            ? theme.colorScheme.surface.withValues(alpha: 0.5)
+            : Colors.grey.shade100,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(
+          color: isDark ? theme.dividerColor : Colors.grey.shade300,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -116,7 +123,11 @@ class JobsKanbanView extends StatelessWidget {
                             child: Text(
                               'Drag here to move to $statusTitle',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: theme.colorScheme.onSurface
+                                    .withValues(alpha: 0.45),
+                              ),
                             ),
                           ),
                         )
@@ -143,11 +154,13 @@ class JobsKanbanView extends StatelessWidget {
       feedback: Material(
         elevation: 6,
         borderRadius: BorderRadius.circular(12),
+        color: Theme.of(context).brightness == Brightness.dark
+            ? AppColors.darkCardBackground
+            : Colors.white,
         child: Container(
           width: 260,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.white,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppColors.primary, width: 2),
           ),
@@ -223,14 +236,17 @@ class JobsKanbanView extends StatelessWidget {
                     Icon(
                       Icons.location_on_outlined,
                       size: 12,
-                      color: Colors.grey.shade600,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
                       semanticLabel: 'Location',
                     ),
                     const SizedBox(width: 2),
                     Expanded(
                       child: Text(
                         job.location!,
-                        style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -238,7 +254,10 @@ class JobsKanbanView extends StatelessWidget {
                   ],
                   Text(
                     DateFormat('MMM d').format(job.appliedDate),
-                    style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                    ),
                   ),
                 ],
               ),
@@ -249,11 +268,7 @@ class JobsKanbanView extends StatelessWidget {
     );
   }
 
-  String _statusTitle(ApplicationStatus status) {
-    final value = status.value;
-    if (value.isEmpty) return value;
-    return value[0].toUpperCase() + value.substring(1).toLowerCase();
-  }
+  String _statusTitle(ApplicationStatus status) => status.label;
 
   Color _statusColor(ApplicationStatus status) {
     switch (status) {
