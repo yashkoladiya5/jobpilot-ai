@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { ZodError } from 'zod';
 import { geminiConfig } from './gemini.config';
 import { logger } from '../../utils/logger';
 import { ApiError } from '../../utils/ApiError';
@@ -16,6 +17,12 @@ interface GeminiResponse<T> {
 export const toRawResponseJson = (rawResponse?: string): { text: string } | undefined =>
   rawResponse ? { text: rawResponse } : undefined;
 
+/** Truncates oversized prompts so long free-text inputs stay economical. */
+const truncatePrompt = (prompt: string, maxChars = 120_000): string =>
+  prompt.length > maxChars
+    ? `${prompt.slice(0, maxChars)}\n\n[Input truncated due to length]`
+    : prompt;
+
 export async function generateStructuredResponse<T>(
   prompt: string,
   schema: { parse: (data: unknown) => T },
@@ -25,13 +32,7 @@ export async function generateStructuredResponse<T>(
     return { success: false, error: 'GEMINI_API_KEY is not configured' };
   }
 
-  // Very large prompts waste tokens and degrade output quality; truncate
-  // long free-text inputs before they reach the model.
-  const MAX_PROMPT_CHARS = 120_000;
-  const effectivePrompt =
-    prompt.length > MAX_PROMPT_CHARS
-      ? `${prompt.slice(0, MAX_PROMPT_CHARS)}\n\n[Input truncated due to length]`
-      : prompt;
+  const effectivePrompt = truncatePrompt(prompt);
 
   let lastError: string = '';
 
@@ -73,6 +74,16 @@ export async function generateStructuredResponse<T>(
       const validated = schema.parse(parsed);
       return { success: true, data: validated, rawResponse: text };
     } catch (error: unknown) {
+      // A schema validation failure means the model output is malformed;
+      // retrying identical input would produce the same failure, so bail out.
+      if (error instanceof ZodError) {
+        return {
+          success: false,
+          error: `Gemini response failed schema validation: ${error.issues
+            .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+            .join('; ')}`,
+        };
+      }
       lastError = error instanceof Error ? error.message : 'Unknown Gemini error';
       if (attempt < retries) {
         await delay(geminiConfig.retryDelayMs * (attempt + 1));
@@ -105,7 +116,7 @@ export async function generateText(prompt: string): Promise<string> {
   }
 
   const model = getModel();
-  const result = await model.generateContent(prompt);
+  const result = await model.generateContent(truncatePrompt(prompt));
   return result.response.text();
 }
 
