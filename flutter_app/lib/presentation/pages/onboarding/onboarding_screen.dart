@@ -101,6 +101,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   ),
                 ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    onPressed: () =>
+                        _completeOnboarding(AppConstants.registerRoute),
+                    icon: const Icon(Icons.rocket_launch, size: 18),
+                    label: const Text('Get Started'),
+                  ),
+                ),
               ),
             const SizedBox(height: 24),
           ],
@@ -223,6 +237,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildDots() {
+    final theme = Theme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(3, (index) {
@@ -237,16 +252,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               );
             }
           },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            width: isActive ? 24 : 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: isActive
-                  ? AppColors.primary
-                  : AppColors.primary.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(4),
+          child: Semantics(
+            button: !isActive,
+            label: 'Go to page ${index + 1} of 3',
+            selected: isActive,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: isActive ? 24 : 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: isActive
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.primary.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
           ),
         );

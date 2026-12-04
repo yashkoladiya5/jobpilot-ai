@@ -152,6 +152,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             obscureText: _obscurePassword,
                             textInputAction: TextInputAction.next,
                             autofillHints: const [AutofillHints.newPassword],
+                            enableSuggestions: false,
+                            autocorrect: false,
                             suffixIcon: IconButton(
                               icon: Icon(
                                 _obscurePassword

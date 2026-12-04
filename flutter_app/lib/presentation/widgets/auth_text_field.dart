@@ -23,6 +23,8 @@ class AuthTextField extends StatelessWidget {
   final FocusNode? focusNode;
   final List<TextInputFormatter>? inputFormatters;
   final bool autofocus;
+  final bool enableSuggestions;
+  final bool autocorrect;
 
   const AuthTextField({
     super.key,
@@ -47,6 +49,8 @@ class AuthTextField extends StatelessWidget {
     this.focusNode,
     this.inputFormatters,
     this.autofocus = false,
+    this.enableSuggestions = true,
+    this.autocorrect = true,
   });
 
   @override
@@ -68,6 +72,8 @@ class AuthTextField extends StatelessWidget {
       textCapitalization: textCapitalization,
       autofillHints: autofillHints,
       inputFormatters: inputFormatters,
+      enableSuggestions: enableSuggestions && !obscureText,
+      autocorrect: autocorrect && !obscureText,
       buildCounter:
           maxLength == null
               ? null

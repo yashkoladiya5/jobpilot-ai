@@ -124,6 +124,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             textInputAction: TextInputAction.done,
                             onSubmitted: (_) => _onSubmit(),
                             autofillHints: const [AutofillHints.password],
+                            enableSuggestions: false,
+                            autocorrect: false,
                             suffixIcon: IconButton(
                               icon: Icon(
                                 _obscurePassword
