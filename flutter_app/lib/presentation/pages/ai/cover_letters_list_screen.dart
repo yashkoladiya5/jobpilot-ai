@@ -161,23 +161,23 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.filter_list_off,
-              size: 44, color: AppColors.textHint),
+          Icon(Icons.filter_list_off,
+              size: 44, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4)),
           const SizedBox(height: 12),
           Semantics(
             liveRegion: true,
             child: Text(
               'No $_selectedToneFilter tone cover letters',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
           Text(
             '$totalCount letter${totalCount == 1 ? '' : 's'} available in other tones',
-            style: const TextStyle(
-              color: AppColors.textHint,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
               fontSize: 12,
             ),
           ),
@@ -273,9 +273,9 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
                 const SizedBox(height: 4),
                 Text(
                   'Top Tone: $topTone  •  Tailored for targeted job applications',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                   ),
                 ),
               ],
@@ -309,7 +309,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
               labelStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                color: isSelected ? AppColors.primary : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
               ),
               side: BorderSide(
                 color: isSelected
@@ -378,7 +378,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
                     Text(
                       '${_capitalize(letter.tone)} tone',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -387,7 +387,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
                           ? letter.coverLetterText
                           : 'Generating...',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -404,7 +404,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
                   Text(
                     DateFormat('MMM dd').format(letter.createdAt),
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.textHint,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
                       fontSize: 11,
                     ),
                   ),

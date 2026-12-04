@@ -77,7 +77,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
             Text(
               'Size: ${_formatFileSize(file.size)}',
               style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                   ),
             ),
           ],
@@ -114,7 +114,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+                child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65))),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -315,9 +315,9 @@ class _ResumeScreenState extends State<ResumeScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
-                const Text(
+                Text(
                   'Tap any card to set it as your default for job matching & analysis',
-                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
                 ),
               ],
             ),

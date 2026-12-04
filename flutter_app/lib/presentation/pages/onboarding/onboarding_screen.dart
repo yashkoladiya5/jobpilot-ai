@@ -118,9 +118,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final theme = Theme.of(context);
     final bool isDark = theme.brightness == Brightness.dark;
     final Color titleColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+        isDark ? AppColors.darkTextPrimary : Theme.of(context).colorScheme.onSurface;
     final Color bodyColor =
-        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+        isDark ? AppColors.darkTextSecondary : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32),

@@ -147,7 +147,7 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
                     Text(
                       '${analysis.strengths.length} strengths, ${analysis.weaknesses.length} weaknesses',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                       ),
                     ),
                   ],
@@ -157,14 +157,14 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
               Text(
                 DateFormat('MMM dd, yyyy').format(analysis.createdAt),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.chevron_right,
                 size: 20,
-                color: AppColors.textHint,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
               ),
             ],
           ),

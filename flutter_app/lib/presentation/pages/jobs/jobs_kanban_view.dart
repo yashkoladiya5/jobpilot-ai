@@ -162,7 +162,7 @@ class JobsKanbanView extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 job.role,
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
               ),
             ],
           ),
@@ -212,7 +212,7 @@ class JobsKanbanView extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 job.role,
-                style: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
