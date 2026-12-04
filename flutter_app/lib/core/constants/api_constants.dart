@@ -52,6 +52,10 @@ class ApiConstants {
 
   static String get pipelineAnalytics => '$_baseUrl/analytics/pipeline';
   static String get timelineAnalytics => '$_baseUrl/analytics/timeline';
+  static String get skillMatchAnalytics => '$_baseUrl/analytics/skills-match';
+  static String get weeklyActivity => '$_baseUrl/analytics/weekly-summary';
+  static String get exportAnalyticsReport => '$_baseUrl/analytics/export';
+  static String get healthScorecard => '$_baseUrl/analytics/health-scorecard';
 }
 
 class ApiHeaders {

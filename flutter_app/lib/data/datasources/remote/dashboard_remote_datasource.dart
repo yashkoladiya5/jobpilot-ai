@@ -22,6 +22,9 @@ class DashboardRemoteDataSource {
     final response = await _dioClient.get<Map<String, dynamic>>(path);
     final data = response.data;
     if (data is Map<String, dynamic>) return data;
-    throw Exception('Expected a JSON object from $path');
+    if (data is Map) return Map<String, dynamic>.from(data);
+    throw FormatException(
+      'Expected a JSON object from $path but received ${data.runtimeType}',
+    );
   }
 }
