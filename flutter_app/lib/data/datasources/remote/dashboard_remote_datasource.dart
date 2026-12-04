@@ -20,7 +20,7 @@ class DashboardRemoteDataSource {
   /// a descriptive exception when the backend returns an unexpected shape.
   Future<Map<String, dynamic>> _getMap(String path) async {
     final response = await _dioClient.get<Map<String, dynamic>>(path);
-    final data = response.data;
+    final Object? data = response.data;
     if (data is Map<String, dynamic>) return data;
     if (data is Map) return Map<String, dynamic>.from(data);
     throw FormatException(
