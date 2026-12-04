@@ -143,16 +143,16 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: ElevatedButton.icon(
-              onPressed: _descriptionController.text.trim().isNotEmpty && !isLoading
+              onPressed: _descriptionController.text.trim().length >= 30 && !isLoading
                   ? _analyze
                   : null,
               icon: isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onPrimary,
                       ),
                     )
                   : const Icon(Icons.auto_awesome, size: 20),

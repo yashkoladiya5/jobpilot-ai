@@ -110,7 +110,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
         final isLoading = state is AiMatchMatching;
         final hasResult = state is AiMatchLoaded;
         final canMatch = _selectedResume != null &&
-            _descriptionController.text.trim().isNotEmpty;
+            _descriptionController.text.trim().length >= 30;
 
         return SafeArea(
           child: Padding(

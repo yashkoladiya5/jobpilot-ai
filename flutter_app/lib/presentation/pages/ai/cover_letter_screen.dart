@@ -99,6 +99,7 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
 
   void _copyToClipboard(String text) {
     Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Cover letter copied to clipboard'),
@@ -193,7 +194,7 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
         final isLoading = state is CoverLetterGenerating;
         final hasResult = state is CoverLetterLoaded;
         final canGenerate = _selectedResume != null &&
-            _descriptionController.text.trim().isNotEmpty;
+            _descriptionController.text.trim().length >= 30;
 
         return SafeArea(
           child: Padding(
@@ -208,7 +209,7 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
                       label: const Text('Generate Another'),
                     ),
                   )
-                else
+                else ...[
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: canGenerate && !isLoading ? _generate : null,
@@ -216,16 +217,30 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.auto_awesome, size: 20),
                       label:
                           Text(isLoading ? 'Generating...' : 'Generate'),
                     ),
                   ),
+                  if (!canGenerate) ...[
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Text(
+                        _selectedResume == null
+                            ? 'Select a resume to continue'
+                            : 'Add at least 30 characters of job description',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.6),
+                            ),
+                      ),
+                    ),
+                  ],
+                ],
               ],
             ),
           ),
