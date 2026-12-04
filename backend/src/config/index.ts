@@ -15,6 +15,7 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "30d",
   uploadDir: process.env.UPLOAD_DIR || "./uploads",
   maxFileSize: parseIntWithDefault(process.env.MAX_FILE_SIZE, 5242880), // Default 5MB
+  resumeStorageLimitMb: parseIntWithDefault(process.env.RESUME_STORAGE_LIMIT_MB, 50),
   nodeEnv: process.env.NODE_ENV || "development",
   corsOrigin: process.env.CORS_ORIGIN || "*",
   apiPrefix: process.env.API_PREFIX || "/api",

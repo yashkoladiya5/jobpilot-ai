@@ -59,3 +59,19 @@ export const updateJobSchema = z.object({
     resumeId: z.string().optional(),
   }),
 });
+
+/** Validates the payload of PATCH /jobs/:id/status. */
+export const updateJobStatusSchema = z.object({
+  body: z.object({
+    status: jobStatusEnum,
+  }),
+});
+
+/** Validates the payload of PATCH /jobs/:id/note. */
+export const updateJobNoteSchema = z.object({
+  body: z.object({
+    notes: z
+      .string()
+      .max(2000, "Notes must not exceed 2000 characters"),
+  }),
+});

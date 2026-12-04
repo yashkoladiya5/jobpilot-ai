@@ -56,7 +56,7 @@ import {
 } from "../controllers/job.controller";
 import { authenticate } from "../middleware/auth";
 import { validate } from "../middleware/validate";
-import { createJobSchema, updateJobSchema } from "../validators/job.validator";
+import { createJobSchema, updateJobSchema, updateJobStatusSchema, updateJobNoteSchema } from "../validators/job.validator";
 
 /**
  * Express router for managing job application tracking.
@@ -97,8 +97,8 @@ router.post("/check-duplication", authenticate, checkApplicationDuplication);
 // -----------------------------------------------------------------------
 // Per-job workflows, AI assistance & insights
 // -----------------------------------------------------------------------
-router.patch("/:id/status", authenticate, updateJobStatus);
-router.patch("/:id/note", authenticate, updateJobNote);
+router.patch("/:id/status", authenticate, validate(updateJobStatusSchema), updateJobStatus);
+router.patch("/:id/note", authenticate, validate(updateJobNoteSchema), updateJobNote);
 router.patch("/:id/archive", authenticate, archiveJob);
 router.patch("/:id/restore", authenticate, restoreJob);
 router.get("/:id/negotiation-prep", authenticate, getSalaryNegotiationPrep);

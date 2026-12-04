@@ -1,6 +1,8 @@
 import fs from "fs";
 import prisma from "../config/prisma";
+import { config } from "../config";
 import { ApiError } from "../utils/ApiError";
+import { logCaughtError } from "../utils/logger";
 import { averageSentenceLength, countWords, termFrequency } from "../utils/text";
 import { clampNumber, randInt } from "../utils/math";
 import { MS_PER_DAY, daysAgo } from "../utils/dates";
@@ -155,6 +157,7 @@ export class ResumeService {
     try {
       await fs.promises.copyFile(resume.filePath, newFilePath);
     } catch (e) {
+      logCaughtError("[resume] file copy failed", e);
       throw ApiError.internal(failureMessage);
     }
 
@@ -192,7 +195,7 @@ export class ResumeService {
       totalStorageBytes,
       recentUploads,
       storageUsedMb: Number((totalStorageBytes / (1024 * 1024)).toFixed(2)),
-      storageLimitMb: 50, // Mock limit
+      storageLimitMb: config.resumeStorageLimitMb,
     };
   }
 
