@@ -65,7 +65,7 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
         Text(
           'Analyzed on ${DateFormat('MMM dd, yyyy').format(analysis.analyzedAt)}',
           style: theme.textTheme.bodySmall?.copyWith(
-            color: AppColors.textSecondary,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         if (analysis.matchScore > 0) ...[
@@ -180,7 +180,7 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
             child: Text(
               analysis.description,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                 height: 1.6,
               ),
             ),
@@ -291,7 +291,7 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
               Text(
                 'Match Score',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                   fontWeight: FontWeight.w500,
                 ),
               ),

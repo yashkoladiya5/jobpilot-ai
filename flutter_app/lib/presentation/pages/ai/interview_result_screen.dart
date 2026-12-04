@@ -43,7 +43,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+            Icon(Icons.error_outline, color: AppColors.error, size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: Semantics(
@@ -136,7 +136,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
               Text(
                 session.role,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                 ),
               ),
             ],
@@ -277,7 +277,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
           radius: 14,
           child: Text(
             '${index + 1}',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
               color: AppColors.primary,
@@ -290,9 +290,9 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
         ),
         subtitle: Text(
           '${q.category.toUpperCase()} • ${q.difficulty.toUpperCase()}',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
-            color: AppColors.textSecondary,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         children: [
@@ -302,12 +302,12 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Divider(),
-                const Text(
+                Text(
                   'Your Answer:',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -479,7 +479,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
                               .textTheme
                               .bodySmall
                               ?.copyWith(
-                                color: AppColors.textSecondary,
+                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                               ),
                         ),
                       ],

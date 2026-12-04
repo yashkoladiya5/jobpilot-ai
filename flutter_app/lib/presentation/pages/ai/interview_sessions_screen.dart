@@ -103,7 +103,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+            Icon(Icons.error_outline, color: AppColors.error, size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: Semantics(
@@ -238,7 +238,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
           CircleAvatar(
             radius: 20,
             backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-            child: const Icon(Icons.psychology, color: AppColors.primary, size: 22),
+            child: Icon(Icons.psychology, color: AppColors.primary, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -273,7 +273,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                 const SizedBox(height: 2),
                 Text(
                   '$completed of ${sessions.length} sessions completed',
-                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
                 ),
               ],
             ),
@@ -288,7 +288,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
     final statusColor = _statusColor(session.status);
     final scoreColor = session.score != null
         ? _scoreColor(session.score!)
-        : AppColors.textSecondary;
+        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -343,22 +343,22 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                     Text(
                       session.role,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                       ),
                     ),
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.question_answer,
                           size: 14,
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${session.answeredQuestions}/${session.totalQuestions} answered',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                           ),
                         ),
                         if (session.score != null) ...[
@@ -392,7 +392,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                   Text(
                     DateFormat('MMM dd, yyyy').format(session.createdAt),
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                     ),
                   ),
                 ],

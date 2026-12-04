@@ -116,7 +116,7 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
                   color: AppColors.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.work, color: AppColors.primary, size: 24),
+                child: Icon(Icons.work, color: AppColors.primary, size: 24),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -136,7 +136,7 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
                     Text(
                       '${analysis.requiredSkills.length} required skills',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                       ),
                     ),
                   ],
@@ -169,16 +169,16 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
                   Text(
                     DateFormat('MMM dd').format(analysis.analyzedAt),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                     ),
                   ),
                 ],
               ),
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.chevron_right,
                 size: 20,
-                color: AppColors.textHint,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
               ),
             ],
           ),

@@ -182,7 +182,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                     child: Text(
                       'Question ${_currentQuestionIndex + 1} of ${questions.length}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                             fontWeight: FontWeight.w500,
                           ),
                     ),
@@ -507,7 +507,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.check_circle_rounded,
+            Icon(Icons.check_circle_rounded,
                 size: 96, color: AppColors.success),
             const SizedBox(height: 24),
             Text(
@@ -522,7 +522,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
               'Review your answers or complete\nthe interview to see your results.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                   ),
             ),
             const SizedBox(height: 32),
@@ -568,7 +568,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                   color: AppColors.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Icon(Icons.auto_awesome,
+                child: Icon(Icons.auto_awesome,
                     size: 16, color: AppColors.primary),
               ),
               const SizedBox(width: 8),
@@ -607,13 +607,13 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.rate_review,
-                  size: 16, color: AppColors.textSecondary),
+              Icon(Icons.rate_review,
+                  size: 16, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
               const SizedBox(width: 6),
               Text(
                 'Your Answer',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                       fontWeight: FontWeight.w600,
                     ),
               ),

@@ -289,7 +289,7 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
         Text(
           'Analyzed on ${DateFormat('MMM dd, yyyy').format(analysis.createdAt)}',
           style: theme.textTheme.bodySmall?.copyWith(
-            color: AppColors.textSecondary,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         const SizedBox(height: 24),
@@ -386,7 +386,7 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
                 Text(
                   'ATS Score',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -436,7 +436,7 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
               content,
               style: theme.textTheme.bodyMedium?.copyWith(
                 height: 1.6,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ],
@@ -482,7 +482,7 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontStyle: FontStyle.italic,
                       height: 1.6,
-                      color: AppColors.textPrimary,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ],
