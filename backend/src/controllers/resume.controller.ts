@@ -8,6 +8,17 @@ import { ResumeService } from "../services/resume.service";
 
 const resumeService = new ResumeService();
 
+/** Uniform success envelope: 200 for successful operations. */
+const ok = (res: Response, message: string, data: unknown): void => {
+  res.status(200).json({ success: true, message, data });
+};
+
+/** Uniform success envelope: 201 for successful operations. */
+const created = (res: Response, message: string, data: unknown): void => {
+  res.status(201).json({ success: true, message, data });
+};
+
+
 export const uploadResume = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const file = req.file;
@@ -18,11 +29,7 @@ export const uploadResume = asyncHandler(async (req: Request, res: Response) => 
 
   const resume = await resumeService.uploadResume(userId, file);
 
-  res.status(201).json({
-    success: true,
-    message: "Resume uploaded successfully",
-    data: resume,
-  });
+  created(res, "Resume uploaded successfully", resume);
 });
 
 export const getResumes = asyncHandler(async (req: Request, res: Response) => {
@@ -65,11 +72,7 @@ export const getResume = asyncHandler(async (req: Request, res: Response) => {
 
   const resume = await resumeService.getResumeById(userId, id);
 
-  res.status(200).json({
-    success: true,
-    message: "Resume fetched successfully",
-    data: resume,
-  });
+  ok(res, "Resume fetched successfully", resume);
 });
 
 export const deleteResume = asyncHandler(async (req: Request, res: Response) => {
@@ -78,22 +81,14 @@ export const deleteResume = asyncHandler(async (req: Request, res: Response) => 
 
   await resumeService.deleteResume(userId, id);
 
-  res.status(200).json({
-    success: true,
-    message: "Resume deleted successfully",
-    data: null,
-  });
+  ok(res, "Resume deleted successfully", null);
 });
 
 export const setPrimaryResume = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { id } = req.params;
   const resume = await resumeService.setPrimaryResume(userId, id);
-  res.status(200).json({
-    success: true,
-    message: "Primary resume updated successfully",
-    data: resume,
-  });
+  ok(res, "Primary resume updated successfully", resume);
 });
 
 export const renameResume = asyncHandler(async (req: Request, res: Response) => {
@@ -106,11 +101,7 @@ export const renameResume = asyncHandler(async (req: Request, res: Response) => 
   }
 
   const resume = await resumeService.renameResume(userId, id, newName.trim());
-  res.status(200).json({
-    success: true,
-    message: "Resume renamed successfully",
-    data: resume,
-  });
+  ok(res, "Resume renamed successfully", resume);
 });
 
 export const getPrimaryResume = asyncHandler(async (req: Request, res: Response) => {
@@ -118,11 +109,7 @@ export const getPrimaryResume = asyncHandler(async (req: Request, res: Response)
   
   const resume = await resumeService.getPrimaryResume(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Primary resume fetched successfully",
-    data: resume,
-  });
+  ok(res, "Primary resume fetched successfully", resume);
 });
 
 export const duplicateResume = asyncHandler(async (req: Request, res: Response) => {
@@ -131,11 +118,7 @@ export const duplicateResume = asyncHandler(async (req: Request, res: Response) 
   
   const duplicatedResume = await resumeService.duplicateResume(userId, id);
   
-  res.status(201).json({
-    success: true,
-    message: "Resume duplicated successfully",
-    data: duplicatedResume,
-  });
+  created(res, "Resume duplicated successfully", duplicatedResume);
 });
 
 export const getResumeStats = asyncHandler(async (req: Request, res: Response) => {
@@ -143,11 +126,7 @@ export const getResumeStats = asyncHandler(async (req: Request, res: Response) =
   
   const stats = await resumeService.getResumeStats(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume statistics fetched successfully",
-    data: stats,
-  });
+  ok(res, "Resume statistics fetched successfully", stats);
 });
 
 export const getRecentResumeActivity = asyncHandler(async (req: Request, res: Response) => {
@@ -155,11 +134,7 @@ export const getRecentResumeActivity = asyncHandler(async (req: Request, res: Re
   
   const activity = await resumeService.getRecentResumeActivity(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Recent resume activity fetched successfully",
-    data: activity,
-  });
+  ok(res, "Recent resume activity fetched successfully", activity);
 });
 
 export const getResumeVersionHistory = asyncHandler(async (req: Request, res: Response) => {
@@ -168,11 +143,7 @@ export const getResumeVersionHistory = asyncHandler(async (req: Request, res: Re
   
   const history = await resumeService.getResumeVersionHistory(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume version history fetched successfully",
-    data: history,
-  });
+  ok(res, "Resume version history fetched successfully", history);
 });
 
 export const getResumeQualityScore = asyncHandler(async (req: Request, res: Response) => {
@@ -181,11 +152,7 @@ export const getResumeQualityScore = asyncHandler(async (req: Request, res: Resp
   
   const scoreData = await resumeService.getResumeQualityScore(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume quality score generated successfully",
-    data: scoreData,
-  });
+  ok(res, "Resume quality score generated successfully", scoreData);
 });
 
 export const getAtsOptimizedText = asyncHandler(async (req: Request, res: Response) => {
@@ -194,11 +161,7 @@ export const getAtsOptimizedText = asyncHandler(async (req: Request, res: Respon
   
   const atsData = await resumeService.getAtsOptimizedText(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "ATS optimized text generated successfully",
-    data: atsData,
-  });
+  ok(res, "ATS optimized text generated successfully", atsData);
 });
 
 export const analyzeMissingKeywords = asyncHandler(async (req: Request, res: Response) => {
@@ -208,11 +171,7 @@ export const analyzeMissingKeywords = asyncHandler(async (req: Request, res: Res
   
   const analysis = await resumeService.analyzeMissingKeywords(userId, id, jobDescription);
   
-  res.status(200).json({
-    success: true,
-    message: "Missing keywords analyzed successfully",
-    data: analysis,
-  });
+  ok(res, "Missing keywords analyzed successfully", analysis);
 });
 
 export const translateResume = asyncHandler(async (req: Request, res: Response) => {
@@ -236,11 +195,7 @@ export const trackResumeView = asyncHandler(async (req: Request, res: Response) 
   
   const viewLog = await resumeService.trackResumeView(userId, id, source);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume view tracked successfully",
-    data: viewLog,
-  });
+  ok(res, "Resume view tracked successfully", viewLog);
 });
 
 export const generateShareableLink = asyncHandler(async (req: Request, res: Response) => {
@@ -250,11 +205,7 @@ export const generateShareableLink = asyncHandler(async (req: Request, res: Resp
   
   const result = await resumeService.generateShareableLink(userId, id, expiresInDays);
   
-  res.status(200).json({
-    success: true,
-    message: "Shareable link generated successfully",
-    data: result,
-  });
+  ok(res, "Shareable link generated successfully", result);
 });
 
 export const generateResumeSummary = asyncHandler(async (req: Request, res: Response) => {
@@ -263,11 +214,7 @@ export const generateResumeSummary = asyncHandler(async (req: Request, res: Resp
   
   const summaryData = await resumeService.generateResumeSummary(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume summary generated successfully",
-    data: summaryData,
-  });
+  ok(res, "Resume summary generated successfully", summaryData);
 });
 
 export const exportResumeAsJson = asyncHandler(async (req: Request, res: Response) => {
@@ -276,11 +223,7 @@ export const exportResumeAsJson = asyncHandler(async (req: Request, res: Respons
   
   const jsonData = await resumeService.exportResumeAsJson(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume exported as JSON successfully",
-    data: jsonData,
-  });
+  ok(res, "Resume exported as JSON successfully", jsonData);
 });
 
 export const cloneResume = asyncHandler(async (req: Request, res: Response) => {
@@ -289,11 +232,7 @@ export const cloneResume = asyncHandler(async (req: Request, res: Response) => {
   
   const clonedResume = await resumeService.cloneResume(userId, id);
   
-  res.status(201).json({
-    success: true,
-    message: "Resume cloned successfully",
-    data: clonedResume,
-  });
+  created(res, "Resume cloned successfully", clonedResume);
 });
 
 export const generateJobTitleMatchReport = asyncHandler(async (req: Request, res: Response) => {
@@ -303,11 +242,7 @@ export const generateJobTitleMatchReport = asyncHandler(async (req: Request, res
   
   const report = await resumeService.generateJobTitleMatchReport(userId, id, jobTitle);
   
-  res.status(200).json({
-    success: true,
-    message: "Job title match report generated successfully",
-    data: report,
-  });
+  ok(res, "Job title match report generated successfully", report);
 });
 
 export const exportResumeAsPdf = asyncHandler(async (req: Request, res: Response) => {
@@ -316,11 +251,7 @@ export const exportResumeAsPdf = asyncHandler(async (req: Request, res: Response
   
   const pdfData = await resumeService.exportResumeAsPdf(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume exported as PDF successfully",
-    data: pdfData,
-  });
+  ok(res, "Resume exported as PDF successfully", pdfData);
 });
 
 export const generateResumeVariations = asyncHandler(async (req: Request, res: Response) => {
@@ -358,11 +289,7 @@ export const generateResumeReadabilityScore = asyncHandler(async (req: Request, 
   
   const scoreData = await resumeService.generateResumeReadabilityScore(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume readability score generated successfully",
-    data: scoreData,
-  });
+  ok(res, "Resume readability score generated successfully", scoreData);
 });
 
 export const matchResumeKeywords = asyncHandler(async (req: Request, res: Response) => {
@@ -372,11 +299,7 @@ export const matchResumeKeywords = asyncHandler(async (req: Request, res: Respon
   
   const matchData = await resumeService.matchResumeKeywords(userId, id, jobDescription);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume keywords matched successfully",
-    data: matchData,
-  });
+  ok(res, "Resume keywords matched successfully", matchData);
 });
 
 export const parseResumeSections = asyncHandler(async (req: Request, res: Response) => {
@@ -385,11 +308,7 @@ export const parseResumeSections = asyncHandler(async (req: Request, res: Respon
   
   const parsedData = await resumeService.parseResumeSections(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume sections parsed successfully",
-    data: parsedData,
-  });
+  ok(res, "Resume sections parsed successfully", parsedData);
 });
 
 export const generateResumeATSFormattingTips = asyncHandler(async (req: Request, res: Response) => {
@@ -398,11 +317,7 @@ export const generateResumeATSFormattingTips = asyncHandler(async (req: Request,
   
   const formattingTips = await resumeService.generateResumeATSFormattingTips(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "ATS formatting tips generated successfully",
-    data: formattingTips,
-  });
+  ok(res, "ATS formatting tips generated successfully", formattingTips);
 });
 
 export const checkCoverLetterGrammar = asyncHandler(async (req: Request, res: Response) => {
@@ -412,11 +327,7 @@ export const checkCoverLetterGrammar = asyncHandler(async (req: Request, res: Re
   
   const grammarData = await resumeService.checkCoverLetterGrammar(userId, id, coverLetterText);
   
-  res.status(200).json({
-    success: true,
-    message: "Cover letter grammar checked successfully",
-    data: grammarData,
-  });
+  ok(res, "Cover letter grammar checked successfully", grammarData);
 });
 
 export const analyzeTone = asyncHandler(async (req: Request, res: Response) => {
@@ -426,11 +337,7 @@ export const analyzeTone = asyncHandler(async (req: Request, res: Response) => {
   
   const toneData = await resumeService.analyzeTone(userId, id, documentText);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume/Cover letter tone analyzed successfully",
-    data: toneData,
-  });
+  ok(res, "Resume/Cover letter tone analyzed successfully", toneData);
 });
 
 export const calculateKeywordDensity = asyncHandler(async (req: Request, res: Response) => {
@@ -440,11 +347,7 @@ export const calculateKeywordDensity = asyncHandler(async (req: Request, res: Re
   
   const densityData = await resumeService.calculateKeywordDensity(userId, id, documentText, targetKeywords);
   
-  res.status(200).json({
-    success: true,
-    message: "Keyword density calculated successfully",
-    data: densityData,
-  });
+  ok(res, "Keyword density calculated successfully", densityData);
 });
 
 export const calculateActionVerbDensity = asyncHandler(async (req: Request, res: Response) => {
@@ -454,11 +357,7 @@ export const calculateActionVerbDensity = asyncHandler(async (req: Request, res:
   
   const verbData = await resumeService.calculateActionVerbDensity(userId, id, documentText);
   
-  res.status(200).json({
-    success: true,
-    message: "Action verb density calculated successfully",
-    data: verbData,
-  });
+  ok(res, "Action verb density calculated successfully", verbData);
 });
 
 export const calculateReadTime = asyncHandler(async (req: Request, res: Response) => {
@@ -468,11 +367,7 @@ export const calculateReadTime = asyncHandler(async (req: Request, res: Response
   
   const readTimeData = await resumeService.calculateReadTime(userId, id, documentText);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume read time calculated successfully",
-    data: readTimeData,
-  });
+  ok(res, "Resume read time calculated successfully", readTimeData);
 });
 
 export const estimateATSScore = asyncHandler(async (req: Request, res: Response) => {
@@ -482,11 +377,7 @@ export const estimateATSScore = asyncHandler(async (req: Request, res: Response)
   
   const atsData = await resumeService.estimateATSScore(userId, id, documentText);
   
-  res.status(200).json({
-    success: true,
-    message: "ATS score estimated successfully",
-    data: atsData,
-  });
+  ok(res, "ATS score estimated successfully", atsData);
 });
 
 export const suggestActionVerbs = asyncHandler(async (req: Request, res: Response) => {
@@ -496,11 +387,7 @@ export const suggestActionVerbs = asyncHandler(async (req: Request, res: Respons
   
   const result = await resumeService.suggestActionVerbs(userId, id, documentText);
   
-  res.status(200).json({
-    success: true,
-    message: "Action verbs suggested successfully",
-    data: result,
-  });
+  ok(res, "Action verbs suggested successfully", result);
 });
 
 export const suggestSummaryStatement = asyncHandler(async (req: Request, res: Response) => {
@@ -510,11 +397,7 @@ export const suggestSummaryStatement = asyncHandler(async (req: Request, res: Re
   
   const result = await resumeService.suggestSummaryStatement(userId, id, documentText);
   
-  res.status(200).json({
-    success: true,
-    message: "Summary statement suggested successfully",
-    data: result,
-  });
+  ok(res, "Summary statement suggested successfully", result);
 });
 
 export const generateObjectiveStatement = asyncHandler(async (req: Request, res: Response) => {
@@ -524,11 +407,7 @@ export const generateObjectiveStatement = asyncHandler(async (req: Request, res:
   
   const result = await resumeService.generateObjectiveStatement(userId, id, targetRole);
   
-  res.status(200).json({
-    success: true,
-    message: "Objective statement generated successfully",
-    data: result,
-  });
+  ok(res, "Objective statement generated successfully", result);
 });
 
 export const calculateGrammarScore = asyncHandler(async (req: Request, res: Response) => {
@@ -538,11 +417,7 @@ export const calculateGrammarScore = asyncHandler(async (req: Request, res: Resp
   
   const result = await resumeService.calculateGrammarScore(userId, id, documentText);
   
-  res.status(200).json({
-    success: true,
-    message: "Grammar score calculated successfully",
-    data: result,
-  });
+  ok(res, "Grammar score calculated successfully", result);
 });
 
 export const extractKeyEntities = asyncHandler(async (req: Request, res: Response) => {
@@ -552,11 +427,7 @@ export const extractKeyEntities = asyncHandler(async (req: Request, res: Respons
   
   const result = await resumeService.extractKeyEntities(userId, id, documentText);
   
-  res.status(200).json({
-    success: true,
-    message: "Key entities extracted successfully",
-    data: result,
-  });
+  ok(res, "Key entities extracted successfully", result);
 });
 
 export const estimateReadTime = asyncHandler(async (req: Request, res: Response) => {
@@ -566,11 +437,7 @@ export const estimateReadTime = asyncHandler(async (req: Request, res: Response)
   
   const result = await resumeService.estimateReadTime(userId, id, documentText);
   
-  res.status(200).json({
-    success: true,
-    message: "Read time estimated successfully",
-    data: result,
-  });
+  ok(res, "Read time estimated successfully", result);
 });
 
 export const analyzeKeywordGap = asyncHandler(async (req: Request, res: Response) => {
@@ -580,11 +447,7 @@ export const analyzeKeywordGap = asyncHandler(async (req: Request, res: Response
 
   const result = await resumeService.analyzeKeywordGap(userId, id, documentText, jobKeywords);
 
-  res.status(200).json({
-    success: true,
-    message: "Keyword gap analyzed successfully",
-    data: result,
-  });
+  ok(res, "Keyword gap analyzed successfully", result);
 });
 
 export const scoreResumeCompleteness = asyncHandler(async (req: Request, res: Response) => {
@@ -594,11 +457,7 @@ export const scoreResumeCompleteness = asyncHandler(async (req: Request, res: Re
 
   const result = await resumeService.scoreResumeCompleteness(userId, id, documentText);
 
-  res.status(200).json({
-    success: true,
-    message: "Resume completeness scored successfully",
-    data: result,
-  });
+  ok(res, "Resume completeness scored successfully", result);
 });
 
 export const analyzeBulletImpact = asyncHandler(async (req: Request, res: Response) => {
@@ -608,11 +467,7 @@ export const analyzeBulletImpact = asyncHandler(async (req: Request, res: Respon
 
   const result = await resumeService.analyzeBulletImpact(userId, id, documentText);
 
-  res.status(200).json({
-    success: true,
-    message: "Bullet impact analyzed successfully",
-    data: result,
-  });
+  ok(res, "Bullet impact analyzed successfully", result);
 });
 
 export const analyzeSectionBalance = asyncHandler(async (req: Request, res: Response) => {
@@ -622,11 +477,7 @@ export const analyzeSectionBalance = asyncHandler(async (req: Request, res: Resp
 
   const result = await resumeService.analyzeSectionBalance(userId, id, documentText);
 
-  res.status(200).json({
-    success: true,
-    message: "Section balance analyzed successfully",
-    data: result,
-  });
+  ok(res, "Section balance analyzed successfully", result);
 });
 
 export const getKeywordDensityHeatmap = asyncHandler(async (req: Request, res: Response) => {
@@ -636,11 +487,7 @@ export const getKeywordDensityHeatmap = asyncHandler(async (req: Request, res: R
 
   const result = await resumeService.getKeywordDensityHeatmap(userId, id, documentText);
 
-  res.status(200).json({
-    success: true,
-    message: "Keyword density heatmap generated successfully",
-    data: result
-  });
+  ok(res, "Keyword density heatmap generated successfully", result);
 });
 
 export const runAtsFormatChecklist = asyncHandler(async (req: Request, res: Response) => {
@@ -650,9 +497,5 @@ export const runAtsFormatChecklist = asyncHandler(async (req: Request, res: Resp
 
   const result = await resumeService.runAtsFormatChecklist(userId, id, documentText);
 
-  res.status(200).json({
-    success: true,
-    message: "ATS format checklist completed successfully",
-    data: result
-  });
+  ok(res, "ATS format checklist completed successfully", result);
 });

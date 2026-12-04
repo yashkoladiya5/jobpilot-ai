@@ -9,6 +9,17 @@ import { JobService } from "../services/job.service";
 
 const jobService = new JobService();
 
+/** Uniform success envelope: 200 for successful operations. */
+const ok = (res: Response, message: string, data: unknown): void => {
+  res.status(200).json({ success: true, message, data });
+};
+
+/** Uniform success envelope: 201 for successful operations. */
+const created = (res: Response, message: string, data: unknown): void => {
+  res.status(201).json({ success: true, message, data });
+};
+
+
 export const getJobs = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { search, status, location, remoteOnly, dateFrom, dateTo, sortBy, sortOrder } = req.query;
@@ -22,11 +33,7 @@ export const getJobs = asyncHandler(async (req: Request, res: Response) => {
     sortBy: sortBy as string | undefined,
     sortOrder: sortOrder as string | undefined,
   });
-  res.status(200).json({
-    success: true,
-    message: "Job applications fetched successfully",
-    data: jobs,
-  });
+  ok(res, "Job applications fetched successfully", jobs);
 });
 
 export const getJobById = asyncHandler(async (req: Request, res: Response) => {
@@ -34,11 +41,7 @@ export const getJobById = asyncHandler(async (req: Request, res: Response) => {
   const { id } = req.params;
   const job = await jobService.getJobById(userId, id);
 
-  res.status(200).json({
-    success: true,
-    message: "Job application fetched successfully",
-    data: job,
-  });
+  ok(res, "Job application fetched successfully", job);
 });
 
 export const updateJobStatus = asyncHandler(async (req: Request, res: Response) => {
@@ -52,11 +55,7 @@ if (!status) {
   
   const job = await jobService.updateJobStatus(userId, id, status);
 
-  res.status(200).json({
-    success: true,
-    message: "Job status updated successfully",
-    data: job,
-  });
+  ok(res, "Job status updated successfully", job);
 });
 
 export const updateJobNote = asyncHandler(async (req: Request, res: Response) => {
@@ -70,11 +69,7 @@ if (notes === undefined) {
   
   const job = await jobService.updateJobNote(userId, id, notes);
 
-  res.status(200).json({
-    success: true,
-    message: "Job note updated successfully",
-    data: job,
-  });
+  ok(res, "Job note updated successfully", job);
 });
 
 export const archiveJob = asyncHandler(async (req: Request, res: Response) => {
@@ -84,11 +79,7 @@ export const archiveJob = asyncHandler(async (req: Request, res: Response) => {
   logger.info(`[Job Controller] Archiving job ${id} for user ${userId}`);
   const job = await jobService.archiveJob(userId, id);
 
-  res.status(200).json({
-    success: true,
-    message: "Job application archived successfully",
-    data: job,
-  });
+  ok(res, "Job application archived successfully", job);
 });
 
 export const bulkUpdateStatus = asyncHandler(async (req: Request, res: Response) => {
@@ -154,11 +145,7 @@ if (!role || role.trim() === "") {
 
   const job = await jobService.createJob(userId, req.body);
 
-  res.status(201).json({
-    success: true,
-    message: "Job application created successfully",
-    data: job,
-  });
+  created(res, "Job application created successfully", job);
 });
 
 export const updateJob = asyncHandler(async (req: Request, res: Response) => {
@@ -166,11 +153,7 @@ export const updateJob = asyncHandler(async (req: Request, res: Response) => {
   const { id } = req.params;
   const job = await jobService.updateJob(userId, id, req.body);
 
-  res.status(200).json({
-    success: true,
-    message: "Job application updated successfully",
-    data: job,
-  });
+  ok(res, "Job application updated successfully", job);
 });
 
 export const deleteJob = asyncHandler(async (req: Request, res: Response) => {
@@ -178,11 +161,7 @@ export const deleteJob = asyncHandler(async (req: Request, res: Response) => {
   const { id } = req.params;
   await jobService.deleteJob(userId, id);
 
-  res.status(200).json({
-    success: true,
-    message: "Job application deleted successfully",
-    data: null,
-  });
+  ok(res, "Job application deleted successfully", null);
 });
 
 export const getJobsAnalytics = asyncHandler(async (req: Request, res: Response) => {
@@ -190,11 +169,7 @@ export const getJobsAnalytics = asyncHandler(async (req: Request, res: Response)
   
   const analytics = await jobService.getJobsAnalytics(userId);
 
-  res.status(200).json({
-    success: true,
-    message: "Job analytics fetched successfully",
-    data: analytics,
-  });
+  ok(res, "Job analytics fetched successfully", analytics);
 });
 
 export const getJobsNeedingFollowUp = asyncHandler(async (req: Request, res: Response) => {
@@ -202,11 +177,7 @@ export const getJobsNeedingFollowUp = asyncHandler(async (req: Request, res: Res
   
   const jobs = await jobService.getJobsNeedingFollowUp(userId);
 
-  res.status(200).json({
-    success: true,
-    message: "Stale jobs needing follow-up fetched successfully",
-    data: jobs,
-  });
+  ok(res, "Stale jobs needing follow-up fetched successfully", jobs);
 });
 
 export const getJobNotesSummary = asyncHandler(async (req: Request, res: Response) => {
@@ -214,11 +185,7 @@ export const getJobNotesSummary = asyncHandler(async (req: Request, res: Respons
   
   const summary = await jobService.getJobNotesSummary(userId);
 
-  res.status(200).json({
-    success: true,
-    message: "Job notes summary fetched successfully",
-    data: summary,
-  });
+  ok(res, "Job notes summary fetched successfully", summary);
 });
 
 export const getJobActionItems = asyncHandler(async (req: Request, res: Response) => {
@@ -226,11 +193,7 @@ export const getJobActionItems = asyncHandler(async (req: Request, res: Response
   
   const actionItems = await jobService.getJobActionItems(userId);
 
-  res.status(200).json({
-    success: true,
-    message: "Job action items generated successfully",
-    data: actionItems,
-  });
+  ok(res, "Job action items generated successfully", actionItems);
 });
 
 export const getJobApplicationVelocity = asyncHandler(async (req: Request, res: Response) => {
@@ -238,11 +201,7 @@ export const getJobApplicationVelocity = asyncHandler(async (req: Request, res: 
   
   const velocity = await jobService.getJobApplicationVelocity(userId);
 
-  res.status(200).json({
-    success: true,
-    message: "Job application velocity calculated successfully",
-    data: velocity,
-  });
+  ok(res, "Job application velocity calculated successfully", velocity);
 });
 
 export const getDeadlineReminders = asyncHandler(async (req: Request, res: Response) => {
@@ -250,11 +209,7 @@ export const getDeadlineReminders = asyncHandler(async (req: Request, res: Respo
   
   const reminders = await jobService.getDeadlineReminders(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Deadline reminders fetched successfully",
-    data: reminders,
-  });
+  ok(res, "Deadline reminders fetched successfully", reminders);
 });
 
 export const getSalaryNegotiationPrep = asyncHandler(async (req: Request, res: Response) => {
@@ -263,11 +218,7 @@ export const getSalaryNegotiationPrep = asyncHandler(async (req: Request, res: R
   
   const strategy = await jobService.getSalaryNegotiationPrep(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Salary negotiation prep generated successfully",
-    data: strategy,
-  });
+  ok(res, "Salary negotiation prep generated successfully", strategy);
 });
 
 export const getInterviewPrepChecklist = asyncHandler(async (req: Request, res: Response) => {
@@ -276,11 +227,7 @@ export const getInterviewPrepChecklist = asyncHandler(async (req: Request, res: 
   
   const checklist = await jobService.getInterviewPrepChecklist(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Interview prep checklist generated successfully",
-    data: checklist,
-  });
+  ok(res, "Interview prep checklist generated successfully", checklist);
 });
 
 export const estimateCommuteTime = asyncHandler(async (req: Request, res: Response) => {
@@ -289,11 +236,7 @@ export const estimateCommuteTime = asyncHandler(async (req: Request, res: Respon
   
   const estimate = await jobService.estimateCommuteTime(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Commute time estimated successfully",
-    data: estimate,
-  });
+  ok(res, "Commute time estimated successfully", estimate);
 });
 
 export const runAutoArchiving = asyncHandler(async (req: Request, res: Response) => {
@@ -301,11 +244,7 @@ export const runAutoArchiving = asyncHandler(async (req: Request, res: Response)
   
   const result = await jobService.runAutoArchiving(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Auto-archiving job completed successfully",
-    data: result,
-  });
+  ok(res, "Auto-archiving job completed successfully", result);
 });
 
 export const scheduleInterview = asyncHandler(async (req: Request, res: Response) => {
@@ -314,11 +253,7 @@ export const scheduleInterview = asyncHandler(async (req: Request, res: Response
   
   const result = await jobService.scheduleInterview(userId, id, req.body);
   
-  res.status(200).json({
-    success: true,
-    message: "Interview scheduled successfully and status updated",
-    data: result,
-  });
+  ok(res, "Interview scheduled successfully and status updated", result);
 });
 
 export const submitInterviewFeedback = asyncHandler(async (req: Request, res: Response) => {
@@ -327,11 +262,7 @@ export const submitInterviewFeedback = asyncHandler(async (req: Request, res: Re
   
   const result = await jobService.submitInterviewFeedback(userId, id, req.body);
   
-  res.status(200).json({
-    success: true,
-    message: "Interview feedback submitted successfully",
-    data: result,
-  });
+  ok(res, "Interview feedback submitted successfully", result);
 });
 
 export const addJobContact = asyncHandler(async (req: Request, res: Response) => {
@@ -340,11 +271,7 @@ export const addJobContact = asyncHandler(async (req: Request, res: Response) =>
   
   const result = await jobService.addJobContact(userId, id, req.body);
   
-  res.status(200).json({
-    success: true,
-    message: "Contact added to job application successfully",
-    data: result,
-  });
+  ok(res, "Contact added to job application successfully", result);
 });
 
 export const duplicateJob = asyncHandler(async (req: Request, res: Response) => {
@@ -353,11 +280,7 @@ export const duplicateJob = asyncHandler(async (req: Request, res: Response) => 
   
   const duplicatedJob = await jobService.duplicateJobApplication(userId, id);
   
-  res.status(201).json({
-    success: true,
-    message: "Job application duplicated successfully",
-    data: duplicatedJob,
-  });
+  created(res, "Job application duplicated successfully", duplicatedJob);
 });
 
 export const restoreJob = asyncHandler(async (req: Request, res: Response) => {
@@ -366,11 +289,7 @@ export const restoreJob = asyncHandler(async (req: Request, res: Response) => {
   
   const restoredJob = await jobService.restoreJobApplication(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Job application restored successfully",
-    data: restoredJob,
-  });
+  ok(res, "Job application restored successfully", restoredJob);
 });
 
 export const archiveOldApplications = asyncHandler(async (req: Request, res: Response) => {
@@ -394,11 +313,7 @@ export const calculateJobMatchScore = asyncHandler(async (req: Request, res: Res
   
   const scoreData = await jobService.calculateJobMatchScore(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Job match score calculated successfully",
-    data: scoreData,
-  });
+  ok(res, "Job match score calculated successfully", scoreData);
 });
 
 export const generateCoverLetterDraft = asyncHandler(async (req: Request, res: Response) => {
@@ -407,11 +322,7 @@ export const generateCoverLetterDraft = asyncHandler(async (req: Request, res: R
   
   const draftData = await jobService.generateCoverLetterDraft(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Cover letter draft generated successfully",
-    data: draftData,
-  });
+  ok(res, "Cover letter draft generated successfully", draftData);
 });
 
 export const compareJobOfferWithMarket = asyncHandler(async (req: Request, res: Response) => {
@@ -420,11 +331,7 @@ export const compareJobOfferWithMarket = asyncHandler(async (req: Request, res: 
   
   const comparisonData = await jobService.compareJobOfferWithMarket(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Market comparison calculated successfully",
-    data: comparisonData,
-  });
+  ok(res, "Market comparison calculated successfully", comparisonData);
 });
 
 export const getMatchScoreExplainability = asyncHandler(async (req: Request, res: Response) => {
@@ -433,11 +340,7 @@ export const getMatchScoreExplainability = asyncHandler(async (req: Request, res
   
   const explanation = await jobService.getMatchScoreExplainability(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Match score explainability generated successfully",
-    data: explanation,
-  });
+  ok(res, "Match score explainability generated successfully", explanation);
 });
 
 export const getJobSalaryInsights = asyncHandler(async (req: Request, res: Response) => {
@@ -446,11 +349,7 @@ export const getJobSalaryInsights = asyncHandler(async (req: Request, res: Respo
   
   const insights = await jobService.getJobSalaryInsights(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Salary insights generated successfully",
-    data: insights,
-  });
+  ok(res, "Salary insights generated successfully", insights);
 });
 
 export const getJobMarketTrends = asyncHandler(async (req: Request, res: Response) => {
@@ -459,11 +358,7 @@ export const getJobMarketTrends = asyncHandler(async (req: Request, res: Respons
   
   const trends = await jobService.getJobMarketTrends(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Job market trends fetched successfully",
-    data: trends,
-  });
+  ok(res, "Job market trends fetched successfully", trends);
 });
 
 export const getJobSalaryEstimates = asyncHandler(async (req: Request, res: Response) => {
@@ -472,11 +367,7 @@ export const getJobSalaryEstimates = asyncHandler(async (req: Request, res: Resp
   
   const estimates = await jobService.getJobSalaryEstimates(userId, role);
   
-  res.status(200).json({
-    success: true,
-    message: "Salary estimates fetched successfully",
-    data: estimates,
-  });
+  ok(res, "Salary estimates fetched successfully", estimates);
 });
 
 export const getJobApplicationInsights = asyncHandler(async (req: Request, res: Response) => {
@@ -485,11 +376,7 @@ export const getJobApplicationInsights = asyncHandler(async (req: Request, res: 
   
   const insights = await jobService.getJobApplicationInsights(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Application insights generated successfully",
-    data: insights,
-  });
+  ok(res, "Application insights generated successfully", insights);
 });
 
 export const generateInterviewQuestions = asyncHandler(async (req: Request, res: Response) => {
@@ -512,11 +399,7 @@ export const detectJobRedFlags = asyncHandler(async (req: Request, res: Response
   
   const analysis = await jobService.detectJobRedFlags(userId, id, jobDescriptionText);
   
-  res.status(200).json({
-    success: true,
-    message: "Red flag analysis completed successfully",
-    data: analysis,
-  });
+  ok(res, "Red flag analysis completed successfully", analysis);
 });
 
 export const evaluateApplicationQuality = asyncHandler(async (req: Request, res: Response) => {
@@ -538,11 +421,7 @@ export const checkApplicationUrgency = asyncHandler(async (req: Request, res: Re
   
   const result = await jobService.checkApplicationUrgency(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Application urgency checked successfully",
-    data: result,
-  });
+  ok(res, "Application urgency checked successfully", result);
 });
 
 export const generateFollowUpEmailDraft = asyncHandler(async (req: Request, res: Response) => {
@@ -551,11 +430,7 @@ export const generateFollowUpEmailDraft = asyncHandler(async (req: Request, res:
   
   const result = await jobService.generateFollowUpEmailDraft(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Follow-up email draft generated successfully",
-    data: result,
-  });
+  ok(res, "Follow-up email draft generated successfully", result);
 });
 
 export const checkApplicationCompleteness = asyncHandler(async (req: Request, res: Response) => {
@@ -564,11 +439,7 @@ export const checkApplicationCompleteness = asyncHandler(async (req: Request, re
   
   const result = await jobService.checkApplicationCompleteness(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Application completeness checked successfully",
-    data: result,
-  });
+  ok(res, "Application completeness checked successfully", result);
 });
 
 export const generateInterviewFeedbackDraft = asyncHandler(async (req: Request, res: Response) => {
@@ -577,11 +448,7 @@ export const generateInterviewFeedbackDraft = asyncHandler(async (req: Request, 
   
   const result = await jobService.generateInterviewFeedbackDraft(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Feedback request draft generated successfully",
-    data: result,
-  });
+  ok(res, "Feedback request draft generated successfully", result);
 });
 
 export const checkApplicationDuplication = asyncHandler(async (req: Request, res: Response) => {
@@ -590,11 +457,7 @@ export const checkApplicationDuplication = asyncHandler(async (req: Request, res
   
   const result = await jobService.checkApplicationDuplication(userId, companyName, role);
   
-  res.status(200).json({
-    success: true,
-    message: "Application duplication check completed",
-    data: result,
-  });
+  ok(res, "Application duplication check completed", result);
 });
 
 export const checkApplicationActivity = asyncHandler(async (req: Request, res: Response) => {
@@ -602,11 +465,7 @@ export const checkApplicationActivity = asyncHandler(async (req: Request, res: R
   
   const result = await jobService.checkApplicationActivity(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Application activity check completed",
-    data: result,
-  });
+  ok(res, "Application activity check completed", result);
 });
 
 export const checkApplicationCompletionStatus = asyncHandler(async (req: Request, res: Response) => {
@@ -615,11 +474,7 @@ export const checkApplicationCompletionStatus = asyncHandler(async (req: Request
   
   const result = await jobService.checkApplicationCompletionStatus(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Application completion status check completed",
-    data: result,
-  });
+  ok(res, "Application completion status check completed", result);
 });
 
 export const suggestResumeCustomization = asyncHandler(async (req: Request, res: Response) => {
@@ -628,11 +483,7 @@ export const suggestResumeCustomization = asyncHandler(async (req: Request, res:
   
   const result = await jobService.suggestResumeCustomization(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Resume customization suggestions generated",
-    data: result,
-  });
+  ok(res, "Resume customization suggestions generated", result);
 });
 
 export const evaluateJobFit = asyncHandler(async (req: Request, res: Response) => {
@@ -641,11 +492,7 @@ export const evaluateJobFit = asyncHandler(async (req: Request, res: Response) =
   
   const result = await jobService.evaluateJobFit(userId, id);
   
-  res.status(200).json({
-    success: true,
-    message: "Job fit evaluated successfully",
-    data: result,
-  });
+  ok(res, "Job fit evaluated successfully", result);
 });
 
 export const checkSalaryCompetitiveness = asyncHandler(async (req: Request, res: Response) => {
@@ -655,11 +502,7 @@ export const checkSalaryCompetitiveness = asyncHandler(async (req: Request, res:
 
   const result = await jobService.checkSalaryCompetitiveness(userId, id, offeredSalary);
 
-  res.status(200).json({
-    success: true,
-    message: "Salary competitiveness checked successfully",
-    data: result,
-  });
+  ok(res, "Salary competitiveness checked successfully", result);
 });
 
 export const estimateListingExpiry = asyncHandler(async (req: Request, res: Response) => {
@@ -668,11 +511,7 @@ export const estimateListingExpiry = asyncHandler(async (req: Request, res: Resp
 
   const result = await jobService.estimateListingExpiry(userId, id);
 
-  res.status(200).json({
-    success: true,
-    message: "Listing expiry estimated successfully",
-    data: result,
-  });
+  ok(res, "Listing expiry estimated successfully", result);
 });
 
 export const getDemandedSkillsReport = asyncHandler(async (req: Request, res: Response) => {
@@ -681,11 +520,7 @@ export const getDemandedSkillsReport = asyncHandler(async (req: Request, res: Re
 
   const result = await jobService.getDemandedSkillsReport(userId, limit);
 
-  res.status(200).json({
-    success: true,
-    message: "Demanded skills report generated successfully",
-    data: result,
-  });
+  ok(res, "Demanded skills report generated successfully", result);
 });
 
 export const getFollowUpDigest = asyncHandler(async (req: Request, res: Response) => {
@@ -694,11 +529,7 @@ export const getFollowUpDigest = asyncHandler(async (req: Request, res: Response
 
   const result = await jobService.getFollowUpDigest(userId, quietDays);
 
-  res.status(200).json({
-    success: true,
-    message: "Follow-up digest generated successfully",
-    data: result,
-  });
+  ok(res, "Follow-up digest generated successfully", result);
 });
 
 export const detectDuplicateApplications = asyncHandler(async (req: Request, res: Response) => {
@@ -706,11 +537,7 @@ export const detectDuplicateApplications = asyncHandler(async (req: Request, res
 
   const result = await jobService.detectDuplicateApplications(userId);
 
-  res.status(200).json({
-    success: true,
-    message: "Duplicate applications detected successfully",
-    data: result,
-  });
+  ok(res, "Duplicate applications detected successfully", result);
 });
 
 export const getRecentSalaryInsights = asyncHandler(async (req: Request, res: Response) => {
@@ -718,9 +545,5 @@ export const getRecentSalaryInsights = asyncHandler(async (req: Request, res: Re
 
   const result = await jobService.getRecentSalaryInsights(userId);
 
-  res.status(200).json({
-    success: true,
-    message: "Pipeline salary insights aggregated successfully",
-    data: result,
-  });
+  ok(res, "Pipeline salary insights aggregated successfully", result);
 });

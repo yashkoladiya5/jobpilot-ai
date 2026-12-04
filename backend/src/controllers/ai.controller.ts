@@ -15,6 +15,17 @@ import { careerInsightsService } from "../services/ai/career-insights.service";
  * Wraps service calls for Resume/Job analysis, matchmaking, and interview prep.
  */
 const resumeAnalysisService = new ResumeAnalysisService();
+
+/** Uniform success envelope: 200 for successful operations. */
+const ok = (res: Response, message: string, data: unknown): void => {
+  res.status(200).json({ success: true, message, data });
+};
+
+/** Uniform success envelope: 201 for successful operations. */
+const created = (res: Response, message: string, data: unknown): void => {
+  res.status(201).json({ success: true, message, data });
+};
+
 const jobAnalysisService = new JobAnalysisService();
 
 const ID_PARAM_LABELS = {
@@ -75,14 +86,14 @@ export const getResumeAnalysis = asyncHandler(async (req: Request, res: Response
 export const getResumeAnalyses = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const analyses = await resumeAnalysisService.getUserAnalyses(userId);
-  res.status(200).json({ success: true, message: "Resume analyses fetched successfully", data: analyses });
+  ok(res, "Resume analyses fetched successfully", analyses);
 });
 
 export const getLatestResumeAnalysis = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   logger.info(`[AI Controller] Fetching latest resume analysis for user ${userId}`);
   const analysis = await resumeAnalysisService.getLatestResumeAnalysis(userId);
-  res.status(200).json({ success: true, message: "Latest resume analysis fetched successfully", data: analysis });
+  ok(res, "Latest resume analysis fetched successfully", analysis);
 });
 
 export const getResumeRedFlags = asyncHandler(async (req: Request, res: Response) => {
@@ -111,7 +122,7 @@ export const analyzeJob = asyncHandler(async (req: Request, res: Response) => {
   }
 
   const analysis = await jobAnalysisService.analyzeJobDescription(userId, jobDescription, jobId);
-  res.status(200).json({ success: true, message: "Job analysis completed", data: analysis });
+  ok(res, "Job analysis completed", analysis);
 });
 
 export const getJobAnalysis = asyncHandler(async (req: Request, res: Response) => {
@@ -122,7 +133,7 @@ export const getJobAnalysis = asyncHandler(async (req: Request, res: Response) =
 export const getJobAnalyses = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const analyses = await jobAnalysisService.getUserAnalyses(userId);
-  res.status(200).json({ success: true, message: "Job analyses fetched successfully", data: analyses });
+  ok(res, "Job analyses fetched successfully", analyses);
 });
 
 export const deleteJobAnalysis = asyncHandler(async (req: Request, res: Response) => {
@@ -150,7 +161,7 @@ export const matchResumeJob = asyncHandler(async (req: Request, res: Response) =
     throw ApiError.badRequest("resumeId and jobDescription are required");
   }
   const result = await matchingService.matchResumeAndJob(userId, resumeId, jobDescription);
-  res.status(200).json({ success: true, message: "Match analysis completed", data: result });
+  ok(res, "Match analysis completed", result);
 });
 
 export const getMatchResult = asyncHandler(async (req: Request, res: Response) => {
@@ -174,7 +185,7 @@ export const getRecentMatches = asyncHandler(async (req: Request, res: Response)
   const userId = getUserId(req);
   const parsedLimit = parsePositiveIntOrThrow(req.query.limit, 5, "limit must be a positive integer");
   const matches = await matchingService.getRecentMatches(userId, parsedLimit);
-  res.status(200).json({ success: true, message: "Recent matches fetched successfully", data: matches });
+  ok(res, "Recent matches fetched successfully", matches);
 });
 
 // Interview Prep
@@ -187,7 +198,7 @@ export const generateInterview = asyncHandler(async (req: Request, res: Response
 export const getInterviewSessions = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const result = await interviewService.getSessions(userId);
-  res.status(200).json({ success: true, message: "Interview sessions fetched", data: result });
+  ok(res, "Interview sessions fetched", result);
 });
 
 export const getInterviewSession = asyncHandler(async (req: Request, res: Response) => {
@@ -202,7 +213,7 @@ export const submitAnswer = asyncHandler(async (req: Request, res: Response) => 
     throw ApiError.badRequest("questionId and answer are required");
   }
   const result = await interviewService.submitAnswer(questionId, answer, userId);
-  res.status(200).json({ success: true, message: "Answer submitted", data: result });
+  ok(res, "Answer submitted", result);
 });
 
 export const completeInterview = asyncHandler(async (req: Request, res: Response) => {
@@ -234,19 +245,19 @@ export const getInterviewTips = asyncHandler(async (req: Request, res: Response)
   const userId = getUserId(req);
   logger.info(`[AI Controller] Fetching interview tips for user ${userId}`);
   const tips = await interviewService.getInterviewTips(userId);
-  res.status(200).json({ success: true, message: "Interview tips generated successfully", data: tips });
+  ok(res, "Interview tips generated successfully", tips);
 });
 
 export const getInterviewCategoryStats = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const stats = await interviewService.getInterviewCategoryStats(userId);
-  res.status(200).json({ success: true, message: "Interview category stats generated successfully", data: stats });
+  ok(res, "Interview category stats generated successfully", stats);
 });
 
 export const getInterviewReadinessScore = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const score = await interviewService.getInterviewReadinessScore(userId);
-  res.status(200).json({ success: true, message: "Interview readiness score generated successfully", data: score });
+  ok(res, "Interview readiness score generated successfully", score);
 });
 
 export const generateMockTechnicalAssessment = asyncHandler(async (req: Request, res: Response) => {
@@ -271,10 +282,10 @@ export const getCareerInsights = asyncHandler(async (req: Request, res: Response
   const insights = await careerInsightsService.getLatestInsights(userId);
   if (!insights) {
     const result = await careerInsightsService.computeInsights(userId);
-    res.status(200).json({ success: true, message: "Career insights computed", data: result });
+    ok(res, "Career insights computed", result);
     return;
   }
-  res.status(200).json({ success: true, message: "Career insights fetched", data: insights });
+  ok(res, "Career insights fetched", insights);
 });
 
 export const computeCareerInsights = asyncHandler(async (req: Request, res: Response) => {
@@ -282,20 +293,20 @@ export const computeCareerInsights = asyncHandler(async (req: Request, res: Resp
   // Force a re-computation of insights rather than using cached
   logger.info(`[AI Controller] Forcing compute career insights for user ${userId}`);
   const result = await careerInsightsService.computeInsights(userId, { forceRefresh: true });
-  res.status(200).json({ success: true, message: "Career insights forcefully re-computed", data: result });
+  ok(res, "Career insights forcefully re-computed", result);
 });
 
 export const getCareerInsightsHistory = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const result = await careerInsightsService.getInsightsHistory(userId);
-  res.status(200).json({ success: true, message: "Career insights history fetched", data: result });
+  ok(res, "Career insights history fetched", result);
 });
 
 export const deleteCareerInsightsHistory = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   logger.info(`[AI Controller] Deleting career insights history for user ${userId}`);
   const result = await careerInsightsService.deleteInsightsHistory(userId);
-  res.status(200).json({ success: true, message: "Career insights history deleted successfully", data: result });
+  ok(res, "Career insights history deleted successfully", result);
 });
 
 export const extractJobKeywords = asyncHandler(async (req: Request, res: Response) => {
@@ -307,7 +318,7 @@ export const extractJobKeywords = asyncHandler(async (req: Request, res: Respons
   }
 
   const keywords = await interviewService.extractJobKeywords(userId, jobDescription);
-  res.status(200).json({ success: true, message: "Job keywords extracted successfully", data: keywords });
+  ok(res, "Job keywords extracted successfully", keywords);
 });
 
 export const detectJobRedFlags = asyncHandler(async (req: Request, res: Response) => {
@@ -319,7 +330,7 @@ export const detectJobRedFlags = asyncHandler(async (req: Request, res: Response
   }
 
   const result = await jobAnalysisService.detectJobRedFlags(userId, jobDescription);
-  res.status(200).json({ success: true, message: "Job red flags detected successfully", data: result });
+  ok(res, "Job red flags detected successfully", result);
 });
 
 export const generateElevatorPitch = asyncHandler(async (req: Request, res: Response) => {
@@ -336,7 +347,7 @@ export const rewriteCoverLetterTone = asyncHandler(async (req: Request, res: Res
   }
 
   const result = await jobAnalysisService.rewriteCoverLetterTone(userId, currentCoverLetter, targetTone);
-  res.status(200).json({ success: true, message: "Cover letter tone adjusted successfully", data: result });
+  ok(res, "Cover letter tone adjusted successfully", result);
 });
 
 export const highlightCoverLetterKeywords = asyncHandler(async (req: Request, res: Response) => {
@@ -348,13 +359,13 @@ export const highlightCoverLetterKeywords = asyncHandler(async (req: Request, re
   }
 
   const result = await jobAnalysisService.highlightCoverLetterKeywords(userId, coverLetter, jobDescription);
-  res.status(200).json({ success: true, message: "Cover letter keywords highlighted successfully", data: result });
+  ok(res, "Cover letter keywords highlighted successfully", result);
 });
 
 export const generateResignationLetter = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const result = await jobAnalysisService.generateResignationLetter(userId, req.body);
-  res.status(200).json({ success: true, message: "Resignation letter generated successfully", data: result });
+  ok(res, "Resignation letter generated successfully", result);
 });
 
 export const adviseAnswerLength = asyncHandler(async (req: Request, res: Response) => {
@@ -372,7 +383,7 @@ export const generateSalaryNegotiationPlan = asyncHandler(async (req: Request, r
   }
 
   const result = await careerInsightsService.generateSalaryNegotiationPlan(userId, currentSalary, offeredSalary);
-  res.status(200).json({ success: true, message: "Salary negotiation plan generated", data: result });
+  ok(res, "Salary negotiation plan generated", result);
 });
 
 export const predictWorkStyleFit = asyncHandler(async (req: Request, res: Response) => {
@@ -396,7 +407,7 @@ export const scoreRemoteFriendliness = asyncHandler(async (req: Request, res: Re
   }
 
   const result = await jobAnalysisService.scoreRemoteFriendliness(userId, jobDescription);
-  res.status(200).json({ success: true, message: "Remote friendliness scored", data: result });
+  ok(res, "Remote friendliness scored", result);
 });
 
 export const getDifficultyCurve = asyncHandler(async (req: Request, res: Response) => {
@@ -413,7 +424,7 @@ export const estimateSeniority = asyncHandler(async (req: Request, res: Response
   }
 
   const result = await jobAnalysisService.estimateSeniority(userId, jobDescription);
-  res.status(200).json({ success: true, message: "Seniority estimated", data: result });
+  ok(res, "Seniority estimated", result);
 });
 
 export const getPrepTimeBudget = asyncHandler(async (req: Request, res: Response) => {
@@ -426,11 +437,11 @@ export const getPrepTimeBudget = asyncHandler(async (req: Request, res: Response
 export const getInterviewPerformanceSummary = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const result = await interviewService.getInterviewPerformanceSummary(userId);
-  res.status(200).json({ success: true, message: "Interview performance summary fetched successfully", data: result });
+  ok(res, "Interview performance summary fetched successfully", result);
 });
 
 export const getJobAnalysisSummary = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const result = await jobAnalysisService.getJobAnalysisSummary(userId);
-  res.status(200).json({ success: true, message: "Job analysis summary fetched successfully", data: result });
+  ok(res, "Job analysis summary fetched successfully", result);
 });

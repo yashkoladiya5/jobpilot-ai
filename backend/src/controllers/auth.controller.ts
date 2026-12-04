@@ -7,6 +7,17 @@ import { parsePositiveIntOrThrow } from "../utils/numbers";
 
 const authService = new AuthService();
 
+/** Uniform success envelope: 200 for successful operations. */
+const ok = (res: Response, message: string, data: unknown): void => {
+  res.status(200).json({ success: true, message, data });
+};
+
+/** Uniform success envelope: 201 for successful operations. */
+const created = (res: Response, message: string, data: unknown): void => {
+  res.status(201).json({ success: true, message, data });
+};
+
+
 /**
  * Handles user registration requests.
  * Expects email, password, and name in the request body.
@@ -84,11 +95,7 @@ export const logout = asyncHandler(async (_req: Request, res: Response) => {
   // Potential server-side logout logic here (e.g. invalidating refresh token or redis session)
   // await authService.logout(userId);
 
-  res.status(200).json({
-    success: true,
-    message: "Logged out successfully. Have a great day!",
-    data: null,
-  });
+  ok(res, "Logged out successfully. Have a great day!", null);
 });
 
 export const deleteAccount = asyncHandler(async (req: Request, res: Response) => {
@@ -96,11 +103,7 @@ export const deleteAccount = asyncHandler(async (req: Request, res: Response) =>
   
   await authService.deleteAccount(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Account permanently deleted successfully",
-    data: null,
-  });
+  ok(res, "Account permanently deleted successfully", null);
 });
 
 export const updatePassword = asyncHandler(async (req: Request, res: Response) => {
@@ -117,11 +120,7 @@ export const updatePassword = asyncHandler(async (req: Request, res: Response) =
 
   await authService.updatePassword(userId, oldPassword, newPassword);
   
-  res.status(200).json({
-    success: true,
-    message: "Password updated successfully",
-    data: null,
-  });
+  ok(res, "Password updated successfully", null);
 });
 
 export const updateEmail = asyncHandler(async (req: Request, res: Response) => {
@@ -166,11 +165,7 @@ export const getActiveSessions = asyncHandler(async (req: Request, res: Response
   
   const sessions = await authService.getActiveSessions(userId, clientIp);
   
-  res.status(200).json({
-    success: true,
-    message: "Active sessions fetched successfully",
-    data: sessions,
-  });
+  ok(res, "Active sessions fetched successfully", sessions);
 });
 
 export const getLoginHistory = asyncHandler(async (req: Request, res: Response) => {
@@ -178,11 +173,7 @@ export const getLoginHistory = asyncHandler(async (req: Request, res: Response) 
   
   const history = await authService.getLoginHistory(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Login history fetched successfully",
-    data: history,
-  });
+  ok(res, "Login history fetched successfully", history);
 });
 
 export const registerDevice = asyncHandler(async (req: Request, res: Response) => {
@@ -195,11 +186,7 @@ export const registerDevice = asyncHandler(async (req: Request, res: Response) =
 
   const result = await authService.registerDeviceFingerprint(userId, fingerprint, deviceName);
   
-  res.status(200).json({
-    success: true,
-    message: "Device fingerprint registered successfully",
-    data: result,
-  });
+  ok(res, "Device fingerprint registered successfully", result);
 });
 
 export const initiateMfaSetup = asyncHandler(async (req: Request, res: Response) => {
@@ -207,11 +194,7 @@ export const initiateMfaSetup = asyncHandler(async (req: Request, res: Response)
   
   const mfaData = await authService.initiateMfaSetup(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "MFA setup initiated successfully",
-    data: mfaData,
-  });
+  ok(res, "MFA setup initiated successfully", mfaData);
 });
 
 export const verifyMfaSetup = asyncHandler(async (req: Request, res: Response) => {
@@ -224,11 +207,7 @@ export const verifyMfaSetup = asyncHandler(async (req: Request, res: Response) =
 
   const mfaData = await authService.verifyMfaSetup(userId, code);
   
-  res.status(200).json({
-    success: true,
-    message: "MFA setup verified successfully",
-    data: mfaData,
-  });
+  ok(res, "MFA setup verified successfully", mfaData);
 });
 
 export const generateBackupCodes = asyncHandler(async (req: Request, res: Response) => {
@@ -236,11 +215,7 @@ export const generateBackupCodes = asyncHandler(async (req: Request, res: Respon
   
   const backupData = await authService.generateBackupCodes(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Backup codes generated successfully",
-    data: backupData,
-  });
+  ok(res, "Backup codes generated successfully", backupData);
 });
 
 export const initiatePasswordlessLogin = asyncHandler(async (req: Request, res: Response) => {
@@ -252,11 +227,7 @@ export const initiatePasswordlessLogin = asyncHandler(async (req: Request, res: 
 
   const result = await authService.initiatePasswordlessLogin(email);
   
-  res.status(200).json({
-    success: true,
-    message: "Passwordless login initiated",
-    data: result,
-  });
+  ok(res, "Passwordless login initiated", result);
 });
 
 export const initiateSmsTwoFactor = asyncHandler(async (req: Request, res: Response) => {
@@ -269,11 +240,7 @@ export const initiateSmsTwoFactor = asyncHandler(async (req: Request, res: Respo
   
   const smsData = await authService.initiateSmsTwoFactor(userId, phoneNumber);
   
-  res.status(200).json({
-    success: true,
-    message: "SMS 2FA initiated successfully",
-    data: smsData,
-  });
+  ok(res, "SMS 2FA initiated successfully", smsData);
 });
 
 export const getLoginStreak = asyncHandler(async (req: Request, res: Response) => {
@@ -281,11 +248,7 @@ export const getLoginStreak = asyncHandler(async (req: Request, res: Response) =
   
   const streakData = await authService.getLoginStreak(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Login streak fetched successfully",
-    data: streakData,
-  });
+  ok(res, "Login streak fetched successfully", streakData);
 });
 
 export const revokeSession = asyncHandler(async (req: Request, res: Response) => {
@@ -298,11 +261,7 @@ export const revokeSession = asyncHandler(async (req: Request, res: Response) =>
   
   const result = await authService.revokeSession(userId, sessionId);
   
-  res.status(200).json({
-    success: true,
-    message: "Session revoked successfully",
-    data: result,
-  });
+  ok(res, "Session revoked successfully", result);
 });
 
 export const exportUserData = asyncHandler(async (req: Request, res: Response) => {
@@ -310,11 +269,7 @@ export const exportUserData = asyncHandler(async (req: Request, res: Response) =
   
   const exportedData = await authService.exportUserData(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "User data exported successfully",
-    data: exportedData,
-  });
+  ok(res, "User data exported successfully", exportedData);
 });
 
 export const getUserSecurityScore = asyncHandler(async (req: Request, res: Response) => {
@@ -322,11 +277,7 @@ export const getUserSecurityScore = asyncHandler(async (req: Request, res: Respo
   
   const scoreData = await authService.getUserSecurityScore(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "User security score calculated successfully",
-    data: scoreData,
-  });
+  ok(res, "User security score calculated successfully", scoreData);
 });
 
 export const trustDevice = asyncHandler(async (req: Request, res: Response) => {
@@ -339,11 +290,7 @@ export const trustDevice = asyncHandler(async (req: Request, res: Response) => {
 
   const result = await authService.trustDevice(userId, deviceId, deviceName);
   
-  res.status(200).json({
-    success: true,
-    message: "Device trusted successfully",
-    data: result,
-  });
+  ok(res, "Device trusted successfully", result);
 });
 
 export const getProfileCompleteness = asyncHandler(async (req: Request, res: Response) => {
@@ -351,11 +298,7 @@ export const getProfileCompleteness = asyncHandler(async (req: Request, res: Res
   
   const scoreData = await authService.getProfileCompleteness(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Profile completeness calculated successfully",
-    data: scoreData,
-  });
+  ok(res, "Profile completeness calculated successfully", scoreData);
 });
 
 export const verifyEmailDomain = asyncHandler(async (req: Request, res: Response) => {
@@ -396,11 +339,7 @@ export const verifySessionHealth = asyncHandler(async (req: Request, res: Respon
   
   const healthData = await authService.verifySessionHealth(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Session health verified successfully",
-    data: healthData,
-  });
+  ok(res, "Session health verified successfully", healthData);
 });
 
 export const revokeOtherSessions = asyncHandler(async (req: Request, res: Response) => {
@@ -413,11 +352,7 @@ export const revokeOtherSessions = asyncHandler(async (req: Request, res: Respon
   
   const result = await authService.revokeOtherSessions(userId, currentSessionId);
   
-  res.status(200).json({
-    success: true,
-    message: "Other sessions revoked successfully",
-    data: result,
-  });
+  ok(res, "Other sessions revoked successfully", result);
 });
 
 export const terminateIdleSessions = asyncHandler(async (req: Request, res: Response) => {
@@ -431,11 +366,7 @@ export const terminateIdleSessions = asyncHandler(async (req: Request, res: Resp
 
   const result = await authService.terminateIdleSessions(userId, idleThresholdMinutes);
   
-  res.status(200).json({
-    success: true,
-    message: "Idle sessions terminated successfully",
-    data: result,
-  });
+  ok(res, "Idle sessions terminated successfully", result);
 });
 
 export const revokeAllSessions = asyncHandler(async (req: Request, res: Response) => {
@@ -443,11 +374,7 @@ export const revokeAllSessions = asyncHandler(async (req: Request, res: Response
   
   const result = await authService.revokeAllSessions(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "All sessions revoked successfully",
-    data: result,
-  });
+  ok(res, "All sessions revoked successfully", result);
 });
 
 export const getAccountSecurityAudit = asyncHandler(async (req: Request, res: Response) => {
@@ -455,17 +382,13 @@ export const getAccountSecurityAudit = asyncHandler(async (req: Request, res: Re
   
   const auditData = await authService.getAccountSecurityAudit(userId);
   
-  res.status(200).json({
-    success: true,
-    message: "Security audit completed successfully",
-    data: auditData,
-  });
+  ok(res, "Security audit completed successfully", auditData);
 });
 
 export const getEmailAliases = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const result = await authService.getEmailAliases(userId);
-  res.status(200).json({ success: true, message: "Email aliases fetched successfully", data: result });
+  ok(res, "Email aliases fetched successfully", result);
 });
 
 export const addEmailAlias = asyncHandler(async (req: Request, res: Response) => {
@@ -477,7 +400,7 @@ export const addEmailAlias = asyncHandler(async (req: Request, res: Response) =>
   }
 
   const result = await authService.addEmailAlias(userId, aliasEmail);
-  res.status(201).json({ success: true, message: "Email alias added successfully", data: result });
+  created(res, "Email alias added successfully", result);
 });
 
 export const removeEmailAlias = asyncHandler(async (req: Request, res: Response) => {
@@ -489,19 +412,19 @@ export const removeEmailAlias = asyncHandler(async (req: Request, res: Response)
   }
 
   const result = await authService.removeEmailAlias(userId, aliasEmail);
-  res.status(200).json({ success: true, message: "Email alias removed successfully", data: result });
+  ok(res, "Email alias removed successfully", result);
 });
 
 export const getTrustedDevices = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const result = await authService.getTrustedDevices(userId);
-  res.status(200).json({ success: true, message: "Trusted devices fetched successfully", data: result });
+  ok(res, "Trusted devices fetched successfully", result);
 });
 
 export const getSessionMapCoordinates = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const result = await authService.getSessionMapCoordinates(userId);
-  res.status(200).json({ success: true, message: "Session map coordinates fetched successfully", data: result });
+  ok(res, "Session map coordinates fetched successfully", result);
 });
 
 export const registerDeviceLocation = asyncHandler(async (req: Request, res: Response) => {
@@ -513,7 +436,7 @@ export const registerDeviceLocation = asyncHandler(async (req: Request, res: Res
   }
   
   const result = await authService.registerDeviceLocation(userId, deviceId, locationData);
-  res.status(200).json({ success: true, message: "Device location registered successfully", data: result });
+  ok(res, "Device location registered successfully", result);
 });
 
 export const renameTrustedDevice = asyncHandler(async (req: Request, res: Response) => {
@@ -563,35 +486,35 @@ export const checkPasswordStrength = asyncHandler(async (req: Request, res: Resp
   const { password } = req.body;
   
   const result = await authService.checkPasswordStrength(password);
-  res.status(200).json({ success: true, message: "Password strength evaluated", data: result });
+  ok(res, "Password strength evaluated", result);
 });
 
 export const checkPasswordBreach = asyncHandler(async (req: Request, res: Response) => {
   const { password } = req.body;
   
   const result = await authService.checkPasswordBreach(password);
-  res.status(200).json({ success: true, message: "Password breach check completed", data: result });
+  ok(res, "Password breach check completed", result);
 });
 
 export const analyzeAuthenticationPatterns = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   
   const result = await authService.analyzeAuthenticationPatterns(userId);
-  res.status(200).json({ success: true, message: "Authentication patterns analyzed", data: result });
+  ok(res, "Authentication patterns analyzed", result);
 });
 
 export const analyzePasswordAge = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   
   const result = await authService.analyzePasswordAge(userId);
-  res.status(200).json({ success: true, message: "Password age analyzed", data: result });
+  ok(res, "Password age analyzed", result);
 });
 
 export const checkPasswordResetFlag = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   
   const result = await authService.checkPasswordResetFlag(userId);
-  res.status(200).json({ success: true, message: "Password reset flag checked", data: result });
+  ok(res, "Password reset flag checked", result);
 });
 
 export const triggerPasswordReset = asyncHandler(async (req: Request, res: Response) => {
@@ -603,7 +526,7 @@ export const triggerPasswordReset = asyncHandler(async (req: Request, res: Respo
   }
 
   const result = await authService.triggerPasswordReset(adminId, targetUserId);
-  res.status(200).json({ success: true, message: "Password reset triggered", data: result });
+  ok(res, "Password reset triggered", result);
 });
 
 export const enforceSessionTimeout = asyncHandler(async (req: Request, res: Response) => {
@@ -615,21 +538,21 @@ export const enforceSessionTimeout = asyncHandler(async (req: Request, res: Resp
   }
 
   const result = await authService.enforceSessionTimeout(adminId, targetUserId);
-  res.status(200).json({ success: true, message: "Session timeout enforced", data: result });
+  ok(res, "Session timeout enforced", result);
 });
 
 export const getDeviceUsageReport = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
 
   const result = await authService.getDeviceUsageReport(userId);
-  res.status(200).json({ success: true, message: "Device usage report generated", data: result });
+  ok(res, "Device usage report generated", result);
 });
 
 export const getAccountActivityDigest = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
 
   const result = await authService.getAccountActivityDigest(userId);
-  res.status(200).json({ success: true, message: "Account activity digest generated", data: result });
+  ok(res, "Account activity digest generated", result);
 });
 
 export const getPasswordExpiryReminder = asyncHandler(async (req: Request, res: Response) => {
@@ -637,42 +560,30 @@ export const getPasswordExpiryReminder = asyncHandler(async (req: Request, res: 
   const rotationDays = parsePositiveIntOrThrow(req.query.rotationDays, 90, "rotationDays must be a positive integer");
 
   const result = await authService.getPasswordExpiryReminder(userId, rotationDays);
-  res.status(200).json({ success: true, message: "Password expiry reminder generated", data: result });
+  ok(res, "Password expiry reminder generated", result);
 });
 
 export const auditSessionGeoAnomalies = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
 
   const result = await authService.auditSessionGeoAnomalies(userId);
-  res.status(200).json({ success: true, message: "Session geo audit complete", data: result });
+  ok(res, "Session geo audit complete", result);
 });
 
 export const getBackupCodeUsageReport = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const result = await authService.getBackupCodeUsageReport(userId);
-  res.status(200).json({
-    success: true,
-    message: "Backup code usage report generated successfully",
-    data: result
-  });
+  ok(res, "Backup code usage report generated successfully", result);
 });
 
 export const getSignInPatternReport = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const result = await authService.getSignInPatternReport(userId);
-  res.status(200).json({
-    success: true,
-    message: "Sign-in pattern report generated successfully",
-    data: result
-  });
+  ok(res, "Sign-in pattern report generated successfully", result);
 });
 
 export const getAccountSecurityChecklist = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const result = await authService.getAccountSecurityChecklist(userId);
-  res.status(200).json({
-    success: true,
-    message: "Account security checklist evaluated successfully",
-    data: result
-  });
+  ok(res, "Account security checklist evaluated successfully", result);
 });
