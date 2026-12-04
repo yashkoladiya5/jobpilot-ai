@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
-import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_event.dart';
@@ -13,7 +12,7 @@ import 'package:jobpilot_ai/presentation/widgets/empty_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
 import 'package:jobpilot_ai/presentation/widgets/job_filter_bottom_sheet.dart';
 import 'package:jobpilot_ai/presentation/widgets/status_chip.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
 
 class JobsListScreen extends StatefulWidget {
   const JobsListScreen({super.key});
@@ -430,23 +429,11 @@ class _JobsShimmer extends StatelessWidget {
   const _JobsShimmer();
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      children: List.generate(6, (_) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Shimmer.fromColors(
-          baseColor: isDark ? AppColors.shimmerBaseDark : Colors.grey.shade300,
-          highlightColor:
-              isDark ? AppColors.shimmerHighlightDark : Colors.grey.shade100,
-          child: Container(
-            height: 72,
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.darkCardBackground : Colors.white,
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        ),
+      children: List.generate(6, (_) => const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: ShimmerPlaceholder(width: double.infinity, height: 72),
       )),
     );
   }
