@@ -1,6 +1,6 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parsePositiveInt, parseIntWithDefault, parsePositiveIntOrThrow } from "../src/utils/numbers";
+import { parsePositiveInt, parseIntWithDefault, parsePositiveIntOrThrow, parseBoolean } from "../src/utils/numbers";
 import { ApiError } from "../src/utils/ApiError";
 
 describe("Numbers Utilities Unit Tests", () => {
@@ -36,5 +36,14 @@ describe("Numbers Utilities Unit Tests", () => {
       () => parsePositiveIntOrThrow("not-a-number", 1, "Limit must be a number"),
       (err: unknown) => err instanceof ApiError && err.statusCode === 400
     );
+  });
+
+  it("parseBoolean understands truthy/falsy literals and falls back otherwise", () => {
+    assert.equal(parseBoolean("true"), true);
+    assert.equal(parseBoolean("YES"), true);
+    assert.equal(parseBoolean("0"), false);
+    assert.equal(parseBoolean("off"), false);
+    assert.equal(parseBoolean(undefined, true), true);
+    assert.equal(parseBoolean("maybe", false), false);
   });
 });

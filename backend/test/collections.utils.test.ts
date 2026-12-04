@@ -1,6 +1,6 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { countBy, stringList } from "../src/utils/collections";
+import { countBy, groupBy, stringList } from "../src/utils/collections";
 
 describe("Collections Utilities Unit Tests", () => {
   it("countBy aggregates elements into frequency record based on key function", () => {
@@ -30,5 +30,16 @@ describe("Collections Utilities Unit Tests", () => {
     assert.deepEqual(stringList(undefined), []);
     assert.deepEqual(stringList("not an array"), []);
     assert.deepEqual(stringList({ foo: "bar" }), []);
+  });
+
+  it("groupBy buckets items by key while preserving order", () => {
+    const items = [
+      { id: 1, group: "a" },
+      { id: 2, group: "b" },
+      { id: 3, group: "a" },
+    ];
+    const result = groupBy(items, (item) => item.group);
+    assert.deepEqual(result["a"].map((i) => i.id), [1, 3]);
+    assert.deepEqual(result["b"].map((i) => i.id), [2]);
   });
 });

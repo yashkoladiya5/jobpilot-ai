@@ -1,6 +1,6 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { daysAgo, dateKey, monthKey, elapsedDays, MS_PER_DAY } from "../src/utils/dates";
+import { daysAgo, dateKey, monthKey, elapsedDays, MS_PER_DAY, startOfDayUtc, startOfMonthUtc } from "../src/utils/dates";
 
 describe("Date Utilities Unit Tests", () => {
   it("dateKey formats Date to YYYY-MM-DD", () => {
@@ -27,5 +27,15 @@ describe("Date Utilities Unit Tests", () => {
 
     // Identical dates should clamp to minimum 1
     assert.equal(elapsedDays(from, from), 1);
+  });
+
+  it("startOfDayUtc truncates to midnight UTC", () => {
+    const d = new Date("2025-05-15T18:42:11.000Z");
+    assert.equal(startOfDayUtc(d).toISOString(), "2025-05-15T00:00:00.000Z");
+  });
+
+  it("startOfMonthUtc truncates to the first of the month", () => {
+    const d = new Date("2025-05-15T18:42:11.000Z");
+    assert.equal(startOfMonthUtc(d).toISOString(), "2025-05-01T00:00:00.000Z");
   });
 });
