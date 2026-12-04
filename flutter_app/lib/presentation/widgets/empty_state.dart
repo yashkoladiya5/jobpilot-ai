@@ -6,6 +6,7 @@ class EmptyState extends StatelessWidget {
   final String? subtitle;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final IconData? actionIcon;
 
   const EmptyState({
     super.key,
@@ -14,6 +15,7 @@ class EmptyState extends StatelessWidget {
     this.subtitle,
     this.actionLabel,
     this.onAction,
+    this.actionIcon,
   });
 
   static EmptyState noConnection({VoidCallback? onRetry}) {
@@ -22,6 +24,7 @@ class EmptyState extends StatelessWidget {
       message: 'No internet connection',
       subtitle: 'Please check your connection and try again',
       actionLabel: onRetry != null ? 'Retry' : null,
+      actionIcon: onRetry != null ? Icons.refresh : null,
       onAction: onRetry,
     );
   }
@@ -30,7 +33,9 @@ class EmptyState extends StatelessWidget {
     return EmptyState(
       icon: Icons.search_off_rounded,
       message: 'No results found',
-      subtitle: query != null ? 'We could not find anything matching "$query"' : 'Try refining your search keywords',
+      subtitle: query != null
+          ? 'We could not find anything matching "$query"'
+          : 'Try refining your search keywords',
     );
   }
 
@@ -48,6 +53,7 @@ class EmptyState extends StatelessWidget {
       message: 'Access Denied',
       subtitle: 'You need to be logged in to view this content',
       actionLabel: onLogin != null ? 'Log In' : null,
+      actionIcon: onLogin != null ? Icons.login : null,
       onAction: onLogin,
     );
   }
@@ -56,7 +62,8 @@ class EmptyState extends StatelessWidget {
     return EmptyState(
       icon: Icons.description_outlined,
       message: 'No resumes yet',
-      subtitle: 'Upload your first resume to unlock AI-powered matching and insights',
+      subtitle:
+          'Upload your first resume to unlock AI-powered matching and insights',
       actionLabel: onUpload != null ? 'Upload Resume' : null,
       onAction: onUpload,
     );
@@ -86,7 +93,8 @@ class EmptyState extends StatelessWidget {
     return EmptyState(
       icon: Icons.record_voice_over_outlined,
       message: 'No interview sessions',
-      subtitle: 'Practice with AI-generated mock interviews for your target roles',
+      subtitle:
+          'Practice with AI-generated mock interviews for your target roles',
       actionLabel: onStart != null ? 'Start Session' : null,
       onAction: onStart,
     );
@@ -134,7 +142,7 @@ class EmptyState extends StatelessWidget {
               const SizedBox(height: 24),
               ElevatedButton.icon(
                 onPressed: onAction,
-                icon: const Icon(Icons.add, size: 20),
+                icon: Icon(actionIcon ?? Icons.add, size: 20),
                 label: Text(actionLabel!),
               ),
             ],

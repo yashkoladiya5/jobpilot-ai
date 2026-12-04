@@ -120,11 +120,7 @@ class ResumeCard extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.check_circle,
-              size: 14,
-              color: AppColors.success,
-            ),
+            const Icon(Icons.check_circle, size: 14, color: AppColors.success),
             const SizedBox(width: 4),
             Text(
               'Primary',
@@ -145,10 +141,20 @@ class ResumeCard extends StatelessWidget {
     if (typeLabel != null) parts.add(typeLabel);
     final size = _formatFileSize(resume.fileSize);
     if (size.isNotEmpty) parts.add(size);
-    if (resume.createdAt != null) {
-      parts.add(DateFormat('MMM dd, yyyy').format(resume.createdAt!));
-    }
+    final uploaded = _relativeUploadDate(resume.createdAt);
+    if (uploaded != null) parts.add(uploaded);
     return parts.join(' · ');
+  }
+
+  String? _relativeUploadDate(DateTime? createdAt) {
+    if (createdAt == null) return null;
+    final diff = DateTime.now().difference(createdAt);
+    if (diff.inDays >= 30) {
+      return DateFormat('MMM dd, yyyy').format(createdAt);
+    }
+    if (diff.inDays >= 1) return 'Uploaded ${diff.inDays}d ago';
+    if (diff.inHours >= 1) return 'Uploaded ${diff.inHours}h ago';
+    return 'Uploaded just now';
   }
 
   String? _fileTypeLabel() {

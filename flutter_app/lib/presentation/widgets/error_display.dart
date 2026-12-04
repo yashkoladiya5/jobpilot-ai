@@ -24,7 +24,8 @@ class ErrorDisplay extends StatelessWidget {
     return ErrorDisplay(
       icon: Icons.cloud_off_outlined,
       title: 'Connection problem',
-      message: 'We could not reach the server. Check your network and try again.',
+      message:
+          'We could not reach the server. Check your network and try again.',
       onRetry: onRetry,
     );
   }
@@ -39,6 +40,25 @@ class ErrorDisplay extends StatelessWidget {
     );
   }
 
+  factory ErrorDisplay.serverError({VoidCallback? onRetry}) {
+    return ErrorDisplay(
+      icon: Icons.dns_outlined,
+      title: 'Server error',
+      message: 'Something went wrong on our end. Please try again shortly.',
+      onRetry: onRetry,
+    );
+  }
+
+  factory ErrorDisplay.notFound({String? subject, VoidCallback? onBack}) {
+    return ErrorDisplay(
+      icon: Icons.search_off_rounded,
+      title: subject != null ? '$subject not found' : 'Not found',
+      message: 'The item you are looking for may have been removed.',
+      actionLabel: onBack != null ? 'Go Back' : null,
+      onRetry: onBack,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -46,6 +66,7 @@ class ErrorDisplay extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Container(
+          constraints: const BoxConstraints(maxWidth: 420),
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: theme.colorScheme.error.withValues(alpha: 0.05),
@@ -55,14 +76,11 @@ class ErrorDisplay extends StatelessWidget {
             ),
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min, // Keep column size minimal inside the container
+            mainAxisSize: MainAxisSize
+                .min, // Keep column size minimal inside the container
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: 68,
-                color: theme.colorScheme.error,
-              ),
+              Icon(icon, size: 68, color: theme.colorScheme.error),
               const SizedBox(height: 16),
               Semantics(
                 liveRegion: true,
@@ -70,9 +88,9 @@ class ErrorDisplay extends StatelessWidget {
                   title ?? message,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.error,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    color: theme.colorScheme.error,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               if (title != null) ...[
@@ -97,7 +115,8 @@ class ErrorDisplay extends StatelessWidget {
                   icon: const Icon(Icons.refresh),
                   label: Text(actionLabel ?? 'Try Again'),
                 ),
-                if (secondaryActionLabel != null && onSecondaryAction != null) ...[
+                if (secondaryActionLabel != null &&
+                    onSecondaryAction != null) ...[
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: onSecondaryAction,

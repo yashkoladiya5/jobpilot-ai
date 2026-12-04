@@ -16,44 +16,56 @@ class LoadingOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
     return Stack(
       children: [
-        child,
+        ExcludeSemantics(excluding: isLoading, child: child),
         IgnorePointer(
           ignoring: !isLoading,
           child: AnimatedOpacity(
             opacity: isLoading ? 1.0 : 0.0,
             duration: const Duration(milliseconds: 200),
-            child: Container(
-              color: isDark ? AppColors.scrimDark : AppColors.scrimLight,
-              child: Center(
-                child: Card(
-                  elevation: 8,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Semantics(
-                          label: 'Loading',
-                          child: const CircularProgressIndicator(strokeWidth: 3),
-                        ),
-                        if (message != null) ...[
-                          const SizedBox(height: 20),
-                          Text(
-                            message!,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: Theme.of(context).colorScheme.primary,
-                              letterSpacing: 0.5,
+            child: AnimatedScale(
+              scale: isLoading ? 1.0 : 0.9,
+              duration: const Duration(milliseconds: 200),
+              child: Container(
+                color: isDark ? AppColors.scrimDark : AppColors.scrimLight,
+                child: Center(
+                  child: Card(
+                    elevation: 8,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 32,
+                        vertical: 24,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Semantics(
+                            label: 'Loading',
+                            liveRegion: true,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              color: theme.colorScheme.primary,
                             ),
                           ),
+                          if (message != null) ...[
+                            const SizedBox(height: 20),
+                            Text(
+                              message!,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.primary,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
