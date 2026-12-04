@@ -159,18 +159,23 @@ export class DashboardService {
 
   async getDashboardAlerts(userId: string) {
     // Find jobs in INTERVIEW status that were recently updated
-    const upcomingInterviews = await prisma.jobApplication.findMany({
-      where: {
-        userId,
-        status: ApplicationStatus.INTERVIEW,
-        updatedAt: { gte: daysAgo(7) }
-      },
-      select: { companyName: true, role: true },
-      take: 2
-    });
+    const [upcomingInterviews, pendingOffers] = await Promise.all([
+      prisma.jobApplication.findMany({
+        where: {
+          userId,
+          status: ApplicationStatus.INTERVIEW,
+          updatedAt: { gte: daysAgo(7) }
+        },
+        select: { companyName: true, role: true },
+        take: 2
+      }),
+      prisma.jobApplication.count({
+        where: { userId, status: ApplicationStatus.OFFER }
+      }),
+    ]);
 
-    const alerts = [];
-    
+    const alerts: Array<{ type: string; title: string; message: string }> = [];
+
     if (upcomingInterviews.length > 0) {
       upcomingInterviews.forEach(interview => {
         alerts.push({
@@ -180,10 +185,6 @@ export class DashboardService {
         });
       });
     }
-
-    const pendingOffers = await prisma.jobApplication.count({
-      where: { userId, status: ApplicationStatus.OFFER }
-    });
 
     if (pendingOffers > 0) {
       alerts.push({
@@ -323,27 +324,29 @@ export class DashboardService {
 
   async getWeeklySnapshot(userId: string) {
     const oneWeekAgo = daysAgo(7);
-
-    const thisWeekApps = await prisma.jobApplication.findMany({
-      where: {
-        userId,
-        createdAt: { gte: oneWeekAgo }
-      }
-    });
-
     const twoWeeksAgo = daysAgo(14);
-    
-    const lastWeekApps = await prisma.jobApplication.findMany({
-      where: {
-        userId,
-        createdAt: { gte: twoWeeksAgo, lt: oneWeekAgo }
-      }
-    });
+
+    // Only the fields used downstream are selected, and last week's figure is
+    // a plain count, so the snapshot never loads full application rows twice.
+    const [thisWeekApps, lastWeekCount] = await Promise.all([
+      prisma.jobApplication.findMany({
+        where: {
+          userId,
+          createdAt: { gte: oneWeekAgo }
+        },
+        select: { companyName: true, status: true }
+      }),
+      prisma.jobApplication.count({
+        where: {
+          userId,
+          createdAt: { gte: twoWeeksAgo, lt: oneWeekAgo }
+        }
+      }),
+    ]);
 
     const thisWeekCount = thisWeekApps.length;
-    const lastWeekCount = lastWeekApps.length;
-    const changePercentage = lastWeekCount > 0 
-      ? Math.round(((thisWeekCount - lastWeekCount) / lastWeekCount) * 100) 
+    const changePercentage = lastWeekCount > 0
+      ? Math.round(((thisWeekCount - lastWeekCount) / lastWeekCount) * 100)
       : 100;
 
     const { interviewsScheduled, offersReceived } = thisWeekApps.reduce(
