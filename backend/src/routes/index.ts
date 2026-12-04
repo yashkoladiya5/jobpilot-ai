@@ -20,4 +20,14 @@ router.use("/ai/cover-letter", coverLetterRoutes);
 router.use("/ai", aiRoutes);
 router.use("/analytics", analyticsRoutes);
 
+// Unknown API paths must return a JSON 404 (not an HTML express default) so
+// mobile clients can parse the error envelope consistently.
+router.use((_req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "The requested API endpoint does not exist.",
+    data: null,
+  });
+});
+
 export { router as routes };

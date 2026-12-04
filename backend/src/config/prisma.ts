@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { config } from './index';
+import { logger } from '../utils/logger';
 
 /**
  * Shared Prisma Client instance for database interactions.
@@ -13,5 +14,22 @@ const prisma = new PrismaClient({
       ? ['query', 'error', 'warn']
       : ['error'],
 });
+
+// Surface slow queries (>200ms) during development so N+1 patterns and
+// missing indexes get noticed before they reach production.
+const SLOW_QUERY_MS = 200;
+if (config.nodeEnv === 'development') {
+  prisma.$use(async (params, next) => {
+    const startedAt = Date.now();
+    const result = await next(params);
+    const elapsed = Date.now() - startedAt;
+    if (elapsed >= SLOW_QUERY_MS) {
+      logger.warn(
+        `[prisma] slow query ${elapsed}ms on ${params.model}.${params.action}`
+      );
+    }
+    return result;
+  });
+}
 
 export default prisma;

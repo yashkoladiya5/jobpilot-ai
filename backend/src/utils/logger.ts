@@ -34,3 +34,12 @@ export const logger = winston.createLogger({
   silent: config.nodeEnv === "test",
   exitOnError: false,
 });
+
+/** Logs a caught error with its stack when available, message otherwise. */
+export const logCaughtError = (context: string, error: unknown): void => {
+  if (error instanceof Error) {
+    logger.error(`${context}: ${error.message}`, { stack: error.stack });
+  } else {
+    logger.error(`${context}: ${String(error)}`);
+  }
+};

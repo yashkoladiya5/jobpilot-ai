@@ -19,6 +19,9 @@ fs.mkdirSync(config.uploadDir, { recursive: true });
 // Initialize the Express application instance
 const app = express();
 
+// Do not advertise the framework version in responses.
+app.disable("x-powered-by");
+
 // Enable Cross-Origin Resource Sharing (CORS) with configurable origin
 app.use(cors({
   origin: config.corsOrigin,
@@ -29,6 +32,12 @@ app.use(cors({
 // Parse incoming JSON payloads with size limits
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Liveness probe for containers and load balancers; kept outside the API
+// prefix so it works even when routes fail to mount.
+app.get("/health", (_req, res) => {
+  res.status(200).json({ success: true, message: "OK", data: { uptime: process.uptime() } });
+});
 
 const morganStream = { write: (message: string) => logger.http(message.trim()) };
 app.use(morgan(":method :url :status :response-time ms - :res[content-length]", { stream: morganStream }));
@@ -51,6 +60,11 @@ const server = app.listen(config.port, HOST, () => {
     `env: ${config.nodeEnv}, uploads: ${config.uploadDir})`,
   );
 });
+
+// Keep idle connections shorter than typical proxy timeouts (ALB/Heroku ~60s)
+// to avoid the socket being reaped mid-response and surfacing as a 502.
+server.keepAliveTimeout = 30_000;
+server.headersTimeout = 35_000;
 
 // Distinguish bind failures (e.g. port already in use) from request errors.
 server.on("error", (error: NodeJS.ErrnoException) => {
