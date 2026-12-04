@@ -106,7 +106,7 @@ class _SplashScreenState extends State<SplashScreen>
     }
     if (mounted) {
       if (onboardingDone == null) {
-        context.go('/onboarding');
+        context.go(AppConstants.onboardingRoute);
       } else {
         context.go(AppConstants.loginRoute);
       }

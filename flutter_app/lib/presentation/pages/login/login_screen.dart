@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
-import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/core/utils/validators.dart';
 import 'package:jobpilot_ai/presentation/bloc/auth/auth_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/auth/auth_event.dart';
@@ -30,6 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _onSubmit() {
+    FocusScope.of(context).unfocus();
     if (_formKey.currentState?.validate() ?? false) {
       context.read<AuthBloc>().add(
             LoginSubmitted(
@@ -45,7 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final size = MediaQuery.of(context).size;
 
     final theme = Theme.of(context);
-    final bool isDark = theme.brightness == Brightness.dark;
+    final onSurface = theme.colorScheme.onSurface;
 
     return Scaffold(
       body: BlocConsumer<AuthBloc, AuthState>(
@@ -76,19 +76,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     SizedBox(height: size.height * 0.08),
-                    const Icon(
+                    Icon(
                       Icons.work_history_rounded,
                       size: 68,
-                      color: AppColors.primary,
+                      color: theme.colorScheme.primary,
                     ),
                     const SizedBox(height: 12),
                     Text(
                       AppConstants.appName,
                       style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? AppColors.darkTextPrimary
-                                : AppColors.primaryDark,
+                            color: theme.colorScheme.primary,
                             letterSpacing: -0.5,
                           ),
                     ),
@@ -97,9 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       'Welcome back! Please sign in to continue managing your career journey.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.textSecondary,
+                            color: onSurface.withValues(alpha: 0.65),
                             height: 1.4,
                           ),
                     ),
@@ -133,7 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 _obscurePassword
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
-                                color: AppColors.textSecondary,
+                                color: onSurface.withValues(alpha: 0.55),
                               ),
                               onPressed: () => setState(
                                   () => _obscurePassword = !_obscurePassword),

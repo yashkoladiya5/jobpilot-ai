@@ -184,7 +184,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
           ),
           const SizedBox(height: 16),
@@ -192,7 +192,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             'Upload your resume, analyze job descriptions, and track your progress',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.65),
                   height: 1.4,
                 ),
           ),
@@ -227,7 +230,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return GestureDetector(
           onTap: () {
             if (!isActive) {
-              _pageController.jumpToPage(index);
+              _pageController.animateToPage(
+                index,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+              );
             }
           },
           child: AnimatedContainer(

@@ -10,29 +10,31 @@ import 'package:jobpilot_ai/presentation/bloc/app_bloc_observer.dart';
 void main() async {
   // Ensure plugin services are initialized prior to configuring dependencies.
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Set preferred orientations
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
-  
-  // Set system UI overlay style for a cleaner look and navigation bar
+
+  // Transparent status bar on both brightnesses; the navigation bar follows
+  // the theme so dark mode does not show a jarring white strip.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: Colors.white,
+      systemNavigationBarColor: Colors.transparent,
       systemNavigationBarIconBrightness: Brightness.dark,
       systemNavigationBarContrastEnforced: false,
     ),
   );
-  
+
   // Setup the dependency injection container.
   configureDependencies();
-  
+
   // Initialize the global Bloc observer for state change logging.
   Bloc.observer = AppBlocObserver();
-  
+
   runApp(const JobPilotApp());
 }

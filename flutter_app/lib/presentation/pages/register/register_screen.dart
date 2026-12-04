@@ -62,7 +62,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final size = MediaQuery.of(context).size;
 
     final theme = Theme.of(context);
-    final bool isDark = theme.brightness == Brightness.dark;
+    final onSurface = theme.colorScheme.onSurface;
 
     return Scaffold(
       body: BlocConsumer<AuthBloc, AuthState>(
@@ -86,24 +86,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
           return SafeArea(
             child: Center(
               child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     SizedBox(height: size.height * 0.06),
-                    const Icon(
+                    Icon(
                       Icons.work_history_rounded,
                       size: 68,
-                      color: AppColors.primary,
+                      color: theme.colorScheme.primary,
                     ),
                     const SizedBox(height: 12),
                     Text(
                       AppConstants.appName,
                       style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? AppColors.darkTextPrimary
-                                : AppColors.primaryDark,
+                            color: theme.colorScheme.primary,
                             letterSpacing: -0.5,
                           ),
                     ),
@@ -112,9 +112,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       'Create your new account and take the next step in your career journey.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.textSecondary,
+                            color: onSurface.withValues(alpha: 0.65),
                             height: 1.4,
                           ),
                     ),
@@ -159,7 +157,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 _obscurePassword
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
-                                color: AppColors.textSecondary,
+                                color: onSurface.withValues(alpha: 0.55),
                               ),
                               onPressed: () => setState(
                                   () => _obscurePassword = !_obscurePassword),
@@ -189,26 +187,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             obscureText: _obscureConfirmPassword,
                             textInputAction: TextInputAction.done,
                             onSubmitted: (_) => _onSubmit(),
-                            suffixIcon: IconButton(
+                             suffixIcon: IconButton(
                               icon: Icon(
                                 _obscureConfirmPassword
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
-                                color: AppColors.textSecondary,
+                                color: onSurface.withValues(alpha: 0.55),
                               ),
                               onPressed: () => setState(() =>
                                   _obscureConfirmPassword =
                                       !_obscureConfirmPassword),
                             ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Please confirm your password';
-                              }
-                              if (value != _passwordController.text) {
-                                return 'Passwords do not match';
-                              }
-                              return null;
-                            },
+                            validator: (value) =>
+                                Validators.confirmPassword(
+                                  value,
+                                  _passwordController.text,
+                                ),
                           ),
                           const SizedBox(height: 24),
                           SizedBox(
@@ -271,7 +265,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         strengthLabel = 'Fair';
         break;
       case 3:
-        strengthColor = Colors.blue;
+        strengthColor = AppColors.info;
         strengthLabel = 'Good';
         break;
       case 4:
@@ -283,45 +277,53 @@ class _RegisterScreenState extends State<RegisterScreen> {
         strengthLabel = 'Very Weak';
     }
 
+    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Password Strength',
-                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-              ),
-              Text(
-                strengthLabel,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: strengthColor,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: List.generate(4, (index) {
-              final filled = index < strength;
-              return Expanded(
-                child: Container(
-                  height: 4,
-                  margin: EdgeInsets.only(right: index < 3 ? 4 : 0),
-                  decoration: BoxDecoration(
-                    color: filled ? strengthColor : Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
+      child: Semantics(
+        label: 'Password strength: $strengthLabel',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Password Strength',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                 ),
-              );
-            }),
-          ),
-        ],
+                Text(
+                  strengthLabel,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: strengthColor,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: List.generate(4, (index) {
+                final filled = index < strength;
+                return Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    height: 4,
+                    margin: EdgeInsets.only(right: index < 3 ? 4 : 0),
+                    decoration: BoxDecoration(
+                      color: filled
+                          ? strengthColor
+                          : theme.colorScheme.onSurface.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ],
+        ),
       ),
     );
   }
