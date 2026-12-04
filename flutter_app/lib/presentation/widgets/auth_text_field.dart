@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class AuthTextField extends StatelessWidget {
   final TextEditingController controller;
@@ -19,6 +20,9 @@ class AuthTextField extends StatelessWidget {
   final TextCapitalization textCapitalization;
   final Iterable<String>? autofillHints;
   final String? helperText;
+  final FocusNode? focusNode;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool autofocus;
 
   const AuthTextField({
     super.key,
@@ -40,12 +44,17 @@ class AuthTextField extends StatelessWidget {
     this.textCapitalization = TextCapitalization.none,
     this.autofillHints,
     this.helperText,
+    this.focusNode,
+    this.inputFormatters,
+    this.autofocus = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
+      focusNode: focusNode,
+      autofocus: autofocus,
       obscureText: obscureText,
       keyboardType: keyboardType,
       validator: validator,
@@ -58,6 +67,7 @@ class AuthTextField extends StatelessWidget {
       autovalidateMode: autovalidateMode,
       textCapitalization: textCapitalization,
       autofillHints: autofillHints,
+      inputFormatters: inputFormatters,
       buildCounter:
           maxLength == null
               ? null

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jobpilot_ai/core/theme/app_colors.dart';
 
 class LoadingOverlay extends StatelessWidget {
   final bool isLoading;
@@ -14,6 +15,7 @@ class LoadingOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Stack(
       children: [
         child,
@@ -23,7 +25,7 @@ class LoadingOverlay extends StatelessWidget {
             opacity: isLoading ? 1.0 : 0.0,
             duration: const Duration(milliseconds: 200),
             child: Container(
-              color: Colors.black45, // Darker backdrop for better contrast
+              color: isDark ? AppColors.scrimDark : AppColors.scrimLight,
               child: Center(
                 child: Card(
                   elevation: 8,

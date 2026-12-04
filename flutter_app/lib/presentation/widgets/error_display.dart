@@ -6,6 +6,8 @@ class ErrorDisplay extends StatelessWidget {
   final IconData icon;
   final String? title;
   final String? actionLabel;
+  final String? secondaryActionLabel;
+  final VoidCallback? onSecondaryAction;
 
   const ErrorDisplay({
     super.key,
@@ -14,7 +16,28 @@ class ErrorDisplay extends StatelessWidget {
     this.icon = Icons.error_outline,
     this.title,
     this.actionLabel,
+    this.secondaryActionLabel,
+    this.onSecondaryAction,
   });
+
+  factory ErrorDisplay.offline({VoidCallback? onRetry}) {
+    return ErrorDisplay(
+      icon: Icons.cloud_off_outlined,
+      title: 'Connection problem',
+      message: 'We could not reach the server. Check your network and try again.',
+      onRetry: onRetry,
+    );
+  }
+
+  factory ErrorDisplay.unauthorized({VoidCallback? onLogin}) {
+    return ErrorDisplay(
+      icon: Icons.lock_clock_outlined,
+      title: 'Session expired',
+      message: 'Please log in again to continue.',
+      actionLabel: onLogin != null ? 'Log In' : null,
+      onRetry: onLogin,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +97,13 @@ class ErrorDisplay extends StatelessWidget {
                   icon: const Icon(Icons.refresh),
                   label: Text(actionLabel ?? 'Try Again'),
                 ),
+                if (secondaryActionLabel != null && onSecondaryAction != null) ...[
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: onSecondaryAction,
+                    child: Text(secondaryActionLabel!),
+                  ),
+                ],
               ],
             ],
           ),

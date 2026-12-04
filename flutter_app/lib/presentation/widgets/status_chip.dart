@@ -8,7 +8,7 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final config = _getStatusConfig(status);
+    final config = _getStatusConfig(status, Theme.of(context).brightness);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
@@ -46,37 +46,41 @@ class StatusChip extends StatelessWidget {
     }
   }
 
-  _StatusConfig _getStatusConfig(ApplicationStatus status) {
+  _StatusConfig _getStatusConfig(
+    ApplicationStatus status,
+    Brightness brightness,
+  ) {
+    final dark = brightness == Brightness.dark;
     switch (status) {
       case ApplicationStatus.saved:
-        return const _StatusConfig(
-          backgroundColor: Color(0xFFF5F5F5),
-          textColor: Color(0xFF424242),
+        return _StatusConfig(
+          backgroundColor: dark ? const Color(0xFF37474F) : const Color(0xFFF5F5F5),
+          textColor: dark ? const Color(0xFFCFD8DC) : const Color(0xFF424242),
         );
       case ApplicationStatus.applied:
-        return const _StatusConfig(
-          backgroundColor: Color(0xFFE3F2FD),
-          textColor: Color(0xFF1565C0),
+        return _StatusConfig(
+          backgroundColor: dark ? const Color(0xFF0D3057) : const Color(0xFFE3F2FD),
+          textColor: dark ? const Color(0xFF90CAF9) : const Color(0xFF1565C0),
         );
       case ApplicationStatus.interview:
-        return const _StatusConfig(
-          backgroundColor: Color(0xFFFFF3E0),
-          textColor: Color(0xFFE65100),
+        return _StatusConfig(
+          backgroundColor: dark ? const Color(0xFF4E2A00) : const Color(0xFFFFF3E0),
+          textColor: dark ? const Color(0xFFFFCC80) : const Color(0xFFE65100),
         );
       case ApplicationStatus.offer:
-        return const _StatusConfig(
-          backgroundColor: Color(0xFFE8F5E9),
-          textColor: Color(0xFF2E7D32),
+        return _StatusConfig(
+          backgroundColor: dark ? const Color(0xFF1B3D1F) : const Color(0xFFE8F5E9),
+          textColor: dark ? const Color(0xFFA5D6A7) : const Color(0xFF2E7D32),
         );
       case ApplicationStatus.rejected:
-        return const _StatusConfig(
-          backgroundColor: Color(0xFFFFEBEE),
-          textColor: Color(0xFFC62828),
+        return _StatusConfig(
+          backgroundColor: dark ? const Color(0xFF4A1C1E) : const Color(0xFFFFEBEE),
+          textColor: dark ? const Color(0xFFEF9A9A) : const Color(0xFFC62828),
         );
       case ApplicationStatus.withdrawn:
-        return const _StatusConfig(
-          backgroundColor: Color(0xFFEDE7F6),
-          textColor: Color(0xFF512DA8),
+        return _StatusConfig(
+          backgroundColor: dark ? const Color(0xFF322252) : const Color(0xFFEDE7F6),
+          textColor: dark ? const Color(0xFFB39DDB) : const Color(0xFF512DA8),
         );
     }
   }

@@ -72,6 +72,26 @@ class EmptyState extends StatelessWidget {
     );
   }
 
+  static EmptyState noCoverLetters({VoidCallback? onCreate}) {
+    return EmptyState(
+      icon: Icons.mail_outline_rounded,
+      message: 'No cover letters yet',
+      subtitle: 'Generate a tailored cover letter for any job in seconds',
+      actionLabel: onCreate != null ? 'Create Cover Letter' : null,
+      onAction: onCreate,
+    );
+  }
+
+  static EmptyState noInterviews({VoidCallback? onStart}) {
+    return EmptyState(
+      icon: Icons.record_voice_over_outlined,
+      message: 'No interview sessions',
+      subtitle: 'Practice with AI-generated mock interviews for your target roles',
+      actionLabel: onStart != null ? 'Start Session' : null,
+      onAction: onStart,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
