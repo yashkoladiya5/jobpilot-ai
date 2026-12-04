@@ -26,6 +26,7 @@ class _AddJobScreenState extends State<AddJobScreen> {
   final _notesController = TextEditingController();
   ApplicationStatus _status = ApplicationStatus.saved;
   String? _resumeId;
+  bool _submitRequested = false;
 
   @override
   void dispose() {
@@ -70,7 +71,9 @@ class _AddJobScreenState extends State<AddJobScreen> {
   }
 
   void _submit() {
+    if (_submitRequested) return;
     if (!_formKey.currentState!.validate()) return;
+    _submitRequested = true;
 
     final urlText = _jobUrlController.text.trim();
     final urlError = Validators.url(urlText);
@@ -116,11 +119,13 @@ class _AddJobScreenState extends State<AddJobScreen> {
       body: BlocConsumer<JobBloc, JobState>(
         listener: (context, state) {
           if (state is JobOperationSuccess) {
+            _submitRequested = false;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(state.message)),
             );
             context.pop();
           } else if (state is JobError) {
+            _submitRequested = false;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
@@ -149,30 +154,34 @@ class _AddJobScreenState extends State<AddJobScreen> {
             TextFormField(
               controller: _companyNameController,
               textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'Company Name',
                 prefixIcon: Icon(Icons.business),
               ),
-              validator: Validators.requiredField,
+              validator: (v) => Validators.requiredField(v, 'Company name'),
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _roleController,
               textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'Role',
                 prefixIcon: Icon(Icons.work_outline),
               ),
-              validator: Validators.requiredField,
+              validator: (v) => Validators.requiredField(v, 'Role'),
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _jobUrlController,
               decoration: const InputDecoration(
                 labelText: 'Job URL',
+                hintText: 'https://careers.example.com/role',
                 prefixIcon: Icon(Icons.link),
               ),
               keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.next,
               validator: Validators.url,
             ),
             const SizedBox(height: 16),

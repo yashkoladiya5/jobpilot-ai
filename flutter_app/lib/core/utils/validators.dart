@@ -18,6 +18,9 @@ class Validators {
     if (value == null || value.trim().isEmpty) {
       return 'Password is required';
     }
+    if (value != value.trim()) {
+      return 'Password must not start or end with spaces';
+    }
     if (value.length < 8) {
       return 'Password must be at least 8 characters';
     }
@@ -31,6 +34,20 @@ class Validators {
       return 'Password must contain at least one special character';
     }
     return null;
+  }
+
+  /// Returns a 0–4 strength score for the live password strength meter:
+  /// length >= 8, length >= 12, mixed letters+digits, and a special character.
+  static int passwordStrength(String? value) {
+    if (value == null || value.isEmpty) return 0;
+    var score = 0;
+    if (value.length >= 8) score++;
+    if (value.length >= 12) score++;
+    if (RegExp(r'[A-Za-z]').hasMatch(value) && RegExp(r'[0-9]').hasMatch(value)) {
+      score++;
+    }
+    if (RegExp(r'[^A-Za-z0-9]').hasMatch(value)) score++;
+    return score;
   }
 
   static String? name(String? value) {

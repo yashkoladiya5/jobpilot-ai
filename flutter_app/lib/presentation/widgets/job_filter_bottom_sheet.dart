@@ -102,14 +102,18 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
     });
   }
 
-  bool _hasActiveFilters() {
-    return _statuses.isNotEmpty ||
-        _locationType != 'all' ||
-        _dateRange != 'all' ||
-        _minSalary > 0 ||
-        _favoritesOnly ||
-        _withNotesOnly;
+  JobFilterOptions _buildOptions() {
+    return JobFilterOptions(
+      statuses: _statuses,
+      locationType: _locationType,
+      favoritesOnly: _favoritesOnly,
+      withNotesOnly: _withNotesOnly,
+      minSalary: _minSalary,
+      dateRange: _dateRange,
+    );
   }
+
+  bool _hasActiveFilters() => _buildOptions().hasActiveFilters;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +130,9 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
         right: 20,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
-      child: SingleChildScrollView(
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -151,10 +157,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                TextButton(
-                  onPressed: _reset,
-                  child: const Text('Reset All'),
-                ),
+                TextButton(onPressed: _reset, child: const Text('Reset All')),
               ],
             ),
             const Divider(height: 24),
@@ -192,15 +195,22 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
               ),
             const SizedBox(height: 20),
             _buildSectionHeader('Workplace Type'),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                _buildChoiceChip('All', 'all', _locationType, (val) => setState(() => _locationType = val)),
-                const SizedBox(width: 8),
-                _buildChoiceChip('Remote', 'remote', _locationType, (val) => setState(() => _locationType = val)),
-                const SizedBox(width: 8),
-                _buildChoiceChip('Hybrid', 'hybrid', _locationType, (val) => setState(() => _locationType = val)),
-                const SizedBox(width: 8),
-                _buildChoiceChip('Onsite', 'onsite', _locationType, (val) => setState(() => _locationType = val)),
+                for (final entry in const {
+                  'all': 'All',
+                  'remote': 'Remote',
+                  'hybrid': 'Hybrid',
+                  'onsite': 'Onsite',
+                }.entries)
+                  _buildChoiceChip(
+                    entry.value,
+                    entry.key,
+                    _locationType,
+                    (val) => setState(() => _locationType = val),
+                  ),
               ],
             ),
             const SizedBox(height: 20),
@@ -208,10 +218,30 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
             Wrap(
               spacing: 8,
               children: [
-                _buildChoiceChip('All Time', 'all', _dateRange, (val) => setState(() => _dateRange = val)),
-                _buildChoiceChip('Last 7 Days', '7d', _dateRange, (val) => setState(() => _dateRange = val)),
-                _buildChoiceChip('Last 30 Days', '30d', _dateRange, (val) => setState(() => _dateRange = val)),
-                _buildChoiceChip('Last 90 Days', '90d', _dateRange, (val) => setState(() => _dateRange = val)),
+                _buildChoiceChip(
+                  'All Time',
+                  'all',
+                  _dateRange,
+                  (val) => setState(() => _dateRange = val),
+                ),
+                _buildChoiceChip(
+                  'Last 7 Days',
+                  '7d',
+                  _dateRange,
+                  (val) => setState(() => _dateRange = val),
+                ),
+                _buildChoiceChip(
+                  'Last 30 Days',
+                  '30d',
+                  _dateRange,
+                  (val) => setState(() => _dateRange = val),
+                ),
+                _buildChoiceChip(
+                  'Last 90 Days',
+                  '90d',
+                  _dateRange,
+                  (val) => setState(() => _dateRange = val),
+                ),
               ],
             ),
             const SizedBox(height: 20),
@@ -220,7 +250,9 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  _minSalary > 0 ? '\$${_minSalary.toInt()}k+/yr' : 'Any salary',
+                  _minSalary > 0
+                      ? '\$${_minSalary.toInt()}k+/yr'
+                      : 'Any salary',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w600,
@@ -255,18 +287,15 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
               height: 50,
               child: ElevatedButton(
                 onPressed: () {
-                  final filters = JobFilterOptions(
-                    statuses: _statuses,
-                    locationType: _locationType,
-                    favoritesOnly: _favoritesOnly,
-                    withNotesOnly: _withNotesOnly,
-                    minSalary: _minSalary,
-                    dateRange: _dateRange,
-                  );
-                  widget.onApply(filters);
+                  widget.onApply(_buildOptions());
                   Navigator.pop(context);
                 },
-                child: const Text('Apply Filters', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(
+                  _hasActiveFilters()
+                      ? 'Apply ${_buildOptions().activeFilterCount} Filter(s)'
+                      : 'Apply Filters',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
             ),
           ],
@@ -285,6 +314,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
           fontWeight: FontWeight.w700,
           color: theme.colorScheme.onSurface,
         ),
+      ),
       ),
     );
   }

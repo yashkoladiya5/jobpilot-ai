@@ -10,6 +10,13 @@ class Debouncer {
 
   bool get isRunning => _timer?.isActive ?? false;
 
+  /// Cancels any pending debounced action without running it.
+  void cancel() {
+    _timer?.cancel();
+    _timer = null;
+    _pendingAction = null;
+  }
+
   void call(void Function() action) {
     _timer?.cancel();
     _pendingAction = action;
