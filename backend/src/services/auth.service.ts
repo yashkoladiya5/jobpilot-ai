@@ -19,6 +19,24 @@ const userSelect = {
  */
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
+/**
+ * bcrypt cost factor. 12 keeps hashing strong on modern hardware; existing
+ * hashes stay verifiable because bcrypt reads the cost from the hash itself.
+ */
+const BCRYPT_ROUNDS = 12;
+
+/** Mirrors the registration password policy for password-change flows. */
+const assertStrongPassword = (password: string): void => {
+  if (password.length < 8) {
+    throw ApiError.badRequest("New password must be at least 8 characters");
+  }
+  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+    throw ApiError.badRequest(
+      "New password must contain at least one letter and one number"
+    );
+  }
+};
+
 export class AuthService {
   /**
    * Fetches the user by id, throwing a 404 when the user does not exist.
@@ -41,7 +59,7 @@ export class AuthService {
       throw ApiError.badRequest("Email already in use");
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
     const user = await prisma.user.create({
       data: { email: normalizedEmail, passwordHash, name },
@@ -109,15 +127,13 @@ export class AuthService {
       throw ApiError.badRequest("Incorrect old password");
     }
 
-    if (!newPassword || newPassword.length < 8) {
-      throw ApiError.badRequest("New password must be at least 8 characters");
-    }
+    assertStrongPassword(newPassword);
 
     if (oldPassword === newPassword) {
       throw ApiError.badRequest("New password must be different from the current password");
     }
 
-    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
     
     await prisma.user.update({
       where: { id: userId },
