@@ -144,6 +144,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
           child: filtered.isEmpty
               ? _buildFilteredEmpty(letters.length)
               : ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(top: 4, bottom: 88),
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,

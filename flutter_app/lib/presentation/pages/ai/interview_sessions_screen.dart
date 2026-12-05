@@ -203,6 +203,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
         if (errorBanner != null) _buildErrorBanner(errorBanner),
         Expanded(
           child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(top: 8, bottom: 88),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             itemCount: sessions.length + 1,

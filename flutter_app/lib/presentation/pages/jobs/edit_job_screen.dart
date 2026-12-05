@@ -171,6 +171,7 @@ class _EditJobScreenState extends State<EditJobScreen> {
               controller: _companyNameController,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
+              maxLength: 120,
               decoration: const InputDecoration(
                 labelText: 'Company Name',
                 prefixIcon: Icon(Icons.business),
@@ -182,6 +183,7 @@ class _EditJobScreenState extends State<EditJobScreen> {
               controller: _roleController,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
+              maxLength: 120,
               decoration: const InputDecoration(
                 labelText: 'Role',
                 prefixIcon: Icon(Icons.work_outline),
@@ -198,11 +200,14 @@ class _EditJobScreenState extends State<EditJobScreen> {
               ),
               keyboardType: TextInputType.url,
               textInputAction: TextInputAction.next,
+              autocorrect: false,
+              enableSuggestions: false,
               validator: Validators.url,
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _salaryRangeController,
+              maxLength: 100,
               decoration: const InputDecoration(
                 labelText: 'Salary Range',
                 prefixIcon: Icon(Icons.attach_money),
@@ -211,6 +216,7 @@ class _EditJobScreenState extends State<EditJobScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _locationController,
+              maxLength: 160,
               decoration: const InputDecoration(
                 labelText: 'Location',
                 prefixIcon: Icon(Icons.location_on_outlined),

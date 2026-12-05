@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/dashboard_stats.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
@@ -102,11 +103,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildDashboardContent(BuildContext context, DashboardStats stats) {
+    if (stats.isEmpty) {
+      // A brand-new account has nothing to chart; guide the user to the first
+      // useful action instead of showing a wall of zeroes.
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        children: [
+          SizedBox(height: MediaQuery.sizeOf(context).height * 0.15),
+          EmptyState.noApplications(
+            onAdd: () => context.push(AppConstants.jobCreateRoute),
+          ),
+        ],
+      );
+    }
     final interviewCount = stats.countFor('INTERVIEW');
     final savedCount = stats.countFor('SAVED');
     final offerCount = stats.countFor('OFFER');
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       children: [
         _buildCareerInsightsSection(context),

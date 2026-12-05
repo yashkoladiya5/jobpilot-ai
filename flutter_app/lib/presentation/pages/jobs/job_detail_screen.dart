@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -36,6 +37,11 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       appBar: AppBar(
         title: const Text('Job Details'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.link),
+            tooltip: 'Copy job link',
+            onPressed: () => _copyJobLink(context),
+          ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'Edit job',
@@ -100,6 +106,22 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           };
         },
       ),
+    );
+  }
+
+  void _copyJobLink(BuildContext context) {
+    final state = context.read<JobBloc>().state;
+    final job = state is JobDetailLoaded ? state.job : _lastLoadedJob;
+    final url = job?.jobUrl?.trim();
+    if (url == null || url.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No job link saved for this application')),
+      );
+      return;
+    }
+    Clipboard.setData(ClipboardData(text: url));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Job link copied to clipboard')),
     );
   }
 
