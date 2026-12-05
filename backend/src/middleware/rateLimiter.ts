@@ -1,4 +1,5 @@
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import { Request } from "express";
 
 interface RateLimitConfig {
   windowMs: number;
@@ -7,6 +8,12 @@ interface RateLimitConfig {
   /** Do not count successful (2xx) requests against the limit. */
   skipSuccessfulRequests?: boolean;
 }
+
+/** Prefer per-user quotas once authenticated, falling back to normalized IPs. */
+const quotaKey = (req: Request): string => {
+  const userId = (req as Request & { user?: { id?: string } }).user?.id;
+  return userId ?? ipKeyGenerator(req.ip ?? "unknown");
+};
 
 const createLimiter = ({
   windowMs,
@@ -20,6 +27,7 @@ const createLimiter = ({
     standardHeaders: true,
     legacyHeaders: false,
     skipSuccessfulRequests,
+    keyGenerator: quotaKey,
     message: { success: false, message, data: null },
   });
 

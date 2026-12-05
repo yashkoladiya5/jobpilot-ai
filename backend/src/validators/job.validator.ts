@@ -75,3 +75,20 @@ export const updateJobNoteSchema = z.object({
       .max(2000, "Notes must not exceed 2000 characters"),
   }),
 });
+
+/** Validates `:id` route params for job endpoints. */
+export const jobIdParamSchema = z.object({
+  params: z.object({
+    id: z.string().trim().min(1, "Job id is required"),
+  }),
+});
+
+/** Validates the query string accepted by the job list/search endpoint. */
+export const jobListQuerySchema = z.object({
+  query: z.object({
+    search: z.string().trim().max(120).optional(),
+    status: jobStatusEnum.optional(),
+    page: z.coerce.number().int().min(1).max(500).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  }),
+});

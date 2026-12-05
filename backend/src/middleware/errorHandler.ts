@@ -15,6 +15,13 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction
 ): void => {
+  // Once the response has started streaming nothing can be JSON-encoded on
+  // top of it; delegate so Express can close the connection cleanly.
+  if (res.headersSent) {
+    _next(err);
+    return;
+  }
+
   const isApiError = err instanceof ApiError;
   // Surface every 5xx (handled or not) and all dev-mode errors; keep 4xx
   // client errors quiet outside development to reduce log noise.
@@ -62,6 +69,10 @@ export const errorHandler = (
       sendError(400, "The operation violates a data relation constraint.");
       return;
     }
+    if (err.code === "P2000") {
+      sendError(400, "One of the submitted values is too long.");
+      return;
+    }
     logger.warn(`[Prisma Error] code=${err.code}: ${err.message}`);
   }
 
@@ -72,6 +83,11 @@ export const errorHandler = (
 
   if (err.name === 'TokenExpiredError') {
     sendError(401, "Authentication token has expired. Please log in again.");
+    return;
+  }
+
+  if (err instanceof URIError) {
+    sendError(400, "The request contained malformed characters.");
     return;
   }
 

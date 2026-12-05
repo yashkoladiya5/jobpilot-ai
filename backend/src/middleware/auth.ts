@@ -14,7 +14,7 @@ export interface AuthenticatedRequest extends Request {
  * Callers should only use this within routes protected by `authenticate`.
  */
 export const getUserId = (req: Request): string => {
-  const userId = (req as AuthenticatedRequest).user?.id;
+  const userId = (req as AuthenticatedRequest).user?.id?.trim();
   if (!userId) {
     throw ApiError.unauthorized("Unauthorized access: user ID is missing");
   }
@@ -42,9 +42,13 @@ export const authenticate = (
   }
 
   try {
-    const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"] }) as { userId: string, iat: number, exp: number };
-    
-    if (!decoded.userId) {
+    const decoded = jwt.verify(token, config.jwtSecret, {
+      algorithms: ["HS256"],
+      clockTolerance: 5,
+    }) as { userId?: unknown; iat: number; exp: number };
+
+    const userId = typeof decoded.userId === "string" ? decoded.userId.trim() : "";
+    if (!userId) {
       return next(ApiError.unauthorized("Authentication required: Token payload is missing the user id"));
     }
 
@@ -54,7 +58,7 @@ export const authenticate = (
       res.setHeader('X-Token-Expiring-Soon', 'true');
     }
 
-    (req as AuthenticatedRequest).user = { id: decoded.userId };
+    (req as AuthenticatedRequest).user = { id: userId };
     next();
   } catch (error) {
     return next(ApiError.unauthorized("Invalid or expired token. Please log in again."));

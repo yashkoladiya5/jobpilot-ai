@@ -5,7 +5,7 @@ import { z } from "zod";
  * Ensures incoming requests conform to required data types and constraints.
  */
 
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .min(8, "Password must be at least 8 characters")
   .max(128, "Password must not exceed 128 characters")
@@ -31,5 +31,53 @@ export const loginSchema = z.object({
   body: z.object({
     email: z.string().trim().toLowerCase().email("A valid email is required"),
     password: z.string().min(1, "Password is required"),
+  }),
+});
+
+/** Schema for requesting a password-reset email. */
+export const forgotPasswordSchema = z.object({
+  body: z.object({
+    email: z.string().trim().toLowerCase().email("A valid email is required"),
+  }),
+});
+
+/** Schema for completing a password reset with a token. */
+export const resetPasswordSchema = z.object({
+  body: z.object({
+    token: z.string().trim().min(10, "Reset token is required"),
+    password: passwordSchema,
+  }),
+});
+
+/** Schema for changing a password while authenticated. */
+export const changePasswordSchema = z.object({
+  body: z.object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    newPassword: passwordSchema,
+  }),
+});
+
+/** Schema for updating profile details. */
+export const updateProfileSchema = z.object({
+  body: z.object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Name must be at least 2 characters")
+      .max(80, "Name must not exceed 80 characters")
+      .optional(),
+    bio: z
+      .string()
+      .trim()
+      .max(500, "Bio must not exceed 500 characters")
+      .optional(),
+    profilePictureUrl: z.string().url("Profile picture must be a valid URL").optional(),
+  }),
+});
+
+/** Schema for exchanging a refresh token for a new access token. */
+export const refreshTokenSchema = z.object({
+  body: z.object({
+    refreshToken: z.string().trim().min(10, "Refresh token is required"),
   }),
 });

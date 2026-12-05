@@ -15,13 +15,17 @@ export const validate = (schema: ZodSchema) => {
     });
 
     if (!parsed.success) {
-      const errors = parsed.error.errors.map((e) => ({
+      // Cap the number of reported issues so pathological payloads cannot
+      // produce megabytes of JSON in the response.
+      const MAX_REPORTED_ERRORS = 25;
+      const issues = parsed.error.errors;
+      const errors = issues.slice(0, MAX_REPORTED_ERRORS).map((e) => ({
         field: e.path.join("."),
         message: e.message,
         code: e.code,
       }));
 
-      const first = parsed.error.errors[0];
+      const first = issues[0];
       const summary = first
         ? `${first.path.join(".") || "request"}: ${first.message}`
         : "Invalid request payload";
@@ -30,6 +34,9 @@ export const validate = (schema: ZodSchema) => {
         success: false,
         message: `Validation failed — ${summary}`,
         errors,
+        meta: issues.length > MAX_REPORTED_ERRORS
+          ? { truncated: true, totalIssues: issues.length }
+          : null,
         data: null,
       });
       return;
