@@ -59,6 +59,15 @@ class ErrorDisplay extends StatelessWidget {
     );
   }
 
+  factory ErrorDisplay.timeout({VoidCallback? onRetry}) {
+    return ErrorDisplay(
+      icon: Icons.hourglass_empty_outlined,
+      title: 'Request timed out',
+      message: 'The server took too long to respond. Please try again.',
+      onRetry: onRetry,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -115,14 +124,13 @@ class ErrorDisplay extends StatelessWidget {
                   icon: const Icon(Icons.refresh),
                   label: Text(actionLabel ?? 'Try Again'),
                 ),
-                if (secondaryActionLabel != null &&
-                    onSecondaryAction != null) ...[
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: onSecondaryAction,
-                    child: Text(secondaryActionLabel!),
-                  ),
-                ],
+              ],
+              if (secondaryActionLabel != null && onSecondaryAction != null) ...[
+                SizedBox(height: onRetry != null ? 8 : 12),
+                TextButton(
+                  onPressed: onSecondaryAction,
+                  child: Text(secondaryActionLabel!),
+                ),
               ],
             ],
           ),

@@ -9,27 +9,33 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final config = _getStatusConfig(status, Theme.of(context).brightness);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: config.backgroundColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: config.textColor.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(status.icon, size: 13, color: config.textColor),
-          const SizedBox(width: 4),
-          Text(
-            status.label,
-            style: TextStyle(
-              color: config.textColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
+    return Semantics(
+      label: 'Application status: ${status.label}',
+      child: Tooltip(
+        message: status.description,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: config.backgroundColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: config.textColor.withValues(alpha: 0.25)),
           ),
-        ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(status.icon, size: 13, color: config.textColor),
+              const SizedBox(width: 4),
+              Text(
+                status.label,
+                style: TextStyle(
+                  color: config.textColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -137,6 +143,23 @@ extension ApplicationStatusExtensions on ApplicationStatus {
   bool get isActive {
     return this == ApplicationStatus.applied ||
         this == ApplicationStatus.interview;
+  }
+
+  String get description {
+    switch (this) {
+      case ApplicationStatus.saved:
+        return 'Bookmarked role you have not applied to yet';
+      case ApplicationStatus.applied:
+        return 'Application submitted and awaiting a response';
+      case ApplicationStatus.interview:
+        return 'Interview stage in progress';
+      case ApplicationStatus.offer:
+        return 'Offer received from this company';
+      case ApplicationStatus.rejected:
+        return 'Application was rejected by the company';
+      case ApplicationStatus.withdrawn:
+        return 'You withdrew from this application';
+    }
   }
 
   String get label {

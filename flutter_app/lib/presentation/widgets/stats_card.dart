@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jobpilot_ai/core/theme/app_colors.dart';
 
 class StatsCard extends StatelessWidget {
   final IconData icon;
@@ -9,6 +10,8 @@ class StatsCard extends StatelessWidget {
   final Widget? trailingIcon;
   final VoidCallback? onTap;
   final bool expand;
+  final String? delta;
+  final bool deltaPositive;
 
   const StatsCard({
     super.key,
@@ -20,6 +23,8 @@ class StatsCard extends StatelessWidget {
     this.trailingIcon,
     this.onTap,
     this.expand = false,
+    this.delta,
+    this.deltaPositive = true,
   });
 
   @override
@@ -73,7 +78,7 @@ class StatsCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                   Text(
                     label,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: onSurface.withValues(alpha: 0.7),
@@ -82,6 +87,37 @@ class StatsCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (delta != null) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          deltaPositive
+                              ? Icons.trending_up_rounded
+                              : Icons.trending_down_rounded,
+                          size: 14,
+                          color: deltaPositive
+                              ? AppColors.success
+                              : AppColors.error,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            delta!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: deltaPositive
+                                  ? AppColors.success
+                                  : AppColors.error,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

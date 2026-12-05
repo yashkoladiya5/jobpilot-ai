@@ -7,6 +7,7 @@ class EmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
   final IconData? actionIcon;
+  final bool compact;
 
   const EmptyState({
     super.key,
@@ -16,6 +17,7 @@ class EmptyState extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionIcon,
+    this.compact = false,
   });
 
   static EmptyState noConnection({VoidCallback? onRetry}) {
@@ -103,18 +105,27 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final iconSize = compact ? 40.0 : 86.0;
+    final contentPadding = compact ? 12.0 : 24.0;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(contentPadding),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Semantics(
               label: 'Empty state illustration',
-              child: Icon(
-                icon,
-                size: 86,
-                color: theme.colorScheme.primary.withValues(alpha: 0.4),
+              child: Container(
+                padding: EdgeInsets.all(compact ? 12 : 20),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  size: iconSize,
+                  color: theme.colorScheme.primary.withValues(alpha: 0.4),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -125,10 +136,11 @@ class EmptyState extends StatelessWidget {
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
                 fontWeight: FontWeight.bold,
                 letterSpacing: -0.2,
+                fontSize: compact ? 15 : null,
               ),
             ),
             if (subtitle != null) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: compact ? 6 : 12),
               Text(
                 subtitle!,
                 textAlign: TextAlign.center,
@@ -139,7 +151,7 @@ class EmptyState extends StatelessWidget {
               ),
             ],
             if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 24),
+              SizedBox(height: compact ? 12 : 24),
               ElevatedButton.icon(
                 onPressed: onAction,
                 icon: Icon(actionIcon ?? Icons.add, size: 20),

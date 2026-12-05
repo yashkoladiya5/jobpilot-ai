@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:shimmer/shimmer.dart';
-
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
+import 'package:shimmer/shimmer.dart';
 
 /// Theme-aware shimmer skeleton block. Light and dark mode each get tuned
 /// base/highlight colors so placeholders stay visible on both surfaces.
@@ -18,6 +17,20 @@ class ShimmerPlaceholder extends StatelessWidget {
     this.borderRadius = 12,
     this.shape = BoxShape.rectangle,
   });
+
+  const ShimmerPlaceholder.line({
+    super.key,
+    this.width = double.infinity,
+    this.height = 14,
+  })  : borderRadius = 6,
+        shape = BoxShape.rectangle;
+
+  const ShimmerPlaceholder.circle({
+    super.key,
+    required this.width,
+  })  : height = width,
+        borderRadius = 0,
+        shape = BoxShape.circle;
 
   @override
   Widget build(BuildContext context) {
