@@ -27,11 +27,19 @@ class AiMatchBloc extends Bloc<AiMatchEvent, AiMatchState> {
     MatchResumeToJob event,
     Emitter<AiMatchState> emit,
   ) async {
+    if (state is AiMatchMatching) return;
+    final resumeId = event.resumeId.trim();
+    final description = event.jobDescription.trim();
+    if (resumeId.isEmpty) {
+      emit(AiMatchError('Select a resume before matching'));
+      return;
+    }
+    if (description.isEmpty) {
+      emit(AiMatchError('Paste a job description before matching'));
+      return;
+    }
     emit(AiMatchMatching());
-    final result = await _matchResumeJobUseCase(
-      event.resumeId,
-      event.jobDescription,
-    );
+    final result = await _matchResumeJobUseCase(resumeId, description);
     result.fold(
       (failure) => emit(AiMatchError(failure.message)),
       (data) {

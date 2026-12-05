@@ -47,8 +47,13 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     LoadInterviewSession event,
     Emitter<InterviewState> emit,
   ) async {
+    final id = event.sessionId.trim();
+    if (id.isEmpty) {
+      emit(InterviewError('Session id is required'));
+      return;
+    }
     emit(InterviewLoading());
-    final result = await _getSessionUseCase(event.sessionId);
+    final result = await _getSessionUseCase(id);
     result.fold(
       (failure) => emit(InterviewError(failure.message)),
       (session) => emit(InterviewSessionLoaded(session)),
@@ -70,11 +75,26 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     SubmitAnswer event,
     Emitter<InterviewState> emit,
   ) async {
+    if (state is InterviewAnswerSubmitting) return;
+    final sessionId = event.sessionId.trim();
+    final questionId = event.questionId.trim();
+    final answer = event.answer.trim();
+    if (sessionId.isEmpty || questionId.isEmpty || answer.isEmpty) {
+      emit(InterviewError('Answer cannot be empty'));
+      return;
+    }
     emit(InterviewAnswerSubmitting());
-    final result = await _submitAnswerUseCase(event.questionId, event.answer);
-    result.fold(
-      (failure) => emit(InterviewError(failure.message)),
-      (_) => emit(InterviewAnswerSubmitting()),
+    final result = await _submitAnswerUseCase(questionId, answer);
+    await result.fold(
+      (failure) async => emit(InterviewError(failure.message)),
+      (_) async {
+        // Reload the session so the UI reflects the updated question progress.
+        final sessionResult = await _getSessionUseCase(sessionId);
+        sessionResult.fold(
+          (_) => emit(InterviewAnswerSubmitting()),
+          (session) => emit(InterviewSessionLoaded(session)),
+        );
+      },
     );
   }
 
@@ -82,12 +102,17 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     CompleteInterview event,
     Emitter<InterviewState> emit,
   ) async {
+    final id = event.sessionId.trim();
+    if (id.isEmpty) {
+      emit(InterviewError('Session id is required'));
+      return;
+    }
     emit(InterviewLoading());
-    final result = await _completeUseCase(event.sessionId);
+    final result = await _completeUseCase(id);
     result.fold(
       (failure) => emit(InterviewError(failure.message)),
       (resultData) async {
-        final sessionResult = await _getSessionUseCase(event.sessionId);
+        final sessionResult = await _getSessionUseCase(id);
         sessionResult.fold(
           (failure) => emit(InterviewError(failure.message)),
           (session) => emit(InterviewResultLoaded(resultData, session)),
@@ -100,9 +125,14 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     LoadInterviewResult event,
     Emitter<InterviewState> emit,
   ) async {
+    final id = event.sessionId.trim();
+    if (id.isEmpty) {
+      emit(InterviewError('Session id is required'));
+      return;
+    }
     emit(InterviewLoading());
-    final resultResult = await _getResultUseCase(event.sessionId);
-    final sessionResult = await _getSessionUseCase(event.sessionId);
+    final resultResult = await _getResultUseCase(id);
+    final sessionResult = await _getSessionUseCase(id);
     resultResult.fold(
       (failure) => emit(InterviewError(failure.message)),
       (resultData) => sessionResult.fold(

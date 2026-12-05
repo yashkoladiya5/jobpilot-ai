@@ -39,8 +39,13 @@ class AiResumeBloc extends Bloc<AiResumeEvent, AiResumeState> {
     LoadResumeAnalysis event,
     Emitter<AiResumeState> emit,
   ) async {
+    final id = event.resumeId.trim();
+    if (id.isEmpty) {
+      emit(AiResumeError('Resume id is required'));
+      return;
+    }
     emit(AiResumeAnalyzing());
-    final result = await _getResumeAnalysisUseCase(event.resumeId);
+    final result = await _getResumeAnalysisUseCase(id);
     result.fold(
       (failure) => emit(AiResumeError(failure.message)),
       (analysis) => emit(AiResumeLoaded(analysis)),
@@ -63,8 +68,14 @@ class AiResumeBloc extends Bloc<AiResumeEvent, AiResumeState> {
     AnalyzeResume event,
     Emitter<AiResumeState> emit,
   ) async {
+    if (state is AiResumeAnalyzing) return;
+    final id = event.resumeId.trim();
+    if (id.isEmpty) {
+      emit(AiResumeError('Select a resume to analyze'));
+      return;
+    }
     emit(AiResumeAnalyzing());
-    final result = await _analyzeResumeUseCase(event.resumeId);
+    final result = await _analyzeResumeUseCase(id);
     result.fold(
       (failure) => emit(AiResumeError(failure.message)),
       (analysis) => emit(AiResumeLoaded(analysis)),

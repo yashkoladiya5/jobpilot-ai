@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AppBlocObserver extends BlocObserver {
+  /// Timestamp of the last handled event per bloc, used to surface how long
+  /// each state transition took.
+  final Map<String, DateTime> _lastEventAt = {};
+
   @override
   void onCreate(BlocBase bloc) {
     super.onCreate(bloc);
@@ -13,13 +17,21 @@ class AppBlocObserver extends BlocObserver {
   @override
   void onEvent(Bloc bloc, Object? event) {
     super.onEvent(bloc, event);
+    _lastEventAt[bloc.runtimeType.toString()] = DateTime.now();
     _log('[BlocObserver] Event: ${bloc.runtimeType} -> $event');
   }
 
   @override
   void onTransition(Bloc bloc, Transition transition) {
     super.onTransition(bloc, transition);
-    _log('[BlocObserver] Transition: ${bloc.runtimeType} -> ${transition.currentState.runtimeType} => ${transition.nextState.runtimeType}');
+    final key = bloc.runtimeType.toString();
+    final startedAt = _lastEventAt.remove(key);
+    final elapsed = startedAt == null
+        ? ''
+        : ' (${DateTime.now().difference(startedAt).inMilliseconds}ms)';
+    _log('[BlocObserver] Transition: $key -> '
+        '${transition.currentState.runtimeType} => '
+        '${transition.nextState.runtimeType}$elapsed');
   }
 
   @override

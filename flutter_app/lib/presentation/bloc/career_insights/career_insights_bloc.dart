@@ -19,6 +19,7 @@ class CareerInsightsBloc
     LoadCareerInsights event,
     Emitter<CareerInsightsState> emit,
   ) async {
+    if (state is CareerInsightsLoading) return;
     emit(CareerInsightsLoading());
     final result = await _getCareerInsightsUseCase();
     result.fold(
@@ -31,6 +32,7 @@ class CareerInsightsBloc
     RefreshCareerInsights event,
     Emitter<CareerInsightsState> emit,
   ) async {
+    if (state is CareerInsightsLoading) return;
     emit(CareerInsightsLoading());
     final result = await _getCareerInsightsUseCase();
     result.fold(

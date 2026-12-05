@@ -12,6 +12,8 @@ class AiJobBloc extends Bloc<AiJobEvent, AiJobState> {
   final GetJobAnalysisUseCase _getJobAnalysisUseCase;
   final GetJobAnalysesUseCase _getJobAnalysesUseCase;
 
+  static const _minDescriptionLength = 30;
+
   AiJobBloc(
     this._analyzeJobUseCase,
     this._getJobAnalysisUseCase,
@@ -39,8 +41,20 @@ class AiJobBloc extends Bloc<AiJobEvent, AiJobState> {
     AnalyzeJobDescription event,
     Emitter<AiJobState> emit,
   ) async {
+    if (state is AiJobAnalyzing) return;
+    final description = event.description.trim();
+    if (description.isEmpty) {
+      emit(AiJobError('Paste a job description before analyzing'));
+      return;
+    }
+    if (description.length < _minDescriptionLength) {
+      emit(AiJobError(
+        'Job description looks too short. Paste the full description first.',
+      ));
+      return;
+    }
     emit(AiJobAnalyzing());
-    final result = await _analyzeJobUseCase(event.description);
+    final result = await _analyzeJobUseCase(description);
     result.fold(
       (failure) => emit(AiJobError(failure.message)),
       (analysis) => emit(AiJobLoaded(analysis)),
@@ -51,8 +65,13 @@ class AiJobBloc extends Bloc<AiJobEvent, AiJobState> {
     LoadJobAnalysis event,
     Emitter<AiJobState> emit,
   ) async {
+    final id = event.analysisId.trim();
+    if (id.isEmpty) {
+      emit(AiJobError('Analysis id is required'));
+      return;
+    }
     emit(AiJobAnalyzing());
-    final result = await _getJobAnalysisUseCase(event.analysisId);
+    final result = await _getJobAnalysisUseCase(id);
     result.fold(
       (failure) => emit(AiJobError(failure.message)),
       (analysis) => emit(AiJobLoaded(analysis)),
