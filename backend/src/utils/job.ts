@@ -1,5 +1,5 @@
 import prisma from "../config/prisma";
-import { Prisma, JobApplication } from "@prisma/client";
+import { ApplicationStatus, Prisma, JobApplication } from "@prisma/client";
 import { ApiError } from "./ApiError";
 
 /**
@@ -45,4 +45,23 @@ export async function jobExistsForUser(userId: string, jobId: string): Promise<b
     select: { id: true },
   });
   return job !== null;
+}
+
+/** Counts all applications tracked by the user, 0 for blank ids. */
+export async function countJobsForUser(userId: string): Promise<number> {
+  if (!userId?.trim()) return 0;
+  return prisma.jobApplication.count({ where: { userId } });
+}
+
+/** Ids of applications still moving through the pipeline (applied/interview). */
+export async function listActiveJobIdsForUser(userId: string): Promise<string[]> {
+  if (!userId?.trim()) return [];
+  const rows = await prisma.jobApplication.findMany({
+    where: {
+      userId,
+      status: { in: [ApplicationStatus.APPLIED, ApplicationStatus.INTERVIEW] },
+    },
+    select: { id: true },
+  });
+  return rows.map((row) => row.id);
 }

@@ -1,4 +1,4 @@
-import { readFile } from "fs/promises";
+import { readFile, stat, unlink } from "fs/promises";
 import { ApiError } from "./ApiError";
 
 /**
@@ -10,7 +10,6 @@ const readUtf8File = async (filePath: string, maxSizeBytes?: number): Promise<st
     throw new Error("File path is required");
   }
   if (maxSizeBytes !== undefined) {
-    const { stat } = await import("fs/promises");
     const fileStat = await stat(filePath);
     if (fileStat.size > maxSizeBytes) {
       throw new Error(`File exceeds maximum allowed size of ${maxSizeBytes} bytes`);
@@ -54,5 +53,30 @@ export const readTextFileOrThrow = async (
     return await readUtf8File(filePath, maxSizeBytes);
   } catch {
     throw ApiError.badRequest(message);
+  }
+};
+
+/** True when the path resolves to a readable file, false otherwise. */
+export const fileExists = async (filePath: string): Promise<boolean> => {
+  if (!filePath) return false;
+  try {
+    const info = await stat(filePath);
+    return info.isFile();
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Deletes a file, swallowing ENOENT-style failures so cleanup code can run
+ * without masking the original error. Returns true when the unlink succeeded.
+ */
+export const deleteFileSafely = async (filePath: string): Promise<boolean> => {
+  if (!filePath) return false;
+  try {
+    await unlink(filePath);
+    return true;
+  } catch {
+    return false;
   }
 };

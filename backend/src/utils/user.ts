@@ -30,3 +30,21 @@ export const userExists = async (userId: string): Promise<boolean> => {
   });
   return user !== null;
 };
+
+/**
+ * Looks a user up by email, normalizing case and surrounding whitespace so
+ * callers cannot bypass uniqueness checks with capitalization tricks.
+ */
+export const findUserByEmail = async (email: string) => {
+  const normalized = email?.trim().toLowerCase();
+  if (!normalized) return null;
+  return prisma.user.findFirst({ where: { email: normalized } });
+};
+
+/** Collapses a full name into a safe display value, falling back to email. */
+export const displayNameFor = (name: string | null, email: string): string => {
+  const trimmed = name?.trim();
+  if (trimmed) return trimmed;
+  const local = email.split("@")[0]?.trim();
+  return local || "JobPilot user";
+};

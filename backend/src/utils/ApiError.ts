@@ -8,6 +8,7 @@ export class ApiError extends Error {
 
   constructor(statusCode: number, message: string, isOperational = true) {
     super(message);
+    this.name = "ApiError";
     this.statusCode = statusCode;
     this.isOperational = isOperational;
     Object.setPrototypeOf(this, ApiError.prototype);
@@ -60,6 +61,24 @@ export class ApiError extends Error {
   /** True for client errors (4xx) that callers can reasonably recover from. */
   get isClientError(): boolean {
     return this.statusCode >= 400 && this.statusCode < 500;
+  }
+
+  static timeout(message: string = "Request timed out"): ApiError {
+    return new ApiError(408, message);
+  }
+
+  static gatewayTimeout(message: string = "Upstream gateway timed out"): ApiError {
+    return new ApiError(504, message);
+  }
+
+  /** True when retrying the same request could reasonably succeed. */
+  get isRetryable(): boolean {
+    return this.statusCode === 408 || this.statusCode === 429 || this.isServerError;
+  }
+
+  /** JSON-safe shape used when serializing errors for logs or responses. */
+  toJSON(): { name: string; statusCode: number; message: string } {
+    return { name: this.name, statusCode: this.statusCode, message: this.message };
   }
 
   /** True for server faults (5xx) that usually need operator attention. */

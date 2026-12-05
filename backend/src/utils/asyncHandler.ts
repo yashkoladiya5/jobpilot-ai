@@ -13,7 +13,16 @@ import { ApiError } from "./ApiError";
 export const asyncHandler =
   (fn: (req: Request, res: Response, next: NextFunction) => Promise<void>, logErrors: boolean = false) =>
   (req: Request, res: Response, next: NextFunction): void => {
-    Promise.resolve(fn(req, res, next)).catch((err) => {
+    const startedAt = Date.now();
+    Promise.resolve(fn(req, res, next))
+      .then(() => {
+        // Surface slow handlers so latency regressions are visible in logs.
+        const elapsedMs = Date.now() - startedAt;
+        if (elapsedMs > 2000) {
+          logger.warn(`[AsyncHandler] Slow request ${req.method} ${req.originalUrl} took ${elapsedMs}ms`);
+        }
+      })
+      .catch((err) => {
       const isClientError = err instanceof ApiError && err.isClientError;
       if (logErrors || !isClientError) {
         logger.error(`[AsyncHandler] ${req.method} ${req.originalUrl}`, err);

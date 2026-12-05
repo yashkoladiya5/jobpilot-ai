@@ -39,3 +39,18 @@ export async function resumeExistsForUser(userId: string, resumeId: string): Pro
   });
   return resume !== null;
 }
+
+/** The user's primary resume, or null when none is marked primary. */
+export async function findPrimaryResumeForUser(userId: string): Promise<Resume | null> {
+  if (!userId?.trim()) return null;
+  return prisma.resume.findFirst({
+    where: { userId, isPrimary: true },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+/** Counts the user's uploaded resumes, 0 for blank ids. */
+export async function countResumesForUser(userId: string): Promise<number> {
+  if (!userId?.trim()) return 0;
+  return prisma.resume.count({ where: { userId } });
+}
