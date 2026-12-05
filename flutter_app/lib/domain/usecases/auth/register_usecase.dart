@@ -14,17 +14,33 @@ class RegisterUseCase {
   /// Executes the registration operation.
   Future<Either<Failure, User>> call(
       String email, String password, String name) async {
-    // Fail fast on invalid inputs before propagating to remote datasource
-    if (email.trim().isEmpty || !email.contains('@')) {
-      return const Left(Failure.validationFailure(message: 'Please provide a valid email address'));
+    // Normalize and fail fast before propagating to the remote datasource.
+    final normalizedEmail = email.trim().toLowerCase();
+    final trimmedName = name.trim();
+
+    final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+    if (!emailPattern.hasMatch(normalizedEmail)) {
+      return const Left(Failure.validationFailure(
+        message: 'Please provide a valid email address',
+      ));
     }
-    if (password.length < 6) {
-      return const Left(Failure.validationFailure(message: 'Password must be at least 6 characters long'));
+    if (password.length < 8) {
+      return const Left(Failure.validationFailure(
+        message: 'Password must be at least 8 characters long',
+      ));
     }
-    if (name.trim().isEmpty) {
-      return const Left(Failure.validationFailure(message: 'Name cannot be empty'));
+    if (!RegExp(r'[A-Za-z]').hasMatch(password) ||
+        !RegExp(r'[0-9]').hasMatch(password)) {
+      return const Left(Failure.validationFailure(
+        message: 'Password must contain at least one letter and one number',
+      ));
     }
-      
-    return repository.register(email, password, name);
+    if (trimmedName.length < 2) {
+      return const Left(Failure.validationFailure(
+        message: 'Name must be at least 2 characters',
+      ));
+    }
+
+    return repository.register(normalizedEmail, password, trimmedName);
   }
 }

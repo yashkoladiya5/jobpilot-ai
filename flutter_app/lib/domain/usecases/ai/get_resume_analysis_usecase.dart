@@ -10,7 +10,16 @@ class GetResumeAnalysisUseCase {
 
   GetResumeAnalysisUseCase(this.repository);
 
+  /// Loads the stored analysis for a resume after failing fast on blank ids.
   Future<Either<Failure, ResumeAnalysis>> call(String resumeId) {
-    return repository.getResumeAnalysis(resumeId);
+    final id = resumeId.trim();
+    if (id.isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'Resume id is required',
+        )),
+      );
+    }
+    return repository.getResumeAnalysis(id);
   }
 }

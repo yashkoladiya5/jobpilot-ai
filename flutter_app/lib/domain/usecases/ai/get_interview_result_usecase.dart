@@ -12,11 +12,14 @@ class GetInterviewResultUseCase {
 
   /// Delegates to the AI repository after failing fast on blank inputs.
   Future<Either<Failure, InterviewResult>> call(String sessionId) async {
-    if (sessionId.trim().isEmpty) {
+    final id = sessionId.trim();
+    if (id.isEmpty) {
       return Future.value(
-        const Left(Failure.validationFailure(message: 'Session id is required')),
+        const Left(Failure.validationFailure(
+          message: 'Session id is required',
+        )),
       );
     }
-    return repository.getInterviewResult(sessionId);
+    return repository.getInterviewResult(id);
   }
 }

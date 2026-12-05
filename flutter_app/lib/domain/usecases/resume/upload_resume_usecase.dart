@@ -17,12 +17,13 @@ class UploadResumeUseCase {
         const Left(Failure.validationFailure(message: 'Please choose a file to upload')),
       );
     }
-    final extension = path.split('.').last.toLowerCase();
-    const allowedExtensions = ['pdf', 'doc', 'docx'];
+    final dot = path.lastIndexOf('.');
+    final extension = dot > 0 ? path.substring(dot + 1).toLowerCase() : '';
+    const allowedExtensions = ['pdf', 'doc', 'docx', 'txt'];
     if (!allowedExtensions.contains(extension)) {
       return Future.value(
         const Left(Failure.validationFailure(
-          message: 'Only PDF, DOC, and DOCX files are supported',
+          message: 'Only PDF, DOC, DOCX, and TXT files are supported',
         )),
       );
     }
