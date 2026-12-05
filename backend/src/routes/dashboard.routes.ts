@@ -30,66 +30,69 @@ import { getStats, getRecentActivityLogs, getActionItems, getDashboardSummary, g
  */
 const router = Router();
 
+// Every dashboard route requires an authenticated user.
+router.use(authenticate);
+
 // -----------------------------------------------------------------------
 // Core dashboard data
 // -----------------------------------------------------------------------
-router.get("/stats", authenticate, getStats);
-router.get("/activity", authenticate, getRecentActivityLogs);
-router.get("/action-items", authenticate, getActionItems);
-router.get("/summary", authenticate, getDashboardSummary);
-router.get("/alerts", authenticate, getDashboardAlerts);
-router.get("/upcoming-events", authenticate, getUpcomingEvents);
-router.get("/upcoming-deadlines", authenticate, getUpcomingDeadlines);
-router.get("/daily-goals", authenticate, getDailyGoals);
-router.get("/weekly-snapshot", authenticate, getWeeklySnapshot);
-router.get("/weekly-performance", authenticate, getWeeklyPerformance);
-router.get("/weekly-report", authenticate, generateWeeklyReport);
-router.get("/career-milestones", authenticate, getCareerMilestones);
+router.get("/stats", getStats);
+router.get("/activity", getRecentActivityLogs);
+router.get("/action-items", getActionItems);
+router.get("/summary", getDashboardSummary);
+router.get("/alerts", getDashboardAlerts);
+router.get("/upcoming-events", getUpcomingEvents);
+router.get("/upcoming-deadlines", getUpcomingDeadlines);
+router.get("/daily-goals", getDailyGoals);
+router.get("/weekly-snapshot", getWeeklySnapshot);
+router.get("/weekly-performance", getWeeklyPerformance);
+router.get("/weekly-report", generateWeeklyReport);
+router.get("/career-milestones", getCareerMilestones);
 
 // -----------------------------------------------------------------------
 // Alert & notification mutations
 // -----------------------------------------------------------------------
-router.patch("/action-items/clear", authenticate, clearAllActionItems);
-router.patch("/notifications/preferences", authenticate, updateNotificationPreferences);
-router.post("/notifications/snooze", authenticate, snoozeNotifications);
-router.post("/alerts/:alertId/dismiss", authenticate, dismissAlert);
-router.patch("/alerts/dismiss-all", authenticate, dismissAllAlerts);
-router.patch("/alerts/:alertId/pin", authenticate, pinAlert);
-router.patch("/widget/preferences", authenticate, updateWidgetPreferences);
+router.patch("/action-items/clear", clearAllActionItems);
+router.patch("/notifications/preferences", updateNotificationPreferences);
+router.post("/notifications/snooze", snoozeNotifications);
+router.post("/alerts/:alertId/dismiss", dismissAlert);
+router.patch("/alerts/dismiss-all", dismissAllAlerts);
+router.patch("/alerts/:alertId/pin", pinAlert);
+router.patch("/widget/preferences", updateWidgetPreferences);
 
 // -----------------------------------------------------------------------
 // Job & skill insights
 // -----------------------------------------------------------------------
-router.get("/recommended-jobs", authenticate, getRecommendedJobs);
-router.get("/trending-skills", authenticate, getTopSkillsTrending);
-router.get("/gamification-score", authenticate, getGamificationScore);
-router.get("/skill-gaps", authenticate, getSkillGapAnalysis);
-router.get("/application-suggestions", authenticate, getApplicationSuggestions);
-router.get("/goal-streaks", authenticate, getGoalStreaks);
+router.get("/recommended-jobs", getRecommendedJobs);
+router.get("/trending-skills", getTopSkillsTrending);
+router.get("/gamification-score", getGamificationScore);
+router.get("/skill-gaps", getSkillGapAnalysis);
+router.get("/application-suggestions", getApplicationSuggestions);
+router.get("/goal-streaks", getGoalStreaks);
 
 // -----------------------------------------------------------------------
 // Suggestions, briefings & wellbeing
 // -----------------------------------------------------------------------
-router.get("/burnout-predictor", authenticate, getBurnoutPredictor);
-router.get("/morning-briefing", authenticate, getMorningBriefing);
-router.get("/consistency-tracker", authenticate, getConsistencyTracker);
-router.get("/interview-prep-guide", authenticate, getInterviewPrepGuide);
-router.get("/mental-health", authenticate, getDashboardMentalHealthCheck);
-router.get("/interview-confidence", authenticate, getInterviewConfidenceScore);
-router.get("/suggest-next-action", authenticate, suggestNextAction);
-router.get("/health-score", authenticate, getJobSearchHealthScore);
-router.get("/suggest-networking", authenticate, suggestNetworkingAction);
-router.get("/suggest-upskilling", authenticate, suggestUpskillingResource);
-router.get("/suggest-resume-update", authenticate, suggestResumeUpdate);
-router.get("/suggest-urgent-action", authenticate, suggestUrgentAction);
-router.get("/suggest-motivation", authenticate, suggestMotivation);
-router.get("/suggest-rest", authenticate, suggestRest);
-router.get("/suggest-portfolio-update", authenticate, suggestPortfolioUpdate);
-router.get("/daily-focus", authenticate, getDailyFocusSuggestion);
-router.get("/weekly-goal-progress", authenticate, trackWeeklyGoalProgress);
-router.get("/streak-guardian", authenticate, getStreakGuardian);
-router.get("/cadence-profile", authenticate, getApplicationCadenceProfile);
-router.get("/executive-briefing", authenticate, getExecutiveBriefing);
-router.get("/velocity-benchmark", authenticate, getSearchVelocityBenchmark);
+router.get("/burnout-predictor", getBurnoutPredictor);
+router.get("/morning-briefing", getMorningBriefing);
+router.get("/consistency-tracker", getConsistencyTracker);
+router.get("/interview-prep-guide", getInterviewPrepGuide);
+router.get("/mental-health", getDashboardMentalHealthCheck);
+router.get("/interview-confidence", getInterviewConfidenceScore);
+router.get("/suggest-next-action", suggestNextAction);
+router.get("/health-score", getJobSearchHealthScore);
+router.get("/suggest-networking", suggestNetworkingAction);
+router.get("/suggest-upskilling", suggestUpskillingResource);
+router.get("/suggest-resume-update", suggestResumeUpdate);
+router.get("/suggest-urgent-action", suggestUrgentAction);
+router.get("/suggest-motivation", suggestMotivation);
+router.get("/suggest-rest", suggestRest);
+router.get("/suggest-portfolio-update", suggestPortfolioUpdate);
+router.get("/daily-focus", getDailyFocusSuggestion);
+router.get("/weekly-goal-progress", trackWeeklyGoalProgress);
+router.get("/streak-guardian", getStreakGuardian);
+router.get("/cadence-profile", getApplicationCadenceProfile);
+router.get("/executive-briefing", getExecutiveBriefing);
+router.get("/velocity-benchmark", getSearchVelocityBenchmark);
 
 export default router;

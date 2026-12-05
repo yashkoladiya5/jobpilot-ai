@@ -68,73 +68,76 @@ import { createJobSchema, updateJobSchema, updateJobStatusSchema, updateJobNoteS
  */
 const router = Router();
 
+// Every job endpoint requires an authenticated user.
+router.use(authenticate);
+
 // -----------------------------------------------------------------------
 // Analytics & digests (static paths, registered before /:id routes)
 // -----------------------------------------------------------------------
-router.get("/analytics/summary", authenticate, getJobsAnalytics);
-router.get("/analytics/velocity", authenticate, getJobApplicationVelocity);
-router.get("/reminders/deadlines", authenticate, getDeadlineReminders);
-router.get("/needs-follow-up", authenticate, getJobsNeedingFollowUp);
-router.get("/notes/summary", authenticate, getJobNotesSummary);
-router.get("/action-items", authenticate, getJobActionItems);
-router.get("/salary-estimates", authenticate, getJobSalaryEstimates);
-router.get("/skills/demand-report", authenticate, getDemandedSkillsReport);
-router.get("/follow-up-digest", authenticate, getFollowUpDigest);
-router.get("/duplicates", authenticate, detectDuplicateApplications);
-router.get("/salary-tracking-insights", authenticate, getRecentSalaryInsights);
-router.get("/activity", authenticate, checkApplicationActivity);
+router.get("/analytics/summary", getJobsAnalytics);
+router.get("/analytics/velocity", getJobApplicationVelocity);
+router.get("/reminders/deadlines", getDeadlineReminders);
+router.get("/needs-follow-up", getJobsNeedingFollowUp);
+router.get("/notes/summary", getJobNotesSummary);
+router.get("/action-items", getJobActionItems);
+router.get("/salary-estimates", getJobSalaryEstimates);
+router.get("/skills/demand-report", getDemandedSkillsReport);
+router.get("/follow-up-digest", getFollowUpDigest);
+router.get("/duplicates", detectDuplicateApplications);
+router.get("/salary-tracking-insights", getRecentSalaryInsights);
+router.get("/activity", checkApplicationActivity);
 
 // -----------------------------------------------------------------------
 // Bulk operations
 // -----------------------------------------------------------------------
-router.patch("/bulk/status", authenticate, bulkUpdateStatus);
-router.patch("/bulk/archive", authenticate, bulkArchiveJobs);
-router.patch("/archive/old", authenticate, archiveOldApplications);
-router.post("/bulk/delete", authenticate, bulkDeleteJobs);
-router.post("/auto-archive", authenticate, runAutoArchiving);
-router.post("/check-duplication", authenticate, checkApplicationDuplication);
+router.patch("/bulk/status", bulkUpdateStatus);
+router.patch("/bulk/archive", bulkArchiveJobs);
+router.patch("/archive/old", archiveOldApplications);
+router.post("/bulk/delete", bulkDeleteJobs);
+router.post("/auto-archive", runAutoArchiving);
+router.post("/check-duplication", checkApplicationDuplication);
 
 // -----------------------------------------------------------------------
 // Per-job workflows, AI assistance & insights
 // -----------------------------------------------------------------------
-router.patch("/:id/status", authenticate, validate(updateJobStatusSchema), updateJobStatus);
-router.patch("/:id/note", authenticate, validate(updateJobNoteSchema), updateJobNote);
-router.patch("/:id/archive", authenticate, archiveJob);
-router.patch("/:id/restore", authenticate, restoreJob);
-router.get("/:id/negotiation-prep", authenticate, getSalaryNegotiationPrep);
-router.get("/:id/interview-checklist", authenticate, getInterviewPrepChecklist);
-router.get("/:id/commute-estimate", authenticate, estimateCommuteTime);
-router.get("/:id/match-score", authenticate, calculateJobMatchScore);
-router.post("/:id/schedule-interview", authenticate, scheduleInterview);
-router.post("/:id/interview-feedback", authenticate, submitInterviewFeedback);
-router.post("/:id/contact", authenticate, addJobContact);
-router.post("/:id/duplicate", authenticate, duplicateJob);
-router.post("/:id/cover-letter", authenticate, generateCoverLetterDraft);
-router.get("/:id/compare-market", authenticate, compareJobOfferWithMarket);
-router.get("/:id/match-score-explainability", authenticate, getMatchScoreExplainability);
-router.get("/:id/salary-insights", authenticate, getJobSalaryInsights);
-router.get("/:id/market-trends", authenticate, getJobMarketTrends);
-router.get("/:id/insights", authenticate, getJobApplicationInsights);
-router.get("/:id/interview-questions", authenticate, generateInterviewQuestions);
-router.post("/:id/detect-red-flags", authenticate, detectJobRedFlags);
-router.get("/:id/evaluate-quality", authenticate, evaluateApplicationQuality);
-router.get("/:id/urgency", authenticate, checkApplicationUrgency);
-router.get("/:id/follow-up-draft", authenticate, generateFollowUpEmailDraft);
-router.get("/:id/completeness", authenticate, checkApplicationCompleteness);
-router.get("/:id/feedback-draft", authenticate, generateInterviewFeedbackDraft);
-router.get("/:id/completion-status", authenticate, checkApplicationCompletionStatus);
-router.get("/:id/resume-customization", authenticate, suggestResumeCustomization);
-router.get("/:id/evaluate-job-fit", authenticate, evaluateJobFit);
-router.post("/:id/salary-competitiveness", authenticate, checkSalaryCompetitiveness);
-router.get("/:id/listing-expiry", authenticate, estimateListingExpiry);
+router.patch("/:id/status", validate(updateJobStatusSchema), updateJobStatus);
+router.patch("/:id/note", validate(updateJobNoteSchema), updateJobNote);
+router.patch("/:id/archive", archiveJob);
+router.patch("/:id/restore", restoreJob);
+router.get("/:id/negotiation-prep", getSalaryNegotiationPrep);
+router.get("/:id/interview-checklist", getInterviewPrepChecklist);
+router.get("/:id/commute-estimate", estimateCommuteTime);
+router.get("/:id/match-score", calculateJobMatchScore);
+router.post("/:id/schedule-interview", scheduleInterview);
+router.post("/:id/interview-feedback", submitInterviewFeedback);
+router.post("/:id/contact", addJobContact);
+router.post("/:id/duplicate", duplicateJob);
+router.post("/:id/cover-letter", generateCoverLetterDraft);
+router.get("/:id/compare-market", compareJobOfferWithMarket);
+router.get("/:id/match-score-explainability", getMatchScoreExplainability);
+router.get("/:id/salary-insights", getJobSalaryInsights);
+router.get("/:id/market-trends", getJobMarketTrends);
+router.get("/:id/insights", getJobApplicationInsights);
+router.get("/:id/interview-questions", generateInterviewQuestions);
+router.post("/:id/detect-red-flags", detectJobRedFlags);
+router.get("/:id/evaluate-quality", evaluateApplicationQuality);
+router.get("/:id/urgency", checkApplicationUrgency);
+router.get("/:id/follow-up-draft", generateFollowUpEmailDraft);
+router.get("/:id/completeness", checkApplicationCompleteness);
+router.get("/:id/feedback-draft", generateInterviewFeedbackDraft);
+router.get("/:id/completion-status", checkApplicationCompletionStatus);
+router.get("/:id/resume-customization", suggestResumeCustomization);
+router.get("/:id/evaluate-job-fit", evaluateJobFit);
+router.post("/:id/salary-competitiveness", checkSalaryCompetitiveness);
+router.get("/:id/listing-expiry", estimateListingExpiry);
 
 // -----------------------------------------------------------------------
 // CRUD operations for jobs, all requiring user authentication
 // -----------------------------------------------------------------------
-router.get("/", authenticate, getJobs);
-router.post("/", authenticate, validate(createJobSchema), createJob);
-router.get("/:id", authenticate, getJobById);
-router.put("/:id", authenticate, validate(updateJobSchema), updateJob);
-router.delete("/:id", authenticate, deleteJob);
+router.get("/", getJobs);
+router.post("/", validate(createJobSchema), createJob);
+router.get("/:id", getJobById);
+router.put("/:id", validate(updateJobSchema), updateJob);
+router.delete("/:id", deleteJob);
 
 export default router;

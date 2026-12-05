@@ -54,6 +54,7 @@ import {
   generateResignationLetter,
 } from "../controllers/ai.controller";
 import { authenticate } from "../middleware/auth";
+import { aiLimiter } from "../middleware/rateLimiter";
 
 /**
  * Express router for all AI-driven endpoints.
@@ -62,14 +63,14 @@ import { authenticate } from "../middleware/auth";
  */
 const router = Router();
 
-// Apply authentication middleware to all AI routes
+// Every AI endpoint requires an authenticated user.
 router.use(authenticate);
 
 // Resume analysis endpoints
 // Triggers analysis and retrieves past AI evaluations
 // NOTE: the static path /resume/analyses/latest must stay registered before
 // any /resume/:resumeId/... route that could otherwise capture it.
-router.post("/resume/:resumeId/analyze", analyzeResume);
+router.post("/resume/:resumeId/analyze", aiLimiter, analyzeResume);
 router.get("/resume/:resumeId/red-flags", getResumeRedFlags);
 router.get("/resume/:resumeId/keyword-optimization", getResumeKeywordOptimization);
 router.get("/resume/analyses/latest", getLatestResumeAnalysis);
@@ -79,7 +80,7 @@ router.get("/resume/:resumeId/smart-summary", getSmartResumeSummary);
 router.get("/resume/:resumeId/weak-verbs", rewriteWeakVerbs);
 
 // Job analysis
-router.post("/job/analyze", analyzeJob);
+router.post("/job/analyze", aiLimiter, analyzeJob);
 router.post("/job/extract-keywords", extractJobKeywords);
 router.post("/job/red-flags", detectJobRedFlags);
 router.post("/job/remote-friendliness", scoreRemoteFriendliness);
@@ -94,7 +95,7 @@ router.post("/cover-letter/highlight-keywords", highlightCoverLetterKeywords);
 router.post("/resignation-letter/generate", generateResignationLetter);
 
 // Resume-Job matching
-router.post("/match", matchResumeJob);
+router.post("/match", aiLimiter, matchResumeJob);
 router.get("/match/resume/:resumeId/top", getTopMatches);
 router.get("/match/recent", getRecentMatches);
 router.get("/match/:matchId", getMatchResult);
@@ -112,7 +113,7 @@ router.post("/job/analyses/:analysisId/feedback", (_req, res) => {
 });
 
 // Interview prep
-router.post("/interview/generate", generateInterview);
+router.post("/interview/generate", aiLimiter, generateInterview);
 router.get("/interview/sessions", getInterviewSessions);
 router.get("/interview/session/:sessionId", getInterviewSession);
 router.post("/interview/session/:sessionId/answer", submitAnswer);
@@ -135,7 +136,7 @@ router.get("/interview/performance-summary", getInterviewPerformanceSummary);
 
 // Career insights
 router.get("/career/insights", getCareerInsights);
-router.post("/career/insights/compute", computeCareerInsights);
+router.post("/career/insights/compute", aiLimiter, computeCareerInsights);
 router.get("/career/insights/history", getCareerInsightsHistory);
 router.delete("/career/insights/history", deleteCareerInsightsHistory);
 router.post("/career/negotiation-plan", generateSalaryNegotiationPlan);

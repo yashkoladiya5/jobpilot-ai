@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authenticate } from "../middleware/auth";
+import { apiLimiter } from "../middleware/rateLimiter";
 import { getPipelineAnalytics, getTimelineData, getSkillMatchAnalytics, getRejectionAnalytics, getOfferAnalytics, getInterviewAnalytics, getWeeklyActivitySummary, getResumeAnalytics, getInterviewTrends, getJobSourceAnalytics, getSkillsGapAnalytics, getOfferNegotiationInsights, getCareerGrowthPotential, getPeerComparisonAnalytics, getOfferPredictor, getNetworkingROI, getJobSearchEffectiveness, getApplicationGhostingPredictor, trackLoginDuration, getCustomDateRangeStats, exportAnalyticsReport as getExportAnalyticsReport, getSkillDemandForecast, getApplicationConversionFunnel, getInterviewSuccessRate, getJobSearchDuration, getOfferNegotiationLeverage, getApplicationChannelEffectiveness, getProfileVisibilityScore,  getProfileViewsHistory,
   getUserRetentionStats,
   getTimeToHirePredictor,
@@ -32,6 +33,8 @@ import { getPipelineAnalytics, getTimelineData, getSkillMatchAnalytics, getRejec
 const router = Router();
 
 router.use(authenticate);
+// Analytics reads are cached by clients but still rate-limited per user.
+router.use(apiLimiter);
 
 // -----------------------------------------------------------------------
 // Core pipeline, timeline & activity metrics

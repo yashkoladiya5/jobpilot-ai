@@ -12,6 +12,21 @@ import analyticsRoutes from "./analytics.routes";
 // they can never be shadowed: /ai/cover-letter is registered before /ai.
 const router = Router();
 
+// Lightweight liveness probe for load balancers and the mobile app, kept
+// unauthenticated and dependency-free so it never touches the database.
+router.get("/health", (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Service is healthy",
+    data: {
+      status: "ok",
+      uptimeSeconds: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV ?? "development",
+    },
+  });
+});
+
 router.use("/auth", authRoutes);
 router.use("/jobs", jobRoutes);
 router.use("/resumes", resumeRoutes);

@@ -14,6 +14,7 @@ import {
   getCoverLetterReadinessScore,
 } from "../controllers/cover-letter.controller";
 import { authenticate } from "../middleware/auth";
+import { aiLimiter } from "../middleware/rateLimiter";
 
 /**
  * Express router for cover letter endpoints.
@@ -30,7 +31,7 @@ router.use(authenticate);
 // -----------------------------------------------------------------------
 // Generation & collection-level endpoints (static paths)
 // -----------------------------------------------------------------------
-router.post("/generate", generateCoverLetter);
+router.post("/generate", aiLimiter, generateCoverLetter);
 router.get("/list", getCoverLetters);
 router.get("/statistics", getCoverLetterStatistics);
 
@@ -40,7 +41,7 @@ router.get("/statistics", getCoverLetterStatistics);
 router.get("/:id", getCoverLetter);
 router.patch("/:id", updateCoverLetter);
 router.delete("/:id", deleteCoverLetter);
-router.post("/:id/adjust-tone", adjustTone);
+router.post("/:id/adjust-tone", aiLimiter, adjustTone);
 router.get("/:id/specificity", scoreLetterSpecificity);
 router.get("/:id/call-to-action", checkCallToAction);
 router.get("/:id/length-constraints", checkLengthConstraints);
