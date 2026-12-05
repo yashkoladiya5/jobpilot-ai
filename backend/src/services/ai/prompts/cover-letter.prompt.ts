@@ -1,4 +1,8 @@
+import { normalizeWhitespace, truncateWords } from "../../../utils/text";
+
 export function buildCoverLetterPrompt(resumeText: string, jobDescription: string, tone: string): string {
+  const cleanResume = truncateWords(normalizeWhitespace(resumeText), 1200);
+  const cleanJobDescription = truncateWords(normalizeWhitespace(jobDescription), 1800);
   return `You are an expert professional cover letter writer with extensive experience crafting compelling, tailored cover letters for top companies. Write a cover letter based on the following resume and job description.
 
 TONE: ${tone}
@@ -20,10 +24,10 @@ The cover letter should:
 - Use the company name and role from the job description; never invent placeholder names or addresses
 
 RESUME:
-${resumeText}
+${cleanResume}
 
 JOB DESCRIPTION:
-${jobDescription}
+${cleanJobDescription}
 
 Remember: ONLY return valid JSON. No markdown, no explanations, no other text.`;
 }

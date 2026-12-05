@@ -14,7 +14,11 @@ export interface CareerDataInput {
   averageInterviewScore: number | null;
 }
 
+import { truncateWords } from "../../../utils/text";
+
 export function buildCareerInsightsPrompt(data: CareerDataInput): string {
+  // Normalize the numeric payload and cap serialized size defensively.
+  const payload = truncateWords(JSON.stringify(data), 1200);
   return `You are an expert career analytics AI. Analyze the following career data and provide actionable insights.
 
 Respond ONLY with valid JSON matching this exact schema:
@@ -29,7 +33,7 @@ Respond ONLY with valid JSON matching this exact schema:
 }
 
 CAREER DATA:
-${JSON.stringify(data, null, 2)}
+${payload}
 
 Remember: ONLY return valid JSON. No markdown, no explanations, no other text.`;
 }

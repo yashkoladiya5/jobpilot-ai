@@ -1,7 +1,13 @@
+import { normalizeWhitespace, truncateWords } from "../../../utils/text";
+
 export function buildInterviewQuestionsPrompt(
   jobDescription: string,
   resumeText?: string
 ): string {
+  const cleanJobDescription = truncateWords(normalizeWhitespace(jobDescription), 1800);
+  const cleanResume = resumeText
+    ? truncateWords(normalizeWhitespace(resumeText), 1200)
+    : undefined;
   let prompt = `You are an expert interview coach. Based on the job description below, generate comprehensive interview questions.
 
 Respond ONLY with valid JSON matching this exact schema:
@@ -14,11 +20,11 @@ Respond ONLY with valid JSON matching this exact schema:
 }
 
 JOB DESCRIPTION:
-${jobDescription}`;
+${cleanJobDescription}`;
 
-  if (resumeText) {
+  if (cleanResume) {
     prompt += `\n\nCandidate's Resume:
-${resumeText}
+${cleanResume}
 
 Tailor questions to this candidate's specific background and the job requirements.`;
   }

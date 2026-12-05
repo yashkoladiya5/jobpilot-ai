@@ -1,4 +1,12 @@
+import { normalizeWhitespace, truncateWords } from "../../../utils/text";
+
 export function buildJobAnalysisPrompt(jobDescription: string, resumeText?: string): string {
+  // Cap pasted text so oversized documents cannot blow the model context or
+  // the per-request cost budget.
+  const cleanJobDescription = truncateWords(normalizeWhitespace(jobDescription), 1800);
+  const cleanResume = resumeText
+    ? truncateWords(normalizeWhitespace(resumeText), 1200)
+    : undefined;
   let prompt = `You are an expert job description analyst and career coach. Analyze the following job description and provide structured insights.
 
 Respond ONLY with valid JSON matching this exact schema:
@@ -12,11 +20,11 @@ Respond ONLY with valid JSON matching this exact schema:
 }
 
 JOB DESCRIPTION:
-${jobDescription}`;
+${cleanJobDescription}`;
 
-  if (resumeText) {
+  if (cleanResume) {
     prompt += `\n\nRESUME FOR MATCHING:
-${resumeText}
+${cleanResume}
 
 Compare the resume against the job description to determine match score and missing skills.`;
   } else {

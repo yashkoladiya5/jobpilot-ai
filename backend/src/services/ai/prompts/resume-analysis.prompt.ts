@@ -1,4 +1,7 @@
+import { normalizeWhitespace, truncateWords } from "../../../utils/text";
+
 export function buildResumeAnalysisPrompt(resumeText: string): string {
+  const cleanResume = truncateWords(normalizeWhitespace(resumeText), 1500);
   return `You are an expert ATS (Applicant Tracking System) consultant and senior technical recruiter with 15+ years of experience. Analyze the following resume and provide structured feedback.
 
 Respond ONLY with valid JSON matching this exact schema:
@@ -14,7 +17,7 @@ Respond ONLY with valid JSON matching this exact schema:
 }
 
 RESUME TO ANALYZE:
-${resumeText}
+${cleanResume}
 
 Remember: ONLY return valid JSON. No markdown, no explanations, no other text.`
   + "\nGround every observation in concrete evidence from the resume; never invent employers, dates, or certifications.";

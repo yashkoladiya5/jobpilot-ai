@@ -2,14 +2,22 @@ import dotenv from 'dotenv';
 import { HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 dotenv.config();
 
+const envInt = (value: string | undefined, fallback: number): number => {
+  const parsed = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
 export const geminiConfig = {
   apiKey: process.env.GEMINI_API_KEY || '',
-  model: 'gemini-2.0-flash',
+  // Model and token budget are env-tunable so deployments can switch models
+  // without a rebuild.
+  model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
+  maxInputWords: envInt(process.env.GEMINI_MAX_INPUT_WORDS, 4000),
   generationConfig: {
     temperature: 0.2,
     topP: 0.8,
     topK: 40,
-    maxOutputTokens: 8192,
+    maxOutputTokens: envInt(process.env.GEMINI_MAX_OUTPUT_TOKENS, 8192),
   },
   safetySettings: [
     { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_NONE },
@@ -17,7 +25,10 @@ export const geminiConfig = {
     { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_NONE },
     { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_NONE },
   ],
-  maxRetries: 2,
-  retryDelayMs: 1000,
-  timeoutMs: 30000,
+  maxRetries: envInt(process.env.GEMINI_MAX_RETRIES, 2),
+  retryDelayMs: envInt(process.env.GEMINI_RETRY_DELAY_MS, 1000),
+  timeoutMs: envInt(process.env.GEMINI_TIMEOUT_MS, 30000),
 };
+
+/** True when a Gemini API key is configured; callers can fail fast. */
+export const isGeminiConfigured = (): boolean => geminiConfig.apiKey.trim().length > 0;

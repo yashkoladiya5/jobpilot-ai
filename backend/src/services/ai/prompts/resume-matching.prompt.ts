@@ -1,4 +1,8 @@
+import { normalizeWhitespace, truncateWords } from "../../../utils/text";
+
 export function buildResumeMatchingPrompt(resumeText: string, jobDescription: string): string {
+  const cleanResume = truncateWords(normalizeWhitespace(resumeText), 1200);
+  const cleanJobDescription = truncateWords(normalizeWhitespace(jobDescription), 1800);
   return `You are an expert resume-job matching algorithm. Compare the provided resume against the job description and produce a detailed match analysis.
 
 Respond ONLY with valid JSON matching this exact schema:
@@ -12,10 +16,10 @@ Respond ONLY with valid JSON matching this exact schema:
 }
 
 RESUME:
-${resumeText}
+${cleanResume}
 
 JOB DESCRIPTION:
-${jobDescription}
+${cleanJobDescription}
 
 Remember: ONLY return valid JSON. No markdown, no explanations, no other text.`;
 }
