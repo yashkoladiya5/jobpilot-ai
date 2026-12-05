@@ -28,10 +28,20 @@ class AnalyticsLoaded extends AnalyticsState {
       isRefreshing: isRefreshing ?? this.isRefreshing,
     );
   }
+
+  /// True when timeline data was loaded alongside the pipeline metrics.
+  bool get hasTimelineData => timeline?.isNotEmpty ?? false;
+
+  /// True when the pipeline has no applications to chart yet.
+  bool get isEmpty => !analytics.hasData;
 }
 
 class AnalyticsError extends AnalyticsState {
   final String message;
 
   AnalyticsError(this.message);
+
+  /// Never-empty message safe to render directly.
+  String get userMessage =>
+      message.trim().isEmpty ? 'Could not load analytics.' : message.trim();
 }

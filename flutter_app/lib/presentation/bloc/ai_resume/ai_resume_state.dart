@@ -14,9 +14,23 @@ class AiResumeLoaded extends AiResumeState {
 class AiResumeAnalysesLoaded extends AiResumeState {
   final List<ResumeAnalysis> analyses;
   AiResumeAnalysesLoaded(this.analyses);
+
+  bool get isEmpty => analyses.isEmpty;
+  int get count => analyses.length;
 }
 
 class AiResumeError extends AiResumeState {
   final String message;
   AiResumeError(this.message);
+}
+
+/// Convenience predicates shared by resume-analysis screens.
+extension AiResumeStateX on AiResumeState {
+  bool get isBusy => this is AiResumeAnalyzing;
+
+  String? get errorMessage => this is AiResumeError
+      ? ((this as AiResumeError).message.trim().isEmpty
+          ? 'Resume analysis failed.'
+          : (this as AiResumeError).message.trim())
+      : null;
 }

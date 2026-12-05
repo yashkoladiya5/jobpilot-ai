@@ -10,6 +10,9 @@ class InterviewLoading extends InterviewState {}
 class InterviewSessionsLoaded extends InterviewState {
   final List<InterviewSession> sessions;
   InterviewSessionsLoaded(this.sessions);
+
+  bool get isEmpty => sessions.isEmpty;
+  int get count => sessions.length;
 }
 
 class InterviewSessionLoaded extends InterviewState {
@@ -33,4 +36,16 @@ class InterviewGenerated extends InterviewState {
 class InterviewError extends InterviewState {
   final String message;
   InterviewError(this.message);
+}
+
+/// Convenience predicates shared by interview screens.
+extension InterviewStateX on InterviewState {
+  bool get isBusy =>
+      this is InterviewLoading || this is InterviewAnswerSubmitting;
+
+  String? get errorMessage => this is InterviewError
+      ? ((this as InterviewError).message.trim().isEmpty
+          ? 'Interview request failed.'
+          : (this as InterviewError).message.trim())
+      : null;
 }

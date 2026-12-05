@@ -14,9 +14,23 @@ class AiJobLoaded extends AiJobState {
 class AiJobAnalysesLoaded extends AiJobState {
   final List<JobAnalysis> analyses;
   AiJobAnalysesLoaded(this.analyses);
+
+  bool get isEmpty => analyses.isEmpty;
+  int get count => analyses.length;
 }
 
 class AiJobError extends AiJobState {
   final String message;
   AiJobError(this.message);
+}
+
+/// Convenience predicates shared by job-analysis screens.
+extension AiJobStateX on AiJobState {
+  bool get isBusy => this is AiJobAnalyzing;
+
+  String? get errorMessage => this is AiJobError
+      ? ((this as AiJobError).message.trim().isEmpty
+          ? 'Job analysis failed.'
+          : (this as AiJobError).message.trim())
+      : null;
 }
