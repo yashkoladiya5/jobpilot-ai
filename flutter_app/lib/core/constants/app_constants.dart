@@ -50,6 +50,19 @@ class AppConstants {
   static const String analyticsDashboardRoute = '/analytics/dashboard';
   static const String analyticsSkillsMatchRoute = '/analytics/skills-match';
   static const String interviewPrepRoute = '/ai/interview-prep';
+
+  // Resume upload constraints mirrored by the backend multer configuration.
+  static const int maxResumeFileSizeBytes = 10 * 1024 * 1024;
+  static const List<String> allowedResumeMimeTypes = [
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'text/plain',
+  ];
+
+  // Pagination defaults shared by list repositories.
+  static const int defaultPageSize = 20;
+  static const int maxPageSize = 100;
 }
 
 /// Standard animation and request duration constants for consistent motion.
@@ -73,6 +86,12 @@ class AppLayoutConstants {
   static const double paddingLarge = 24.0;
   static const double paddingExtraLarge = 32.0;
 
+  static const double spacingXs = 4.0;
+  static const double spacingSm = 8.0;
+  static const double spacingMd = 16.0;
+  static const double spacingLg = 24.0;
+  static const double spacingXl = 32.0;
+
   static const double borderRadiusSmall = 4.0;
   static const double borderRadiusMedium = 8.0;
   static const double borderRadiusLarge = 12.0;
@@ -94,6 +113,16 @@ class AppBreakpoints {
   static const int kanbanCrossAxisCountCompact = 1;
   static const int kanbanCrossAxisCountMedium = 2;
   static const int kanbanCrossAxisCountExpanded = 3;
+
+  /// Resolves the number of board columns for a given viewport width.
+  static int columnsFor(double width) {
+    if (width >= expanded) return kanbanCrossAxisCountExpanded;
+    if (width >= medium) return kanbanCrossAxisCountMedium;
+    return kanbanCrossAxisCountCompact;
+  }
+
+  /// True when the viewport is narrow enough to use single-column layouts.
+  static bool isCompact(double width) => width < compact;
 }
 
 /// Retry and polling behaviour for network-bound operations.

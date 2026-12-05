@@ -52,6 +52,25 @@ class AppColors {
   static const Color errorLight = Color(0xFFEF9A9A);
   static const Color onPrimary = Color(0xFFFFFFFF);
 
+  // Container tints for banners, badges and status surfaces. Kept in sync with
+  // the light/dark pairs used by StatusChip so ad-hoc color literals can be
+  // replaced with a single source of truth.
+  static const Color successContainer = Color(0xFFE8F5E9);
+  static const Color warningContainer = Color(0xFFFFF3E0);
+  static const Color errorContainer = Color(0xFFFFEBEE);
+  static const Color infoContainer = Color(0xFFE3F2FD);
+  static const Color darkSuccessContainer = Color(0xFF1B3D1F);
+  static const Color darkWarningContainer = Color(0xFF4E2A00);
+  static const Color darkErrorContainer = Color(0xFF4A1C1E);
+  static const Color darkInfoContainer = Color(0xFF0D3057);
+
+  // Muted foreground aliases and low-emphasis overlays.
+  static const Color textMuted = Color(0xFF9E9E9E);
+  static const Color darkTextMuted = Color(0xFF8B939C);
+  static const Color disabled = Color(0xFFBDBDBD);
+  static const Color overlayLight = Color(0x0A000000);
+  static const Color overlayDark = Color(0x14FFFFFF);
+
   // Dark-mode semantic variants tuned for dark surfaces
   static const Color darkSuccess = Color(0xFF81C784);
   static const Color darkWarning = Color(0xFFFFB74D);

@@ -56,6 +56,15 @@ class ApiConstants {
   static String get weeklyActivity => '$_baseUrl/analytics/weekly-summary';
   static String get exportAnalyticsReport => '$_baseUrl/analytics/export';
   static String get healthScorecard => '$_baseUrl/analytics/health-scorecard';
+  static String get customRangeAnalytics => '$_baseUrl/analytics/custom-range';
+  static String get retentionAnalytics => '$_baseUrl/analytics/retention';
+  static String get productivityScore => '$_baseUrl/analytics/productivity-score';
+  static String get conversionFunnel => '$_baseUrl/analytics/conversion-funnel';
+  static String get rejectionAnalytics => '$_baseUrl/analytics/rejections';
+  static String get offerAnalytics => '$_baseUrl/analytics/offers';
+  static String get interviewAnalytics => '$_baseUrl/analytics/interviews';
+  static String get skillsGapAnalytics => '$_baseUrl/analytics/skills-gap';
+  static String get careerGrowthAnalytics => '$_baseUrl/analytics/career-growth';
 }
 
 class ApiHeaders {
@@ -67,14 +76,27 @@ class ApiHeaders {
   static const String acceptLanguage = 'Accept-Language';
   static const String clientVersion = 'X-Client-Version';
   static const String clientPlatform = 'X-Client-Platform';
-  
-  static Map<String, String> defaultHeaders({String? token}) {
-    final headers = {
+
+  static const String appVersion = '1.0.0';
+
+  static Map<String, String> defaultHeaders({
+    String? token,
+    String? language,
+    String? platform,
+  }) {
+    final headers = <String, String>{
       contentType: 'application/json',
       accept: 'application/json',
+      clientVersion: appVersion,
     };
-    if (token != null) {
-      headers[authorization] = 'Bearer $token';
+    if (token != null && token.trim().isNotEmpty) {
+      headers[authorization] = 'Bearer ${token.trim()}';
+    }
+    if (language != null && language.trim().isNotEmpty) {
+      headers[acceptLanguage] = language.trim();
+    }
+    if (platform != null && platform.trim().isNotEmpty) {
+      headers[clientPlatform] = platform.trim();
     }
     return headers;
   }

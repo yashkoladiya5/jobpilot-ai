@@ -168,4 +168,31 @@ class Validators {
     }
     return null;
   }
+
+  /// Validates an optional date supplied as an ISO-8601 string.
+  /// When [allowFuture] is false, dates after today are rejected.
+  static String? date(
+    String? value, {
+    String fieldName = 'Date',
+    bool allowFuture = true,
+  }) {
+    if (value == null || value.trim().isEmpty) return null;
+    final parsed = DateTime.tryParse(value.trim());
+    if (parsed == null) return '$fieldName must be a valid date';
+    if (!allowFuture && parsed.isAfter(DateTime.now())) {
+      return '$fieldName cannot be in the future';
+    }
+    return null;
+  }
+
+  /// Ensures an end date is not earlier than the paired start date.
+  static String? dateRange(String? start, String? end) {
+    final startDate = DateTime.tryParse(start?.trim() ?? '');
+    final endDate = DateTime.tryParse(end?.trim() ?? '');
+    if (startDate == null || endDate == null) return null;
+    if (endDate.isBefore(startDate)) {
+      return 'End date must be on or after the start date';
+    }
+    return null;
+  }
 }

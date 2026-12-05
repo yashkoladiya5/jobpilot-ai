@@ -10,6 +10,9 @@ class Debouncer {
 
   bool get isRunning => _timer?.isActive ?? false;
 
+  /// True when an action is queued and will fire once the delay elapses.
+  bool get hasPending => _pendingAction != null;
+
   /// Cancels any pending debounced action without running it.
   void cancel() {
     _timer?.cancel();
@@ -34,14 +37,17 @@ class Debouncer {
   }
 
   /// Executes the pending debounced action now, if one is queued.
-  void flush() {
+  /// Returns true when an action was flushed, false when nothing was pending.
+  bool flush() {
     final action = _pendingAction;
     if (action != null) {
       _timer?.cancel();
       _timer = null;
       _pendingAction = null;
       action();
+      return true;
     }
+    return false;
   }
 
   void dispose() {
@@ -60,6 +66,13 @@ class Throttler {
   Throttler({required this.delay});
 
   bool get isThrottling => _isThrottling;
+
+  /// Clears the cooldown early so the next call is allowed immediately.
+  void reset() {
+    _timer?.cancel();
+    _timer = null;
+    _isThrottling = false;
+  }
 
   void call(void Function() action) {
     if (_isThrottling) return;
