@@ -69,3 +69,28 @@ sealed class Failure with _$Failure {
     int? code,
   }) = UnauthorizedFailure;
 }
+
+/// Presentation-friendly helpers shared by every failure variant.
+extension FailureX on Failure {
+  /// True when the user must sign in again to continue.
+  bool get isAuthRelated => maybeMap(
+        authFailure: (_) => true,
+        unauthorizedFailure: (_) => true,
+        orElse: () => false,
+      );
+
+  /// True when retrying the same request could reasonably succeed.
+  bool get isRetryable => maybeMap(
+        networkFailure: (_) => true,
+        timeoutFailure: (_) => true,
+        rateLimitFailure: (_) => true,
+        serverFailure: (_) => true,
+        orElse: () => false,
+      );
+
+  /// Never-empty copy safe to render directly in the UI.
+  String get userMessage {
+    final trimmed = message.trim();
+    return trimmed.isEmpty ? 'Something went wrong. Please try again.' : trimmed;
+  }
+}

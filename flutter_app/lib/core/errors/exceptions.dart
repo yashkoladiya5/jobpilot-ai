@@ -5,6 +5,19 @@ abstract class AppException implements Exception {
   final int? statusCode;
 
   const AppException({required this.message, this.statusCode});
+
+  /// True when retrying the same operation could reasonably succeed.
+  bool get isRetryable =>
+      this is NetworkException ||
+      this is TimeoutException ||
+      this is RateLimitException ||
+      this is ServerException;
+
+  /// Never-empty copy safe to show to end users.
+  String get userMessage {
+    final trimmed = message.trim();
+    return trimmed.isEmpty ? 'Something went wrong. Please try again.' : trimmed;
+  }
 }
 
 class ServerException extends AppException {
@@ -70,8 +83,17 @@ class PermissionException extends AppException {
 }
 
 class RateLimitException extends AppException {
-  const RateLimitException({required super.message, super.statusCode});
+  /// Seconds the caller should wait before retrying, when provided.
+  final int? retryAfterSeconds;
+
+  const RateLimitException({
+    required super.message,
+    super.statusCode,
+    this.retryAfterSeconds,
+  });
 
   @override
-  String toString() => 'RateLimitException: $message (statusCode: $statusCode)';
+  String toString() =>
+      'RateLimitException: $message (statusCode: $statusCode, '
+      'retryAfter: $retryAfterSeconds)';
 }

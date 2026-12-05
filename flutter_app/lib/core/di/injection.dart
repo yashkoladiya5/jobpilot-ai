@@ -18,7 +18,10 @@ final getIt = GetIt.instance;
 @InjectableInit()
 void configureDependencies({String? environment}) {
   if (_initialized) {
-    throw StateError('configureDependencies() was called more than once');
+    // Hot restart and tests can call this again; keep the existing container
+    // rather than throwing after a partially completed initialization.
+    developer.log('DI already initialized; skipping.', name: 'GetIt');
+    return;
   }
   _initialized = true;
   developer.log(
@@ -27,6 +30,15 @@ void configureDependencies({String? environment}) {
   );
   getIt.init(environment: environment);
   developer.log('Dependency Injection initialized successfully.', name: 'GetIt');
+}
+
+/// True once [configureDependencies] has populated the container.
+bool get isDependenciesConfigured => _initialized;
+
+/// Tears down the container so tests can bootstrap a clean environment.
+Future<void> resetDependencies() async {
+  await getIt.reset();
+  _initialized = false;
 }
 
 bool _initialized = false;

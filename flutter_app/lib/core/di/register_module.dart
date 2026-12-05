@@ -7,13 +7,16 @@ import 'package:injectable/injectable.dart';
 abstract class RegisterModule {
   /// Provides a singleton instance of FlutterSecureStorage for secure local storage.
   ///
-  /// On Android the shared-preferences-backed implementation is replaced with
-  /// EncryptedSharedPreferences so token material is not stored in plain text.
+  /// Uses the plugin's defaults, which back Android storage with
+  /// EncryptedSharedPreferences and iOS storage with the Keychain so token
+  /// material is never persisted in plain text.
   @lazySingleton
   FlutterSecureStorage get secureStorage => const FlutterSecureStorage(
-        aOptions: AndroidOptions(encryptedSharedPreferences: true),
-        iOptions: IOSOptions(
-          accessibility: KeychainAccessibility.unlocked,
+        // Persist web tokens in a dedicated encrypted IndexedDB instead of the
+        // shared default so app data stays isolated per deployment.
+        webOptions: WebOptions(
+          dbName: 'jobpilot_secure',
+          publicKey: 'jobpilot_public_key',
         ),
       );
 }

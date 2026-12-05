@@ -24,10 +24,20 @@ Failure mapDioError(
   // validation middleware place in the `{ success, message, ... }` envelope)
   // over the generic dio-derived message, so users see the real explanation.
   final backendMessage = _backendMessage(e);
-  return Failure.serverFailure(
-    message: backendMessage ?? e.message ?? fallbackMessage,
-    code: e.response?.statusCode,
-  );
+  final message = backendMessage ?? e.message ?? fallbackMessage;
+  final code = e.response?.statusCode;
+  // Fall back to status-code classification for errors that were not already
+  // converted into domain exceptions by the Dio interceptor.
+  switch (code) {
+    case 403:
+      return Failure.permissionFailure(message: message, code: code);
+    case 404:
+      return Failure.notFoundFailure(message: message, code: code);
+    case 429:
+      return Failure.rateLimitFailure(message: message, code: code);
+    default:
+      return Failure.serverFailure(message: message, code: code);
+  }
 }
 
 bool _isTimeout(DioException e) {

@@ -54,14 +54,19 @@ class DioClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
+    void Function(int, int)? onReceiveProgress,
   }) {
     return _dio.get<T>(
       path,
       queryParameters: queryParameters,
       options: options,
       cancelToken: cancelToken,
+      onReceiveProgress: onReceiveProgress,
     );
   }
+
+  /// Releases the underlying HTTP client, cancelling any pending requests.
+  void close({bool force = false}) => _dio.close(force: force);
 
   Future<Response<T>> post<T>(
     String path, {
