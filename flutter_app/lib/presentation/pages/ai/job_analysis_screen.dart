@@ -171,8 +171,9 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
     String? errorBanner,
   }) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      physics: const AlwaysScrollableScrollPhysics(),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.all(16),
       children: [
         if (errorBanner != null) ...[
           _buildErrorBanner(errorBanner),

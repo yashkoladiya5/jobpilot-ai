@@ -158,6 +158,8 @@ class _MatchingScreenState extends State<MatchingScreen> {
     if (result != null) _lastResult = result;
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(24),
       children: [
         Text(
@@ -409,6 +411,8 @@ class _MatchingShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(16),
       children: [
         const Center(

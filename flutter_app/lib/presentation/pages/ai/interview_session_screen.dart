@@ -239,6 +239,8 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
             child: KeyedSubtree(
               key: ValueKey('question_$_currentQuestionIndex'),
               child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(16),
                 children: [
                   Row(
@@ -717,6 +719,8 @@ class _SessionShimmer extends StatelessWidget {
         const SizedBox(height: 16),
         Expanded(
           child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(16),
             children: const [
               ShimmerPlaceholder(width: 120, height: 24, borderRadius: 4),

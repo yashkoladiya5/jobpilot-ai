@@ -254,6 +254,8 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
     _selectedResume ??= resumes.isNotEmpty ? resumes.first : null;
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(16),
       children: [
         Text(
@@ -356,6 +358,8 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
     _generatedText = coverLetterText;
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(16),
       children: [
         Text(
@@ -571,6 +575,8 @@ class _CoverLetterShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(16),
       children: [
         const Center(

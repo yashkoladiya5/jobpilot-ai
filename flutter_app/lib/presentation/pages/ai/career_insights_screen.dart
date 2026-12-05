@@ -74,6 +74,8 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
         : 'Today';
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(24),
       children: [
         Row(
@@ -540,6 +542,8 @@ class _InsightsShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(16),
       children: [
         Row(
