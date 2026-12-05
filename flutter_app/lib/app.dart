@@ -29,44 +29,56 @@ class JobPilotApp extends StatefulWidget {
 
 class _JobPilotAppState extends State<JobPilotApp> {
   ThemeMode _themeMode = ThemeMode.system;
+  late final AuthGuard _authGuard;
+  late final AppRouter _appRouter;
 
   @override
   void initState() {
     super.initState();
+    // Keep one router (and navigation stack) for the app's lifetime instead
+    // of rebuilding it on every theme change or rebuild.
+    _authGuard = AuthGuard();
+    _appRouter = AppRouter(authGuard: _authGuard);
     _loadThemeMode();
   }
 
   Future<void> _loadThemeMode() async {
-    final mode = await const FlutterSecureStorage()
-        .read(key: AppConstants.themeModeKey);
+    String? mode;
+    try {
+      mode = await const FlutterSecureStorage()
+          .read(key: AppConstants.themeModeKey);
+    } catch (_) {
+      // A storage failure should never block startup; keep system default.
+      mode = null;
+    }
     if (!mounted || mode == null) return;
-    setState(() {
-      _themeMode = switch (mode) {
-        'dark' => ThemeMode.dark,
-        'light' => ThemeMode.light,
-        _ => ThemeMode.system,
-      };
-    });
+    setState(() => _themeMode = _themeModeFromName(mode!));
+  }
+
+  ThemeMode _themeModeFromName(String value) {
+    return switch (value) {
+      'dark' => ThemeMode.dark,
+      'light' => ThemeMode.light,
+      _ => ThemeMode.system,
+    };
   }
 
   /// Persists the user's theme preference and applies it immediately.
   Future<void> updateThemeMode(ThemeMode mode) async {
     if (!mounted) return;
     setState(() => _themeMode = mode);
-    await const FlutterSecureStorage().write(
-      key: AppConstants.themeModeKey,
-      value: mode.name,
-    );
+    try {
+      await const FlutterSecureStorage().write(
+        key: AppConstants.themeModeKey,
+        value: mode.name,
+      );
+    } catch (_) {
+      // Preference persistence is best-effort; the in-memory choice stands.
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Initialize the authentication guard to protect private routes.
-    final authGuard = AuthGuard();
-
-    // Set up the application router with the auth guard.
-    final appRouter = AppRouter(authGuard: authGuard);
-
     // Provide all the necessary BLoCs at the root of the widget tree.
     return MultiBlocProvider(
       providers: [
@@ -99,7 +111,7 @@ class _JobPilotAppState extends State<JobPilotApp> {
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: _themeMode,
-        routerConfig: appRouter.router,
+        routerConfig: _appRouter.router,
       ),
     );
   }

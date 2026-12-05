@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -30,11 +33,32 @@ void main() async {
     ),
   );
 
-  // Setup the dependency injection container.
-  configureDependencies();
+  // Report framework and async errors to the console in debug builds instead
+  // of them being silently swallowed by the zone.
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    developer.log(
+      'FlutterError: ${details.exceptionAsString()}',
+      name: 'JobPilot',
+      error: details.exception,
+      stackTrace: details.stack,
+    );
+  };
 
-  // Initialize the global Bloc observer for state change logging.
-  Bloc.observer = AppBlocObserver();
+  runZonedGuarded(() {
+    // Setup the dependency injection container.
+    configureDependencies();
 
-  runApp(const JobPilotApp());
+    // Initialize the global Bloc observer for state change logging.
+    Bloc.observer = AppBlocObserver();
+
+    runApp(const JobPilotApp());
+  }, (error, stack) {
+    developer.log(
+      'Uncaught async error: $error',
+      name: 'JobPilot',
+      error: error,
+      stackTrace: stack,
+    );
+  });
 }

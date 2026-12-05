@@ -33,7 +33,10 @@ class AuthGuard {
     final isPublicRoute = isPublicLocation(path);
 
     if (!isAuthenticated && !isPublicRoute) {
-      return AppConstants.loginRoute;
+      // Preserve the destination so the user lands where they intended after
+      // logging in instead of always being dropped on the dashboard.
+      return '${AppConstants.loginRoute}?${AppConstants.redirectFromKey}='
+          '${Uri.encodeQueryComponent(path)}';
     }
 
     if (isAuthenticated && isPublicRoute && path != AppConstants.splashRoute) {
@@ -46,7 +49,7 @@ class AuthGuard {
   Future<bool> _isLoggedIn() async {
     try {
       final token = await _storage.read(key: AppConstants.authTokenKey);
-      return token != null && token.isNotEmpty;
+      return token != null && token.trim().isNotEmpty;
     } catch (_) {
       return false;
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
@@ -22,11 +23,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
+  bool _isCompleting = false;
+
   Future<void> _completeOnboarding(String destination) async {
-    await _storage.write(
-      key: AppConstants.onboardingDoneKey,
-      value: 'true',
-    );
+    // Guard against double taps firing navigation twice.
+    if (_isCompleting) return;
+    _isCompleting = true;
+    HapticFeedback.selectionClick();
+    try {
+      await _storage.write(
+        key: AppConstants.onboardingDoneKey,
+        value: 'true',
+      );
+    } catch (_) {
+      // Storage failures must not stop the user from entering the app.
+    }
     if (mounted) {
       context.go(destination);
     }
@@ -51,7 +62,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: PageView(
                 controller: _pageController,
                 physics: const BouncingScrollPhysics(),
-                onPageChanged: (page) => setState(() => _currentPage = page),
+                onPageChanged: (page) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _currentPage = page);
+                },
                 children: [
                   _buildPage(
                     icon: Icons.work_outline,
@@ -81,6 +95,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   height: 48,
                   child: ElevatedButton(
                     onPressed: () {
+                      HapticFeedback.selectionClick();
                       _pageController.nextPage(
                         duration: const Duration(milliseconds: 300),
                         curve: Curves.easeInOut,

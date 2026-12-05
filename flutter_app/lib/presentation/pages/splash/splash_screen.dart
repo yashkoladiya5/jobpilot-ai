@@ -21,10 +21,15 @@ class _SplashScreenState extends State<SplashScreen>
   final _storage = const FlutterSecureStorage();
   late final AnimationController _animController;
   late final Animation<double> _fadeAnimation;
+  DateTime? _startedAt;
+
+  /// Minimum time the branded splash stays visible so it does not flash.
+  static const _minSplashDuration = Duration(milliseconds: 700);
 
   @override
   void initState() {
     super.initState();
+    _startedAt = DateTime.now();
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
@@ -49,7 +54,8 @@ class _SplashScreenState extends State<SplashScreen>
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) async {
         state.whenOrNull(
-          authenticated: (user, isExpiring) => context.go(AppConstants.dashboardRoute),
+          authenticated: (user, isExpiring) =>
+              _navigateAfterMinimumDelay(AppConstants.dashboardRoute),
           unauthenticated: (_) => _handleUnauthenticated(),
           authError: (_) => _handleUnauthenticated(),
         );
@@ -104,6 +110,18 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  Future<void> _navigateAfterMinimumDelay(String destination) async {
+    final startedAt = _startedAt;
+    if (startedAt != null) {
+      final elapsed = DateTime.now().difference(startedAt);
+      final remaining = _minSplashDuration - elapsed;
+      if (remaining > Duration.zero) {
+        await Future<void>.delayed(remaining);
+      }
+    }
+    if (mounted) context.go(destination);
+  }
+
   Future<void> _handleUnauthenticated() async {
     String? onboardingDone;
     try {
@@ -113,12 +131,10 @@ class _SplashScreenState extends State<SplashScreen>
       // Storage failures must not trap the user on the splash screen.
       onboardingDone = null;
     }
-    if (mounted) {
-      if (onboardingDone == null) {
-        context.go(AppConstants.onboardingRoute);
-      } else {
-        context.go(AppConstants.loginRoute);
-      }
-    }
+    if (!mounted) return;
+    final destination = onboardingDone == null
+        ? AppConstants.onboardingRoute
+        : AppConstants.loginRoute;
+    await _navigateAfterMinimumDelay(destination);
   }
 }

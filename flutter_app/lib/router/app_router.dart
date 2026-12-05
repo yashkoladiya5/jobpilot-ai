@@ -38,38 +38,8 @@ class AppRouter {
     initialLocation: AppConstants.splashRoute,
     redirect: (context, state) => authGuard.guard(context, state),
     // Friendly fallback instead of a blank screen for unmatched deep links.
-    errorBuilder: (context, state) => Scaffold(
-      appBar: AppBar(title: const Text('Page Not Found')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.map_outlined,
-              size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'This page does not exist',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              state.error?.toString() ?? 'The link you followed may be broken.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => context.go(AppConstants.dashboardRoute),
-              child: const Text('Back to Dashboard'),
-            ),
-          ],
-        ),
-      ),
+    errorBuilder: (context, state) => _RouteErrorPage(
+      detail: state.error?.toString(),
     ),
     routes: [
       GoRoute(
@@ -245,6 +215,67 @@ class AppRouter {
       ),
     ],
   );
+}
+
+/// Full-screen fallback shown when navigation cannot resolve a destination.
+class _RouteErrorPage extends StatelessWidget {
+  final String? detail;
+
+  const _RouteErrorPage({this.detail});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Page Not Found')),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 48,
+                maxWidth: 480,
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.map_outlined,
+                      size: 64,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'This page does not exist',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      detail ?? 'The link you followed may be broken.',
+                      textAlign: TextAlign.center,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () => context.go(AppConstants.dashboardRoute),
+                      icon: const Icon(Icons.home_outlined, size: 18),
+                      label: const Text('Back to Dashboard'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class AppShell extends StatelessWidget {
