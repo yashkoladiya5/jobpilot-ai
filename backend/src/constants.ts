@@ -45,3 +45,24 @@ if (process.env.NODE_ENV !== "production") {
     );
   }
 }
+
+/** Human-readable labels for each application stage, used in summaries. */
+export const STATUS_LABELS: Record<ApplicationStatus, string> = {
+  SAVED: "Saved",
+  APPLIED: "Applied",
+  INTERVIEW: "Interview",
+  OFFER: "Offer",
+  REJECTED: "Rejected",
+  WITHDRAWN: "Withdrawn",
+};
+
+/** Statuses that usually warrant a follow-up nudge. */
+export const FOLLOW_UP_APPLICATION_STATUSES: ApplicationStatus[] = ["APPLIED", "INTERVIEW"];
+
+/** True when a status no longer moves forward in the pipeline. */
+export const isTerminalStatus = (status: ApplicationStatus): boolean =>
+  TERMINAL_APPLICATION_STATUSES.includes(status);
+
+/** True while an application is still progressing through the funnel. */
+export const isActiveStatus = (status: ApplicationStatus): boolean =>
+  ACTIVE_APPLICATION_STATUSES.includes(status);

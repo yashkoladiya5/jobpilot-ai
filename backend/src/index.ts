@@ -22,6 +22,18 @@ const app = express();
 // Do not advertise the framework version in responses.
 app.disable("x-powered-by");
 
+// Honour proxy headers (ALB/Heroku) so rate limiting and logs see real IPs.
+app.set("trust proxy", 1);
+
+// Minimal hardening headers that require no extra dependency.
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy", "geolocation=(), camera=(), microphone=()");
+  next();
+});
+
 // Enable Cross-Origin Resource Sharing (CORS) with configurable origin
 app.use(cors({
   origin: config.corsOrigin,
@@ -36,7 +48,15 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // Liveness probe for containers and load balancers; kept outside the API
 // prefix so it works even when routes fail to mount.
 app.get("/health", (_req, res) => {
-  res.status(200).json({ success: true, message: "OK", data: { uptime: process.uptime() } });
+  res.status(200).json({
+    success: true,
+    message: "OK",
+    data: {
+      uptime: process.uptime(),
+      environment: config.nodeEnv,
+      rateLimitingEnabled: config.enableRateLimiting,
+    },
+  });
 });
 
 const morganStream = { write: (message: string) => logger.http(message.trim()) };

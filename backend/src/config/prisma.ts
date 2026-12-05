@@ -33,3 +33,26 @@ if (config.nodeEnv === 'development') {
 }
 
 export default prisma;
+
+/**
+ * Cheap connectivity check used by readiness probes. Returns false instead of
+ * throwing so callers can decide how to respond.
+ */
+export const checkDatabaseConnection = async (): Promise<boolean> => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return true;
+  } catch (error) {
+    logger.error("[prisma] connectivity check failed", { error });
+    return false;
+  }
+};
+
+/** Closes the Prisma connection pool; safe to call during shutdown. */
+export const disconnectPrisma = async (): Promise<void> => {
+  try {
+    await prisma.$disconnect();
+  } catch (error) {
+    logger.warn("[prisma] disconnect failed", { error });
+  }
+};

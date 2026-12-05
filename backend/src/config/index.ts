@@ -22,7 +22,22 @@ export const config = {
   enableRateLimiting: process.env.ENABLE_RATE_LIMITING !== 'false', // Enabled by default
   isProduction: process.env.NODE_ENV === "production",
   isTest: process.env.NODE_ENV === "test",
+  isDevelopment: process.env.NODE_ENV === "development" || !process.env.NODE_ENV,
+  maxFileSizeMb: Math.max(1, Math.round(parseIntWithDefault(process.env.MAX_FILE_SIZE, 5242880) / (1024 * 1024))),
+  /** Comma-separated CORS_ORIGIN values expanded into an explicit list. */
+  corsOrigins: (process.env.CORS_ORIGIN || "*")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0),
 };
+
+/** Non-sensitive configuration safe to expose on health/debug endpoints. */
+export const publicConfig = {
+  nodeEnv: config.nodeEnv,
+  apiPrefix: config.apiPrefix,
+  maxFileSizeMb: config.maxFileSizeMb,
+  rateLimitingEnabled: config.enableRateLimiting,
+} as const;
 
 // Fail loudly (at startup) when production would run with the default JWT
 // secret: any attacker knowing this public default could mint valid tokens.
