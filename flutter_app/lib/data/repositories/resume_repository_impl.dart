@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/errors/dio_error_mapper.dart';
 import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/data/datasources/remote/resume_remote_datasource.dart';
@@ -57,6 +58,23 @@ class ResumeRepositoryImpl implements ResumeRepository {
       return const Left(
         Failure.validationFailure(
           message: 'Resume file not found. Please pick the file again.',
+        ),
+      );
+    }
+    final sizeInBytes = file.lengthSync();
+    if (sizeInBytes == 0) {
+      return const Left(
+        Failure.validationFailure(
+          message: 'This file is empty. Please choose a resume with content.',
+        ),
+      );
+    }
+    if (sizeInBytes > AppConstants.maxResumeFileSizeBytes) {
+      const limitMb = AppConstants.maxResumeFileSizeBytes ~/ (1024 * 1024);
+      return const Left(
+        Failure.validationFailure(
+          message: 'Resume file is too large. Please upload a file under '
+              '${limitMb}MB.',
         ),
       );
     }

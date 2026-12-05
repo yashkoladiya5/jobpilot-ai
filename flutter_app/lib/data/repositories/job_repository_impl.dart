@@ -67,16 +67,24 @@ class JobRepositoryImpl implements JobRepository {
         ),
       );
     }
+    final jobUrl = _clean(params.jobUrl);
+    final urlError = _validateUrl(jobUrl);
+    if (urlError != null) {
+      return Left(Failure.validationFailure(message: urlError));
+    }
     return _guard(() async {
       final data = {
         'companyName': companyName,
         'role': role,
-        if (params.jobUrl != null) 'jobUrl': params.jobUrl,
-        if (params.salaryRange != null) 'salaryRange': params.salaryRange,
-        if (params.location != null) 'location': params.location,
+        'jobUrl': ?jobUrl,
+        if (_clean(params.salaryRange) != null)
+          'salaryRange': _clean(params.salaryRange),
+        if (_clean(params.location) != null)
+          'location': _clean(params.location),
         if (params.status != null) 'status': params.status!.value,
-        if (params.notes != null) 'notes': params.notes,
-        if (params.resumeId != null) 'resumeId': params.resumeId,
+        if (_clean(params.notes) != null) 'notes': _clean(params.notes),
+        if (_clean(params.resumeId) != null)
+          'resumeId': _clean(params.resumeId),
         if (params.appliedDate != null)
           'appliedDate': params.appliedDate!.toIso8601String(),
       };
@@ -100,15 +108,24 @@ class JobRepositoryImpl implements JobRepository {
         Failure.validationFailure(message: 'Job id cannot be empty'),
       );
     }
+    final jobUrl = _clean(params.jobUrl);
+    final urlError = _validateUrl(jobUrl);
+    if (urlError != null) {
+      return Left(Failure.validationFailure(message: urlError));
+    }
     final data = <String, dynamic>{
-      if (params.companyName != null) 'companyName': params.companyName,
-      if (params.role != null) 'role': params.role,
-      if (params.jobUrl != null) 'jobUrl': params.jobUrl,
-      if (params.salaryRange != null) 'salaryRange': params.salaryRange,
-      if (params.location != null) 'location': params.location,
+      if (_clean(params.companyName) != null)
+        'companyName': _clean(params.companyName),
+      if (_clean(params.role) != null) 'role': _clean(params.role),
+      'jobUrl': ?jobUrl,
+      if (_clean(params.salaryRange) != null)
+        'salaryRange': _clean(params.salaryRange),
+      if (_clean(params.location) != null)
+        'location': _clean(params.location),
       if (params.status != null) 'status': params.status!.value,
-      if (params.notes != null) 'notes': params.notes,
-      if (params.resumeId != null) 'resumeId': params.resumeId,
+      if (_clean(params.notes) != null) 'notes': _clean(params.notes),
+      if (_clean(params.resumeId) != null)
+        'resumeId': _clean(params.resumeId),
       if (params.appliedDate != null)
         'appliedDate': params.appliedDate!.toIso8601String(),
     };
@@ -193,6 +210,27 @@ Future<Either<Failure, T>> _guard<T>(
   } catch (e) {
     return Left(Failure.unknownFailure(message: 'Unexpected error: $e'));
   }
+}
+
+/// Trims optional text fields, treating blank strings as absent so empty
+/// values are never sent to the backend.
+String? _clean(String? value) {
+  final trimmed = value?.trim();
+  return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+}
+
+/// Returns a validation message when [value] is not an http(s) URL.
+String? _validateUrl(String? value, {String fieldName = 'Job URL'}) {
+  if (value == null) return null;
+  final uri = Uri.tryParse(value);
+  if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
+    return '$fieldName must be a valid link (e.g. https://example.com/job)';
+  }
+  final scheme = uri.scheme.toLowerCase();
+  if (scheme != 'http' && scheme != 'https') {
+    return '$fieldName must start with http:// or https://';
+  }
+  return null;
 }
 
 Map<String, dynamic> _parseMap(dynamic data) {

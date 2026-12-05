@@ -30,6 +30,25 @@ class ApiResponseModel<T> {
   /// True when the request failed according to the backend envelope.
   bool get isFailure => !success;
 
+  /// True when the envelope reports success and carries a non-null payload.
+  bool get hasData => success && data != null;
+
+  /// The trimmed backend message, or [fallback] when it is blank.
+  String messageOr(String fallback) {
+    final trimmed = message.trim();
+    return trimmed.isEmpty ? fallback : trimmed;
+  }
+
+  ApiResponseModel<R> mapData<R>(R Function(T data) transform) {
+    final payload = data;
+    return ApiResponseModel<R>(
+      success: success,
+      message: message,
+      data: payload == null ? null : transform(payload),
+      meta: meta,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'success': success,
         'message': message,

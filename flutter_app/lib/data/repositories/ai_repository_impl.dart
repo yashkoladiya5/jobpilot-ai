@@ -19,6 +19,10 @@ class AiRepositoryImpl implements AiRepository {
 
   AiRepositoryImpl(this._remoteDataSource);
 
+  /// AI requests are billed per call, so accidentally pasted snippets are
+  /// rejected before reaching the backend.
+  static const int _minDescriptionLength = 30;
+
   // Resume Analysis
 
   @override
@@ -84,10 +88,18 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Job description cannot be empty'),
       );
     }
+    if (description.length < _minDescriptionLength) {
+      return const Left(
+        Failure.validationFailure(
+          message: 'Job description looks too short. Please paste the full '
+              'description before analyzing.',
+        ),
+      );
+    }
     return _guard(() async {
       final response = await _remoteDataSource.analyzeJobDescription(
         description,
-        jobId: jobId,
+        jobId: _clean(jobId),
       );
       return _envelopeObject(
         response,
@@ -144,6 +156,14 @@ class AiRepositoryImpl implements AiRepository {
     if (description.isEmpty) {
       return const Left(
         Failure.validationFailure(message: 'Job description cannot be empty'),
+      );
+    }
+    if (description.length < _minDescriptionLength) {
+      return const Left(
+        Failure.validationFailure(
+          message: 'Job description looks too short. Please paste the full '
+              'description before matching.',
+        ),
       );
     }
     return _guard(() async {
@@ -342,12 +362,21 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Job description cannot be empty'),
       );
     }
+    if (description.length < _minDescriptionLength) {
+      return const Left(
+        Failure.validationFailure(
+          message: 'Job description looks too short. Please paste the full '
+              'description before generating a cover letter.',
+        ),
+      );
+    }
+    final cleanTone = _clean(tone);
     return _guard(() async {
       final response = await _remoteDataSource.generateCoverLetter(
         id,
         description,
-        jobId: jobId,
-        tone: tone,
+        jobId: _clean(jobId),
+        tone: cleanTone,
       );
       return _envelopeObject(
         response,
@@ -483,4 +512,10 @@ Either<Failure, Map<String, dynamic>> _envelopeMap(
     return Left(_envelopeFailure(apiResponse, fallbackMessage));
   }
   return Right(data);
+}
+
+/// Normalizes optional request fields by trimming blanks to null.
+String? _clean(String? value) {
+  final trimmed = value?.trim();
+  return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
 }

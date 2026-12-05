@@ -14,9 +14,17 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
 
   AnalyticsRepositoryImpl(this._remoteDataSource);
 
+  Future<Either<Failure, PipelineAnalytics>>? _inFlightPipeline;
+
   @override
   Future<Either<Failure, PipelineAnalytics>> getPipelineAnalytics() {
-    return _guard(() async {
+    // Multiple analytics widgets can mount at once; share one request instead
+    // of hitting the backend repeatedly for the same payload.
+    final inFlight = _inFlightPipeline;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final request = _guard(() async {
       final response = await _remoteDataSource.getPipelineAnalytics();
       return _envelopeObject(
         response,
@@ -24,6 +32,8 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         fallbackMessage: 'Failed to get pipeline analytics',
       );
     });
+    _inFlightPipeline = request;
+    return request.whenComplete(() => _inFlightPipeline = null);
   }
 
   @override

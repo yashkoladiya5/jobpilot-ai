@@ -94,6 +94,16 @@ class DashboardRepositoryImpl implements DashboardRepository {
     _cachedStats = null;
     _lastFetchTime = null;
   }
+
+  /// Whether a cached snapshot is currently available for instant rendering.
+  bool get hasCachedStats => _cachedStats != null;
+
+  /// Drops the cache and immediately refetches stats.
+  /// Used by pull-to-refresh so stale data is never shown after a gesture.
+  Future<Either<Failure, DashboardStats>> forceRefresh() {
+    clearCache();
+    return getStats();
+  }
 }
 
 Map<String, dynamic> _parseMap(dynamic data) {
