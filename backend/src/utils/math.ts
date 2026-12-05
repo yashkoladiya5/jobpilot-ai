@@ -54,3 +54,23 @@ export const roundTo = (value: number, decimals = 0): number => {
   const factor = 10 ** Math.min(Math.floor(decimals), 20);
   return Math.round(value * factor) / factor;
 };
+
+/** Arithmetic mean of finite values; returns `fallback` for empty input. */
+export const mean = (values: readonly number[], fallback = 0): number => {
+  const finite = values.filter((value) => Number.isFinite(value));
+  if (finite.length === 0) return fallback;
+  return finite.reduce((sum, value) => sum + value, 0) / finite.length;
+};
+
+/**
+ * Median of finite values (average of the two middle entries for even
+ * counts). Returns `fallback` when no finite values are present.
+ */
+export const median = (values: readonly number[], fallback = 0): number => {
+  const finite = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
+  if (finite.length === 0) return fallback;
+  const middle = Math.floor(finite.length / 2);
+  return finite.length % 2 === 0
+    ? (finite[middle - 1] + finite[middle]) / 2
+    : finite[middle];
+};

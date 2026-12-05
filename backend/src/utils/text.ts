@@ -76,3 +76,23 @@ export const truncateWords = (text: string, maxWords: number, suffix = "…"): s
   if (words.length <= max) return words.join(" ");
   return `${words.slice(0, max).join(" ")}${suffix}`;
 };
+
+/** Collapses all whitespace runs into single spaces and trims the result. */
+export const normalizeWhitespace = (text: string): string =>
+  text.replace(/\s+/g, " ").trim();
+
+/** Removes HTML tags and common entities so AI prompts receive plain text. */
+export const stripHtml = (text: string): string =>
+  text
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** True when the text contains at least one of the given terms (case-insensitive). */
+export const containsAnyTerm = (text: string, terms: readonly string[]): boolean => {
+  if (!text) return false;
+  const haystack = text.toLowerCase();
+  return terms.some((term) => term.trim() !== "" && haystack.includes(term.trim().toLowerCase()));
+};

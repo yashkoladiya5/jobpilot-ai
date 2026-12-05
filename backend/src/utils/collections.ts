@@ -64,3 +64,28 @@ export const groupBy = <T>(items: readonly T[], keyFn: (item: T) => string): Rec
   }
   return groups;
 };
+
+/** Returns the item with the highest `valueFn` score, or undefined when empty. */
+export const maxBy = <T>(items: readonly T[], valueFn: (item: T) => number): T | undefined => {
+  let best: T | undefined;
+  let bestScore = -Infinity;
+  for (const item of items) {
+    const score = valueFn(item);
+    if (Number.isFinite(score) && score > bestScore) {
+      best = item;
+      bestScore = score;
+    }
+  }
+  return best;
+};
+
+/** Splits items into two arrays based on `predicate`, preserving order. */
+export const partition = <T>(
+  items: readonly T[],
+  predicate: (item: T) => boolean
+): [T[], T[]] => {
+  const matching: T[] = [];
+  const rest: T[] = [];
+  for (const item of items) (predicate(item) ? matching : rest).push(item);
+  return [matching, rest];
+};

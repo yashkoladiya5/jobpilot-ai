@@ -57,3 +57,23 @@ export const parseBoolean = (value: unknown, fallback = false): boolean => {
   if (["false", "0", "no", "off"].includes(raw)) return false;
   return fallback;
 };
+/**
+ * Coerces an unknown value to a finite number, returning `fallback` for
+ * absent, malformed, or non-finite inputs instead of propagating NaN.
+ */
+export const toFiniteNumber = (value: unknown, fallback = 0): number => {
+  if (value === undefined || value === null || value === "") return fallback;
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+/**
+ * Parses an unknown value as a non-negative integer, falling back when the
+ * value is absent or negative. Unlike `parseIntWithDefault`, trailing garbage
+ * is rejected rather than silently truncated.
+ */
+export const parseNonNegativeInt = (value: unknown, fallback = 0): number => {
+  if (value === undefined || value === null || value === "") return fallback;
+  const raw = String(value).trim();
+  return /^\d+$/.test(raw) ? parseInt(raw, 10) : fallback;
+};

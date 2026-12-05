@@ -69,3 +69,20 @@ export const startOfMonthUtc = (date: Date): Date => {
   if (Number.isNaN(date.getTime())) return date;
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 };
+
+/**
+ * Returns a UTC-normalized copy of `date` truncated to the Monday of its week,
+ * matching the weekly bucket keys used by analytics summaries.
+ */
+export const startOfWeekUtc = (date: Date): Date => {
+  if (Number.isNaN(date.getTime())) return date;
+  const start = startOfDayUtc(date);
+  const offset = (start.getUTCDay() + 6) % 7; // Monday = 0
+  return addDays(start, -offset);
+};
+
+/** True when both dates fall on the same UTC calendar day. */
+export const isSameDayUtc = (a: Date, b: Date): boolean => {
+  const first = dateKey(a);
+  return first !== "" && first === dateKey(b);
+};
