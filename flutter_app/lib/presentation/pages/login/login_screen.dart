@@ -19,12 +19,14 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _passwordFocus = FocusNode();
   bool _obscurePassword = true;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -80,6 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Icons.work_history_rounded,
                       size: 68,
                       color: theme.colorScheme.primary,
+                      semanticLabel: '${AppConstants.appName} logo',
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -100,7 +103,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                     ),
                     SizedBox(height: size.height * 0.04),
-                    Form(
+                    AutofillGroup(
+                      child: Form(
                       key: _formKey,
                       child: Column(
                         children: [
@@ -112,6 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             keyboardType: TextInputType.emailAddress,
                             textInputAction: TextInputAction.next,
                             autofillHints: const [AutofillHints.email],
+                            onSubmitted: (_) => _passwordFocus.requestFocus(),
                             validator: Validators.email,
                           ),
                           const SizedBox(height: 16),
@@ -121,6 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             hint: 'Enter your password',
                             prefixIcon: Icons.lock_outlined,
                             obscureText: _obscurePassword,
+                            focusNode: _passwordFocus,
                             textInputAction: TextInputAction.done,
                             onSubmitted: (_) => _onSubmit(),
                             autofillHints: const [AutofillHints.password],
@@ -172,6 +178,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   ],
                 ),

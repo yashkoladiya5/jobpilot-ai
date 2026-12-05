@@ -79,6 +79,8 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
     return RefreshIndicator(
       onRefresh: _onRefresh,
       child: ListView.builder(
+        // Keep pull-to-refresh working even when the list is short.
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(top: 8, bottom: 20),
         itemCount: analyses.length,
         itemBuilder: (context, index) {
@@ -96,7 +98,10 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
             ? AppColors.warning
             : AppColors.error;
 
-    return Card(
+    return Semantics(
+      button: true,
+      label: 'Open job analysis details',
+      child: Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       child: InkWell(
         onTap: () {
@@ -116,7 +121,7 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
                   color: AppColors.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.work, color: AppColors.primary, size: 24),
+                child: const Icon(Icons.work, color: AppColors.primary, size: 24),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -183,6 +188,7 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

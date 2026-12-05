@@ -27,6 +27,7 @@ class LoadingOverlay extends StatelessWidget {
             child: Semantics(
               scopesRoute: true,
               namesRoute: true,
+              explicitChildNodes: true,
               label: message ?? 'Loading',
               child: AnimatedOpacity(
                 opacity: isLoading ? 1.0 : 0.0,

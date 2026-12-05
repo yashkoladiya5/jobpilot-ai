@@ -27,8 +27,9 @@ class ShimmerPlaceholder extends StatelessWidget {
 
   const ShimmerPlaceholder.circle({
     super.key,
-    required this.width,
-  })  : height = width,
+    required double size,
+  })  : width = size,
+        height = size,
         borderRadius = 0,
         shape = BoxShape.circle;
 

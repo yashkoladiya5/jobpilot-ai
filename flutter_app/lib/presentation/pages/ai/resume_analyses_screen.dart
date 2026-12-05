@@ -75,6 +75,8 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
     return RefreshIndicator(
       onRefresh: _onRefresh,
       child: ListView.builder(
+        // Keep pull-to-refresh working even when the list is short.
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(top: 8, bottom: 16),
         itemCount: analyses.length,
         itemBuilder: (context, index) {
@@ -105,7 +107,9 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              SizedBox(
+              Semantics(
+                label: 'ATS score ${analysis.atsScore} out of 100',
+                child: SizedBox(
                 width: 52,
                 height: 52,
                 child: Stack(
@@ -128,6 +132,7 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
                     ),
                   ],
                 ),
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -146,6 +151,8 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
                     const SizedBox(height: 4),
                     Text(
                       '${analysis.strengths.length} strengths, ${analysis.weaknesses.length} weaknesses',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
                       ),
