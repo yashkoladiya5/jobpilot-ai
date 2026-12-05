@@ -14,7 +14,7 @@ class JobRemoteDataSource {
   }
 
   Future<Map<String, dynamic>> getJobById(String id) async {
-    final response = await _dioClient.get(ApiConstants.jobDetail(id));
+    final response = await _dioClient.get(ApiConstants.jobDetail(id.trim()));
     return _envelopeData(response.data);
   }
 
@@ -26,13 +26,13 @@ class JobRemoteDataSource {
   Future<Map<String, dynamic>> updateJob(
       String id, Map<String, dynamic> data) async {
     final response =
-        await _dioClient.put(ApiConstants.jobDetail(id), data: data);
+        await _dioClient.put(ApiConstants.jobDetail(id.trim()), data: data);
     return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> deleteJob(String id) async {
-    final response = await _dioClient.delete(ApiConstants.jobDetail(id));
-    return _envelopeData(response.data);
+    final response = await _dioClient.delete(ApiConstants.jobDetail(id.trim()));
+    return _envelopeDataOrEmpty(response.data);
   }
 
   Future<Map<String, dynamic>> getJobsAnalytics() async {
@@ -48,6 +48,15 @@ class JobRemoteDataSource {
     );
     return _envelopeData(response.data);
   }
+}
+
+/// Accepts a 204-style empty body from DELETE endpoints as a success rather
+/// than treating it as a malformed response.
+Map<String, dynamic> _envelopeDataOrEmpty(dynamic data) {
+  if (data == null || (data is String && data.trim().isEmpty)) {
+    return const {'success': true};
+  }
+  return _envelopeData(data);
 }
 
 /// Validates that the response body is a JSON object before handing it to the

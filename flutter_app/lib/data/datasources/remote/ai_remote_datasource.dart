@@ -35,8 +35,8 @@ class AiRemoteDataSource {
     final response = await _dioClient.post(
       ApiConstants.jobAnalyze,
       data: {
-        'jobDescription': jobDescription,
-        'jobId': ?jobId,
+        'jobDescription': jobDescription.trim(),
+        'jobId': ?_clean(jobId),
       },
     );
     return _envelopeData(response.data);
@@ -62,8 +62,8 @@ class AiRemoteDataSource {
     final response = await _dioClient.post(
       ApiConstants.match,
       data: {
-        'resumeId': resumeId,
-        'jobDescription': jobDescription,
+        'resumeId': resumeId.trim(),
+        'jobDescription': jobDescription.trim(),
       },
     );
     return _envelopeData(response.data);
@@ -101,8 +101,8 @@ class AiRemoteDataSource {
     final response = await _dioClient.post(
       ApiConstants.interviewAnswer,
       data: {
-        'questionId': questionId,
-        'answer': answer,
+        'questionId': questionId.trim(),
+        'answer': answer.trim(),
       },
     );
     return _envelopeData(response.data);
@@ -143,10 +143,10 @@ class AiRemoteDataSource {
     final response = await _dioClient.post(
       ApiConstants.coverLetterGenerate(),
       data: {
-        'resumeId': resumeId,
-        'jobDescription': jobDescription,
-        'jobId': ?jobId,
-        'tone': ?tone,
+        'resumeId': resumeId.trim(),
+        'jobDescription': jobDescription.trim(),
+        'jobId': ?_clean(jobId),
+        'tone': ?_clean(tone),
       },
     );
     return _envelopeData(response.data);
@@ -161,6 +161,12 @@ class AiRemoteDataSource {
     final response = await _dioClient.get(ApiConstants.coverLetterList);
     return _envelopeData(response.data);
   }
+}
+
+/// Trims optional request fields and drops blanks so they are omitted.
+String? _clean(String? value) {
+  final trimmed = value?.trim();
+  return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
 }
 
 /// Validates that the response body is a JSON object before handing it to the

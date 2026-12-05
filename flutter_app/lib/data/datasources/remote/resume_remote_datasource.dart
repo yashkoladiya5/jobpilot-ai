@@ -33,9 +33,13 @@ class ResumeRemoteDataSource {
   ResumeRemoteDataSource(this._dioClient);
 
   Future<Map<String, dynamic>> uploadResume(String filePath) async {
+    // Send only the base name so server-side storage does not inherit the
+    // device's absolute path or platform-specific separators.
+    final fileName = filePath.split(RegExp(r'[/\\]')).last;
     final formData = FormData.fromMap({
       'resume': await MultipartFile.fromFile(
         filePath,
+        filename: fileName,
         contentType: _contentTypeFor(filePath),
       ),
     });
@@ -52,13 +56,18 @@ class ResumeRemoteDataSource {
   }
 
   Future<Map<String, dynamic>> setPrimaryResume(String id) async {
-    final response = await _dioClient.patch(ApiConstants.resumeSetPrimary(id));
+    final response =
+        await _dioClient.patch(ApiConstants.resumeSetPrimary(id.trim()));
     return _envelopeData(response.data);
   }
 
   Future<Map<String, dynamic>> deleteResume(String id) async {
-    final response = await _dioClient.delete(ApiConstants.resumeDetail(id));
-    return _envelopeData(response.data);
+    final response = await _dioClient.delete(ApiConstants.resumeDetail(id.trim()));
+    final data = response.data;
+    if (data == null || (data is String && data.trim().isEmpty)) {
+      return const {'success': true};
+    }
+    return _envelopeData(data);
   }
 }
 

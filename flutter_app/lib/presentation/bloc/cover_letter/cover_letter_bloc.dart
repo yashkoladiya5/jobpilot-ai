@@ -27,6 +27,7 @@ class CoverLetterBloc extends Bloc<CoverLetterEvent, CoverLetterState> {
     GenerateCoverLetter event,
     Emitter<CoverLetterState> emit,
   ) async {
+    if (state is CoverLetterGenerating) return;
     emit(CoverLetterGenerating());
     final result = await _generateUseCase(
       event.resumeId,
@@ -44,6 +45,7 @@ class CoverLetterBloc extends Bloc<CoverLetterEvent, CoverLetterState> {
     LoadCoverLetters event,
     Emitter<CoverLetterState> emit,
   ) async {
+    if (state is CoverLetterGenerating) return;
     emit(CoverLetterGenerating());
     final result = await _getListUseCase();
     result.fold(
@@ -56,8 +58,14 @@ class CoverLetterBloc extends Bloc<CoverLetterEvent, CoverLetterState> {
     LoadCoverLetter event,
     Emitter<CoverLetterState> emit,
   ) async {
+    final id = event.id.trim();
+    if (id.isEmpty) {
+      emit(CoverLetterError('Cover letter id is required'));
+      return;
+    }
+    if (state is CoverLetterGenerating) return;
     emit(CoverLetterGenerating());
-    final result = await _getUseCase(event.id);
+    final result = await _getUseCase(id);
     result.fold(
       (failure) => emit(CoverLetterError(failure.message)),
       (coverLetter) => emit(CoverLetterLoaded(coverLetter)),

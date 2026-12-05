@@ -34,13 +34,17 @@ class AuthRemoteDataSource {
   /// server exception when the backend returns an unexpected shape.
   Map<String, dynamic> _asMap(Object? data) {
     if (data is Map<String, dynamic>) return data;
-    throw const _MalformedResponseException();
+    // Dio occasionally surfaces loosely typed maps depending on the adapter.
+    if (data is Map) return Map<String, dynamic>.from(data);
+    throw _MalformedResponseException(data.runtimeType);
   }
 }
 
 class _MalformedResponseException implements Exception {
-  const _MalformedResponseException();
+  final Type receivedType;
+  const _MalformedResponseException([this.receivedType = Object]);
 
   @override
-  String toString() => 'Authentication response was not a JSON object';
+  String toString() =>
+      'Authentication response was not a JSON object (received $receivedType)';
 }
