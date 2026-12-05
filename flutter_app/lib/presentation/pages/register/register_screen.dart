@@ -97,6 +97,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       Icons.work_history_rounded,
                       size: 68,
                       color: theme.colorScheme.primary,
+                      semanticLabel: '${AppConstants.appName} logo',
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -117,7 +118,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                     ),
                     SizedBox(height: size.height * 0.03),
-                    Form(
+                    AutofillGroup(
+                      child: Form(
                       key: _formKey,
                       child: Column(
                         children: [
@@ -238,6 +240,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   ],
                 ),

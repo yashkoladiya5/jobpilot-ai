@@ -238,6 +238,7 @@ class _ScoreCardsRow extends StatelessWidget {
     return SizedBox(
       height: 140,
       child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: metrics.length,

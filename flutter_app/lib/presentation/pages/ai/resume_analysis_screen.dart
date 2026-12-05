@@ -199,8 +199,9 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
   }) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      physics: const AlwaysScrollableScrollPhysics(),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.all(16),
       children: [
         if (errorBanner != null) ...[
           _buildErrorBanner(errorBanner),
@@ -501,6 +502,8 @@ class _AnalysisShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(16),
       children: [
         const Center(

@@ -119,8 +119,9 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
   }) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      physics: const AlwaysScrollableScrollPhysics(),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.all(16),
       children: [
         if (errorBanner != null) _buildErrorBanner(errorBanner),
         const SizedBox(height: 8),
@@ -563,6 +564,8 @@ class _ResultShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(16),
       children: [
         const Center(
