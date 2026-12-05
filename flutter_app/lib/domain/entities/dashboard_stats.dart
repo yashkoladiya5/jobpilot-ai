@@ -26,6 +26,26 @@ class DashboardStats with _$DashboardStats {
 
   /// True when the account has no tracked activity at all.
   bool get isEmpty => totalApplications == 0 && resumeCount == 0;
+
+  int get interviewCount => countFor('INTERVIEW');
+  int get offerCount => countFor('OFFER');
+  int get rejectedCount => countFor('REJECTED');
+
+  /// Applications that are still in play (not rejected or withdrawn).
+  int get activeApplications {
+    final closed = rejectedCount + countFor('WITHDRAWN');
+    final remaining = totalApplications - closed;
+    return remaining < 0 ? 0 : remaining;
+  }
+
+  /// Interview conversion as a percentage of all applications, 0 when empty.
+  double get interviewRate {
+    if (totalApplications <= 0) return 0;
+    return (interviewCount / totalApplications) * 100;
+  }
+
+  /// True when at least one application was updated in the recent window.
+  bool get hasRecentActivity => recentActivity > 0;
 }
 
 @freezed

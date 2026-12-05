@@ -23,21 +23,30 @@ class CoverLetter {
 
   factory CoverLetter.fromJson(Map<String, dynamic> json) => CoverLetter(
         id: json['id'] as String,
-        resumeId: json['resumeId'] as String,
+        resumeId: json['resumeId'] as String? ?? '',
         resumeFileName: json['resumeFileName'] as String? ??
             ((json['resume'] as Map<String, dynamic>?)?['fileName']
                     as String?) ??
             '',
         jobId: json['jobId'] as String?,
-        jobDescription: json['jobDescription'] as String,
+        jobDescription: json['jobDescription'] as String? ?? '',
         tone: json['tone'] as String? ?? 'professional',
-        coverLetterText: json['coverLetterText'] as String,
+        coverLetterText: json['coverLetterText'] as String? ?? '',
         status: json['status'] as String? ?? 'COMPLETED',
-        createdAt: DateTime.parse(json['createdAt'] as String),
+        createdAt:
+            DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+                DateTime.now(),
       );
 
   /// Whether generation has finished and the letter is ready to use.
   bool get isReady => status.toUpperCase() == 'COMPLETED';
+
+  /// True while the AI is still generating the letter.
+  bool get isPending =>
+      !isReady && status.toUpperCase() != 'FAILED';
+
+  /// True when the letter was generated for a tracked job application.
+  bool get hasJobLink => jobId != null && jobId!.trim().isNotEmpty;
 
   /// Whole-word count of the letter body for quick quality checks.
   int get wordCount => coverLetterText
@@ -52,5 +61,13 @@ class CoverLetter {
     if (text.isEmpty) return '';
     final firstLine = text.split('\n').first.trim();
     return firstLine.length > 80 ? '${firstLine.substring(0, 80)}…' : firstLine;
+  }
+
+  /// Rough reading time in minutes at ~200 words per minute, minimum 1.
+  int get readingTimeMinutes {
+    final words = wordCount;
+    if (words == 0) return 0;
+    final minutes = (words / 200).ceil();
+    return minutes < 1 ? 1 : minutes;
   }
 }

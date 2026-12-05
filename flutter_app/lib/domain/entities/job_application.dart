@@ -30,6 +30,25 @@ class JobApplication with _$JobApplication {
 
   bool get hasNotes => notes != null && notes!.trim().isNotEmpty;
   bool get hasSalaryInfo => salaryRange != null && salaryRange!.trim().isNotEmpty;
+  bool get hasJobUrl => jobUrl != null && jobUrl!.trim().isNotEmpty;
+
+  /// Location for display, falling back to a muted placeholder when unknown.
+  String get displayLocation {
+    final value = location?.trim();
+    return (value == null || value.isEmpty) ? 'Location not specified' : value;
+  }
+
+  /// Whole days since the application was submitted; never negative even if
+  /// the server clock is slightly ahead of the device.
+  int get daysSinceApplied {
+    final days = DateTime.now().difference(appliedDate).inDays;
+    return days < 0 ? 0 : days;
+  }
+
+  /// Terminal stages that no longer move forward through the pipeline.
+  bool get isClosed =>
+      status == ApplicationStatus.rejected ||
+      status == ApplicationStatus.withdrawn;
 
   /// Company initials (up to two letters) for avatar placeholders.
   String get companyInitials {

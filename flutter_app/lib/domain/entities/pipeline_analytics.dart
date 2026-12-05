@@ -51,6 +51,20 @@ class PipelineAnalytics {
       (a, b) => a.applications >= b.applications ? a : b,
     );
   }
+
+  int get interviewCount => countFor('INTERVIEW');
+  int get offerCount => countFor('OFFER');
+
+  /// True when the pipeline has at least one tracked application.
+  bool get hasData => totalApplications > 0;
+
+  /// Human-readable average time in pipeline, e.g. "12.4 days".
+  String get averageDaysLabel =>
+      '${averageDaysInPipeline.toStringAsFixed(1)} days';
+
+  /// Overall success rate formatted as a percentage string.
+  String get successRateLabel =>
+      '${conversionRates.overallSuccessRate.toStringAsFixed(1)}%';
 }
 
 class StatusCount {

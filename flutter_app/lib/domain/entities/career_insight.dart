@@ -11,9 +11,10 @@ class CareerHistoryPoint {
 
   factory CareerHistoryPoint.fromJson(Map<String, dynamic> json) =>
       CareerHistoryPoint(
-        date: DateTime.parse(json['date'] as String),
-        score: (json['score'] as num).toDouble(),
-        label: json['label'] as String,
+        date: DateTime.tryParse(json['date'] as String? ?? '') ??
+            DateTime.now(),
+        score: (json['score'] as num?)?.toDouble() ?? 0,
+        label: json['label'] as String? ?? '',
       );
 }
 
@@ -41,18 +42,25 @@ class CareerInsight {
   });
 
   factory CareerInsight.fromJson(Map<String, dynamic> json) => CareerInsight(
-        careerScore: (json['careerScore'] as num).toDouble(),
-        interviewReadiness: (json['interviewReadiness'] as num).toDouble(),
-        resumeStrength: (json['resumeStrength'] as num).toDouble(),
-        jobMatchQuality: (json['jobMatchQuality'] as num).toDouble(),
+        careerScore: (json['careerScore'] as num?)?.toDouble() ?? 0,
+        interviewReadiness:
+            (json['interviewReadiness'] as num?)?.toDouble() ?? 0,
+        resumeStrength: (json['resumeStrength'] as num?)?.toDouble() ?? 0,
+        jobMatchQuality: (json['jobMatchQuality'] as num?)?.toDouble() ?? 0,
         applicationSuccessRate:
-            (json['applicationSuccessRate'] as num).toDouble(),
-        skillGaps: List<String>.from(json['skillGaps'] as List),
-        recommendations: List<String>.from(json['recommendations'] as List),
+            (json['applicationSuccessRate'] as num?)?.toDouble() ?? 0,
+        skillGaps: List<String>.from(
+          (json['skillGaps'] as List?) ?? const [],
+        ),
+        recommendations: List<String>.from(
+          (json['recommendations'] as List?) ?? const [],
+        ),
         history: (json['weeklyProgress'] as List?)
-                ?.map((e) =>
-                    CareerHistoryPoint.fromJson(e as Map<String, dynamic>))
-                .toList() ?? [],
+                ?.whereType<Map>()
+                .map((e) =>
+                    CareerHistoryPoint.fromJson(Map<String, dynamic>.from(e)))
+                .toList() ??
+            [],
       );
 
   /// Average of all tracked health dimensions as a 0-100 score.
@@ -70,4 +78,22 @@ class CareerInsight {
 
   /// True when at least one skill gap was flagged for follow-up.
   bool get hasSkillGaps => skillGaps.isNotEmpty;
+
+  /// True when trend history exists for a sparkline/chart view.
+  bool get hasHistory => history.isNotEmpty;
+
+  /// Up to [limit] gaps, most relevant first as returned by the backend.
+  List<String> topSkillGaps([int limit = 3]) {
+    if (limit <= 0) return const [];
+    return skillGaps.take(limit).toList();
+  }
+
+  /// Coarse 0-100 score band label for badges and summaries.
+  String get overallBand {
+    final score = overallHealth;
+    if (score >= 80) return 'Excellent';
+    if (score >= 60) return 'Strong';
+    if (score >= 40) return 'Developing';
+    return 'Needs work';
+  }
 }
