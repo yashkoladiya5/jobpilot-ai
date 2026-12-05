@@ -74,6 +74,12 @@ class AuthTextField extends StatelessWidget {
       inputFormatters: inputFormatters,
       enableSuggestions: enableSuggestions && !obscureText,
       autocorrect: autocorrect && !obscureText,
+      // Do not feed password/email keystrokes into the on-device learning
+      // model; only enable personalization for non-sensitive fields.
+      enableIMEPersonalizedLearning: !obscureText,
+      // Tapping anywhere outside the field dismisses the keyboard, which is
+      // what users expect on long auth forms.
+      onTapOutside: (_) => FocusScope.of(context).unfocus(),
       buildCounter:
           maxLength == null
               ? null

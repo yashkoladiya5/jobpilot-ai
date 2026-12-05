@@ -234,6 +234,8 @@ class _ResumeScreenState extends State<ResumeScreen> {
         }
       },
       child: ListView.builder(
+        // Keep pull-to-refresh available when the list is short.
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(top: 10, bottom: 96),
         itemCount: resumes.length + 1,
         itemBuilder: (context, index) {

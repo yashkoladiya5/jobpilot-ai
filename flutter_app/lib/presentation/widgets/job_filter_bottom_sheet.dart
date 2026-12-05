@@ -39,6 +39,16 @@ class JobFilterOptions {
     return count;
   }
 
+  /// Filter set with nothing applied, used to reset the sheet.
+  static const JobFilterOptions empty = JobFilterOptions();
+
+  /// Toggles a single status while preserving every other filter.
+  JobFilterOptions toggleStatus(ApplicationStatus status) {
+    final next = Set<ApplicationStatus>.of(statuses);
+    if (!next.remove(status)) next.add(status);
+    return copyWith(statuses: next);
+  }
+
   JobFilterOptions copyWith({
     Set<ApplicationStatus>? statuses,
     String? locationType,
@@ -56,6 +66,19 @@ class JobFilterOptions {
       dateRange: dateRange ?? this.dateRange,
     );
   }
+}
+
+/// True when [job] passes all currently applied filters.
+bool jobMatchesFilters(
+  JobApplication job,
+  JobFilterOptions filters,
+) {
+  if (filters.statuses.isNotEmpty && !filters.statuses.contains(job.status)) {
+    return false;
+  }
+  if (filters.favoritesOnly && !job.isFavorite) return false;
+  if (filters.withNotesOnly && !job.hasNotes) return false;
+  return true;
 }
 
 class JobFilterBottomSheet extends StatefulWidget {

@@ -131,14 +131,33 @@ class JobsKanbanView extends StatelessWidget {
                             ),
                           ),
                         )
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(8),
-                          itemCount: columnJobs.length,
-                          itemBuilder: (context, idx) {
-                            final job = columnJobs[idx];
-                            return _buildDraggableJobCard(context, job);
-                          },
-                        ),
+                      : columnJobs.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(
+                                  'No ${status.label.toLowerCase()} applications',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.45),
+                                      ),
+                                ),
+                              ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.all(8),
+                              itemCount: columnJobs.length,
+                              itemBuilder: (context, idx) {
+                                final job = columnJobs[idx];
+                                return _buildDraggableJobCard(context, job);
+                              },
+                            ),
                 );
               },
             ),

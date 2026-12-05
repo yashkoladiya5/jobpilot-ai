@@ -25,7 +25,10 @@ class ResumeCard extends StatelessWidget {
     final mimeType = resume.mimeType?.toLowerCase() ?? '';
     final isPdf = mimeType.contains('pdf');
 
-    return Card(
+    return Semantics(
+      button: onTap != null,
+      label: 'Resume ${resume.fileName}${isPrimary ? ', primary resume' : ''}',
+      child: Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: InkWell(
         onTap: onTap,
@@ -85,6 +88,7 @@ class ResumeCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

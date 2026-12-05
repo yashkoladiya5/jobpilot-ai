@@ -325,6 +325,9 @@ class _JobsListScreenState extends State<JobsListScreen> {
             );
 
       return CustomScrollView(
+        // Allow pull-to-refresh even when the empty state is shorter than
+        // the viewport.
+        physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: _buildSearchAndFilterBar()),
           SliverFillRemaining(child: emptyState),
@@ -333,6 +336,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
     }
 
     return CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: _buildSearchAndFilterBar()),
           SliverList(
