@@ -29,7 +29,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     LoginSubmitted event,
     Emitter<AuthState> emit,
   ) async {
-    final email = event.email.trim();
+    if (state is AuthLoading) return; // Ignore double taps while in flight.
+    final email = event.email.trim().toLowerCase();
     if (email.isEmpty || event.password.isEmpty) {
       emit(const AuthError(message: 'Email and password are required'));
       return;
@@ -46,10 +47,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     RegisterSubmitted event,
     Emitter<AuthState> emit,
   ) async {
-    final email = event.email.trim();
+    if (state is AuthLoading) return; // Ignore double taps while in flight.
+    final email = event.email.trim().toLowerCase();
     final name = event.name.trim();
     if (email.isEmpty || event.password.isEmpty || name.isEmpty) {
       emit(const AuthError(message: 'All fields are required to register'));
+      return;
+    }
+    if (name.length < 2) {
+      emit(const AuthError(message: 'Name must be at least 2 characters'));
       return;
     }
     emit(const AuthLoading());

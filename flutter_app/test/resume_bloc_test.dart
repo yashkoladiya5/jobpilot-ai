@@ -113,7 +113,9 @@ void main() {
     build: () => resumeBloc,
     act: (bloc) => bloc.add(const UploadResume('/path/to/file.exe')),
     expect: () => [
-      const ResumeError('Invalid file format. Only PDF, DOC, and DOCX are allowed.'),
+      const ResumeError(
+        'Invalid file format. Only PDF, DOC, DOCX, and TXT are allowed.',
+      ),
     ],
   );
 

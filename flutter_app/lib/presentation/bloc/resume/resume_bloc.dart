@@ -40,8 +40,13 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     Emitter<ResumeState> emit,
   ) async {
     final filePath = event.filePath.toLowerCase();
-    if (!filePath.endsWith('.pdf') && !filePath.endsWith('.doc') && !filePath.endsWith('.docx')) {
-      emit(const ResumeError('Invalid file format. Only PDF, DOC, and DOCX are allowed.'));
+    if (!filePath.endsWith('.pdf') &&
+        !filePath.endsWith('.doc') &&
+        !filePath.endsWith('.docx') &&
+        !filePath.endsWith('.txt')) {
+      emit(const ResumeError(
+        'Invalid file format. Only PDF, DOC, DOCX, and TXT are allowed.',
+      ));
       return;
     }
     
@@ -60,8 +65,13 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     DeleteResume event,
     Emitter<ResumeState> emit,
   ) async {
+    final id = event.id.trim();
+    if (id.isEmpty) {
+      emit(const ResumeError('Resume id is required'));
+      return;
+    }
     emit(const ResumeLoading());
-    final result = await _deleteResumeUseCase(event.id);
+    final result = await _deleteResumeUseCase(id);
     await result.fold(
       (failure) async => emit(ResumeError(_mapFailureToMessage(failure))),
       (_) async {
@@ -75,8 +85,13 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     SetPrimaryResume event,
     Emitter<ResumeState> emit,
   ) async {
+    final id = event.id.trim();
+    if (id.isEmpty) {
+      emit(const ResumeError('Resume id is required'));
+      return;
+    }
     emit(const ResumeLoading());
-    final result = await _setPrimaryResumeUseCase(event.id);
+    final result = await _setPrimaryResumeUseCase(id);
     await result.fold(
       (failure) async => emit(ResumeError(_mapFailureToMessage(failure))),
       (_) async {

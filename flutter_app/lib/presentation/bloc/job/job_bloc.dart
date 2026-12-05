@@ -51,8 +51,13 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     LoadJobDetail event,
     Emitter<JobState> emit,
   ) async {
+    final id = event.id.trim();
+    if (id.isEmpty) {
+      emit(const JobError('Job id is required'));
+      return;
+    }
     emit(const JobLoading());
-    final result = await getJobUseCase(event.id);
+    final result = await getJobUseCase(id);
     result.fold(
       (failure) => emit(JobError(failure.message)),
       (job) => emit(JobDetailLoaded(job)),
@@ -106,8 +111,13 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     DeleteJob event,
     Emitter<JobState> emit,
   ) async {
+    final id = event.id.trim();
+    if (id.isEmpty) {
+      emit(const JobError('Job id is required'));
+      return;
+    }
     emit(const JobLoading());
-    final result = await deleteJobUseCase(event.id);
+    final result = await deleteJobUseCase(id);
     result.fold(
       (failure) => emit(JobError(failure.message)),
       (_) {
@@ -136,6 +146,10 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     final query = event.query.trim();
     if (query.isEmpty) {
       emit(const JobError('Enter a search term to look up applications'));
+      return;
+    }
+    if (query.length < 2) {
+      emit(const JobError('Enter at least 2 characters to search'));
       return;
     }
 

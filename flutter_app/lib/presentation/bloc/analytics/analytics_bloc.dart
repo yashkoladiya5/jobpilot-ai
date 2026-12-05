@@ -28,7 +28,12 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     final result = await _getPipeline();
     result.fold(
       (failure) {
-        if (!isAlreadyLoaded) emit(AnalyticsError(failure.message));
+        if (!isAlreadyLoaded) {
+          emit(AnalyticsError(failure.message));
+        } else if (state is AnalyticsLoaded) {
+          // Clear the refresh spinner when a background refresh fails.
+          emit((state as AnalyticsLoaded).copyWith(isRefreshing: false));
+        }
       },
       (analytics) {
         if (state is AnalyticsLoaded) {
@@ -70,8 +75,15 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     RefreshAllAnalytics event,
     Emitter<AnalyticsState> emit,
   ) async {
-    final hadData = state is AnalyticsLoaded;
-    if (!hadData) emit(AnalyticsLoading());
+    final current = state;
+    // Ignore duplicate refreshes triggered by rapid pull-to-refresh gestures.
+    if (current is AnalyticsLoaded && current.isRefreshing) return;
+    final hadData = current is AnalyticsLoaded;
+    if (!hadData) {
+      emit(AnalyticsLoading());
+    } else {
+      emit(current.copyWith(isRefreshing: true));
+    }
     // Fetch both datasets concurrently to halve the refresh latency.
     final pipelineFuture = _getPipeline();
     final timelineFuture = _getTimeline();

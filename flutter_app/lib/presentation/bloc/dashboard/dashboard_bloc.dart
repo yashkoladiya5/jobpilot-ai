@@ -26,6 +26,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     final hasData = state is DashboardLoaded;
     if (!hasData) emit(const DashboardLoading());
     final result = await getStatsUseCase();
+    if (isClosed) return;
     result.fold(
       (failure) {
         if (!hasData) emit(DashboardError(failure.message));
@@ -45,6 +46,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     try {
       // Simulate an export processing delay
       await Future.delayed(const Duration(seconds: 2));
+      if (isClosed) return;
       emit(DashboardExportSuccess(
         currentState.stats,
         'Data exported successfully to ${event.format} format'
