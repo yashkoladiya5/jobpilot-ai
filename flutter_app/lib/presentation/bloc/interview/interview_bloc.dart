@@ -37,6 +37,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
   ) async {
     emit(InterviewLoading());
     final result = await _getSessionsUseCase();
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(InterviewError(failure.message)),
       (sessions) => emit(InterviewSessionsLoaded(sessions)),
@@ -54,6 +55,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     }
     emit(InterviewLoading());
     final result = await _getSessionUseCase(id);
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(InterviewError(failure.message)),
       (session) => emit(InterviewSessionLoaded(session)),
@@ -85,13 +87,17 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     }
     emit(InterviewAnswerSubmitting());
     final result = await _submitAnswerUseCase(questionId, answer);
+    if (emit.isDone) return;
     await result.fold(
       (failure) async => emit(InterviewError(failure.message)),
       (_) async {
         // Reload the session so the UI reflects the updated question progress.
         final sessionResult = await _getSessionUseCase(sessionId);
+        if (emit.isDone) return;
         sessionResult.fold(
-          (_) => emit(InterviewAnswerSubmitting()),
+          // Do not leave the UI stuck in the submitting state on a failed
+          // reload; surface the failure so the answer can be retried.
+          (failure) => emit(InterviewError(failure.message)),
           (session) => emit(InterviewSessionLoaded(session)),
         );
       },
@@ -109,10 +115,12 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     }
     emit(InterviewLoading());
     final result = await _completeUseCase(id);
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(InterviewError(failure.message)),
       (resultData) async {
         final sessionResult = await _getSessionUseCase(id);
+        if (emit.isDone) return;
         sessionResult.fold(
           (failure) => emit(InterviewError(failure.message)),
           (session) => emit(InterviewResultLoaded(resultData, session)),
@@ -132,7 +140,9 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     }
     emit(InterviewLoading());
     final resultResult = await _getResultUseCase(id);
+    if (emit.isDone) return;
     final sessionResult = await _getSessionUseCase(id);
+    if (emit.isDone) return;
     resultResult.fold(
       (failure) => emit(InterviewError(failure.message)),
       (resultData) => sessionResult.fold(

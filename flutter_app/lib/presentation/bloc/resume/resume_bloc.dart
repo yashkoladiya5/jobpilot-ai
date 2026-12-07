@@ -39,7 +39,11 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     UploadResume event,
     Emitter<ResumeState> emit,
   ) async {
-    final filePath = event.filePath.toLowerCase();
+    final filePath = event.filePath.trim().toLowerCase();
+    if (filePath.isEmpty) {
+      emit(const ResumeError('Select a resume file to upload'));
+      return;
+    }
     if (!filePath.endsWith('.pdf') &&
         !filePath.endsWith('.doc') &&
         !filePath.endsWith('.docx') &&
@@ -51,9 +55,10 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     }
     
     emit(const ResumeLoading());
-    final result = await _uploadResumeUseCase(event.filePath);
+    final result = await _uploadResumeUseCase(filePath);
+    if (emit.isDone) return;
     await result.fold(
-      (failure) async => emit(ResumeError(_mapFailureToMessage(failure))),
+      (failure) async => emit(ResumeError(failure.userMessage)),
       (resume) async {
         emit(UploadSuccess(resume));
         await _loadList(emit);
@@ -72,8 +77,9 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     }
     emit(const ResumeLoading());
     final result = await _deleteResumeUseCase(id);
+    if (emit.isDone) return;
     await result.fold(
-      (failure) async => emit(ResumeError(_mapFailureToMessage(failure))),
+      (failure) async => emit(ResumeError(failure.userMessage)),
       (_) async {
         emit(const ResumeOperationSuccess('Resume deleted successfully'));
         await _loadList(emit);
@@ -92,8 +98,9 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     }
     emit(const ResumeLoading());
     final result = await _setPrimaryResumeUseCase(id);
+    if (emit.isDone) return;
     await result.fold(
-      (failure) async => emit(ResumeError(_mapFailureToMessage(failure))),
+      (failure) async => emit(ResumeError(failure.userMessage)),
       (_) async {
         emit(const ResumeOperationSuccess('Primary resume updated'));
         await _loadList(emit);
@@ -103,21 +110,11 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
 
   Future<void> _loadList(Emitter<ResumeState> emit) async {
     final result = await _getResumesUseCase();
+    if (emit.isDone) return;
     result.fold(
-      (failure) => emit(ResumeError(_mapFailureToMessage(failure))),
+      (failure) => emit(ResumeError(failure.userMessage)),
       (resumes) => emit(ResumesLoaded(resumes)),
     );
   }
 
-  String _mapFailureToMessage(Failure failure) {
-    return failure.maybeWhen(
-      serverFailure: (message, code) => message,
-      networkFailure: (message, code) => message,
-      authFailure: (message, code) => message,
-      validationFailure: (message, code) => message,
-      cacheFailure: (message, code) => message,
-      notFoundFailure: (message, code) => message,
-      orElse: () => failure.message,
-    );
-  }
 }

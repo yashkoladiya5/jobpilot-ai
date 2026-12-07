@@ -41,6 +41,7 @@ class JobBloc extends Bloc<JobEvent, JobState> {
   ) async {
     emit(const JobLoading());
     final result = await getJobsUseCase();
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(JobError(failure.message)),
       (jobs) => emit(JobsLoaded(jobs)),
@@ -58,6 +59,7 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     }
     emit(const JobLoading());
     final result = await getJobUseCase(id);
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(JobError(failure.message)),
       (job) => emit(JobDetailLoaded(job)),
@@ -68,14 +70,16 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     CreateJob event,
     Emitter<JobState> emit,
   ) async {
+    if (state is JobLoading) return;
     final params = event.params;
     if (params.companyName.trim().isEmpty || params.role.trim().isEmpty) {
-       emit(const JobError('Company Name and Role cannot be empty'));
-       return;
+      emit(const JobError('Company Name and Role cannot be empty'));
+      return;
     }
 
     emit(const JobLoading());
     final result = await createJobUseCase(event.params);
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(JobError(failure.message)),
       (_) {
@@ -89,6 +93,12 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     UpdateJob event,
     Emitter<JobState> emit,
   ) async {
+    if (state is JobLoading) return;
+    final id = event.id.trim();
+    if (id.isEmpty) {
+      emit(const JobError('Job id is required'));
+      return;
+    }
     final params = event.params;
     if ((params.companyName ?? '').trim().isEmpty ||
         (params.role ?? '').trim().isEmpty) {
@@ -97,7 +107,8 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     }
 
     emit(const JobLoading());
-    final result = await updateJobUseCase(event.id, params);
+    final result = await updateJobUseCase(id, params);
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(JobError(failure.message)),
       (_) {
@@ -116,8 +127,10 @@ class JobBloc extends Bloc<JobEvent, JobState> {
       emit(const JobError('Job id is required'));
       return;
     }
+    if (state is JobLoading) return;
     emit(const JobLoading());
     final result = await deleteJobUseCase(id);
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(JobError(failure.message)),
       (_) {
@@ -133,6 +146,7 @@ class JobBloc extends Bloc<JobEvent, JobState> {
   ) async {
     emit(const JobLoading());
     final result = await jobRepository.getJobsAnalytics();
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(JobError(failure.message)),
       (analytics) => emit(AnalyticsLoaded(analytics)),
@@ -155,6 +169,7 @@ class JobBloc extends Bloc<JobEvent, JobState> {
 
     emit(const JobLoading());
     final result = await jobRepository.searchJobs(query);
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(JobError(failure.message)),
       (results) => emit(SearchResultsLoaded(results)),

@@ -35,8 +35,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(const AuthError(message: 'Email and password are required'));
       return;
     }
+    if (!email.contains('@') || !email.contains('.')) {
+      emit(const AuthError(message: 'Please enter a valid email address'));
+      return;
+    }
     emit(const AuthLoading());
     final result = await _loginUseCase(email, event.password);
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(AuthError(message: failure.message)),
       (user) => emit(Authenticated(user: user)),
@@ -61,6 +66,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     final result =
         await _registerUseCase(email, event.password, name);
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(AuthError(message: failure.message)),
       (user) => emit(Authenticated(user: user)),
@@ -74,8 +80,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     try {
       final isAuth = await _loginUseCase.repository.isAuthenticated();
+      if (emit.isDone) return;
       if (isAuth) {
         final result = await _loginUseCase.repository.getMe();
+        if (emit.isDone) return;
         result.fold(
           (failure) => emit(const Unauthenticated()),
           (user) => emit(Authenticated(user: user)),
@@ -94,6 +102,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(const AuthLoading());
     final result = await _logoutUseCase();
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(AuthError(message: failure.message)),
       (_) => emit(const Unauthenticated()),
