@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
@@ -53,7 +54,12 @@ class _LoginScreenState extends State<LoginScreen> {
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           state.whenOrNull(
-            authenticated: (_, _) => context.go(AppConstants.dashboardRoute),
+            authenticated: (_, _) {
+              // Let the platform password manager persist the credentials
+              // now that the sign-in was accepted.
+              TextInput.finishAutofillContext();
+              context.go(AppConstants.dashboardRoute);
+            },
             authError: (message) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -74,7 +80,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-                child: Column(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     SizedBox(height: size.height * 0.08),
@@ -161,7 +169,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                       width: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
                                       ),
                                     )
                                   : const Text('Sign In'),
@@ -181,6 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     ),
                   ],
+                  ),
                 ),
               ),
             ),

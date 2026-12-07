@@ -135,7 +135,6 @@ class _MatchingScreenState extends State<MatchingScreen> {
                               height: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
                               ),
                             )
                           : const Icon(Icons.compare_arrows, size: 20),

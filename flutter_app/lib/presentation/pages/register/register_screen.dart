@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
@@ -68,7 +69,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           state.whenOrNull(
-            authenticated: (_, _) => context.go(AppConstants.dashboardRoute),
+            authenticated: (_, _) {
+              TextInput.finishAutofillContext();
+              context.go(AppConstants.dashboardRoute);
+            },
             authError: (message) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -132,6 +136,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             textCapitalization: TextCapitalization.words,
                             textInputAction: TextInputAction.next,
                             autofillHints: const [AutofillHints.name],
+                            inputFormatters: [
+                              LengthLimitingTextInputFormatter(80),
+                            ],
                             validator: Validators.name,
                           ),
                           const SizedBox(height: 16),
@@ -223,7 +230,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       width: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
                                       ),
                                     )
                                   : const Text('Create Account'),

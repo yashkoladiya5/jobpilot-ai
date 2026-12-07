@@ -346,9 +346,11 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: Theme.of(context).colorScheme.surface,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: AppColors.divider),
+                                    border: Border.all(
+                                      color: Theme.of(context).dividerColor,
+                                    ),
                                   ),
                                   child: const Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,7 +511,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.check_circle_rounded,
+            const Icon(Icons.check_circle_rounded,
                 size: 96, color: AppColors.success),
             const SizedBox(height: 24),
             Text(
@@ -570,7 +572,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                   color: AppColors.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Icon(Icons.auto_awesome,
+                child: const Icon(Icons.auto_awesome,
                     size: 16, color: AppColors.primary),
               ),
               const SizedBox(width: 8),

@@ -315,7 +315,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
               side: BorderSide(
                 color: isSelected
                     ? AppColors.primary
-                    : Colors.grey.withValues(alpha: 0.3),
+                    : AppColors.neutral400.withValues(alpha: 0.45),
               ),
             ),
           );
@@ -492,8 +492,8 @@ class _CoverLettersShimmer extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: List.generate(
         4,
-        (_) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        (_) => const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: ShimmerPlaceholder(width: double.infinity, height: 96),
         ),
       ),
