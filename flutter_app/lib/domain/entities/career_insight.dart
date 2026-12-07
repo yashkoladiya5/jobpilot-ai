@@ -68,7 +68,9 @@ class CareerInsight {
     for (final entry in raw) {
       if (entry is! String) continue;
       final value = entry.trim();
-      if (value.isEmpty || !seen.add(value)) continue;
+      if (value.isEmpty) continue;
+      // Deduplicate case-insensitively while keeping the first spelling.
+      if (!seen.add(value.toLowerCase())) continue;
       result.add(value);
     }
     return result;
