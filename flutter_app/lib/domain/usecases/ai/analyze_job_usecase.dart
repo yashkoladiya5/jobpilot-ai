@@ -10,8 +10,6 @@ class AnalyzeJobUseCase {
 
   AnalyzeJobUseCase(this.repository);
 
-  static const _minDescriptionLength = 30;
-
   Future<Either<Failure, JobAnalysis>> call(String jobDescription,
       {String? jobId}) {
     final description = jobDescription.trim();
@@ -19,13 +17,6 @@ class AnalyzeJobUseCase {
       return Future.value(
         const Left(Failure.validationFailure(
           message: 'Job description cannot be empty',
-        )),
-      );
-    }
-    if (description.length < _minDescriptionLength) {
-      return Future.value(
-        const Left(Failure.validationFailure(
-          message: 'Job description looks too short. Paste the full text first.',
         )),
       );
     }
