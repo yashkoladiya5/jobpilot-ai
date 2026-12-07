@@ -121,13 +121,13 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     }
     try {
       await Clipboard.setData(ClipboardData(text: url));
-      if (mounted) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Job link copied to clipboard')),
         );
       }
     } catch (_) {
-      if (mounted) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not copy the job link')),
         );
@@ -143,7 +143,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     if (uri == null ||
         !uri.hasAuthority ||
         (scheme != 'http' && scheme != 'https')) {
-      if (mounted) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not open URL')),
         );
@@ -152,13 +152,13 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     }
     try {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!opened && mounted) {
+      if (!opened && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not open URL')),
         );
       }
     } catch (_) {
-      if (mounted) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not open URL')),
         );
@@ -400,7 +400,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                           isPastOrCurrent ? Icons.check : Icons.circle,
                           size: isCurrent ? 14 : 10,
                           color: isPastOrCurrent
-                              ? colorScheme.onPrimary
+                              ? Theme.of(context).colorScheme.onPrimary
                               : onSurfaceVariant.withValues(alpha: 0.7),
                         ),
                       ),
