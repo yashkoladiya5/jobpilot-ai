@@ -46,13 +46,24 @@ void main() async {
   };
 
   runZonedGuarded(() {
-    // Setup the dependency injection container.
-    configureDependencies();
+    try {
+      // Setup the dependency injection container.
+      configureDependencies();
 
-    // Initialize the global Bloc observer for state change logging.
-    Bloc.observer = AppBlocObserver();
+      // Initialize the global Bloc observer for state change logging.
+      Bloc.observer = AppBlocObserver();
 
-    runApp(const JobPilotApp());
+      runApp(const JobPilotApp());
+    } catch (error, stack) {
+      developer.log(
+        'Startup failed: $error',
+        name: 'JobPilot',
+        error: error,
+        stackTrace: stack,
+      );
+      // Never leave the user on a blank screen when wiring fails.
+      runApp(const _StartupErrorApp());
+    }
   }, (error, stack) {
     developer.log(
       'Uncaught async error: $error',
@@ -61,4 +72,45 @@ void main() async {
       stackTrace: stack,
     );
   });
+}
+
+/// Minimal fallback shown when dependency initialization throws before the
+/// real app can start.
+class _StartupErrorApp extends StatelessWidget {
+  const _StartupErrorApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 56),
+                const SizedBox(height: 16),
+                const Text(
+                  'JobPilot could not start',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Please restart the app. If the problem persists, '
+                  'reinstall the latest version.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

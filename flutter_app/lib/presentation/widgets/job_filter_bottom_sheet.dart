@@ -68,6 +68,72 @@ class JobFilterOptions {
   }
 }
 
+/// Parses the lowest annual figure from a free-text salary range and returns
+/// it in thousands (the unit used by the filter slider). Accepts forms like
+/// "$120k - $150k", "120,000-150,000", and "£90K". Returns null when no
+/// number can be read.
+double? salaryFloorInThousands(String? raw) {
+  final text = raw?.trim();
+  if (text == null || text.isEmpty) return null;
+  final matches = RegExp(r'(\d+(?:[.,]\d+)?)\s*([kK])?')
+      .allMatches(text)
+      .map((match) {
+        final value = double.tryParse(match.group(1)!.replaceAll(',', ''));
+        if (value == null) return null;
+        final isK = match.group(2) != null;
+        return isK ? value : value / 1000;
+      })
+      .whereType<double>()
+      .where((value) => value.isFinite && value > 0)
+      .toList();
+  if (matches.isEmpty) return null;
+  matches.sort();
+  return matches.first;
+}
+
+/// True when [job] passes the non-status filters (location, date, salary,
+/// favorites, notes). Kept separate so the status chip and the advanced
+/// status list can compose with it.
+bool jobMatchesNonStatusFilters(
+  JobApplication job,
+  JobFilterOptions filters,
+) {
+  if (filters.favoritesOnly && !job.isFavorite) return false;
+  if (filters.withNotesOnly && !job.hasNotes) return false;
+
+  if (filters.locationType != 'all') {
+    final location = (job.location ?? '').toLowerCase();
+    switch (filters.locationType) {
+      case 'remote':
+        if (!location.contains('remote')) return false;
+      case 'hybrid':
+        if (!location.contains('hybrid')) return false;
+      case 'onsite':
+        if (location.isEmpty ||
+            location.contains('remote') ||
+            location.contains('hybrid')) {
+          return false;
+        }
+    }
+  }
+
+  if (filters.dateRange != 'all') {
+    const dayOptions = {'7d': 7, '30d': 30, '90d': 90};
+    final days = dayOptions[filters.dateRange];
+    if (days != null) {
+      final threshold = DateTime.now().subtract(Duration(days: days));
+      if (job.appliedDate.isBefore(threshold)) return false;
+    }
+  }
+
+  if (filters.minSalary > 0) {
+    final floor = salaryFloorInThousands(job.salaryRange);
+    if (floor == null || floor < filters.minSalary) return false;
+  }
+
+  return true;
+}
+
 /// True when [job] passes all currently applied filters.
 bool jobMatchesFilters(
   JobApplication job,
@@ -76,9 +142,7 @@ bool jobMatchesFilters(
   if (filters.statuses.isNotEmpty && !filters.statuses.contains(job.status)) {
     return false;
   }
-  if (filters.favoritesOnly && !job.isFavorite) return false;
-  if (filters.withNotesOnly && !job.hasNotes) return false;
-  return true;
+  return jobMatchesNonStatusFilters(job, filters);
 }
 
 class JobFilterBottomSheet extends StatefulWidget {

@@ -281,34 +281,12 @@ class _JobsListScreenState extends State<JobsListScreen> {
       ).toList();
     }
 
-    // 3. Location Type Filter (Remote, Hybrid, Onsite)
-    if (_advancedFilters.locationType != 'all') {
-      result = result.where((j) {
-        final loc = (j.location ?? '').toLowerCase();
-        if (_advancedFilters.locationType == 'remote') return loc.contains('remote');
-        if (_advancedFilters.locationType == 'hybrid') return loc.contains('hybrid');
-        if (_advancedFilters.locationType == 'onsite') return !loc.contains('remote') && !loc.contains('hybrid') && loc.isNotEmpty;
-        return true;
-      }).toList();
-    }
-
-    // 4. Favorites Only
-    if (_advancedFilters.favoritesOnly) {
-      result = result.where((j) => j.isFavorite).toList();
-    }
-
-    // 5. Notes Only
-    if (_advancedFilters.withNotesOnly) {
-      result = result.where((j) => j.notes != null && j.notes!.trim().isNotEmpty).toList();
-    }
-
-    // 6. Date Range Filter
-    if (_advancedFilters.dateRange != 'all') {
-      final now = DateTime.now();
-      const dayOptions = {'7d': 7, '30d': 30, '90d': 90};
-      final days = dayOptions[_advancedFilters.dateRange] ?? 3650;
-      final threshold = now.subtract(Duration(days: days));
-      result = result.where((j) => j.appliedDate.isAfter(threshold)).toList();
+    // 3. Location, salary, date, favorites and notes filters live in the
+    // filter model so the bottom sheet preview and the list always agree.
+    if (_advancedFilters.hasActiveFilters) {
+      result = result
+          .where((j) => jobMatchesNonStatusFilters(j, _advancedFilters))
+          .toList();
     }
 
     // Sort Result

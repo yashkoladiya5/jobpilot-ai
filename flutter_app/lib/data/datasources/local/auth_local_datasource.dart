@@ -8,11 +8,18 @@ class AuthLocalDataSource {
   AuthLocalDataSource(this._storage);
 
   Future<void> saveToken(String token) async {
-    await _storage.write(key: AppConstants.authTokenKey, value: token.trim());
+    final value = token.trim();
+    if (value.isEmpty) {
+      // Refuse to overwrite a valid session with an empty token.
+      throw ArgumentError.value(token, 'token', 'Token cannot be blank');
+    }
+    await _storage.write(key: AppConstants.authTokenKey, value: value);
   }
 
   Future<String?> getToken() async {
-    return await _storage.read(key: AppConstants.authTokenKey);
+    final token = await _storage.read(key: AppConstants.authTokenKey);
+    final trimmed = token?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
 
   Future<void> deleteToken() async {
@@ -24,22 +31,22 @@ class AuthLocalDataSource {
   }
 
   Future<String?> getUserData() async {
-    return await _storage.read(key: AppConstants.userKey);
+    final data = await _storage.read(key: AppConstants.userKey);
+    final trimmed = data?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
 
   Future<void> deleteUserData() async {
     await _storage.delete(key: AppConstants.userKey);
   }
 
-  Future<bool> isAuthenticated() async {
-    final token = await getToken();
-    return token != null && token.trim().isNotEmpty;
-  }
+  Future<bool> isAuthenticated() async => (await getToken()) != null;
 
   /// Clears every auth-related entry in one call so a failed or partial
   /// logout cannot leave stale credentials behind.
   Future<void> clearSession() async {
     await deleteToken();
     await deleteUserData();
+    await _storage.delete(key: AppConstants.refreshTokenKey);
   }
 }
