@@ -55,7 +55,9 @@ class AppRouter {
       GoRoute(
         path: AppConstants.loginRoute,
         name: 'login',
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) => LoginScreen(
+          redirectTo: state.uri.queryParameters[AppConstants.redirectFromKey],
+        ),
       ),
       GoRoute(
         path: AppConstants.registerRoute,

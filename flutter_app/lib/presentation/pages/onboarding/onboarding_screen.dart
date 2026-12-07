@@ -53,8 +53,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Align(
                 alignment: Alignment.topRight,
                 child: TextButton(
-                  onPressed: () =>
-                      _completeOnboarding(AppConstants.loginRoute),
+                  onPressed: _isCompleting
+                      ? null
+                      : () => _completeOnboarding(AppConstants.loginRoute),
                   child: const Text('Skip'),
                 ),
               ),
@@ -124,8 +125,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton.icon(
-                    onPressed: () =>
-                        _completeOnboarding(AppConstants.registerRoute),
+                    onPressed: _isCompleting
+                        ? null
+                        : () => _completeOnboarding(
+                              AppConstants.registerRoute,
+                            ),
                     icon: const Icon(Icons.rocket_launch, size: 18),
                     label: const Text('Get Started'),
                   ),
@@ -232,8 +236,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () =>
-                  _completeOnboarding(AppConstants.registerRoute),
+              onPressed: _isCompleting
+                  ? null
+                  : () => _completeOnboarding(AppConstants.registerRoute),
               child: const Text('Create Account'),
             ),
           ),
@@ -241,8 +246,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: () =>
-                  _completeOnboarding(AppConstants.loginRoute),
+              onPressed: _isCompleting
+                  ? null
+                  : () => _completeOnboarding(AppConstants.loginRoute),
               child: const Text('I already have an account'),
             ),
           ),
@@ -258,8 +264,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       children: List.generate(3, (index) {
         final isActive = _currentPage == index;
         return GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () {
             if (!isActive) {
+              HapticFeedback.selectionClick();
               _pageController.animateToPage(
                 index,
                 duration: const Duration(milliseconds: 300),
@@ -267,20 +275,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               );
             }
           },
-          child: Semantics(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+            child: Semantics(
             button: !isActive,
             label: 'Go to page ${index + 1} of 3',
             selected: isActive,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: isActive ? 24 : 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: isActive
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.primary.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(4),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: isActive ? 24 : 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.primary.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
             ),
           ),

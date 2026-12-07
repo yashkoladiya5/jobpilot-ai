@@ -222,6 +222,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       {'status': 'INTERVIEW', 'label': 'Interview', 'color': AppColors.secondary},
       {'status': 'OFFER', 'label': 'Offer', 'color': AppColors.success},
       {'status': 'REJECTED', 'label': 'Rejected', 'color': AppColors.error},
+      {'status': 'WITHDRAWN', 'label': 'Withdrawn', 'color': AppColors.withdrawnStrong},
     ];
 
     return Container(

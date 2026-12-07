@@ -22,6 +22,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _animController;
   late final Animation<double> _fadeAnimation;
   DateTime? _startedAt;
+  bool _navigated = false;
 
   /// Minimum time the branded splash stays visible so it does not flash.
   static const _minSplashDuration = Duration(milliseconds: 700);
@@ -101,7 +102,11 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                 ),
                 const SizedBox(height: 36),
-                const CircularProgressIndicator(),
+                Semantics(
+                  label: 'Checking your session',
+                  liveRegion: true,
+                  child: const CircularProgressIndicator(),
+                ),
               ],
             ),
           ),
@@ -111,6 +116,10 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _navigateAfterMinimumDelay(String destination) async {
+    // Auth state can resolve more than once (e.g. token refresh while the
+    // splash is still visible); only the first navigation should win.
+    if (_navigated) return;
+    _navigated = true;
     final startedAt = _startedAt;
     if (startedAt != null) {
       final elapsed = DateTime.now().difference(startedAt);

@@ -28,15 +28,16 @@ class AuthGuard {
   Future<String?> guard(BuildContext context, GoRouterState state) async {
     final isAuthenticated = await _isLoggedIn();
     // Match on the path only so query parameters (e.g. /login?next=/jobs)
-    // still resolve as public routes.
-    final path = state.matchedLocation;
+    // still resolve as public routes, while preserving the full URI (path and
+    // query) for the post-login redirect so filters survive the round trip.
+    final path = state.uri.path.isEmpty ? '/' : state.uri.path;
     final isPublicRoute = isPublicLocation(path);
 
     if (!isAuthenticated && !isPublicRoute) {
       // Preserve the destination so the user lands where they intended after
       // logging in instead of always being dropped on the dashboard.
       return '${AppConstants.loginRoute}?${AppConstants.redirectFromKey}='
-          '${Uri.encodeQueryComponent(path)}';
+          '${Uri.encodeQueryComponent(state.uri.toString())}';
     }
 
     if (isAuthenticated && isPublicRoute && path != AppConstants.splashRoute) {

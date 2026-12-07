@@ -10,7 +10,11 @@ import 'package:jobpilot_ai/presentation/bloc/auth/auth_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/auth_text_field.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// Internal location to return to after a successful sign-in, populated by
+  /// the auth guard when an unauthenticated user opens a deep link.
+  final String? redirectTo;
+
+  const LoginScreen({super.key, this.redirectTo});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -43,6 +47,21 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Only accept same-app absolute paths so a crafted `from` query cannot
+  /// redirect the user to an external scheme or protocol-relative URL.
+  String get _destination {
+    final target = widget.redirectTo?.trim();
+    if (target == null || target.isEmpty) return AppConstants.dashboardRoute;
+    if (!target.startsWith('/') || target.startsWith('//')) {
+      return AppConstants.dashboardRoute;
+    }
+    if (target == AppConstants.loginRoute ||
+        target.startsWith('${AppConstants.loginRoute}?')) {
+      return AppConstants.dashboardRoute;
+    }
+    return target;
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -58,7 +77,7 @@ class _LoginScreenState extends State<LoginScreen> {
               // Let the platform password manager persist the credentials
               // now that the sign-in was accepted.
               TextInput.finishAutofillContext();
-              context.go(AppConstants.dashboardRoute);
+              context.go(_destination);
             },
             authError: (message) {
               ScaffoldMessenger.of(context).showSnackBar(
