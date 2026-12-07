@@ -117,9 +117,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       );
     }
-    final interviewCount = stats.countFor('INTERVIEW');
-    final savedCount = stats.countFor('SAVED');
-    final offerCount = stats.countFor('OFFER');
+    final interviewCount = stats.interviewCount;
+    final savedCount = stats.savedCount;
+    final offerCount = stats.offerCount;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),

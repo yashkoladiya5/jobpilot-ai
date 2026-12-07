@@ -27,21 +27,27 @@ class DashboardStats with _$DashboardStats {
   /// True when the account has no tracked activity at all.
   bool get isEmpty => totalApplications == 0 && resumeCount == 0;
 
+  int get savedCount => countFor('SAVED');
+  int get appliedCount => countFor('APPLIED');
   int get interviewCount => countFor('INTERVIEW');
   int get offerCount => countFor('OFFER');
   int get rejectedCount => countFor('REJECTED');
+  int get withdrawnCount => countFor('WITHDRAWN');
 
-  /// Applications that are still in play (not rejected or withdrawn).
+  /// Applications that are still in play: offers, rejections, and withdrawals
+  /// have all left the active pipeline.
   int get activeApplications {
-    final closed = rejectedCount + countFor('WITHDRAWN');
+    final closed = rejectedCount + withdrawnCount + offerCount;
     final remaining = totalApplications - closed;
     return remaining < 0 ? 0 : remaining;
   }
 
-  /// Interview conversion as a percentage of all applications, 0 when empty.
+  /// Interview conversion as a percentage of all applications, 0 when empty
+  /// and clamped to 100 if inconsistent upstream data inflates the count.
   double get interviewRate {
     if (totalApplications <= 0) return 0;
-    return (interviewCount / totalApplications) * 100;
+    final rate = (interviewCount / totalApplications) * 100;
+    return rate.clamp(0, 100).toDouble();
   }
 
   /// True when at least one application was updated in the recent window.

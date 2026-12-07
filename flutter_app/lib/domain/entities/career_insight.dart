@@ -49,12 +49,8 @@ class CareerInsight {
         jobMatchQuality: (json['jobMatchQuality'] as num?)?.toDouble() ?? 0,
         applicationSuccessRate:
             (json['applicationSuccessRate'] as num?)?.toDouble() ?? 0,
-        skillGaps: List<String>.from(
-          (json['skillGaps'] as List?) ?? const [],
-        ),
-        recommendations: List<String>.from(
-          (json['recommendations'] as List?) ?? const [],
-        ),
+        skillGaps: _stringList(json['skillGaps']),
+        recommendations: _stringList(json['recommendations']),
         history: (json['weeklyProgress'] as List?)
                 ?.whereType<Map>()
                 .map((e) =>
@@ -63,7 +59,24 @@ class CareerInsight {
             [],
       );
 
-  /// Average of all tracked health dimensions as a 0-100 score.
+  /// Normalizes the backend's loosely-typed string arrays: drops non-string
+  /// entries, trims blanks, and removes duplicates while preserving order.
+  static List<String> _stringList(dynamic raw) {
+    if (raw is! List) return const <String>[];
+    final seen = <String>{};
+    final result = <String>[];
+    for (final entry in raw) {
+      if (entry is! String) continue;
+      final value = entry.trim();
+      if (value.isEmpty || !seen.add(value)) continue;
+      result.add(value);
+    }
+    return result;
+  }
+
+  /// Average of all tracked health dimensions as a 0-100 score. Values are
+  /// clamped so partial/inconsistent AI payloads cannot produce out-of-range
+  /// badges.
   int get overallHealth {
     final weights = [
       careerScore,
@@ -72,8 +85,10 @@ class CareerInsight {
       jobMatchQuality,
       applicationSuccessRate,
     ];
-    final avg = weights.reduce((a, b) => a + b) / weights.length;
-    return avg.round();
+    final finite = weights.where((value) => value.isFinite).toList();
+    if (finite.isEmpty) return 0;
+    final avg = finite.reduce((a, b) => a + b) / finite.length;
+    return avg.clamp(0, 100).round();
   }
 
   /// True when at least one skill gap was flagged for follow-up.
@@ -85,7 +100,7 @@ class CareerInsight {
   /// Up to [limit] gaps, most relevant first as returned by the backend.
   List<String> topSkillGaps([int limit = 3]) {
     if (limit <= 0) return const [];
-    return skillGaps.take(limit).toList();
+    return skillGaps.take(limit).toList(growable: false);
   }
 
   /// Coarse 0-100 score band label for badges and summaries.

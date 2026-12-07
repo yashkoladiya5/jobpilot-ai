@@ -40,12 +40,16 @@ class Resume with _$Resume {
   /// True when this resume can be used for AI matching workflows.
   bool get isAiReady => (isPrimary ?? false) && isSupportedType;
 
-  /// Formats the file size into a readable string (KB/MB).
+  /// Formats the file size into a readable string (B/KB/MB/GB).
   String get formattedSize {
-    if (!hasKnownSize) return 'Unknown Size';
-    if (fileSize! < 1024) return '$fileSize B';
-    if (fileSize! < 1024 * 1024) return '${(fileSize! / 1024).toStringAsFixed(1)} KB';
-    return '${(fileSize! / (1024 * 1024)).toStringAsFixed(1)} MB';
+    final bytes = fileSize;
+    if (bytes == null || bytes <= 0) return 'Unknown Size';
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
   }
 
   /// Short label like "PDF · 1.2 MB" for card subtitles.

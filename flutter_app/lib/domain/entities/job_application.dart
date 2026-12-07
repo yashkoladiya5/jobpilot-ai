@@ -30,7 +30,18 @@ class JobApplication with _$JobApplication {
 
   bool get hasNotes => notes != null && notes!.trim().isNotEmpty;
   bool get hasSalaryInfo => salaryRange != null && salaryRange!.trim().isNotEmpty;
-  bool get hasJobUrl => jobUrl != null && jobUrl!.trim().isNotEmpty;
+
+  /// True when a safe, openable web URL was provided with the application.
+  /// Non-http(s) values (javascript:, file:, etc.) are treated as absent so
+  /// the UI never offers to launch them.
+  bool get hasJobUrl {
+    final raw = jobUrl?.trim();
+    if (raw == null || raw.isEmpty) return false;
+    final uri = Uri.tryParse(raw);
+    if (uri == null || !uri.hasAuthority) return false;
+    final scheme = uri.scheme.toLowerCase();
+    return scheme == 'http' || scheme == 'https';
+  }
 
   /// Location for display, falling back to a muted placeholder when unknown.
   String get displayLocation {
@@ -50,12 +61,16 @@ class JobApplication with _$JobApplication {
       status == ApplicationStatus.rejected ||
       status == ApplicationStatus.withdrawn;
 
-  /// Company initials (up to two letters) for avatar placeholders.
+  /// Company initials (up to two letters) for avatar placeholders. Uses
+  /// characters rather than UTF-16 code units so accented or emoji names do
+  /// not render broken surrogate halves.
   String get companyInitials {
-    final parts = companyName.trim().split(RegExp(r'\s+'))..removeWhere((p) => p.isEmpty);
+    final parts = companyName.trim().split(RegExp(r'\s+'))
+      ..removeWhere((p) => p.isEmpty);
     if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return (parts.first[0] + parts.last[0]).toUpperCase();
+    String firstChar(String value) => String.fromCharCodes(value.runes.take(1));
+    if (parts.length == 1) return firstChar(parts.first).toUpperCase();
+    return (firstChar(parts.first) + firstChar(parts.last)).toUpperCase();
   }
 
   /// True once the application has moved past the saved stage.
@@ -89,10 +104,18 @@ enum ApplicationStatus {
 
   String toJson() => value;
 
-  static ApplicationStatus fromJson(String json) {
-    return ApplicationStatus.values.firstWhere(
-      (e) => e.value == json,
-      orElse: () => ApplicationStatus.saved,
-    );
+  /// Parses a backend status value, tolerating surrounding whitespace and
+  /// lower-case input. Unknown values degrade to [saved].
+  static ApplicationStatus fromJson(String json) =>
+      tryParse(json) ?? ApplicationStatus.saved;
+
+  /// Like [fromJson] but returns null for values that do not map to a status.
+  static ApplicationStatus? tryParse(String? json) {
+    final normalized = json?.trim().toUpperCase();
+    if (normalized == null || normalized.isEmpty) return null;
+    for (final status in ApplicationStatus.values) {
+      if (status.value == normalized) return status;
+    }
+    return null;
   }
 }

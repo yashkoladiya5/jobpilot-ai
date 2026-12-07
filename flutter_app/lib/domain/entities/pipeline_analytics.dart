@@ -79,8 +79,8 @@ class StatusCount {
   });
 
   factory StatusCount.fromJson(Map<String, dynamic> json) => StatusCount(
-        status: json['status'] as String,
-        count: json['count'] as int? ?? 0,
+        status: json['status'] is String ? json['status'] as String : '',
+        count: (json['count'] as num?)?.toInt() ?? 0,
         percentage: (json['percentage'] as num?)?.toDouble() ?? 0,
       );
 }
@@ -114,8 +114,8 @@ class CompanyCount {
   CompanyCount({required this.company, required this.count});
 
   factory CompanyCount.fromJson(Map<String, dynamic> json) => CompanyCount(
-        company: json['company'] as String,
-        count: json['count'] as int? ?? 0,
+        company: json['company'] is String ? json['company'] as String : '',
+        count: (json['count'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -133,10 +133,10 @@ class MonthlyTrend {
   });
 
   factory MonthlyTrend.fromJson(Map<String, dynamic> json) => MonthlyTrend(
-        month: json['month'] as String,
-        applications: json['applications'] as int? ?? 0,
-        interviews: json['interviews'] as int? ?? 0,
-        offers: json['offers'] as int? ?? 0,
+        month: json['month'] is String ? json['month'] as String : '',
+        applications: (json['applications'] as num?)?.toInt() ?? 0,
+        interviews: (json['interviews'] as num?)?.toInt() ?? 0,
+        offers: (json['offers'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -154,8 +154,8 @@ class TimelineEntry {
   factory TimelineEntry.fromJson(Map<String, dynamic> json) => TimelineEntry(
         week: json['week'] as String,
         count: json['count'] as int? ?? 0,
-        statuses: (json['statuses'] as Map<String, dynamic>?)
-                ?.map((k, v) => MapEntry(k, v as int)) ??
+        statuses: (json['statuses'] as Map?)
+                ?.map((k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0)) ??
             {},
       );
 }
