@@ -85,7 +85,40 @@ extension FailureX on Failure {
         timeoutFailure: (_) => true,
         rateLimitFailure: (_) => true,
         serverFailure: (_) => true,
+        databaseFailure: (_) => true,
         orElse: () => false,
+      );
+
+  /// True when the failure was caused by connectivity rather than by the
+  /// request itself, e.g. to decide whether to show an offline banner.
+  bool get isConnectivityRelated => maybeMap(
+        networkFailure: (_) => true,
+        timeoutFailure: (_) => true,
+        orElse: () => false,
+      );
+
+  /// True when the requested resource is gone and retrying cannot help.
+  bool get isNotFound => maybeMap(
+        notFoundFailure: (_) => true,
+        orElse: () => false,
+      );
+
+  /// HTTP-ish status associated with the failure, when available.
+  int? get statusCode => maybeMap(
+        serverFailure: (value) => value.code,
+        networkFailure: (value) => value.code,
+        authFailure: (value) => value.code,
+        validationFailure: (value) => value.code,
+        cacheFailure: (value) => value.code,
+        notFoundFailure: (value) => value.code,
+        timeoutFailure: (value) => value.code,
+        aiProcessingFailure: (value) => value.code,
+        rateLimitFailure: (value) => value.code,
+        permissionFailure: (value) => value.code,
+        unknownFailure: (value) => value.code,
+        databaseFailure: (value) => value.code,
+        unauthorizedFailure: (value) => value.code,
+        orElse: () => null,
       );
 
   /// Never-empty copy safe to render directly in the UI.

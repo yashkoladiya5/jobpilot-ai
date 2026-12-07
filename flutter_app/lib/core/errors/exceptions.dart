@@ -13,6 +13,10 @@ abstract class AppException implements Exception {
       this is RateLimitException ||
       this is ServerException;
 
+  /// True when the failure is caused by a missing resource rather than a
+  /// transport or server problem.
+  bool get isNotFound => this is NotFoundException;
+
   /// Never-empty copy safe to show to end users.
   String get userMessage {
     final trimmed = message.trim();
@@ -92,8 +96,38 @@ class RateLimitException extends AppException {
     this.retryAfterSeconds,
   });
 
+  /// Parses a `Retry-After` header, which may be a number of seconds or an
+  /// HTTP date. Returns null when the value is absent or unusable so callers
+  /// can fall back to a generic "try again later" message.
+  static int? parseRetryAfter(String? header) {
+    final raw = header?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    final seconds = int.tryParse(raw);
+    if (seconds != null) return seconds < 0 ? 0 : seconds;
+    final date = DateTime.tryParse(raw);
+    if (date == null) return null;
+    final diff = date.difference(DateTime.now()).inSeconds;
+    return diff < 0 ? 0 : diff;
+  }
+
   @override
   String toString() =>
       'RateLimitException: $message (statusCode: $statusCode, '
       'retryAfter: $retryAfterSeconds)';
+}
+
+/// Raised when the requested resource does not exist (HTTP 404).
+class NotFoundException extends AppException {
+  const NotFoundException({required super.message, super.statusCode});
+
+  @override
+  String toString() => 'NotFoundException: $message (statusCode: $statusCode)';
+}
+
+/// Raised when a write conflicts with existing data (HTTP 409).
+class ConflictException extends AppException {
+  const ConflictException({required super.message, super.statusCode});
+
+  @override
+  String toString() => 'ConflictException: $message (statusCode: $statusCode)';
 }

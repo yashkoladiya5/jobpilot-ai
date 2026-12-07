@@ -254,24 +254,42 @@ class _ErrorInterceptor extends Interceptor {
           case 401:
             rejectWith(AuthException(message: message, statusCode: statusCode));
           case 403:
-            rejectWith(ServerException(
-              message: 'Access denied. You do not have permission for this action.',
+            rejectWith(PermissionException(
+              message: message,
               statusCode: statusCode,
             ));
           case 404:
-            rejectWith(ServerException(message: message, statusCode: statusCode));
+            rejectWith(NotFoundException(
+              message: message,
+              statusCode: statusCode,
+            ));
           case 409:
-            rejectWith(ValidationException(message: message, statusCode: statusCode));
+            rejectWith(ConflictException(
+              message: message,
+              statusCode: statusCode,
+            ));
           case 422:
             rejectWith(ValidationException(message: message, statusCode: statusCode));
           case 429:
-            rejectWith(ServerException(
-              message: 'Too many requests. Please try again later.',
+            final retryAfter = RateLimitException.parseRetryAfter(
+              err.response?.headers.value('retry-after'),
+            );
+            final waitCopy = retryAfter != null && retryAfter > 0
+                ? ' Try again in ${retryAfter}s.'
+                : ' Please try again later.';
+            rejectWith(RateLimitException(
+              message: 'Too many requests.$waitCopy',
               statusCode: statusCode,
+              retryAfterSeconds: retryAfter,
             ));
           case 500:
+          case 502:
+          case 503:
+          case 504:
             rejectWith(ServerException(
-              message: 'Internal server error. Please try again later.',
+              message: message == 'An unexpected error occurred'
+                  ? 'The server is having trouble right now. Please try again shortly.'
+                  : message,
               statusCode: statusCode,
             ));
           default:

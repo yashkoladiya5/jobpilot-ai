@@ -61,6 +61,8 @@ Failure _fromAppException(AppException error) {
   if (error is TimeoutException) return Failure.timeoutFailure(message: message, code: code);
   if (error is RateLimitException) return Failure.rateLimitFailure(message: message, code: code);
   if (error is PermissionException) return Failure.permissionFailure(message: message, code: code);
+  if (error is NotFoundException) return Failure.notFoundFailure(message: message, code: code);
+  if (error is ConflictException) return Failure.validationFailure(message: message, code: code);
   if (error is AiProcessingException) return Failure.aiProcessingFailure(message: message, code: code);
   return Failure.serverFailure(message: message, code: code);
 }
