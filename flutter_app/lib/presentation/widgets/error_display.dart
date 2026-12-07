@@ -89,30 +89,35 @@ class ErrorDisplay extends StatelessWidget {
                 .min, // Keep column size minimal inside the container
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 68, color: theme.colorScheme.error),
+              ExcludeSemantics(child: Icon(icon, size: 68, color: theme.colorScheme.error)),
               const SizedBox(height: 16),
               Semantics(
+                container: true,
                 liveRegion: true,
-                child: Text(
-                  title ?? message,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.error,
-                    fontWeight: FontWeight.w500,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (title != null)
+                      Text(
+                        title!,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.error,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    if (title != null) const SizedBox(height: 8),
+                    Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              if (title != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                    height: 1.4,
-                  ),
-                ),
-              ],
               if (onRetry != null) ...[
                 const SizedBox(height: 24),
                 ElevatedButton.icon(

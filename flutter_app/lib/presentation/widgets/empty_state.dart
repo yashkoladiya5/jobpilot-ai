@@ -110,55 +110,67 @@ class EmptyState extends StatelessWidget {
     return Center(
       child: Padding(
         padding: EdgeInsets.all(contentPadding),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Semantics(
-              label: 'Empty state illustration',
-              child: Container(
-                padding: EdgeInsets.all(compact ? 12 : 20),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                  shape: BoxShape.circle,
+        child: ConstrainedBox(
+          // Keep copy at a comfortable reading measure on tablets and web
+          // instead of stretching across the full viewport.
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Semantics(
+            container: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Semantics(
+                  label: 'Empty state illustration',
+                  child: Container(
+                    padding: EdgeInsets.all(compact ? 12 : 20),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      icon,
+                      size: iconSize,
+                      color: theme.colorScheme.primary.withValues(alpha: 0.4),
+                    ),
+                  ),
                 ),
-                child: Icon(
-                  icon,
-                  size: iconSize,
-                  color: theme.colorScheme.primary.withValues(alpha: 0.4),
+                const SizedBox(height: 16),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.2,
+                    fontSize: compact ? 15 : null,
+                  ),
                 ),
-              ),
+                if (subtitle != null) ...[
+                  SizedBox(height: compact ? 6 : 12),
+                  Text(
+                    subtitle!,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+                if (actionLabel != null && onAction != null) ...[
+                  SizedBox(height: compact ? 12 : 24),
+                  ElevatedButton.icon(
+                    onPressed: onAction,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                    ),
+                    icon: Icon(actionIcon ?? Icons.add, size: 20),
+                    label: Text(actionLabel!),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-                fontWeight: FontWeight.bold,
-                letterSpacing: -0.2,
-                fontSize: compact ? 15 : null,
-              ),
-            ),
-            if (subtitle != null) ...[
-              SizedBox(height: compact ? 6 : 12),
-              Text(
-                subtitle!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  height: 1.4,
-                ),
-              ),
-            ],
-            if (actionLabel != null && onAction != null) ...[
-              SizedBox(height: compact ? 12 : 24),
-              ElevatedButton.icon(
-                onPressed: onAction,
-                icon: Icon(actionIcon ?? Icons.add, size: 20),
-                label: Text(actionLabel!),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

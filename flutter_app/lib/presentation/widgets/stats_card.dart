@@ -78,7 +78,7 @@ class StatsCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                   Text(
+                  Text(
                     label,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: onSurface.withValues(alpha: 0.7),
@@ -92,14 +92,16 @@ class StatsCard extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          deltaPositive
-                              ? Icons.trending_up_rounded
-                              : Icons.trending_down_rounded,
-                          size: 14,
-                          color: deltaPositive
-                              ? AppColors.success
-                              : AppColors.error,
+                        ExcludeSemantics(
+                          child: Icon(
+                            deltaPositive
+                                ? Icons.trending_up_rounded
+                                : Icons.trending_down_rounded,
+                            size: 14,
+                            color: deltaPositive
+                                ? AppColors.success
+                                : AppColors.error,
+                          ),
                         ),
                         const SizedBox(width: 4),
                         Flexible(
@@ -107,6 +109,8 @@ class StatsCard extends StatelessWidget {
                             delta!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            semanticsLabel:
+                                '${deltaPositive ? 'Up' : 'Down'} $delta',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: deltaPositive
                                   ? AppColors.success

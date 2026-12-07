@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
 
 class StatusChip extends StatelessWidget {
   final ApplicationStatus status;
 
-  const StatusChip({super.key, required this.status});
+  /// Drops the leading icon; useful in dense table rows where space is tight.
+  final bool showIcon;
+
+  const StatusChip({
+    super.key,
+    required this.status,
+    this.showIcon = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     final config = _getStatusConfig(status, Theme.of(context).brightness);
     return Semantics(
+      container: true,
       label: 'Application status: ${status.label}',
       child: Tooltip(
         message: status.description,
@@ -23,8 +32,10 @@ class StatusChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(status.icon, size: 13, color: config.textColor),
-              const SizedBox(width: 4),
+              if (showIcon) ...[
+                Icon(status.icon, size: 13, color: config.textColor),
+                const SizedBox(width: 4),
+              ],
               Text(
                 status.label,
                 style: TextStyle(
@@ -49,44 +60,42 @@ class StatusChip extends StatelessWidget {
       case ApplicationStatus.saved:
         return _StatusConfig(
           backgroundColor: dark
-              ? const Color(0xFF37474F)
-              : const Color(0xFFF5F5F5),
-          textColor: dark ? const Color(0xFFCFD8DC) : const Color(0xFF424242),
+              ? AppColors.darkDivider
+              : AppColors.neutral100,
+          textColor: dark ? AppColors.darkTextSecondary : AppColors.neutral800,
         );
       case ApplicationStatus.applied:
         return _StatusConfig(
           backgroundColor: dark
-              ? const Color(0xFF0D3057)
-              : const Color(0xFFE3F2FD),
-          textColor: dark ? const Color(0xFF90CAF9) : const Color(0xFF1565C0),
+              ? AppColors.darkInfoContainer
+              : AppColors.infoContainer,
+          textColor: dark ? AppColors.infoLight : AppColors.primary,
         );
       case ApplicationStatus.interview:
         return _StatusConfig(
           backgroundColor: dark
-              ? const Color(0xFF4E2A00)
-              : const Color(0xFFFFF3E0),
-          textColor: dark ? const Color(0xFFFFCC80) : const Color(0xFFE65100),
+              ? AppColors.darkWarningContainer
+              : AppColors.warningContainer,
+          textColor: dark ? AppColors.warningLight : const Color(0xFFE65100),
         );
       case ApplicationStatus.offer:
         return _StatusConfig(
           backgroundColor: dark
-              ? const Color(0xFF1B3D1F)
-              : const Color(0xFFE8F5E9),
-          textColor: dark ? const Color(0xFFA5D6A7) : const Color(0xFF2E7D32),
+              ? AppColors.darkSuccessContainer
+              : AppColors.successContainer,
+          textColor: dark ? AppColors.successLight : const Color(0xFF2E7D32),
         );
       case ApplicationStatus.rejected:
         return _StatusConfig(
           backgroundColor: dark
-              ? const Color(0xFF4A1C1E)
-              : const Color(0xFFFFEBEE),
-          textColor: dark ? const Color(0xFFEF9A9A) : const Color(0xFFC62828),
+              ? AppColors.darkErrorContainer
+              : AppColors.errorContainer,
+          textColor: dark ? AppColors.errorLight : const Color(0xFFC62828),
         );
       case ApplicationStatus.withdrawn:
-        return _StatusConfig(
-          backgroundColor: dark
-              ? const Color(0xFF322252)
-              : const Color(0xFFEDE7F6),
-          textColor: dark ? const Color(0xFFB39DDB) : const Color(0xFF512DA8),
+        return const _StatusConfig(
+          backgroundColor: Color(0xFF322252),
+          textColor: Color(0xFFB39DDB),
         );
     }
   }

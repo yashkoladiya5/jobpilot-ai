@@ -17,6 +17,10 @@ class LoadingOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final theme = Theme.of(context);
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final transitionDuration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
     return Stack(
       children: [
         ExcludeSemantics(excluding: isLoading, child: child),
@@ -25,16 +29,17 @@ class LoadingOverlay extends StatelessWidget {
           child: ExcludeSemantics(
             excluding: !isLoading,
             child: Semantics(
+              container: true,
               scopesRoute: true,
               namesRoute: true,
               explicitChildNodes: true,
               label: message ?? 'Loading',
               child: AnimatedOpacity(
                 opacity: isLoading ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 200),
+                duration: transitionDuration,
                 child: AnimatedScale(
                   scale: isLoading ? 1.0 : 0.9,
-                  duration: const Duration(milliseconds: 200),
+                  duration: transitionDuration,
                   child: Container(
                     color: isDark ? AppColors.scrimDark : AppColors.scrimLight,
                     child: Center(
@@ -62,7 +67,9 @@ class LoadingOverlay extends StatelessWidget {
                               if (message != null) ...[
                                 const SizedBox(height: 20),
                                 AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 250),
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 250),
                                   child: Text(
                                     message!,
                                     key: ValueKey(message),

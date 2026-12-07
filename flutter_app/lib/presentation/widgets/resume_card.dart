@@ -29,67 +29,77 @@ class ResumeCard extends StatelessWidget {
       button: onTap != null,
       label: 'Resume ${resume.fileName}${isPrimary ? ', primary resume' : ''}',
       child: Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          child: Row(
-            children: [
-              _buildFileIcon(isPdf, theme),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      resume.fileName,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: onSurface,
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              children: [
+                _buildFileIcon(isPdf, theme),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        resume.fileName,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: onSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _buildSubtitle(),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: onSurface.withValues(alpha: 0.6),
+                      const SizedBox(height: 4),
+                      Text(
+                        _buildSubtitle(),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: onSurface.withValues(alpha: 0.6),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              if (isPrimary)
-                _buildPrimaryBadge(theme)
-              else
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      onPressed: onSetPrimary ?? onTap,
-                      icon: const Icon(Icons.star_border),
-                      color: AppColors.warning,
-                      tooltip: 'Set as primary',
-                    ),
-                    IconButton(
-                      onPressed: onDelete,
-                      icon: const Icon(Icons.delete_outline),
-                      color: AppColors.error,
-                      tooltip: 'Delete resume',
-                    ),
-                  ],
-                ),
-            ],
+                const SizedBox(width: 8),
+                if (isPrimary)
+                  _buildPrimaryBadge(theme)
+                else
+                  _buildActions(),
+              ],
+            ),
           ),
         ),
       ),
-      ),
+    );
+  }
+
+  /// Only renders actions that actually have a handler, so a read-only card
+  /// never shows disabled-looking icon buttons that do nothing when tapped.
+  Widget _buildActions() {
+    final hasSetPrimary = onSetPrimary != null || onTap != null;
+    if (!hasSetPrimary && onDelete == null) return const SizedBox.shrink();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (hasSetPrimary)
+          IconButton(
+            onPressed: onSetPrimary ?? onTap,
+            icon: const Icon(Icons.star_border),
+            color: AppColors.warning,
+            tooltip: 'Set as primary',
+          ),
+        if (onDelete != null)
+          IconButton(
+            onPressed: onDelete,
+            icon: const Icon(Icons.delete_outline),
+            color: AppColors.error,
+            tooltip: 'Delete resume',
+          ),
+      ],
     );
   }
 
@@ -153,6 +163,9 @@ class ResumeCard extends StatelessWidget {
   String? _relativeUploadDate(DateTime? createdAt) {
     if (createdAt == null) return null;
     final diff = DateTime.now().difference(createdAt);
+    // A server clock running slightly ahead would otherwise produce
+    // "Uploaded -1h ago"; treat future timestamps as just uploaded.
+    if (diff.isNegative) return 'Uploaded just now';
     if (diff.inDays >= 30) {
       return DateFormat('MMM dd, yyyy').format(createdAt);
     }
@@ -164,8 +177,19 @@ class ResumeCard extends StatelessWidget {
   String? _fileTypeLabel() {
     final mimeType = resume.mimeType?.toLowerCase() ?? '';
     if (mimeType.contains('pdf')) return 'PDF';
-    if (mimeType.contains('word') || mimeType.contains('docx')) return 'DOCX';
-    if (mimeType.contains('text')) return 'TXT';
+    if (mimeType.contains('word') ||
+        mimeType.contains('docx') ||
+        mimeType.contains('msword')) {
+      return 'DOCX';
+    }
+    if (mimeType.contains('text') || mimeType.contains('plain')) return 'TXT';
+    // Fall back to the file extension when the MIME type is missing or
+    // generic (e.g. application/octet-stream).
+    final name = resume.fileName.toLowerCase();
+    final dot = name.lastIndexOf('.');
+    if (dot >= 0 && dot < name.length - 1) {
+      return name.substring(dot + 1).toUpperCase();
+    }
     return null;
   }
 
@@ -173,6 +197,9 @@ class ResumeCard extends StatelessWidget {
     if (bytes == null || bytes <= 0) return '';
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
   }
 }
