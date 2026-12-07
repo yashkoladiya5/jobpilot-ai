@@ -9,8 +9,34 @@ class SubmitAnswerUseCase {
 
   SubmitAnswerUseCase(this.repository);
 
+  static const _minAnswerLength = 10;
+  static const _maxAnswerLength = 5000;
+
   Future<Either<Failure, Map<String, dynamic>>> call(
       String questionId, String answer) {
-    return repository.submitAnswer(questionId, answer);
+    final id = questionId.trim();
+    final text = answer.trim();
+    if (id.isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'Question id is required',
+        )),
+      );
+    }
+    if (text.length < _minAnswerLength) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'Write a longer answer before submitting',
+        )),
+      );
+    }
+    if (text.length > _maxAnswerLength) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'Answer is too long. Keep it under 5000 characters.',
+        )),
+      );
+    }
+    return repository.submitAnswer(id, text);
   }
 }

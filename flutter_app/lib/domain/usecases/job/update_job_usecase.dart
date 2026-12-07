@@ -13,7 +13,8 @@ class UpdateJobUseCase {
   /// before the request reaches the network layer.
   Future<Either<Failure, JobApplication>> call(
       String id, UpdateJobParams params) {
-    if (id.trim().isEmpty) {
+    final jobId = id.trim();
+    if (jobId.isEmpty) {
       return Future.value(
         const Left(Failure.validationFailure(message: 'Job id is required')),
       );
@@ -27,6 +28,6 @@ class UpdateJobUseCase {
         )),
       );
     }
-    return repository.updateJob(id, params);
+    return repository.updateJob(jobId, params);
   }
 }

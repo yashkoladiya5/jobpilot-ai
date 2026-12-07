@@ -11,6 +11,14 @@ class GetJobAnalysisUseCase {
   GetJobAnalysisUseCase(this.repository);
 
   Future<Either<Failure, JobAnalysis>> call(String analysisId) {
-    return repository.getJobAnalysis(analysisId);
+    final id = analysisId.trim();
+    if (id.isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'Analysis id is required',
+        )),
+      );
+    }
+    return repository.getJobAnalysis(id);
   }
 }

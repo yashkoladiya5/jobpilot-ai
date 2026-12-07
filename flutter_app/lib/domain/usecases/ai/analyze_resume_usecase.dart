@@ -11,6 +11,12 @@ class AnalyzeResumeUseCase {
   AnalyzeResumeUseCase(this.repository);
 
   Future<Either<Failure, ResumeAnalysis>> call(String resumeId) {
-    return repository.analyzeResume(resumeId);
+    final id = resumeId.trim();
+    if (id.isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(message: 'Resume id is required')),
+      );
+    }
+    return repository.analyzeResume(id);
   }
 }
