@@ -1,10 +1,9 @@
 import 'package:dartz/dartz.dart';
-import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
-import 'package:jobpilot_ai/core/errors/dio_error_mapper.dart';
 import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/data/datasources/remote/job_remote_datasource.dart';
 import 'package:jobpilot_ai/data/models/api_response_model.dart';
+import 'package:jobpilot_ai/data/models/envelope.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
 import 'package:jobpilot_ai/domain/repositories/job_repository.dart';
 
@@ -18,9 +17,9 @@ class JobRepositoryImpl implements JobRepository {
 
   @override
   Future<Either<Failure, List<JobApplication>>> getJobs() {
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getJobs();
-      return _envelopeList(
+      return wrapEnvelopeList(
         response,
         JobApplication.fromJson,
         fallbackMessage: 'Failed to load jobs',
@@ -44,9 +43,9 @@ class JobRepositoryImpl implements JobRepository {
         Failure.validationFailure(message: 'Job id cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getJobById(jobId);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         JobApplication.fromJson,
         fallbackMessage: 'Job not found',
@@ -72,7 +71,7 @@ class JobRepositoryImpl implements JobRepository {
     if (urlError != null) {
       return Left(Failure.validationFailure(message: urlError));
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final data = {
         'companyName': companyName,
         'role': role,
@@ -89,7 +88,7 @@ class JobRepositoryImpl implements JobRepository {
           'appliedDate': params.appliedDate!.toIso8601String(),
       };
       final response = await _remoteDataSource.createJob(data);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         JobApplication.fromJson,
         fallbackMessage: 'Failed to create job',
@@ -136,9 +135,9 @@ class JobRepositoryImpl implements JobRepository {
         ),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.updateJob(jobId, data);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         JobApplication.fromJson,
         fallbackMessage: 'Failed to update job',
@@ -154,23 +153,23 @@ class JobRepositoryImpl implements JobRepository {
         Failure.validationFailure(message: 'Job id cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.deleteJob(jobId);
-      return _envelopeVoid(response, 'Failed to delete job');
+      return wrapEnvelopeVoid(response, 'Failed to delete job');
     });
   }
 
   @override
   Future<Either<Failure, Map<String, dynamic>>> getJobsAnalytics() {
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getJobsAnalytics();
       final apiResponse = ApiResponseModel<Map<String, dynamic>>.fromJson(
         response,
-        _parseMap,
+        parseJsonMap,
       );
       if (apiResponse.isFailure) {
         return Left(
-          _envelopeFailure(apiResponse, 'Failed to load job analytics'),
+          envelopeFailure(apiResponse, 'Failed to load job analytics'),
         );
       }
       return Right(apiResponse.data ?? <String, dynamic>{});
@@ -185,9 +184,9 @@ class JobRepositoryImpl implements JobRepository {
         Failure.validationFailure(message: 'Search query cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.searchJobs(searchQuery);
-      return _envelopeList(
+      return wrapEnvelopeList(
         response,
         JobApplication.fromJson,
         fallbackMessage: 'Job search failed',
@@ -196,21 +195,6 @@ class JobRepositoryImpl implements JobRepository {
   }
 }
 
-Future<Either<Failure, T>> _guard<T>(
-  Future<Either<Failure, T>> Function() action,
-) async {
-  try {
-    return await action();
-  } on DioException catch (e) {
-    return Left(mapDioError(e));
-  } on FormatException catch (e) {
-    return Left(
-      Failure.serverFailure(message: 'Invalid server response: ${e.message}'),
-    );
-  } catch (e) {
-    return Left(Failure.unknownFailure(message: 'Unexpected error: $e'));
-  }
-}
 
 /// Trims optional text fields, treating blank strings as absent so empty
 /// values are never sent to the backend.
@@ -233,80 +217,4 @@ String? _validateUrl(String? value, {String fieldName = 'Job URL'}) {
   return null;
 }
 
-Map<String, dynamic> _parseMap(dynamic data) {
-  if (data is Map<String, dynamic>) return data;
-  if (data is Map) return Map<String, dynamic>.from(data);
-  throw const FormatException('Expected a JSON object in the response data');
-}
 
-List<T> _parseList<T>(
-  dynamic data,
-  T Function(Map<String, dynamic> json) fromJson,
-) {
-  if (data is! List) {
-    throw const FormatException('Expected a JSON array in the response data');
-  }
-  return data
-      .whereType<Map>()
-      .map((item) => fromJson(Map<String, dynamic>.from(item)))
-      .toList();
-}
-
-T _parseObject<T>(
-  dynamic data,
-  T Function(Map<String, dynamic> json) fromJson,
-) =>
-    fromJson(_parseMap(data));
-
-Failure _envelopeFailure(
-  ApiResponseModel<dynamic> apiResponse,
-  String fallbackMessage,
-) {
-  final message = apiResponse.message.trim();
-  return Failure.serverFailure(
-    message: message.isNotEmpty ? message : fallbackMessage,
-  );
-}
-
-Either<Failure, T> _envelopeObject<T>(
-  Map<String, dynamic> response,
-  T Function(Map<String, dynamic> json) fromJson, {
-  required String fallbackMessage,
-}) {
-  final apiResponse = ApiResponseModel<T>.fromJson(
-    response,
-    (data) => _parseObject(data, fromJson),
-  );
-  final data = apiResponse.data;
-  if (data == null) {
-    return Left(_envelopeFailure(apiResponse, fallbackMessage));
-  }
-  return Right(data);
-}
-
-Either<Failure, List<T>> _envelopeList<T>(
-  Map<String, dynamic> response,
-  T Function(Map<String, dynamic> json) fromJson, {
-  required String fallbackMessage,
-}) {
-  final apiResponse = ApiResponseModel<List<T>>.fromJson(
-    response,
-    (data) => _parseList(data, fromJson),
-  );
-  if (apiResponse.isFailure) {
-    return Left(_envelopeFailure(apiResponse, fallbackMessage));
-  }
-  return Right(apiResponse.data ?? []);
-}
-
-Either<Failure, void> _envelopeVoid(
-  Map<String, dynamic> response,
-  String fallbackMessage,
-) {
-  final apiResponse =
-      ApiResponseModel<dynamic>.fromJson(response, (data) => data);
-  if (apiResponse.isFailure) {
-    return Left(_envelopeFailure(apiResponse, fallbackMessage));
-  }
-  return const Right(null);
-}

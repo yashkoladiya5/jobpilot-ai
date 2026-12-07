@@ -1,10 +1,8 @@
 import 'package:dartz/dartz.dart';
-import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
-import 'package:jobpilot_ai/core/errors/dio_error_mapper.dart';
 import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/data/datasources/remote/ai_remote_datasource.dart';
-import 'package:jobpilot_ai/data/models/api_response_model.dart';
+import 'package:jobpilot_ai/data/models/envelope.dart';
 import 'package:jobpilot_ai/domain/entities/career_insight.dart';
 import 'package:jobpilot_ai/domain/entities/cover_letter.dart';
 import 'package:jobpilot_ai/domain/entities/interview_result.dart';
@@ -33,9 +31,9 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Resume id cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.analyzeResume(id);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         ResumeAnalysis.fromJson,
         fallbackMessage: 'Failed to analyze resume',
@@ -53,9 +51,9 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Resume id cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getResumeAnalysis(id);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         ResumeAnalysis.fromJson,
         fallbackMessage: 'Failed to get resume analysis',
@@ -65,9 +63,9 @@ class AiRepositoryImpl implements AiRepository {
 
   @override
   Future<Either<Failure, List<ResumeAnalysis>>> getResumeAnalyses() {
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getResumeAnalyses();
-      return _envelopeList(
+      return wrapEnvelopeList(
         response,
         ResumeAnalysis.fromJson,
         fallbackMessage: 'Failed to load resume analyses',
@@ -96,12 +94,12 @@ class AiRepositoryImpl implements AiRepository {
         ),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.analyzeJobDescription(
         description,
-        jobId: _clean(jobId),
+        jobId: cleanOptionalString(jobId),
       );
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         JobAnalysis.fromJson,
         fallbackMessage: 'Failed to analyze job description',
@@ -117,9 +115,9 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Analysis id cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getJobAnalysis(id);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         JobAnalysis.fromJson,
         fallbackMessage: 'Failed to get job analysis',
@@ -129,9 +127,9 @@ class AiRepositoryImpl implements AiRepository {
 
   @override
   Future<Either<Failure, List<JobAnalysis>>> getJobAnalyses() {
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getJobAnalyses();
-      return _envelopeList(
+      return wrapEnvelopeList(
         response,
         JobAnalysis.fromJson,
         fallbackMessage: 'Failed to load job analyses',
@@ -166,10 +164,10 @@ class AiRepositoryImpl implements AiRepository {
         ),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response =
           await _remoteDataSource.matchResumeAndJob(id, description);
-      return _envelopeMap(
+      return wrapEnvelopeMap(
         response,
         fallbackMessage: 'Failed to match resume and job',
       );
@@ -184,9 +182,9 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Match id cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getMatchResult(id);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         JobAnalysis.fromJson,
         fallbackMessage: 'Failed to get match result',
@@ -206,9 +204,9 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Job id cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.generateInterviewQuestions(id);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         InterviewSession.fromJson,
         fallbackMessage: 'Failed to generate interview questions',
@@ -218,9 +216,9 @@ class AiRepositoryImpl implements AiRepository {
 
   @override
   Future<Either<Failure, List<InterviewSession>>> getInterviewSessions() {
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getInterviewSessions();
-      return _envelopeList(
+      return wrapEnvelopeList(
         response,
         InterviewSession.fromJson,
         fallbackMessage: 'Failed to load interview sessions',
@@ -238,9 +236,9 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Session id cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getInterviewSession(id);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         InterviewSession.fromJson,
         fallbackMessage: 'Failed to get interview session',
@@ -265,10 +263,10 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Answer cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response =
           await _remoteDataSource.submitAnswer(id, trimmedAnswer);
-      return _envelopeMap(
+      return wrapEnvelopeMap(
         response,
         fallbackMessage: 'Failed to submit answer',
       );
@@ -285,9 +283,9 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Session id cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.completeInterview(id);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         InterviewResult.fromJson,
         fallbackMessage: 'Failed to complete interview',
@@ -305,9 +303,9 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Session id cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getInterviewResult(id);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         InterviewResult.fromJson,
         fallbackMessage: 'Failed to get interview result',
@@ -319,9 +317,9 @@ class AiRepositoryImpl implements AiRepository {
 
   @override
   Future<Either<Failure, CareerInsight>> getCareerInsights() {
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getCareerInsights();
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         CareerInsight.fromJson,
         fallbackMessage: 'Failed to get career insights',
@@ -331,9 +329,9 @@ class AiRepositoryImpl implements AiRepository {
 
   @override
   Future<Either<Failure, List<CareerInsight>>> getCareerInsightsHistory() {
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getCareerInsightsHistory();
-      return _envelopeList(
+      return wrapEnvelopeList(
         response,
         CareerInsight.fromJson,
         fallbackMessage: 'Failed to load career insights history',
@@ -370,15 +368,15 @@ class AiRepositoryImpl implements AiRepository {
         ),
       );
     }
-    final cleanTone = _clean(tone);
-    return _guard(() async {
+    final cleanTone = cleanOptionalString(tone);
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.generateCoverLetter(
         id,
         description,
-        jobId: _clean(jobId),
+        jobId: cleanOptionalString(jobId),
         tone: cleanTone,
       );
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         CoverLetter.fromJson,
         fallbackMessage: 'Failed to generate cover letter',
@@ -394,9 +392,9 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(message: 'Cover letter id cannot be empty'),
       );
     }
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getCoverLetter(coverLetterId);
-      return _envelopeObject(
+      return wrapEnvelopeObject(
         response,
         CoverLetter.fromJson,
         fallbackMessage: 'Failed to get cover letter',
@@ -406,116 +404,13 @@ class AiRepositoryImpl implements AiRepository {
 
   @override
   Future<Either<Failure, List<CoverLetter>>> getCoverLetters() {
-    return _guard(() async {
+    return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getCoverLetters();
-      return _envelopeList(
+      return wrapEnvelopeList(
         response,
         CoverLetter.fromJson,
         fallbackMessage: 'Failed to load cover letters',
       );
     });
   }
-}
-
-Future<Either<Failure, T>> _guard<T>(
-  Future<Either<Failure, T>> Function() action,
-) async {
-  try {
-    return await action();
-  } on DioException catch (e) {
-    return Left(mapDioError(e));
-  } on FormatException catch (e) {
-    return Left(
-      Failure.serverFailure(message: 'Invalid server response: ${e.message}'),
-    );
-  } catch (e) {
-    return Left(Failure.unknownFailure(message: 'Unexpected error: $e'));
-  }
-}
-
-Map<String, dynamic> _parseMap(dynamic data) {
-  if (data is Map<String, dynamic>) return data;
-  if (data is Map) return Map<String, dynamic>.from(data);
-  throw const FormatException('Expected a JSON object in the response data');
-}
-
-List<T> _parseList<T>(
-  dynamic data,
-  T Function(Map<String, dynamic> json) fromJson,
-) {
-  if (data is! List) {
-    throw const FormatException('Expected a JSON array in the response data');
-  }
-  return data
-      .whereType<Map>()
-      .map((item) => fromJson(Map<String, dynamic>.from(item)))
-      .toList();
-}
-
-T _parseObject<T>(
-  dynamic data,
-  T Function(Map<String, dynamic> json) fromJson,
-) =>
-    fromJson(_parseMap(data));
-
-Failure _envelopeFailure(
-  ApiResponseModel<dynamic> apiResponse,
-  String fallbackMessage,
-) {
-  final message = apiResponse.message.trim();
-  return Failure.serverFailure(
-    message: message.isNotEmpty ? message : fallbackMessage,
-  );
-}
-
-Either<Failure, T> _envelopeObject<T>(
-  Map<String, dynamic> response,
-  T Function(Map<String, dynamic> json) fromJson, {
-  required String fallbackMessage,
-}) {
-  final apiResponse = ApiResponseModel<T>.fromJson(
-    response,
-    (data) => _parseObject(data, fromJson),
-  );
-  final data = apiResponse.data;
-  if (data == null) {
-    return Left(_envelopeFailure(apiResponse, fallbackMessage));
-  }
-  return Right(data);
-}
-
-Either<Failure, List<T>> _envelopeList<T>(
-  Map<String, dynamic> response,
-  T Function(Map<String, dynamic> json) fromJson, {
-  required String fallbackMessage,
-}) {
-  final apiResponse = ApiResponseModel<List<T>>.fromJson(
-    response,
-    (data) => _parseList(data, fromJson),
-  );
-  if (apiResponse.isFailure) {
-    return Left(_envelopeFailure(apiResponse, fallbackMessage));
-  }
-  return Right(apiResponse.data ?? []);
-}
-
-Either<Failure, Map<String, dynamic>> _envelopeMap(
-  Map<String, dynamic> response, {
-  required String fallbackMessage,
-}) {
-  final apiResponse = ApiResponseModel<Map<String, dynamic>>.fromJson(
-    response,
-    _parseMap,
-  );
-  final data = apiResponse.data;
-  if (data == null) {
-    return Left(_envelopeFailure(apiResponse, fallbackMessage));
-  }
-  return Right(data);
-}
-
-/// Normalizes optional request fields by trimming blanks to null.
-String? _clean(String? value) {
-  final trimmed = value?.trim();
-  return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
 }

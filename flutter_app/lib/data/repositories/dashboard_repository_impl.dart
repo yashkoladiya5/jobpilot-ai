@@ -5,6 +5,7 @@ import 'package:jobpilot_ai/core/errors/dio_error_mapper.dart';
 import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/data/datasources/remote/dashboard_remote_datasource.dart';
 import 'package:jobpilot_ai/data/models/api_response_model.dart';
+import 'package:jobpilot_ai/data/models/envelope.dart';
 import 'package:jobpilot_ai/domain/entities/dashboard_stats.dart';
 import 'package:jobpilot_ai/domain/repositories/dashboard_repository.dart';
 
@@ -46,11 +47,11 @@ class DashboardRepositoryImpl implements DashboardRepository {
       final response = await _remoteDataSource.getStats();
       final apiResponse = ApiResponseModel<DashboardStats>.fromJson(
         response,
-        (data) => DashboardStats.fromJson(_parseMap(data)),
+        (data) => DashboardStats.fromJson(parseJsonMap(data)),
       );
       final stats = apiResponse.data;
       if (stats == null) {
-        return Left(_envelopeFailure(apiResponse, 'No stats data returned'));
+        return Left(envelopeFailure(apiResponse, 'No stats data returned'));
       }
 
       // Update the cache on successful fetch
@@ -104,20 +105,4 @@ class DashboardRepositoryImpl implements DashboardRepository {
     clearCache();
     return getStats();
   }
-}
-
-Map<String, dynamic> _parseMap(dynamic data) {
-  if (data is Map<String, dynamic>) return data;
-  if (data is Map) return Map<String, dynamic>.from(data);
-  throw const FormatException('Expected a JSON object in the response data');
-}
-
-Failure _envelopeFailure(
-  ApiResponseModel<dynamic> apiResponse,
-  String fallbackMessage,
-) {
-  final message = apiResponse.message.trim();
-  return Failure.serverFailure(
-    message: message.isNotEmpty ? message : fallbackMessage,
-  );
 }
