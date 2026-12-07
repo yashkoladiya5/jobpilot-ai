@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 import 'package:jobpilot_ai/core/constants/api_constants.dart';
 import 'package:jobpilot_ai/core/network/dio_client.dart';
+import 'package:jobpilot_ai/data/datasources/remote/response_parser.dart';
 
 @lazySingleton
 class AiRemoteDataSource {
@@ -12,19 +13,19 @@ class AiRemoteDataSource {
     final response = await _dioClient.post(
       ApiConstants.resumeAnalyze(resumeId),
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getResumeAnalysis(String resumeId) async {
     final response = await _dioClient.get(
       ApiConstants.resumeAnalysis(resumeId),
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getResumeAnalyses() async {
     final response = await _dioClient.get(ApiConstants.resumeAnalyses);
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   // Job Analysis
@@ -39,19 +40,19 @@ class AiRemoteDataSource {
         'jobId': ?_clean(jobId),
       },
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getJobAnalysis(String analysisId) async {
     final response = await _dioClient.get(
       ApiConstants.jobAnalysis(analysisId),
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getJobAnalyses() async {
     final response = await _dioClient.get(ApiConstants.jobAnalyses);
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   // Resume Matching
@@ -66,12 +67,12 @@ class AiRemoteDataSource {
         'jobDescription': jobDescription.trim(),
       },
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getMatchResult(String matchId) async {
     final response = await _dioClient.get(ApiConstants.matchResult(matchId));
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   // Interview Prep
@@ -79,19 +80,19 @@ class AiRemoteDataSource {
     final response = await _dioClient.post(
       ApiConstants.interviewGenerate(jobId),
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getInterviewSessions() async {
     final response = await _dioClient.get(ApiConstants.interviewSessions);
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getInterviewSession(String sessionId) async {
     final response = await _dioClient.get(
       ApiConstants.interviewSession(sessionId),
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> submitAnswer(
@@ -105,32 +106,32 @@ class AiRemoteDataSource {
         'answer': answer.trim(),
       },
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> completeInterview(String sessionId) async {
     final response = await _dioClient.post(
       ApiConstants.interviewComplete(sessionId),
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getInterviewResult(String sessionId) async {
     final response = await _dioClient.get(
       ApiConstants.interviewResult(sessionId),
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   // Career Insights
   Future<Map<String, dynamic>> getCareerInsights() async {
     final response = await _dioClient.get(ApiConstants.careerInsights);
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getCareerInsightsHistory() async {
     final response = await _dioClient.get(ApiConstants.careerInsightsHistory);
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   // Cover Letter
@@ -149,17 +150,17 @@ class AiRemoteDataSource {
         'tone': ?_clean(tone),
       },
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getCoverLetter(String id) async {
     final response = await _dioClient.get(ApiConstants.coverLetter(id));
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getCoverLetters() async {
     final response = await _dioClient.get(ApiConstants.coverLetterList);
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 }
 
@@ -169,13 +170,3 @@ String? _clean(String? value) {
   return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
 }
 
-/// Validates that the response body is a JSON object before handing it to the
-/// repository, replacing an uncaught cast error with a catchable
-/// [FormatException] when the payload is malformed or empty.
-Map<String, dynamic> _envelopeData(dynamic data) {
-  if (data is Map<String, dynamic>) return data;
-  if (data is Map) return Map<String, dynamic>.from(data);
-  throw const FormatException(
-    'Expected a JSON object response from the server',
-  );
-}

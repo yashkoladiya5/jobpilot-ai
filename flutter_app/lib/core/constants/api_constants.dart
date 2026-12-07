@@ -28,6 +28,7 @@ class ApiConstants {
   static String resumeSetPrimary(String id) => '$_baseUrl/resumes/$id/primary';
 
   static String get dashboardStats => '$_baseUrl/dashboard/stats';
+  static String get jobsAnalytics => '$_baseUrl/jobs/analytics/summary';
 
   // AI endpoints
   static String resumeAnalyze(String resumeId) => '$_baseUrl/ai/resume/$resumeId/analyze';

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:jobpilot_ai/core/constants/api_constants.dart';
 import 'package:jobpilot_ai/core/network/dio_client.dart';
+import 'package:jobpilot_ai/data/datasources/remote/response_parser.dart';
 
 /// Maps a resume file-path extension to the MIME type expected by the backend
 /// whitelist (`application/pdf`, `application/msword`,
@@ -47,37 +48,23 @@ class ResumeRemoteDataSource {
       ApiConstants.uploadResume,
       data: formData,
     );
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getResumes() async {
     final response = await _dioClient.get(ApiConstants.resumes);
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> setPrimaryResume(String id) async {
     final response =
         await _dioClient.patch(ApiConstants.resumeSetPrimary(id.trim()));
-    return _envelopeData(response.data);
+    return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> deleteResume(String id) async {
     final response = await _dioClient.delete(ApiConstants.resumeDetail(id.trim()));
-    final data = response.data;
-    if (data == null || (data is String && data.trim().isEmpty)) {
-      return const {'success': true};
-    }
-    return _envelopeData(data);
+    return asJsonMapOrEmptySuccess(response.data);
   }
 }
 
-/// Validates that the response body is a JSON object before handing it to the
-/// repository, replacing an uncaught cast error with a catchable
-/// [FormatException] when the payload is malformed or empty.
-Map<String, dynamic> _envelopeData(dynamic data) {
-  if (data is Map<String, dynamic>) return data;
-  if (data is Map) return Map<String, dynamic>.from(data);
-  throw const FormatException(
-    'Expected a JSON object response from the server',
-  );
-}

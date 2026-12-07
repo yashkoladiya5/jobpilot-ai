@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 import 'package:jobpilot_ai/core/constants/api_constants.dart';
 import 'package:jobpilot_ai/core/network/dio_client.dart';
+import 'package:jobpilot_ai/data/datasources/remote/response_parser.dart';
 
 @lazySingleton
 class AuthRemoteDataSource {
@@ -32,19 +33,7 @@ class AuthRemoteDataSource {
 
   /// Normalizes the response payload to a JSON map, throwing a descriptive
   /// server exception when the backend returns an unexpected shape.
-  Map<String, dynamic> _asMap(Object? data) {
-    if (data is Map<String, dynamic>) return data;
-    // Dio occasionally surfaces loosely typed maps depending on the adapter.
-    if (data is Map) return Map<String, dynamic>.from(data);
-    throw _MalformedResponseException(data.runtimeType);
-  }
+  Map<String, dynamic> _asMap(Object? data) =>
+      asJsonMap(data, endpoint: 'authentication');
 }
 
-class _MalformedResponseException implements Exception {
-  final Type receivedType;
-  const _MalformedResponseException([this.receivedType = Object]);
-
-  @override
-  String toString() =>
-      'Authentication response was not a JSON object (received $receivedType)';
-}
