@@ -1,11 +1,17 @@
 import { normalizeWhitespace, truncateWords } from "../../../utils/text";
+import { JSON_ONLY_RULES, UNTRUSTED_INPUT_GUARD, wrapUntrusted } from "./prompt-guards";
 
 export function buildResumeMatchingPrompt(resumeText: string, jobDescription: string): string {
   const cleanResume = truncateWords(normalizeWhitespace(resumeText), 1200);
   const cleanJobDescription = truncateWords(normalizeWhitespace(jobDescription), 1800);
   return `You are an expert resume-job matching algorithm. Compare the provided resume against the job description and produce a detailed match analysis.
 
-Respond ONLY with valid JSON matching this exact schema:
+RESPONSE RULES:
+- ${JSON_ONLY_RULES}
+- ${UNTRUSTED_INPUT_GUARD}
+- The score must reflect genuine overlap, not keyword repetition.
+
+Respond with valid JSON matching this exact schema:
 {
   "matchScore": number (0-100),
   "matchedSkills": string[],
@@ -15,11 +21,9 @@ Respond ONLY with valid JSON matching this exact schema:
   "overallAssessment": string (2-3 sentences)
 }
 
-RESUME:
-${cleanResume}
+${wrapUntrusted("resume", cleanResume)}
 
-JOB DESCRIPTION:
-${cleanJobDescription}
+${wrapUntrusted("job_description", cleanJobDescription)}
 
 Remember: ONLY return valid JSON. No markdown, no explanations, no other text.`;
 }

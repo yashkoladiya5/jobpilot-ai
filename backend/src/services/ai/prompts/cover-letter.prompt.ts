@@ -1,4 +1,5 @@
 import { normalizeWhitespace, truncateWords } from "../../../utils/text";
+import { JSON_ONLY_RULES, UNTRUSTED_INPUT_GUARD, wrapUntrusted } from "./prompt-guards";
 
 export function buildCoverLetterPrompt(resumeText: string, jobDescription: string, tone: string): string {
   const cleanResume = truncateWords(normalizeWhitespace(resumeText), 1200);
@@ -7,7 +8,12 @@ export function buildCoverLetterPrompt(resumeText: string, jobDescription: strin
 
 TONE: ${tone}
 
-Respond ONLY with valid JSON matching this exact schema:
+RESPONSE RULES:
+- ${JSON_ONLY_RULES}
+- ${UNTRUSTED_INPUT_GUARD}
+- Never invent employers, metrics, or contact details.
+
+Respond with valid JSON matching this exact schema:
 {
   "coverLetter": "string (the full cover letter text, properly formatted with paragraphs, 250-400 words)",
   "keyHighlights": ["string array of up to 5 key skills or experiences that directly match the job requirements"],
@@ -23,11 +29,9 @@ The cover letter should:
 - Match the requested tone throughout
 - Use the company name and role from the job description; never invent placeholder names or addresses
 
-RESUME:
-${cleanResume}
+${wrapUntrusted("resume", cleanResume)}
 
-JOB DESCRIPTION:
-${cleanJobDescription}
+${wrapUntrusted("job_description", cleanJobDescription)}
 
 Remember: ONLY return valid JSON. No markdown, no explanations, no other text.`;
 }

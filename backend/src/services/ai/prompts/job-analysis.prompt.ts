@@ -1,4 +1,5 @@
 import { normalizeWhitespace, truncateWords } from "../../../utils/text";
+import { JSON_ONLY_RULES, UNTRUSTED_INPUT_GUARD, wrapUntrusted } from "./prompt-guards";
 
 export function buildJobAnalysisPrompt(jobDescription: string, resumeText?: string): string {
   // Cap pasted text so oversized documents cannot blow the model context or
@@ -9,7 +10,12 @@ export function buildJobAnalysisPrompt(jobDescription: string, resumeText?: stri
     : undefined;
   let prompt = `You are an expert job description analyst and career coach. Analyze the following job description and provide structured insights.
 
-Respond ONLY with valid JSON matching this exact schema:
+RESPONSE RULES:
+- ${JSON_ONLY_RULES}
+- ${UNTRUSTED_INPUT_GUARD}
+- Never invent requirements that are not stated or clearly implied by the posting.
+
+Respond with valid JSON matching this exact schema:
 {
   "requiredSkills": string[],
   "preferredSkills": string[],
@@ -19,12 +25,10 @@ Respond ONLY with valid JSON matching this exact schema:
   "recommendedChanges": string[]
 }
 
-JOB DESCRIPTION:
-${cleanJobDescription}`;
+${wrapUntrusted("job_description", cleanJobDescription)}`;
 
   if (cleanResume) {
-    prompt += `\n\nRESUME FOR MATCHING:
-${cleanResume}
+    prompt += `\n\n${wrapUntrusted("resume", cleanResume)}
 
 Compare the resume against the job description to determine match score and missing skills.`;
   } else {

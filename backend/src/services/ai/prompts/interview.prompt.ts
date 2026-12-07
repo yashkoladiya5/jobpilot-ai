@@ -1,4 +1,5 @@
 import { normalizeWhitespace, truncateWords } from "../../../utils/text";
+import { JSON_ONLY_RULES, UNTRUSTED_INPUT_GUARD, wrapUntrusted } from "./prompt-guards";
 
 export function buildInterviewQuestionsPrompt(
   jobDescription: string,
@@ -10,7 +11,12 @@ export function buildInterviewQuestionsPrompt(
     : undefined;
   let prompt = `You are an expert interview coach. Based on the job description below, generate comprehensive interview questions.
 
-Respond ONLY with valid JSON matching this exact schema:
+RESPONSE RULES:
+- ${JSON_ONLY_RULES}
+- ${UNTRUSTED_INPUT_GUARD}
+- Questions must be answerable from the role requirements, not trivia.
+
+Respond with valid JSON matching this exact schema:
 {
   "hrQuestions": { "question": string, "category": "HR", "difficulty": "EASY" | "MEDIUM" | "HARD", "expectedPoints": string[] }[] (5 questions),
   "technicalQuestions": { "question": string, "category": "TECHNICAL", "difficulty": "EASY" | "MEDIUM" | "HARD", "expectedPoints": string[] }[] (5 questions),
@@ -19,12 +25,10 @@ Respond ONLY with valid JSON matching this exact schema:
   "followUpQuestions": { "question": string, "category": "FOLLOW_UP", "difficulty": "EASY" | "MEDIUM" | "HARD", "expectedPoints": string[] }[] (3 questions)
 }
 
-JOB DESCRIPTION:
-${cleanJobDescription}`;
+${wrapUntrusted("job_description", cleanJobDescription)}`;
 
   if (cleanResume) {
-    prompt += `\n\nCandidate's Resume:
-${cleanResume}
+    prompt += `\n\n${wrapUntrusted("resume", cleanResume)}
 
 Tailor questions to this candidate's specific background and the job requirements.`;
   }
