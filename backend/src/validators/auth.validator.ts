@@ -70,8 +70,17 @@ export const updateProfileSchema = z.object({
       .string()
       .trim()
       .max(500, "Bio must not exceed 500 characters")
+      .optional()
+      .transform((value) => (value === "" ? undefined : value)),
+    profilePictureUrl: z
+      .string()
+      .trim()
+      .url("Profile picture must be a valid URL")
+      .refine(
+        (value) => /^https?:\/\//i.test(value),
+        "Profile picture URL must start with http:// or https://",
+      )
       .optional(),
-    profilePictureUrl: z.string().url("Profile picture must be a valid URL").optional(),
   }),
 });
 

@@ -8,6 +8,19 @@ import { ApplicationStatus } from "@prisma/client";
 /** Standardized enum of all possible job application states. */
 const jobStatusEnum = z.nativeEnum(ApplicationStatus);
 
+/** Accepts only http(s) links; `z.string().url()` alone allows ftp/file etc. */
+const optionalHttpUrl = () =>
+  z
+    .string()
+    .trim()
+    .max(2048, "URL must not exceed 2048 characters")
+    .refine(
+      (value) => value === "" || /^https?:\/\//i.test(value),
+      "Job URL must start with http:// or https://",
+    )
+    .optional()
+    .or(z.literal(""));
+
 const optionalTrimmedText = (max: number) =>
   z
     .string()
@@ -28,12 +41,12 @@ export const createJobSchema = z.object({
       .trim()
       .min(1, "Role is required")
       .max(120, "Role must not exceed 120 characters"),
-    jobUrl: z.string().url().optional().or(z.literal("")),
+    jobUrl: optionalHttpUrl(),
     salaryRange: optionalTrimmedText(100),
     location: optionalTrimmedText(160),
     status: jobStatusEnum.optional(),
     notes: optionalTrimmedText(2000),
-    resumeId: z.string().optional(),
+    resumeId: z.string().trim().min(1).max(64).optional(),
   }),
 });
 
@@ -51,12 +64,12 @@ export const updateJobSchema = z.object({
       .min(1)
       .max(120, "Role must not exceed 120 characters")
       .optional(),
-    jobUrl: z.string().url().optional().or(z.literal("")),
+    jobUrl: optionalHttpUrl(),
     salaryRange: optionalTrimmedText(100),
     location: optionalTrimmedText(160),
     status: jobStatusEnum.optional(),
     notes: optionalTrimmedText(2000),
-    resumeId: z.string().optional(),
+    resumeId: z.string().trim().min(1).max(64).optional(),
   }),
 });
 

@@ -18,12 +18,23 @@ export const validate = (schema: ZodSchema) => {
       // Cap the number of reported issues so pathological payloads cannot
       // produce megabytes of JSON in the response.
       const MAX_REPORTED_ERRORS = 25;
-      const issues = parsed.error.errors;
-      const errors = issues.slice(0, MAX_REPORTED_ERRORS).map((e) => ({
-        field: e.path.join("."),
-        message: e.message,
-        code: e.code,
-      }));
+      const issues = parsed.error.issues;
+      // Zod can report the same field twice (e.g. two refinements); collapse
+      // duplicates so clients can render one message per field.
+      const seen = new Set<string>();
+      const errors = issues
+        .filter((issue) => {
+          const key = `${issue.path.join(".")}|${issue.message}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .slice(0, MAX_REPORTED_ERRORS)
+        .map((issue) => ({
+          field: issue.path.join("."),
+          message: issue.message,
+          code: issue.code,
+        }));
 
       const first = issues[0];
       const summary = first

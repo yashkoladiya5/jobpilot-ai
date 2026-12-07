@@ -9,7 +9,10 @@ dotenv.config();
  * Parses and exports all required environment variables with default fallbacks.
  */
 export const config = {
-  port: parseIntWithDefault(process.env.PORT, 3000),
+  port: (() => {
+    const port = parseIntWithDefault(process.env.PORT, 3000);
+    return port > 0 && port <= 65535 ? port : 3000;
+  })(),
   databaseUrl: process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5432/jobpilot_ai?schema=public",
   jwtSecret: process.env.JWT_SECRET || "your-super-secret-jwt-key-change-in-production",
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "30d",

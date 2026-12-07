@@ -8,7 +8,7 @@ import { errorHandler } from "./middleware/errorHandler";
 import { config } from "./config";
 import { logger } from "./utils/logger";
 import { apiLimiter } from "./middleware/rateLimiter";
-import prisma from "./config/prisma";
+import prisma, { checkDatabaseConnection } from "./config/prisma";
 
 // Load environment variables from the .env file
 dotenv.config();
@@ -34,9 +34,27 @@ app.use((_req, res, next) => {
   next();
 });
 
-// Enable Cross-Origin Resource Sharing (CORS) with configurable origin
+// Enable Cross-Origin Resource Sharing (CORS) with configurable origins.
+// `CORS_ORIGIN` may hold a comma-separated allow-list; a bare "*" keeps the
+// permissive default for local development.
+const allowedOrigins = config.corsOrigins;
+const allowsAnyOrigin = allowedOrigins.includes("*");
+if (config.isProduction && allowsAnyOrigin) {
+  logger.warn(
+    "[cors] CORS_ORIGIN is '*' in production; set an explicit allow-list to avoid exposing the API to any website.",
+  );
+}
 app.use(cors({
-  origin: config.corsOrigin,
+  origin: allowsAnyOrigin
+    ? true
+    : (origin, callback) => {
+        // Same-origin/curl requests have no Origin header and are allowed.
+        if (!origin || allowedOrigins.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error("Origin is not allowed by CORS"));
+      },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
 }));
@@ -48,6 +66,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // Liveness probe for containers and load balancers; kept outside the API
 // prefix so it works even when routes fail to mount.
 app.get("/health", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
   res.status(200).json({
     success: true,
     message: "OK",
@@ -59,8 +78,23 @@ app.get("/health", (_req, res) => {
   });
 });
 
+// Readiness probe: reports whether dependencies (the database) are reachable
+// so orchestrators do not route traffic to an instance that cannot serve it.
+app.get("/ready", async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  const databaseReady = await checkDatabaseConnection();
+  res.status(databaseReady ? 200 : 503).json({
+    success: databaseReady,
+    message: databaseReady ? "Ready" : "Database unavailable",
+    data: { database: databaseReady ? "up" : "down" },
+  });
+});
+
+// Strip the query string before logging: URLs may contain tokens or search
+// terms that should never be persisted in access logs.
+morgan.token("safe-url", (req) => (req.url ?? "").split("?")[0]);
 const morganStream = { write: (message: string) => logger.http(message.trim()) };
-app.use(morgan(":method :url :status :response-time ms - :res[content-length]", { stream: morganStream }));
+app.use(morgan(":method :safe-url :status :response-time ms - :res[content-length]", { stream: morganStream }));
 
 if (config.enableRateLimiting) {
   logger.info("Rate limiting is enabled");
