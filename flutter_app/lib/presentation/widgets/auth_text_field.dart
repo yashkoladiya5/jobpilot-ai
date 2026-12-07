@@ -25,6 +25,9 @@ class AuthTextField extends StatelessWidget {
   final bool autofocus;
   final bool enableSuggestions;
   final bool autocorrect;
+  final bool readOnly;
+  final VoidCallback? onTap;
+  final TextAlign textAlign;
 
   const AuthTextField({
     super.key,
@@ -51,6 +54,9 @@ class AuthTextField extends StatelessWidget {
     this.autofocus = false,
     this.enableSuggestions = true,
     this.autocorrect = true,
+    this.readOnly = false,
+    this.onTap,
+    this.textAlign = TextAlign.start,
   });
 
   @override
@@ -68,6 +74,9 @@ class AuthTextField extends StatelessWidget {
       maxLines: maxLines,
       maxLength: maxLength,
       enabled: enabled,
+      readOnly: readOnly,
+      onTap: onTap,
+      textAlign: textAlign,
       autovalidateMode: autovalidateMode,
       textCapitalization: textCapitalization,
       autofillHints: autofillHints,
@@ -79,7 +88,9 @@ class AuthTextField extends StatelessWidget {
       enableIMEPersonalizedLearning: !obscureText,
       // Tapping anywhere outside the field dismisses the keyboard, which is
       // what users expect on long auth forms.
-      onTapOutside: (_) => FocusScope.of(context).unfocus(),
+      onTapOutside: readOnly
+          ? null
+          : (_) => FocusScope.of(context).unfocus(),
       buildCounter:
           maxLength == null
               ? null

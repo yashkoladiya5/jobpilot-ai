@@ -35,21 +35,30 @@ class ShimmerPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Shimmer.fromColors(
-      baseColor: isDark ? AppColors.shimmerBaseDark : AppColors.shimmerBase,
-      highlightColor:
-          isDark ? AppColors.shimmerHighlightDark : AppColors.shimmerHighlight,
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    // Respect the "remove animations" accessibility preference: a static
+    // block avoids a distracting pulse without losing layout stability.
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final block = ExcludeSemantics(
       child: Container(
         width: width,
         height: height,
         decoration: BoxDecoration(
-          color: isDark ? AppColors.darkCardBackground : Colors.white,
+          color: isDark ? AppColors.darkCardBackground : theme.colorScheme.surface,
           borderRadius:
               shape == BoxShape.circle ? null : BorderRadius.circular(borderRadius),
           shape: shape,
         ),
       ),
+    );
+    if (reduceMotion) return block;
+    return Shimmer.fromColors(
+      baseColor: isDark ? AppColors.shimmerBaseDark : AppColors.shimmerBase,
+      highlightColor:
+          isDark ? AppColors.shimmerHighlightDark : AppColors.shimmerHighlight,
+      period: const Duration(milliseconds: 1400),
+      child: block,
     );
   }
 }
