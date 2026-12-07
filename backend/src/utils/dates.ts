@@ -31,12 +31,24 @@ export const monthKey = (date: Date): string => isoPrefix(date, 7);
 
 /**
  * Returns `date` shifted by `days` (negative shifts into the future) without
- * mutating the input date.
+ * mutating the input date. Uses the host's local calendar, so results around a
+ * daylight-saving boundary can differ from a pure 24h offset.
  */
 export const addDays = (date: Date, days: number): Date => {
   const shifted = new Date(date.getTime());
   shifted.setDate(shifted.getDate() + (Number.isFinite(days) ? Math.trunc(days) : 0));
   return shifted;
+};
+
+/**
+ * Returns `date` shifted by `days` on the UTC calendar. Unlike [addDays] this
+ * is DST-proof, so UTC day/week bucketing never drifts by an hour when the
+ * server's local timezone enters or leaves daylight saving time.
+ */
+export const addUtcDays = (date: Date, days: number): Date => {
+  if (Number.isNaN(date.getTime())) return new Date(NaN);
+  const safeDays = Number.isFinite(days) ? Math.trunc(days) : 0;
+  return new Date(date.getTime() + safeDays * MS_PER_DAY);
 };
 
 /**
@@ -78,11 +90,13 @@ export const startOfWeekUtc = (date: Date): Date => {
   if (Number.isNaN(date.getTime())) return date;
   const start = startOfDayUtc(date);
   const offset = (start.getUTCDay() + 6) % 7; // Monday = 0
-  return addDays(start, -offset);
+  return addUtcDays(start, -offset);
 };
 
 /** True when both dates fall on the same UTC calendar day. */
 export const isSameDayUtc = (a: Date, b: Date): boolean => {
-  const first = dateKey(a);
-  return first !== "" && first === dateKey(b);
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return false;
+  const first = startOfDayUtc(a).getTime();
+  const second = startOfDayUtc(b).getTime();
+  return first === second;
 };

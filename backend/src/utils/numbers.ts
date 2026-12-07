@@ -12,20 +12,27 @@ export const parsePositiveInt = (value: unknown, fallback: number | undefined): 
   }
   const raw = String(value).trim();
   // Strict full-string numeric check: "12abc" must NOT silently become 12,
-  // and "-3" / "abc" are not positive integers.
-  return /^\d+$/.test(raw) ? parseInt(raw, 10) : NaN;
+  // and "-3" / "abc" are not positive integers. Numbers beyond the safe
+  // integer range are rejected instead of becoming imprecise floats.
+  if (!/^\d+$/.test(raw)) return NaN;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) ? parsed : NaN;
 };
 
 /**
  * Parses an unknown (usually query/body) value as a non-negative integer.
- * Returns the provided fallback when the value is absent, not a number, or negative.
+ * Returns the provided fallback when the value is absent, malformed, or
+ * negative. Trailing garbage (e.g. "12abc") falls back rather than silently
+ * being truncated to 12.
  */
 export const parseIntWithDefault = (value: unknown, fallback: number): number => {
   if (value === undefined || value === null || value === "") {
     return fallback;
   }
-  const parsed = parseInt(String(value), 10);
-  return Number.isNaN(parsed) || parsed < 0 ? fallback : parsed;
+  const raw = String(value).trim();
+  if (!/^\d+$/.test(raw)) return fallback;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) ? parsed : fallback;
 };
 
 /**
@@ -38,7 +45,7 @@ export const parsePositiveIntOrThrow = (
   message: string
 ): number => {
   const parsed = parsePositiveInt(value, fallback);
-  if (typeof parsed !== "number" || isNaN(parsed) || parsed < 1) {
+  if (typeof parsed !== "number" || !Number.isSafeInteger(parsed) || parsed < 1) {
     throw ApiError.badRequest(message);
   }
   return parsed;
@@ -75,5 +82,7 @@ export const toFiniteNumber = (value: unknown, fallback = 0): number => {
 export const parseNonNegativeInt = (value: unknown, fallback = 0): number => {
   if (value === undefined || value === null || value === "") return fallback;
   const raw = String(value).trim();
-  return /^\d+$/.test(raw) ? parseInt(raw, 10) : fallback;
+  if (!/^\d+$/.test(raw)) return fallback;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) ? parsed : fallback;
 };

@@ -34,13 +34,19 @@ export const termFrequency = (text: string, limit = 10): { term: string; count: 
   const stop = new Set([
     "the", "and", "for", "with", "that", "this", "from", "your", "you", "are",
     "have", "has", "will", "our", "we", "be", "of", "to", "in", "on", "at", "as",
+    "a", "an", "is", "it", "its", "by", "or", "not", "but", "can", "all", "their",
+    "they", "was", "were", "been", "being", "more", "than", "also", "into", "when",
   ]);
 
   const counts = new Map<string, number>();
   if (text) {
     for (const raw of text.toLowerCase().split(/[^a-z0-9+#.-]+/)) {
-      const term = raw.trim();
+      // Trim punctuation that only belongs between words ("node.js." should
+      // count as "node.js", while "...and..." must count as "and").
+      const term = raw.replace(/^[.\-+#]+|[.\-+#]+$/g, "");
       if (term.length < 3 || stop.has(term)) continue;
+      // Skip pure numbers/punctuation: they carry no keyword signal.
+      if (!/[a-z]/.test(term)) continue;
       counts.set(term, (counts.get(term) ?? 0) + 1);
     }
   }
@@ -77,9 +83,9 @@ export const truncateWords = (text: string, maxWords: number, suffix = "…"): s
   return `${words.slice(0, max).join(" ")}${suffix}`;
 };
 
-/** Collapses all whitespace runs into single spaces and trims the result. */
+/** Collapses all whitespace runs (including non-breaking spaces) into single spaces. */
 export const normalizeWhitespace = (text: string): string =>
-  text.replace(/\s+/g, " ").trim();
+  text.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 
 /** Removes HTML tags and common entities so AI prompts receive plain text. */
 export const stripHtml = (text: string): string =>

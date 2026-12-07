@@ -2,10 +2,15 @@ import { ApiError } from "./ApiError";
 
 /**
  * Ensures a request body value is an array of strings, throwing a 400 otherwise.
- * The result is trimmed, emptied-out entries removed, and duplicates collapsed
- * so downstream queries receive a clean, unique list.
+ * The result is trimmed, emptied-out entries removed, duplicates collapsed, and
+ * the list capped at `maxItems` so a single request cannot build an unbounded
+ * `IN (...)` clause downstream.
  */
-export const requireStringArray = (value: unknown, message: string): string[] => {
+export const requireStringArray = (
+  value: unknown,
+  message: string,
+  maxItems = 200
+): string[] => {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
     throw ApiError.badRequest(message);
   }
@@ -15,7 +20,7 @@ export const requireStringArray = (value: unknown, message: string): string[] =>
         .map((item) => item.trim())
         .filter((item) => item.length > 0)
     )
-  );
+  ).slice(0, Math.max(0, maxItems));
 };
 
 /**
@@ -29,9 +34,10 @@ export const optionalTrimmedString = (value: unknown): string | undefined => {
 };
 /**
  * Reads an optional array of strings from a body value, returning an empty
- * array for non-arrays and cleaning blanks/duplicates when present.
+ * array for non-arrays and cleaning blanks/duplicates when present. The
+ * result is capped at `maxItems` to mirror [requireStringArray].
  */
-export const optionalStringArray = (value: unknown): string[] => {
+export const optionalStringArray = (value: unknown, maxItems = 200): string[] => {
   if (!Array.isArray(value)) return [];
   return Array.from(
     new Set(
@@ -40,15 +46,20 @@ export const optionalStringArray = (value: unknown): string[] => {
         .map((item) => item.trim())
         .filter((item) => item.length > 0)
     )
-  );
+  ).slice(0, Math.max(0, maxItems));
 };
 
 /**
- * Ensures a body value is a plain object, throwing a 400 with `message`
- * otherwise so handlers never validate properties on primitives.
+ * Ensures a body value is a plain JSON-style object, throwing a 400 with
+ * `message` otherwise so handlers never validate properties on primitives,
+ * arrays, dates, or class instances.
  */
 export const requireRecord = (value: unknown, message: string): Record<string, unknown> => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw ApiError.badRequest(message);
+  }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
     throw ApiError.badRequest(message);
   }
   return value as Record<string, unknown>;

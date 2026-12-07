@@ -8,6 +8,43 @@ import { config } from "../config";
 const levels = { error: 0, warn: 1, info: 2, http: 3, debug: 4 };
 const level = config.nodeEnv === "development" ? "debug" : "warn";
 
+/**
+ * Keys whose values must never be written to logs in cleartext. Matching is
+ * case-insensitive and substring-based so `accessToken`, `refresh_token`, and
+ * `x-api-key` are all covered by their shorter stems.
+ */
+const SENSITIVE_KEY_PATTERNS = ["password", "token", "secret", "api_key", "apikey", "authorization", "cookie"];
+
+const isSensitiveKey = (key: string): boolean => {
+  const normalized = key.toLowerCase();
+  return SENSITIVE_KEY_PATTERNS.some((pattern) => normalized.includes(pattern));
+};
+
+/** Recursively replaces credential-bearing values with a fixed redaction marker. */
+const redactValue = (value: unknown, depth = 0): unknown => {
+  if (depth > 6) return "[truncated]";
+  if (Array.isArray(value)) return value.map((item) => redactValue(item, depth + 1));
+  if (value instanceof Date) return value.toISOString();
+  if (value instanceof Error) return { name: value.name, message: value.message };
+  if (value && typeof value === "object") {
+    const source = value as Record<string, unknown>;
+    const result: Record<string, unknown> = {};
+    for (const [key, nested] of Object.entries(source)) {
+      result[key] = isSensitiveKey(key) ? "[redacted]" : redactValue(nested, depth + 1);
+    }
+    return result;
+  }
+  return value;
+};
+
+/**
+ * Sanitizes a metadata object before it is serialized into a log line. Used by
+ * global error handling, which may receive request bodies containing
+ * credentials or auth headers.
+ */
+export const sanitizeLogMeta = (meta: Record<string, unknown>): Record<string, unknown> =>
+  redactValue(meta) as Record<string, unknown>;
+
 const format = winston.format.combine(
   winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss.SSS" }), // Added milliseconds
   winston.format.errors({ stack: true }),
@@ -36,10 +73,14 @@ export const logger = winston.createLogger({
 });
 
 /** Logs a caught error with its stack when available, message otherwise. */
-export const logCaughtError = (context: string, error: unknown): void => {
+export const logCaughtError = (context: string, error: unknown, meta?: Record<string, unknown>): void => {
+  const safeMeta = meta ? sanitizeLogMeta(meta) : undefined;
   if (error instanceof Error) {
-    logger.error(`${context}: ${error.message}`, { stack: error.stack });
+    logger.error(`${context}: ${error.message}`, {
+      ...(safeMeta ?? {}),
+      stack: error.stack,
+    });
   } else {
-    logger.error(`${context}: ${String(error)}`);
+    logger.error(`${context}: ${String(error)}`, safeMeta);
   }
 };
