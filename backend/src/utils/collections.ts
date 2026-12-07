@@ -4,22 +4,29 @@
  */
 
 /**
- * Creates a null-prototype record so user-controlled keys such as
- * `"__proto__"` or `"constructor"` cannot collide with Object.prototype and
- * corrupt counts with inherited members (e.g. companyName === "constructor").
+ * Defines an own property even for keys like `"__proto__"` or `"constructor"`.
+ * Plain assignment to `__proto__` mutates the prototype and keys like
+ * `constructor` read inherited members, so writes go through defineProperty.
  */
-const emptyRecord = <V>(): Record<string, V> => Object.create(null) as Record<string, V>;
+const setOwn = <V>(record: Record<string, V>, key: string, value: V): void => {
+  Object.defineProperty(record, key, {
+    value,
+    enumerable: true,
+    configurable: true,
+    writable: true,
+  });
+};
 
 /**
  * Builds a frequency map of items keyed by `keyFn`.
  * Returns an empty object for empty input.
  */
 export const countBy = <T>(items: readonly T[], keyFn: (item: T) => string): Record<string, number> => {
-  const counts = emptyRecord<number>();
+  const counts: Record<string, number> = {};
   for (const item of items) {
     const key = keyFn(item);
     const current = Object.prototype.hasOwnProperty.call(counts, key) ? counts[key] : 0;
-    counts[key] = (current ?? 0) + 1;
+    setOwn(counts, key, (current ?? 0) + 1);
   }
   return counts;
 };
@@ -65,14 +72,14 @@ export const sumBy = <T>(items: readonly T[], valueFn: (item: T) => number): num
  * within each bucket. Returns an empty object for empty input.
  */
 export const groupBy = <T>(items: readonly T[], keyFn: (item: T) => string): Record<string, T[]> => {
-  const groups = emptyRecord<T[]>();
+  const groups: Record<string, T[]> = {};
   for (const item of items) {
     const key = keyFn(item);
     const bucket = Object.prototype.hasOwnProperty.call(groups, key) ? groups[key] : undefined;
     if (bucket) {
       bucket.push(item);
     } else {
-      groups[key] = [item];
+      setOwn(groups, key, [item]);
     }
   }
   return groups;

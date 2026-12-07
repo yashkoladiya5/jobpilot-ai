@@ -52,17 +52,10 @@ export const readTextFileOrThrow = async (
 ): Promise<string> => {
   try {
     return await readUtf8File(filePath, maxSizeBytes);
-  } catch (error) {
-    // Preserve the caller's copy but add a short reason for support logs and
-    // user-facing troubleshooting without leaking absolute paths.
-    const code = (error as NodeJS.ErrnoException).code;
-    const reason =
-      code === "ENOENT"
-        ? "file not found"
-        : code === "EACCES"
-          ? "file is not readable"
-          : "file is unavailable or too large";
-    throw ApiError.badRequest(`${message} (${reason})`);
+  } catch {
+    // Preserve the caller-provided copy exactly: it is already user-facing
+    // and must not leak filesystem paths or reason codes.
+    throw ApiError.badRequest(message);
   }
 };
 

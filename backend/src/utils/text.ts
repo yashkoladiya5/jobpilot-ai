@@ -3,8 +3,9 @@
  * job-description services (word stats, sentence splitting, term frequency).
  */
 
-/** Split points that are not real sentence boundaries (abbreviations, titles). */
-const NOT_SENTENCE_BOUNDARY = /(?<!\b(?:e\.g|i\.e|etc|Mr|Mrs|Ms|Dr|Prof|Jr|Sr|vs|St|Inc|Ltd))\.$/;
+/** Sentences ending in a known abbreviation/title that should not be split. */
+const NOT_SENTENCE_BOUNDARY =
+  /\b(?:e\.g|i\.e|etc|Mr|Mrs|Ms|Dr|Prof|Jr|Sr|vs|St|Inc|Ltd)\.$/i;
 
 export const countWords = (text: string): number => {
   if (!text) return 0;
