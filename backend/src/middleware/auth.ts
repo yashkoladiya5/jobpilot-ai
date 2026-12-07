@@ -45,17 +45,28 @@ export const authenticate = (
     const decoded = jwt.verify(token, config.jwtSecret, {
       algorithms: ["HS256"],
       clockTolerance: 5,
-    }) as { userId?: unknown; iat: number; exp: number };
+    });
 
-    const userId = typeof decoded.userId === "string" ? decoded.userId.trim() : "";
+    // A well-formed JWT always decodes to an object payload; string payloads
+    // cannot carry the user id and must be rejected rather than coerced.
+    if (typeof decoded === "string") {
+      return next(ApiError.unauthorized("Authentication required: Token payload is malformed"));
+    }
+
+    const payload = decoded as { userId?: unknown; iat?: number; exp?: number };
+    const userId = typeof payload.userId === "string" ? payload.userId.trim() : "";
     if (!userId) {
       return next(ApiError.unauthorized("Authentication required: Token payload is missing the user id"));
     }
 
     // Check if token is nearing expiration (e.g. less than 1 hour left)
     const currentTimestamp = Math.floor(Date.now() / 1000);
-    if (decoded.exp && (decoded.exp - currentTimestamp < 3600)) {
-      res.setHeader('X-Token-Expiring-Soon', 'true');
+    if (
+      typeof payload.exp === "number" &&
+      Number.isFinite(payload.exp) &&
+      payload.exp - currentTimestamp < 3600
+    ) {
+      res.setHeader("X-Token-Expiring-Soon", "true");
     }
 
     (req as AuthenticatedRequest).user = { id: userId };

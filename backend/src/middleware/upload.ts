@@ -19,8 +19,10 @@ const storage = multer.diskStorage({
     cb(null, config.uploadDir);
   },
   filename: (_req, file, cb) => {
-    // Preserve only a sanitized extension: never trust the client filename.
-    const ext = path.extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, "");
+    // Preserve only a short, sanitized extension: never trust the client
+    // filename (it may contain path separators, unicode tricks, or extra dots).
+    const rawExt = path.extname(file.originalname).toLowerCase();
+    const ext = rawExt.replace(/[^.a-z0-9]/g, "").slice(0, 10);
     cb(null, `${uuidv4()}${ext}`);
   },
 });
@@ -59,5 +61,12 @@ const fileFilter = (
 export const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: config.maxFileSize },
+  // Bound every part of the multipart request, not just the file size: one
+  // file and a handful of fields are all the resume endpoint accepts.
+  limits: {
+    fileSize: config.maxFileSize,
+    files: 1,
+    fields: 10,
+    parts: 20,
+  },
 });

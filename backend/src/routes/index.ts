@@ -15,6 +15,8 @@ const router = Router();
 // Lightweight liveness probe for load balancers and the mobile app, kept
 // unauthenticated and dependency-free so it never touches the database.
 router.get("/health", (_req, res) => {
+  // Health responses must never be cached by proxies or service workers.
+  res.setHeader("Cache-Control", "no-store, max-age=0");
   res.status(200).json({
     success: true,
     message: "Service is healthy",
@@ -41,6 +43,7 @@ router.use((_req, res) => {
   res.status(404).json({
     success: false,
     message: "The requested API endpoint does not exist.",
+    errors: null,
     data: null,
   });
 });

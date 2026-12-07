@@ -37,13 +37,13 @@ const router = Router();
 // -----------------------------------------------------------------------
 // verify-domain is intentionally unauthenticated: it is used pre-signup to
 // check whether an email's domain is disposable/blocked.
-router.post("/verify-domain", verifyEmailDomain);
+router.post("/verify-domain", authLimiter, verifyEmailDomain);
 // register/login are rate-limited (authLimiter) and schema-validated.
 router.post("/register", authLimiter, validate(registerSchema), register);
 router.post("/login", authLimiter, validate(loginSchema), login);
 // passwordless initiation is unauthenticated by design: it only sends a
 // magic link to the given address and never reveals account existence.
-router.post("/passwordless/initiate", initiatePasswordlessLogin);
+router.post("/passwordless/initiate", authLimiter, initiatePasswordlessLogin);
 
 // -----------------------------------------------------------------------
 // Account profile & credentials

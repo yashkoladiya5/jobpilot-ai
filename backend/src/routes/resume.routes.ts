@@ -49,6 +49,7 @@ import {
 } from "../controllers/resume.controller";
 import { authenticate } from "../middleware/auth";
 import { upload } from "../middleware/upload";
+import { uploadLimiter } from "../middleware/rateLimiter";
 
 /**
  * Express router for resume file management.
@@ -60,9 +61,15 @@ import { upload } from "../middleware/upload";
  */
 const router = Router();
 
-// Upload endpoint. A dedicated upload rate limiter should be added here if
-// upload abuse becomes a problem (kept out for now to preserve behavior).
-router.post("/upload", authenticate, upload.single("resume"), uploadResume);
+// Upload endpoint: rate-limited, authenticated, and restricted to one file per
+// request by the multer configuration.
+router.post(
+  "/upload",
+  authenticate,
+  uploadLimiter,
+  upload.single("resume"),
+  uploadResume,
+);
 
 // -----------------------------------------------------------------------
 // Fetching operations (static paths first, then dynamic /:id routes)

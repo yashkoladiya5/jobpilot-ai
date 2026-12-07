@@ -56,7 +56,13 @@ import {
 } from "../controllers/job.controller";
 import { authenticate } from "../middleware/auth";
 import { validate } from "../middleware/validate";
-import { createJobSchema, updateJobSchema, updateJobStatusSchema, updateJobNoteSchema } from "../validators/job.validator";
+import {
+  createJobSchema,
+  updateJobSchema,
+  updateJobStatusSchema,
+  updateJobNoteSchema,
+  jobIdParamSchema,
+} from "../validators/job.validator";
 
 /**
  * Express router for managing job application tracking.
@@ -100,10 +106,6 @@ router.post("/check-duplication", checkApplicationDuplication);
 // -----------------------------------------------------------------------
 // Per-job workflows, AI assistance & insights
 // -----------------------------------------------------------------------
-router.patch("/:id/status", validate(updateJobStatusSchema), updateJobStatus);
-router.patch("/:id/note", validate(updateJobNoteSchema), updateJobNote);
-router.patch("/:id/archive", archiveJob);
-router.patch("/:id/restore", restoreJob);
 router.get("/:id/negotiation-prep", getSalaryNegotiationPrep);
 router.get("/:id/interview-checklist", getInterviewPrepChecklist);
 router.get("/:id/commute-estimate", estimateCommuteTime);
@@ -136,8 +138,12 @@ router.get("/:id/listing-expiry", estimateListingExpiry);
 // -----------------------------------------------------------------------
 router.get("/", getJobs);
 router.post("/", validate(createJobSchema), createJob);
-router.get("/:id", getJobById);
-router.put("/:id", validate(updateJobSchema), updateJob);
-router.delete("/:id", deleteJob);
+router.get("/:id", validate(jobIdParamSchema), getJobById);
+router.put("/:id", validate(jobIdParamSchema), validate(updateJobSchema), updateJob);
+router.delete("/:id", validate(jobIdParamSchema), deleteJob);
+router.patch("/:id/status", validate(jobIdParamSchema), validate(updateJobStatusSchema), updateJobStatus);
+router.patch("/:id/note", validate(jobIdParamSchema), validate(updateJobNoteSchema), updateJobNote);
+router.patch("/:id/archive", validate(jobIdParamSchema), archiveJob);
+router.patch("/:id/restore", validate(jobIdParamSchema), restoreJob);
 
 export default router;
