@@ -110,32 +110,30 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
   }
 
   Future<void> _copyJobLink(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
     final state = context.read<JobBloc>().state;
     final job = state is JobDetailLoaded ? state.job : _lastLoadedJob;
     final url = job?.jobUrl?.trim();
     if (url == null || url.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(content: Text('No job link saved for this application')),
       );
       return;
     }
     try {
       await Clipboard.setData(ClipboardData(text: url));
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Job link copied to clipboard')),
-        );
-      }
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Job link copied to clipboard')),
+      );
     } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not copy the job link')),
-        );
-      }
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not copy the job link')),
+      );
     }
   }
 
   Future<void> _openUrl(String url) async {
+    final messenger = ScaffoldMessenger.of(context);
     final uri = Uri.tryParse(url.trim());
     // Only hand web URLs to the platform launcher: other schemes (javascript:,
     // file:, intent:) must never be triggered from untrusted application data.
@@ -143,26 +141,22 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     if (uri == null ||
         !uri.hasAuthority ||
         (scheme != 'http' && scheme != 'https')) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open URL')),
-        );
-      }
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not open URL')),
+      );
       return;
     }
     try {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!opened && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      if (!opened) {
+        messenger.showSnackBar(
           const SnackBar(content: Text('Could not open URL')),
         );
       }
     } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open URL')),
-        );
-      }
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not open URL')),
+      );
     }
   }
 
