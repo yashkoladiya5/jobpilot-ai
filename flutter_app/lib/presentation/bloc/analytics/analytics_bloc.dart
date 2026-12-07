@@ -26,6 +26,8 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     if (!isAlreadyLoaded) emit(AnalyticsLoading());
     
     final result = await _getPipeline();
+    
+    if (emit.isDone) return;
     result.fold(
       (failure) {
         if (!isAlreadyLoaded) {
@@ -55,6 +57,8 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     }
 
     final timelineResult = await _getTimeline();
+
+    if (emit.isDone) return;
     timelineResult.fold(
       (failure) {
         if (currentState is! AnalyticsLoaded) {
@@ -88,28 +92,36 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     final pipelineFuture = _getPipeline();
     final timelineFuture = _getTimeline();
     final pipelineResult = await pipelineFuture;
+    if (emit.isDone) return;
     final timelineResult = await timelineFuture;
-    final timelineFailure = timelineResult.fold<dynamic>(
-      (failure) => failure,
+    if (emit.isDone) return;
+    // A timeline failure must not discard fresh pipeline metrics, and any
+    // failure during a background refresh must still clear the spinner.
+    final fetchedTimeline = timelineResult.fold(
       (_) => null,
+      (timeline) => timeline,
     );
     pipelineResult.fold(
       (failure) {
+        if (!hadData) {
+          emit(AnalyticsError(failure.message));
+          return;
+        }
         // A stale dataset on screen beats a blank error page during refresh.
-        if (!hadData) emit(AnalyticsError(failure.message));
+        final previous = current;
+        emit(previous.copyWith(
+          isRefreshing: false,
+          timeline: fetchedTimeline ?? previous.timeline,
+        ));
       },
       (analytics) {
-        if (timelineFailure != null) {
-          emit(AnalyticsLoaded(analytics: analytics));
-        } else {
-          emit(AnalyticsLoaded(
-            analytics: analytics,
-            timeline: timelineResult.fold(
-              (_) => null,
-              (timeline) => timeline,
-            ),
-          ));
-        }
+        final previousTimeline = current is AnalyticsLoaded
+            ? current.timeline
+            : null;
+        emit(AnalyticsLoaded(
+          analytics: analytics,
+          timeline: fetchedTimeline ?? previousTimeline,
+        ));
       },
     );
   }

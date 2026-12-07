@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:jobpilot_ai/domain/usecases/ai/get_job_analysis_usecase.dart';
-import 'package:jobpilot_ai/domain/usecases/ai/get_job_analyses_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/analyze_job_usecase.dart';
+import 'package:jobpilot_ai/domain/usecases/ai/get_job_analyses_usecase.dart';
+import 'package:jobpilot_ai/domain/usecases/ai/get_job_analysis_usecase.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_state.dart';
 
@@ -22,15 +22,19 @@ class AiJobBloc extends Bloc<AiJobEvent, AiJobState> {
     on<LoadJobAnalyses>(_onLoadJobAnalyses);
     on<AnalyzeJobDescription>(_onAnalyze);
     on<LoadJobAnalysis>(_onLoad);
-    on<LoadAllJobAnalyses>(_onLoadAll);
+    // Both events request the same list; share one handler instead of two
+    // copies that can drift apart.
+    on<LoadAllJobAnalyses>(_onLoadJobAnalyses);
   }
 
   Future<void> _onLoadJobAnalyses(
-    LoadJobAnalyses event,
+    AiJobEvent event,
     Emitter<AiJobState> emit,
   ) async {
+    if (state is AiJobAnalyzing) return;
     emit(AiJobAnalyzing());
     final result = await _getJobAnalysesUseCase();
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(AiJobError(failure.message)),
       (analyses) => emit(AiJobAnalysesLoaded(analyses)),
@@ -55,6 +59,7 @@ class AiJobBloc extends Bloc<AiJobEvent, AiJobState> {
     }
     emit(AiJobAnalyzing());
     final result = await _analyzeJobUseCase(description);
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(AiJobError(failure.message)),
       (analysis) => emit(AiJobLoaded(analysis)),
@@ -72,21 +77,11 @@ class AiJobBloc extends Bloc<AiJobEvent, AiJobState> {
     }
     emit(AiJobAnalyzing());
     final result = await _getJobAnalysisUseCase(id);
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(AiJobError(failure.message)),
       (analysis) => emit(AiJobLoaded(analysis)),
     );
   }
 
-  Future<void> _onLoadAll(
-    LoadAllJobAnalyses event,
-    Emitter<AiJobState> emit,
-  ) async {
-    emit(AiJobAnalyzing());
-    final result = await _getJobAnalysesUseCase();
-    result.fold(
-      (failure) => emit(AiJobError(failure.message)),
-      (analyses) => emit(AiJobAnalysesLoaded(analyses)),
-    );
-  }
 }

@@ -22,6 +22,7 @@ class CareerInsightsBloc
     if (state is CareerInsightsLoading) return;
     emit(CareerInsightsLoading());
     final result = await _getCareerInsightsUseCase();
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(CareerInsightsError(failure.message)),
       (insight) => emit(CareerInsightsLoaded(insight)),
@@ -35,6 +36,7 @@ class CareerInsightsBloc
     if (state is CareerInsightsLoading) return;
     emit(CareerInsightsLoading());
     final result = await _getCareerInsightsUseCase();
+    if (emit.isDone) return;
     result.fold(
       (failure) => emit(CareerInsightsError(failure.message)),
       (insight) => emit(CareerInsightsLoaded(insight)),
