@@ -23,6 +23,7 @@ class JobsKanbanView extends StatelessWidget {
       ApplicationStatus.interview,
       ApplicationStatus.offer,
       ApplicationStatus.rejected,
+      ApplicationStatus.withdrawn,
     ];
 
     return ListView(
@@ -51,10 +52,10 @@ class JobsKanbanView extends StatelessWidget {
       decoration: BoxDecoration(
         color: isDark
             ? theme.colorScheme.surface.withValues(alpha: 0.5)
-            : Colors.grey.shade100,
+            : AppColors.neutral100,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? theme.dividerColor : Colors.grey.shade300,
+          color: isDark ? theme.dividerColor : AppColors.neutral300,
         ),
       ),
       child: Column(
@@ -119,38 +120,39 @@ class JobsKanbanView extends StatelessWidget {
                   child: columnJobs.isEmpty
                       ? Center(
                           child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Text(
-                              'Drag here to move to $statusTitle',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: theme.colorScheme.onSurface
-                                    .withValues(alpha: 0.45),
-                              ),
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  status.icon,
+                                  size: 22,
+                                  color: theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.35),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'No ${statusTitle.toLowerCase()} applications',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.45),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Drag a card here to update its status',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.35),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         )
-                      : columnJobs.isEmpty
-                          ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Text(
-                                  'No ${status.label.toLowerCase()} applications',
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
-                                      ?.copyWith(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withValues(alpha: 0.45),
-                                      ),
-                                ),
-                              ),
-                            )
-                          : ListView.builder(
+                      : ListView.builder(
                               padding: const EdgeInsets.all(8),
                               itemCount: columnJobs.length,
                               itemBuilder: (context, idx) {
@@ -175,7 +177,7 @@ class JobsKanbanView extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         color: Theme.of(context).brightness == Brightness.dark
             ? AppColors.darkCardBackground
-            : Colors.white,
+            : AppColors.surface,
         child: Container(
           width: 260,
           padding: const EdgeInsets.all(12),
@@ -292,17 +294,17 @@ class JobsKanbanView extends StatelessWidget {
   Color _statusColor(ApplicationStatus status) {
     switch (status) {
       case ApplicationStatus.saved:
-        return AppColors.warning;
+        return AppColors.neutral500;
       case ApplicationStatus.applied:
         return AppColors.primary;
       case ApplicationStatus.interview:
-        return AppColors.secondary;
+        return AppColors.warning;
       case ApplicationStatus.offer:
         return AppColors.success;
       case ApplicationStatus.rejected:
         return AppColors.error;
       case ApplicationStatus.withdrawn:
-        return Colors.grey;
+        return AppColors.withdrawnStrong;
     }
   }
 }

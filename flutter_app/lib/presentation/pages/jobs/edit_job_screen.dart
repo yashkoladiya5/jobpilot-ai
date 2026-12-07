@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/utils/validators.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
 import 'package:jobpilot_ai/domain/repositories/job_repository.dart';
@@ -89,11 +90,11 @@ class _EditJobScreenState extends State<EditJobScreen> {
   void _submit() {
     if (_submitRequested) return;
     if (!_formKey.currentState!.validate()) return;
-    _submitRequested = true;
 
     final jobUrl = _jobUrlController.text.trim();
     final urlError = Validators.url(jobUrl);
     if (urlError != null) {
+      // Keep the form submit-able: the request never left the device.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(urlError),
@@ -103,6 +104,7 @@ class _EditJobScreenState extends State<EditJobScreen> {
       );
       return;
     }
+    _submitRequested = true;
 
     final params = UpdateJobParams(
       companyName: _companyNameController.text.trim(),
@@ -171,7 +173,7 @@ class _EditJobScreenState extends State<EditJobScreen> {
               controller: _companyNameController,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
-              maxLength: 120,
+              maxLength: AppConstants.maxCompanyNameLength,
               decoration: const InputDecoration(
                 labelText: 'Company Name',
                 prefixIcon: Icon(Icons.business),
@@ -183,7 +185,7 @@ class _EditJobScreenState extends State<EditJobScreen> {
               controller: _roleController,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
-              maxLength: 120,
+              maxLength: AppConstants.maxRoleLength,
               decoration: const InputDecoration(
                 labelText: 'Role',
                 prefixIcon: Icon(Icons.work_outline),
@@ -207,7 +209,7 @@ class _EditJobScreenState extends State<EditJobScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _salaryRangeController,
-              maxLength: 100,
+              maxLength: AppConstants.maxSalaryRangeLength,
               decoration: const InputDecoration(
                 labelText: 'Salary Range',
                 prefixIcon: Icon(Icons.attach_money),
@@ -216,7 +218,7 @@ class _EditJobScreenState extends State<EditJobScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _locationController,
-              maxLength: 160,
+              maxLength: AppConstants.maxLocationLength,
               decoration: const InputDecoration(
                 labelText: 'Location',
                 prefixIcon: Icon(Icons.location_on_outlined),
@@ -248,7 +250,7 @@ class _EditJobScreenState extends State<EditJobScreen> {
                 alignLabelWithHint: true,
               ),
               maxLines: 4,
-              maxLength: 500,
+              maxLength: AppConstants.maxNotesLength,
               buildCounter: (context,
                       {required currentLength,
                       required isFocused,
@@ -267,12 +269,12 @@ class _EditJobScreenState extends State<EditJobScreen> {
             ElevatedButton(
               onPressed: isLoading ? null : _submit,
               child: isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       height: 20,
                       width: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onPrimary,
                       ),
                     )
                   : const Text('Update Application'),

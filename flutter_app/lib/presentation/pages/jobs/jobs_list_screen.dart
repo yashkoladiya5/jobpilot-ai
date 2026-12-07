@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
+import 'package:jobpilot_ai/core/utils/debouncer.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_event.dart';
@@ -11,8 +12,8 @@ import 'package:jobpilot_ai/presentation/pages/jobs/jobs_kanban_view.dart';
 import 'package:jobpilot_ai/presentation/widgets/empty_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
 import 'package:jobpilot_ai/presentation/widgets/job_filter_bottom_sheet.dart';
-import 'package:jobpilot_ai/presentation/widgets/status_chip.dart';
 import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
+import 'package:jobpilot_ai/presentation/widgets/status_chip.dart';
 
 class JobsListScreen extends StatefulWidget {
   const JobsListScreen({super.key});
@@ -29,17 +30,38 @@ class _JobsListScreenState extends State<JobsListScreen> {
   String _sortOrder = 'desc';
   bool _isKanbanMode = false;
   List<JobApplication>? _lastLoadedJobs;
+  late final Debouncer _searchDebouncer;
 
   @override
   void initState() {
     super.initState();
+    _searchDebouncer = Debouncer(delay: AppRetryConstants.searchDebounce);
     context.read<JobBloc>().add(const LoadJobs());
   }
 
   @override
   void dispose() {
+    _searchDebouncer.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Rebuilds the filtered list shortly after the user stops typing instead of
+  /// re-sorting every application on each keystroke.
+  void _onSearchChanged(String _) {
+    setState(() {});
+    _searchDebouncer(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _clearFilters() {
+    _searchDebouncer.cancel();
+    setState(() {
+      _searchController.clear();
+      _statusFilter = null;
+      _advancedFilters = const JobFilterOptions();
+    });
   }
 
   @override
@@ -130,7 +152,9 @@ class _JobsListScreenState extends State<JobsListScreen> {
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear),
+                            tooltip: 'Clear search',
                             onPressed: () {
+                              _searchDebouncer.cancel();
                               _searchController.clear();
                               setState(() {});
                             },
@@ -143,7 +167,13 @@ class _JobsListScreenState extends State<JobsListScreen> {
                     filled: true,
                     fillColor: Theme.of(context).colorScheme.surface,
                   ),
-                  onChanged: (_) => setState(() {}),
+                  maxLength: AppConstants.maxSearchQueryLength,
+                  buildCounter: (context,
+                          {required currentLength,
+                          required isFocused,
+                          maxLength}) =>
+                      null,
+                  onChanged: _onSearchChanged,
                 ),
               ),
               const SizedBox(width: 8),
@@ -313,15 +343,23 @@ class _JobsListScreenState extends State<JobsListScreen> {
     }
 
     if (filtered.isEmpty) {
-      final emptyState = _searchController.text.isNotEmpty
-          ? const EmptyState(
+      final hasActiveSearch = _searchController.text.trim().isNotEmpty;
+      final emptyState = hasActiveSearch
+          ? EmptyState(
               icon: Icons.search_off,
               message: 'No jobs match your search',
+              subtitle: 'Try a different company, role, or filter.',
+              actionLabel: 'Reset filters',
+              actionIcon: Icons.filter_alt_off_outlined,
+              onAction: _clearFilters,
             )
-          : const EmptyState(
+          : EmptyState(
               icon: Icons.work_outline,
-              message: 'No job applications yet\nTap + to add one',
+              message: 'No job applications yet',
+              subtitle: 'Tap + or the button below to track your first role.',
               actionLabel: 'Add Job',
+              actionIcon: Icons.add,
+              onAction: () => context.push(AppConstants.jobCreateRoute),
             );
 
       return CustomScrollView(

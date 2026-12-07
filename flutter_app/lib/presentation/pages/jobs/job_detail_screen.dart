@@ -109,7 +109,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     );
   }
 
-  void _copyJobLink(BuildContext context) {
+  Future<void> _copyJobLink(BuildContext context) async {
     final state = context.read<JobBloc>().state;
     final job = state is JobDetailLoaded ? state.job : _lastLoadedJob;
     final url = job?.jobUrl?.trim();
@@ -119,15 +119,30 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       );
       return;
     }
-    Clipboard.setData(ClipboardData(text: url));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Job link copied to clipboard')),
-    );
+    try {
+      await Clipboard.setData(ClipboardData(text: url));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Job link copied to clipboard')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not copy the job link')),
+        );
+      }
+    }
   }
 
   Future<void> _openUrl(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null || !uri.hasScheme) {
+    final uri = Uri.tryParse(url.trim());
+    // Only hand web URLs to the platform launcher: other schemes (javascript:,
+    // file:, intent:) must never be triggered from untrusted application data.
+    final scheme = uri?.scheme.toLowerCase();
+    if (uri == null ||
+        !uri.hasAuthority ||
+        (scheme != 'http' && scheme != 'https')) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not open URL')),
@@ -136,7 +151,12 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       return;
     }
     try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open URL')),
+        );
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -380,7 +400,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                           isPastOrCurrent ? Icons.check : Icons.circle,
                           size: isCurrent ? 14 : 10,
                           color: isPastOrCurrent
-                              ? Colors.white
+                              ? colorScheme.onPrimary
                               : onSurfaceVariant.withValues(alpha: 0.7),
                         ),
                       ),
