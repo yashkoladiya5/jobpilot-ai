@@ -103,7 +103,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            Icon(Icons.error_outline, color: AppColors.error, size: 20),
+            const Icon(Icons.error_outline, color: AppColors.error, size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: Semantics(
@@ -239,7 +239,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
           CircleAvatar(
             radius: 20,
             backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-            child: Icon(Icons.psychology, color: AppColors.primary, size: 22),
+            child: const Icon(Icons.psychology, color: AppColors.primary, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(

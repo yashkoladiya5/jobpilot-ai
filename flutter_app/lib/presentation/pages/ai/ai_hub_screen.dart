@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -27,11 +29,24 @@ class _AiHubScreenState extends State<AiHubScreen> {
 
   Future<void> _refresh() async {
     final bloc = context.read<CareerInsightsBloc>();
-    // Fire the event first, then await the resulting terminal state.
+    // Fire the event first, then await the resulting terminal state. The
+    // timeout keeps the pull-to-refresh spinner from hanging forever if the
+    // bloc never reaches a terminal state.
     bloc.add(const RefreshCareerInsights());
-    await bloc.stream.firstWhere(
-      (s) => s is CareerInsightsLoaded || s is CareerInsightsError,
-    );
+    try {
+      await bloc.stream
+          .firstWhere((s) =>
+              s is CareerInsightsLoaded || s is CareerInsightsError)
+          .timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Refresh is taking too long. Please try again.'),
+          ),
+        );
+      }
+    }
   }
 
   @override

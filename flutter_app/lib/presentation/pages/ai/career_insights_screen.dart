@@ -546,11 +546,11 @@ class _InsightsShimmer extends StatelessWidget {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(16),
       children: [
-        Row(
+        const Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const ShimmerPlaceholder(width: 160, height: 24, borderRadius: 4),
-            const ShimmerPlaceholder(width: 100, height: 16, borderRadius: 4),
+            ShimmerPlaceholder(width: 160, height: 24, borderRadius: 4),
+            ShimmerPlaceholder(width: 100, height: 16, borderRadius: 4),
           ],
         ),
         const SizedBox(height: 32),

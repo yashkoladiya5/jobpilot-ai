@@ -162,23 +162,42 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.filter_list_off,
-              size: 44, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4)),
+          ExcludeSemantics(
+            child: Icon(
+              Icons.filter_list_off,
+              size: 44,
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.4),
+            ),
+          ),
           const SizedBox(height: 12),
           Semantics(
             liveRegion: true,
             child: Text(
-              'No $_selectedToneFilter tone cover letters',
+              'No ${_selectedToneFilter.toLowerCase()} tone cover letters',
+              textAlign: TextAlign.center,
               style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.65),
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
+          const SizedBox(height: 4),
           Text(
-            '$totalCount letter${totalCount == 1 ? '' : 's'} available in other tones',
+            totalCount == 1
+                ? '1 letter is available in another tone'
+                : '$totalCount letters are available in other tones',
+            textAlign: TextAlign.center,
             style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.4),
               fontSize: 12,
             ),
           ),

@@ -43,7 +43,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            Icon(Icons.error_outline, color: AppColors.error, size: 20),
+            const Icon(Icons.error_outline, color: AppColors.error, size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: Semantics(
@@ -278,7 +278,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
           radius: 14,
           child: Text(
             '${index + 1}',
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
               color: AppColors.primary,
