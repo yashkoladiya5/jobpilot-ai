@@ -1,11 +1,5 @@
 import { z } from 'zod';
-
-/** Trims, drops blanks, and deduplicates AI-generated string lists. */
-const dedupedStrings = (minLength: number, maxLength: number, maxItems: number) =>
-  z
-    .array(z.string().min(minLength).max(maxLength))
-    .max(maxItems)
-    .transform((items) => Array.from(new Set(items.map((item) => item.trim()).filter(Boolean))));
+import { dedupedStrings } from './shared';
 
 /** Tones the generation endpoint and UI currently support. */
 export const coverLetterToneSchema = z.enum([

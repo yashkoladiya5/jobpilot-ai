@@ -1,14 +1,8 @@
 import { z } from 'zod';
-
-/** Trims, drops blanks, and deduplicates AI-generated string lists. */
-const dedupedStrings = (minLength: number, maxLength: number, maxItems: number) =>
-  z
-    .array(z.string().min(minLength).max(maxLength))
-    .max(maxItems)
-    .transform((items) => Array.from(new Set(items.map((item) => item.trim()).filter(Boolean))));
+import { dedupedStrings, scoreSchema } from './shared';
 
 /** Reusable 0-100 score schema for resume quality metrics. */
-export const resumeScoreSchema = z.number().min(0).max(100);
+export const resumeScoreSchema = scoreSchema;
 
 export const resumeAnalysisSchema = z.object({
   atsScore: resumeScoreSchema,

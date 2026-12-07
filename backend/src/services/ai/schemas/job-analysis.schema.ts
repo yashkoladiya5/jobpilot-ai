@@ -1,11 +1,5 @@
 import { z } from 'zod';
-
-/** Trims, drops blanks, and deduplicates AI-generated string lists. */
-const dedupedStrings = (minLength: number, maxLength: number, maxItems: number) =>
-  z
-    .array(z.string().min(minLength).max(maxLength))
-    .max(maxItems)
-    .transform((items) => Array.from(new Set(items.map((item) => item.trim()).filter(Boolean))));
+import { dedupedStrings } from './shared';
 
 /** Shared cap for every skill list returned by the model. */
 export const MAX_SKILLS = 40;

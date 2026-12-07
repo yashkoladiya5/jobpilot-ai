@@ -1,12 +1,5 @@
 import { z } from 'zod';
 
-/** Trims, drops blanks, and deduplicates AI-generated string lists. */
-const dedupedStrings = (minLength: number, maxLength: number, maxItems: number) =>
-  z
-    .array(z.string().min(minLength).max(maxLength))
-    .max(maxItems)
-    .transform((items) => Array.from(new Set(items.map((item) => item.trim()).filter(Boolean))));
-
 export const QUESTION_CATEGORIES = ['HR', 'TECHNICAL', 'BEHAVIORAL', 'SITUATIONAL', 'FOLLOW_UP'] as const;
 export const QUESTION_DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD'] as const;
 
