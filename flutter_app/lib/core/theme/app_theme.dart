@@ -40,36 +40,12 @@ class AppTheme {
         color: AppColors.cardBackground,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
+      inputDecorationTheme: _inputDecorationTheme(
         fillColor: AppColors.background,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.divider),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.divider),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.error),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.error, width: 2),
-        ),
-        disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppColors.divider.withValues(alpha: 0.5)),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        hintStyle: const TextStyle(color: AppColors.textHint),
-        labelStyle: const TextStyle(color: AppColors.textSecondary),
+        borderColor: AppColors.divider,
+        focusColor: AppColors.primary,
+        hintColor: AppColors.textHint,
+        labelColor: AppColors.textSecondary,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -237,6 +213,43 @@ class AppTheme {
           borderRadius: BorderRadius.all(Radius.circular(12)),
         ),
       ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: AppColors.textSecondary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.surface,
+        elevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        textStyle: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
+      ),
+      navigationRailTheme: const NavigationRailThemeData(
+        backgroundColor: AppColors.surface,
+        selectedIconTheme: IconThemeData(color: AppColors.primary, size: 24),
+        unselectedIconTheme: IconThemeData(color: AppColors.textSecondary, size: 24),
+        selectedLabelTextStyle: TextStyle(
+          color: AppColors.primary,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        unselectedLabelTextStyle: TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 12,
+        ),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        radius: const Radius.circular(8),
+        thickness: const WidgetStatePropertyAll(6),
+        thumbColor: WidgetStatePropertyAll(
+          AppColors.neutral500.withValues(alpha: 0.5),
+        ),
+      ),
       iconTheme: const IconThemeData(color: AppColors.primary, size: 24),
     );
   }
@@ -277,38 +290,13 @@ class AppTheme {
         color: AppColors.darkCardBackground,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
+      inputDecorationTheme: _inputDecorationTheme(
         fillColor: AppColors.darkSurface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.darkDivider),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.darkDivider),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primaryLight, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.error),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.error, width: 2),
-        ),
-        disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: AppColors.darkDivider.withValues(alpha: 0.7),
-          ),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        hintStyle: const TextStyle(color: AppColors.darkTextSecondary),
-        labelStyle: const TextStyle(color: AppColors.darkTextSecondary),
+        borderColor: AppColors.darkDivider,
+        focusColor: AppColors.primaryLight,
+        hintColor: AppColors.darkTextSecondary,
+        labelColor: AppColors.darkTextSecondary,
+        disabledBorderColor: AppColors.darkDivider.withValues(alpha: 0.7),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -447,6 +435,52 @@ class AppTheme {
           borderRadius: BorderRadius.all(Radius.circular(12)),
         ),
       ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: AppColors.darkTextSecondary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.darkCardBackground,
+        elevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        textStyle: const TextStyle(
+          color: AppColors.darkTextPrimary,
+          fontSize: 14,
+        ),
+      ),
+      navigationRailTheme: const NavigationRailThemeData(
+        backgroundColor: AppColors.darkSurface,
+        selectedIconTheme: IconThemeData(
+          color: AppColors.primaryLight,
+          size: 24,
+        ),
+        unselectedIconTheme: IconThemeData(
+          color: AppColors.darkTextSecondary,
+          size: 24,
+        ),
+        selectedLabelTextStyle: TextStyle(
+          color: AppColors.primaryLight,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        unselectedLabelTextStyle: TextStyle(
+          color: AppColors.darkTextSecondary,
+          fontSize: 12,
+        ),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        radius: const Radius.circular(8),
+        thickness: const WidgetStatePropertyAll(6),
+        thumbColor: WidgetStatePropertyAll(
+          AppColors.darkTextSecondary.withValues(alpha: 0.5),
+        ),
+      ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
@@ -485,6 +519,41 @@ class AppTheme {
         ),
       ),
       iconTheme: const IconThemeData(color: AppColors.primaryLight, size: 24),
+    );
+  }
+
+  /// Builds the shared input decoration used by both themes so field borders,
+  /// radii, and padding can never drift between light and dark mode.
+  static InputDecorationTheme _inputDecorationTheme({
+    required Color fillColor,
+    required Color borderColor,
+    required Color focusColor,
+    required Color hintColor,
+    required Color labelColor,
+    Color? errorColor,
+    Color? disabledBorderColor,
+  }) {
+    final error = errorColor ?? AppColors.error;
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    return InputDecorationTheme(
+      filled: true,
+      fillColor: fillColor,
+      border: border(borderColor),
+      enabledBorder: border(borderColor),
+      focusedBorder: border(focusColor, 2),
+      errorBorder: border(error),
+      focusedErrorBorder: border(error, 2),
+      disabledBorder: border(
+        disabledBorderColor ?? borderColor.withValues(alpha: 0.5),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      hintStyle: TextStyle(color: hintColor),
+      labelStyle: TextStyle(color: labelColor),
     );
   }
 }

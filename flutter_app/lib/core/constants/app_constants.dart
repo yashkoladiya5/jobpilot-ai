@@ -10,7 +10,18 @@ class AppConstants {
   static const String _androidHost = '192.168.1.13';
   static const String _localHost = 'localhost';
 
+  /// Build-time override, e.g.
+  /// `flutter run --dart-define=API_BASE_URL=https://api.example.com/api`.
+  /// Takes precedence over the emulator/local defaults so release builds and
+  /// physical devices never ship pointing at a developer machine.
+  static const String _apiBaseUrlOverride = String.fromEnvironment(
+    'API_BASE_URL',
+  );
+
   static String get apiBaseUrl {
+    if (_apiBaseUrlOverride.trim().isNotEmpty) {
+      return _apiBaseUrlOverride.trim();
+    }
     if (Platform.isAndroid) return 'http://$_androidHost:3000/api';
     return 'http://$_localHost:3000/api';
   }
@@ -63,6 +74,15 @@ class AppConstants {
   // Pagination defaults shared by list repositories.
   static const int defaultPageSize = 20;
   static const int maxPageSize = 100;
+
+  // Field limits mirrored by the backend Zod schemas so the client rejects
+  // over-long input before it leaves the device.
+  static const int maxCompanyNameLength = 120;
+  static const int maxRoleLength = 120;
+  static const int maxLocationLength = 160;
+  static const int maxSalaryRangeLength = 100;
+  static const int maxNotesLength = 2000;
+  static const int maxSearchQueryLength = 120;
 }
 
 /// Standard animation and request duration constants for consistent motion.

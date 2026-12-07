@@ -1,14 +1,28 @@
 class Validators {
   Validators._();
 
+  /// Compiled once: `RegExp` construction is comparatively expensive and these
+  /// validators run on every keystroke in form fields.
+  static final RegExp _emailRegex = RegExp(
+    r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?'
+    r'(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+$',
+  );
+  static final RegExp _letterRegex = RegExp(r'[A-Za-z]');
+  static final RegExp _digitRegex = RegExp(r'[0-9]');
+  static final RegExp _specialRegex = RegExp(r'[^A-Za-z0-9\s]');
+
   static String? email(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Email is required';
     }
-    final emailRegex = RegExp(
-      r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
-    );
-    if (!emailRegex.hasMatch(value.trim())) {
+    final email = value.trim();
+    if (email.length > 254) {
+      return 'Email address is too long';
+    }
+    if (email.contains('..')) {
+      return 'Email address cannot contain consecutive dots';
+    }
+    if (!_emailRegex.hasMatch(email)) {
       return 'Please enter a valid email address';
     }
     return null;
@@ -24,13 +38,16 @@ class Validators {
     if (value.length < 8) {
       return 'Password must be at least 8 characters';
     }
-    if (!RegExp(r'[A-Za-z]').hasMatch(value)) {
+    if (value.length > 128) {
+      return 'Password must not exceed 128 characters';
+    }
+    if (!_letterRegex.hasMatch(value)) {
       return 'Password must contain at least one letter';
     }
-    if (!RegExp(r'[0-9]').hasMatch(value)) {
+    if (!_digitRegex.hasMatch(value)) {
       return 'Password must contain at least one number';
     }
-    if (!RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(value)) {
+    if (!_specialRegex.hasMatch(value)) {
       return 'Password must contain at least one special character';
     }
     return null;
@@ -43,10 +60,10 @@ class Validators {
     var score = 0;
     if (value.length >= 8) score++;
     if (value.length >= 12) score++;
-    if (RegExp(r'[A-Za-z]').hasMatch(value) && RegExp(r'[0-9]').hasMatch(value)) {
+    if (_letterRegex.hasMatch(value) && _digitRegex.hasMatch(value)) {
       score++;
     }
-    if (RegExp(r'[^A-Za-z0-9]').hasMatch(value)) score++;
+    if (_specialRegex.hasMatch(value)) score++;
     return score;
   }
 
@@ -54,8 +71,12 @@ class Validators {
     if (value == null || value.trim().isEmpty) {
       return 'Name is required';
     }
-    if (value.trim().length < 2) {
+    final name = value.trim();
+    if (name.length < 2) {
       return 'Name must be at least 2 characters';
+    }
+    if (name.length > 80) {
+      return 'Name must not exceed 80 characters';
     }
     return null;
   }
@@ -94,7 +115,11 @@ class Validators {
     if (value == null || value.trim().isEmpty) {
       return null;
     }
-    final uri = Uri.tryParse(value.trim());
+    final trimmed = value.trim();
+    if (trimmed.length > 2048) {
+      return 'URL is too long';
+    }
+    final uri = Uri.tryParse(trimmed);
     if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
       return 'Please enter a valid URL';
     }
@@ -104,6 +129,12 @@ class Validators {
     }
     if (requireHttps && uri.scheme.toLowerCase() != 'https') {
       return 'URL must use https://';
+    }
+    if (uri.userInfo.isNotEmpty) {
+      return 'URL must not contain credentials';
+    }
+    if (uri.host.isEmpty || !uri.host.contains('.')) {
+      return 'Please enter a valid URL with a domain name';
     }
     return null;
   }
@@ -127,6 +158,7 @@ class Validators {
 
   static String? minLength(String? value, int min, [String fieldName = 'Field']) {
     if (value == null || value.trim().isEmpty) return null;
+    if (min < 0) return null;
     if (value.trim().length < min) {
       return '$fieldName must be at least $min characters';
     }
@@ -134,7 +166,7 @@ class Validators {
   }
 
   static String? maxLength(String? value, int max, [String fieldName = 'Field']) {
-    if (value == null) return null;
+    if (value == null || max < 0) return null;
     if (value.length > max) {
       return '$fieldName must not exceed $max characters';
     }

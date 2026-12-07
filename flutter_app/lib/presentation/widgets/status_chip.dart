@@ -76,26 +76,28 @@ class StatusChip extends StatelessWidget {
           backgroundColor: dark
               ? AppColors.darkWarningContainer
               : AppColors.warningContainer,
-          textColor: dark ? AppColors.warningLight : const Color(0xFFE65100),
+          textColor: dark ? AppColors.warningLight : AppColors.warningStrong,
         );
       case ApplicationStatus.offer:
         return _StatusConfig(
           backgroundColor: dark
               ? AppColors.darkSuccessContainer
               : AppColors.successContainer,
-          textColor: dark ? AppColors.successLight : const Color(0xFF2E7D32),
+          textColor: dark ? AppColors.successLight : AppColors.successStrong,
         );
       case ApplicationStatus.rejected:
         return _StatusConfig(
           backgroundColor: dark
               ? AppColors.darkErrorContainer
               : AppColors.errorContainer,
-          textColor: dark ? AppColors.errorLight : const Color(0xFFC62828),
+          textColor: dark ? AppColors.errorLight : AppColors.errorStrong,
         );
       case ApplicationStatus.withdrawn:
-        return const _StatusConfig(
-          backgroundColor: Color(0xFF322252),
-          textColor: Color(0xFFB39DDB),
+        return _StatusConfig(
+          backgroundColor: dark
+              ? AppColors.darkWithdrawnContainer
+              : AppColors.withdrawnContainer,
+          textColor: dark ? AppColors.darkWithdrawn : AppColors.withdrawnStrong,
         );
     }
   }

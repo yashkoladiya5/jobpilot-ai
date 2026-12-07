@@ -59,10 +59,19 @@ class AppColors {
   static const Color warningContainer = Color(0xFFFFF3E0);
   static const Color errorContainer = Color(0xFFFFEBEE);
   static const Color infoContainer = Color(0xFFE3F2FD);
+  static const Color withdrawnContainer = Color(0xFFEDE7F6);
   static const Color darkSuccessContainer = Color(0xFF1B3D1F);
   static const Color darkWarningContainer = Color(0xFF4E2A00);
   static const Color darkErrorContainer = Color(0xFF4A1C1E);
   static const Color darkInfoContainer = Color(0xFF0D3057);
+  static const Color darkWithdrawnContainer = Color(0xFF322252);
+
+  // Strong foreground colors for the same status surfaces.
+  static const Color successStrong = Color(0xFF2E7D32);
+  static const Color warningStrong = Color(0xFFE65100);
+  static const Color errorStrong = Color(0xFFC62828);
+  static const Color withdrawnStrong = Color(0xFF512DA8);
+  static const Color darkWithdrawn = Color(0xFFB39DDB);
 
   // Muted foreground aliases and low-emphasis overlays.
   static const Color textMuted = Color(0xFF9E9E9E);
