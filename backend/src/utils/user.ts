@@ -38,13 +38,17 @@ export const userExists = async (userId: string): Promise<boolean> => {
 export const findUserByEmail = async (email: string) => {
   const normalized = email?.trim().toLowerCase();
   if (!normalized) return null;
-  return prisma.user.findFirst({ where: { email: normalized } });
+  // `email` is unique in the schema, so findUnique is cheaper than findFirst
+  // and makes the lookup intent explicit.
+  return prisma.user.findUnique({ where: { email: normalized } });
 };
 
 /** Collapses a full name into a safe display value, falling back to email. */
 export const displayNameFor = (name: string | null, email: string): string => {
-  const trimmed = name?.trim();
+  const sanitize = (value: string | undefined): string =>
+    (value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 80);
+  const trimmed = sanitize(name ?? undefined);
   if (trimmed) return trimmed;
-  const local = email.split("@")[0]?.trim();
+  const local = sanitize(email.split("@")[0]);
   return local || "JobPilot user";
 };

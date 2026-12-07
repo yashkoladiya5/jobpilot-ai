@@ -23,10 +23,14 @@ export const asyncHandler =
         }
       })
       .catch((err) => {
-      const isClientError = err instanceof ApiError && err.isClientError;
-      if (logErrors || !isClientError) {
-        logger.error(`[AsyncHandler] ${req.method} ${req.originalUrl}`, err);
-      }
-      next(err);
-    });
+        const isClientError = err instanceof ApiError && err.isClientError;
+        if (logErrors || !isClientError) {
+          const elapsedMs = Date.now() - startedAt;
+          logger.error(
+            `[AsyncHandler] ${req.method} ${req.originalUrl} failed after ${elapsedMs}ms`,
+            err,
+          );
+        }
+        next(err);
+      });
   };

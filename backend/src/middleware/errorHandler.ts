@@ -99,7 +99,7 @@ export const errorHandler = (
   if (err instanceof MulterError) {
     const message =
       err.code === "LIMIT_FILE_SIZE"
-        ? "File too large. Maximum size is 5MB."
+        ? `File too large. Maximum size is ${config.maxFileSizeMb}MB.`
         : err.code === "LIMIT_UNEXPECTED_FILE"
           ? `Unexpected upload field "${err.field ?? "unknown"}". Upload resumes via the "resume" field.`
           : err.code === "LIMIT_FILE_COUNT"

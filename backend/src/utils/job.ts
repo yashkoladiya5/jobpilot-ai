@@ -25,8 +25,13 @@ export async function requireOwnedJob<T extends Prisma.JobApplicationInclude>(
   include?: T,
   message = "Job application not found",
 ) {
+  const cleanUserId = userId?.trim();
+  const cleanJobId = jobId?.trim();
+  if (!cleanUserId || !cleanJobId) {
+    throw ApiError.badRequest("Job id and user id are required");
+  }
   const job = await prisma.jobApplication.findFirst({
-    where: { id: jobId, userId },
+    where: { id: cleanJobId, userId: cleanUserId },
     include,
   });
   if (!job) {

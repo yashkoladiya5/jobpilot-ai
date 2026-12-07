@@ -9,11 +9,12 @@ const readUtf8File = async (filePath: string, maxSizeBytes?: number): Promise<st
   if (!filePath) {
     throw new Error("File path is required");
   }
-  if (maxSizeBytes !== undefined) {
-    const fileStat = await stat(filePath);
-    if (fileStat.size > maxSizeBytes) {
-      throw new Error(`File exceeds maximum allowed size of ${maxSizeBytes} bytes`);
-    }
+  const fileStat = await stat(filePath);
+  if (!fileStat.isFile()) {
+    throw new Error("Path is not a regular file");
+  }
+  if (maxSizeBytes !== undefined && fileStat.size > maxSizeBytes) {
+    throw new Error(`File exceeds maximum allowed size of ${maxSizeBytes} bytes`);
   }
   return readFile(filePath, "utf-8");
 };
@@ -51,8 +52,17 @@ export const readTextFileOrThrow = async (
 ): Promise<string> => {
   try {
     return await readUtf8File(filePath, maxSizeBytes);
-  } catch {
-    throw ApiError.badRequest(message);
+  } catch (error) {
+    // Preserve the caller's copy but add a short reason for support logs and
+    // user-facing troubleshooting without leaking absolute paths.
+    const code = (error as NodeJS.ErrnoException).code;
+    const reason =
+      code === "ENOENT"
+        ? "file not found"
+        : code === "EACCES"
+          ? "file is not readable"
+          : "file is unavailable or too large";
+    throw ApiError.badRequest(`${message} (${reason})`);
   }
 };
 
