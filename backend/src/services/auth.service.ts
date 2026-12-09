@@ -30,12 +30,41 @@ const assertStrongPassword = (password: string): void => {
   if (password.length < 8) {
     throw ApiError.badRequest("New password must be at least 8 characters");
   }
+  if (password.length > 128) {
+    throw ApiError.badRequest("New password must not exceed 128 characters");
+  }
+  if (password !== password.trim()) {
+    throw ApiError.badRequest("New password must not start or end with spaces");
+  }
   if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
     throw ApiError.badRequest(
       "New password must contain at least one letter and one number"
     );
   }
+  // Match the registration schema: a special character is required, otherwise
+  // a user could register with a strong password and downgrade it here.
+  if (!/[!@#$%^&*(),.?":{}|<>[\]\\/~`_+\-=|;]/.test(password)) {
+    throw ApiError.badRequest(
+      "New password must contain at least one special character"
+    );
+  }
 };
+
+/**
+ * A valid bcrypt hash used only to burn roughly the same CPU time when an
+ * email is not registered. Without it, login timing would reveal which
+ * addresses have accounts.
+ */
+const DUMMY_PASSWORD_HASH =
+  "$2a$12$WQz/yZlUmpGAkASxGndTqei3i5Amv8EyjoO/a9y2ZXEScS9h1WUF.";
+
+/** Cryptographically strong 8-character backup codes (32-symbol alphabet). */
+const BACKUP_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const generateBackupCode = (length = 8): string =>
+  Array.from({ length }, () => {
+    const byte = randomBytes(1)[0];
+    return BACKUP_CODE_ALPHABET[byte % BACKUP_CODE_ALPHABET.length];
+  }).join("");
 
 export class AuthService {
   /**
@@ -61,22 +90,36 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
-    const user = await prisma.user.create({
-      data: { email: normalizedEmail, passwordHash, name },
-      select: userSelect,
-    });
-
-    return user;
+    try {
+      const user = await prisma.user.create({
+        data: { email: normalizedEmail, passwordHash, name },
+        select: userSelect,
+      });
+      return user;
+    } catch (error) {
+      // Two concurrent registrations can both pass the pre-check; the unique
+      // constraint is the real guard, so translate its failure into the same
+      // friendly 400 instead of a generic conflict.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        throw ApiError.badRequest("Email already in use");
+      }
+      throw error;
+    }
   }
 
   async login(email: string, password: string) {
     const user = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
-    if (!user) {
-      throw ApiError.unauthorized("Invalid email or password");
-    }
 
-    const isMatch: boolean = await bcrypt.compare(password, user.passwordHash);
-    if (!isMatch) {
+    // Always run one bcrypt comparison, even for unknown emails, so response
+    // timing does not disclose whether the account exists.
+    const isMatch: boolean = await bcrypt.compare(
+      password,
+      user?.passwordHash ?? DUMMY_PASSWORD_HASH
+    );
+    if (!user || !isMatch) {
       throw ApiError.unauthorized("Invalid email or password");
     }
 
@@ -156,13 +199,22 @@ export class AuthService {
       throw ApiError.badRequest("Email already in use by another account");
     }
     
-    const updatedUser = await prisma.user.update({
-      where: { id: userId },
-      data: { email: normalizedEmail },
-      select: userSelect,
-    });
-
-    return updatedUser;
+    try {
+      const updatedUser = await prisma.user.update({
+        where: { id: userId },
+        data: { email: normalizedEmail },
+        select: userSelect,
+      });
+      return updatedUser;
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        throw ApiError.badRequest("Email already in use by another account");
+      }
+      throw error;
+    }
   }
 
   async updateName(userId: string, newName: string) {
@@ -310,10 +362,10 @@ export class AuthService {
   async generateBackupCodes(userId: string) {
     const user = await this.requireUser(userId);
 
-    // Generate 10 random 8-character alphanumeric backup codes
-    const codes = Array.from({ length: 10 }, () => 
-      Math.random().toString(36).substring(2, 10).toUpperCase()
-    );
+    // Generate 10 random 8-character alphanumeric backup codes using a
+    // cryptographic RNG; Math.random is predictable and unfit for recovery
+    // credentials.
+    const codes = Array.from({ length: 10 }, () => generateBackupCode());
 
     // In a real application, we would hash these codes (e.g. with bcrypt) and store them in the database
     // We only return the raw codes to the user once during this generation step.
@@ -357,8 +409,9 @@ export class AuthService {
       throw ApiError.badRequest("A valid phone number is required for SMS 2FA");
     }
 
-    // Mock generating a 6-digit numeric code
-    const smsCode = Math.floor(100000 + Math.random() * 900000).toString();
+    // Mock generating a 6-digit numeric code with a cryptographic RNG so the
+    // value is not predictable from Math.random state.
+    const smsCode = String(100000 + (randomBytes(4).readUInt32BE(0) % 900000));
 
     // In a real application, we would use an SMS provider like Twilio, AWS SNS, or Plivo
     // to send `smsCode` to `phoneNumber`. We would also store the code in a cache (like Redis)

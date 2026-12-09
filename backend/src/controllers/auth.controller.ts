@@ -109,29 +109,40 @@ export const deleteAccount = asyncHandler(async (req: Request, res: Response) =>
 export const updatePassword = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { oldPassword, newPassword } = req.body;
-  
-  if (!oldPassword || !newPassword) {
+
+  if (typeof oldPassword !== "string" || typeof newPassword !== "string") {
     throw ApiError.badRequest("Both old and new passwords are required");
   }
 
-  if (newPassword.length < 6) {
-    throw ApiError.badRequest("New password must be at least 6 characters long");
+  // The validator already enforces the full policy for this route; this guard
+  // keeps direct service callers honest without duplicating complexity rules.
+  if (newPassword === oldPassword) {
+    throw ApiError.badRequest(
+      "New password must be different from the current password"
+    );
   }
 
   await authService.updatePassword(userId, oldPassword, newPassword);
-  
+
   ok(res, "Password updated successfully", null);
 });
 
 export const updateEmail = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { newEmail } = req.body;
-  
-  if (!newEmail || typeof newEmail !== 'string' || !newEmail.includes('@')) {
+
+  const normalizedEmail =
+    typeof newEmail === "string" ? newEmail.trim().toLowerCase() : "";
+  // Basic RFC-ish guard for direct callers; the route validator performs the
+  // authoritative format check before this handler runs.
+  if (
+    normalizedEmail.length > 254 ||
+    !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalizedEmail)
+  ) {
     throw ApiError.badRequest("A valid new email address is required");
   }
 
-  const user = await authService.updateEmail(userId, newEmail.toLowerCase().trim());
+  const user = await authService.updateEmail(userId, normalizedEmail);
   
   res.status(200).json({
     success: true,

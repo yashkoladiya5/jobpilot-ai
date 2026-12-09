@@ -26,7 +26,13 @@ import { register, login, getMe, deleteAccount, updatePassword, updateEmail, upd
 } from "../controllers/auth.controller";
 import { authenticate } from "../middleware/auth";
 import { validate } from "../middleware/validate";
-import { registerSchema, loginSchema } from "../validators/auth.validator";
+import {
+  registerSchema,
+  loginSchema,
+  changePasswordSchema,
+  updateEmailSchema,
+  updateNameSchema,
+} from "../validators/auth.validator";
 import { authLimiter } from "../middleware/rateLimiter";
 
 // Router instance specifically for authentication endpoints
@@ -50,9 +56,17 @@ router.post("/passwordless/initiate", authLimiter, initiatePasswordlessLogin);
 // -----------------------------------------------------------------------
 router.get("/me", authenticate, getMe);
 router.delete("/me", authenticate, deleteAccount);
-router.patch("/password", authenticate, updatePassword);
-router.patch("/email", authenticate, updateEmail);
-router.patch("/name", authenticate, updateName);
+// Password changes are rate-limited too: an attacker with a stolen token must
+// not be able to brute-force the current password.
+router.patch(
+  "/password",
+  authLimiter,
+  authenticate,
+  validate(changePasswordSchema),
+  updatePassword
+);
+router.patch("/email", authenticate, validate(updateEmailSchema), updateEmail);
+router.patch("/name", authenticate, validate(updateNameSchema), updateName);
 router.get("/profile-completeness", authenticate, getProfileCompleteness);
 router.get("/export", authenticate, exportUserData);
 

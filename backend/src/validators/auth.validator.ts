@@ -52,8 +52,26 @@ export const resetPasswordSchema = z.object({
 /** Schema for changing a password while authenticated. */
 export const changePasswordSchema = z.object({
   body: z.object({
-    currentPassword: z.string().min(1, "Current password is required"),
+    oldPassword: z.string().min(1, "Current password is required"),
     newPassword: passwordSchema,
+  }),
+});
+
+/** Schema for changing the account email; normalized like registration. */
+export const updateEmailSchema = z.object({
+  body: z.object({
+    newEmail: z.string().trim().toLowerCase().email("A valid email is required"),
+  }),
+});
+
+/** Schema for renaming the account owner. */
+export const updateNameSchema = z.object({
+  body: z.object({
+    newName: z
+      .string()
+      .trim()
+      .min(2, "Name must be at least 2 characters")
+      .max(80, "Name must not exceed 80 characters"),
   }),
 });
 

@@ -6,11 +6,12 @@ import { ApiError } from "./ApiError";
  * A blank id short-circuits to a 400 before hitting the database.
  */
 export const requireUser = async (userId: string) => {
-  if (!userId || userId.trim().length === 0) {
+  const cleanUserId = userId?.trim();
+  if (!cleanUserId) {
     throw ApiError.badRequest("User ID is required");
   }
 
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findUnique({ where: { id: cleanUserId } });
   if (!user) {
     throw ApiError.notFound("User not found");
   }
@@ -22,10 +23,11 @@ export const requireUser = async (userId: string) => {
  * `findUnique` + null-check boilerplate. A blank id is reported as absent.
  */
 export const userExists = async (userId: string): Promise<boolean> => {
-  if (!userId || userId.trim().length === 0) return false;
+  const cleanUserId = userId?.trim();
+  if (!cleanUserId) return false;
 
   const user = await prisma.user.findUnique({
-    where: { id: userId },
+    where: { id: cleanUserId },
     select: { id: true },
   });
   return user !== null;
