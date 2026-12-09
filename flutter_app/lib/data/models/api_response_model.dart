@@ -19,25 +19,35 @@ class ApiResponseModel<T> {
     Map<String, dynamic> json,
     T Function(dynamic)? fromJsonT,
   ) {
-    return ApiResponseModel(
-      success: json['success'] == true,
-      message: json['message'] is String ? json['message'] as String : '',
-      data: json['data'] != null && fromJsonT != null
-          ? fromJsonT(json['data'])
-          : json['data'] as T?,
-      meta: json['meta'] is Map<String, dynamic>
-          ? json['meta'] as Map<String, dynamic>
-          : null,
-      errors: _parseErrors(json['errors']),
-    );
+    final rawData = json['data'];
+    try {
+      return ApiResponseModel(
+        success: json['success'] == true,
+        message: json['message'] is String ? json['message'] as String : '',
+        data: rawData != null && fromJsonT != null
+            ? fromJsonT(rawData)
+            : rawData as T?,
+        meta: json['meta'] is Map<String, dynamic>
+            ? json['meta'] as Map<String, dynamic>
+            : null,
+        errors: _parseErrors(json['errors']),
+      );
+    } on TypeError {
+      // Normalize a mismatched payload into the same FormatException the
+      // repository guard already understands, instead of an uncaught cast.
+      throw const FormatException('Unexpected shape in response data');
+    }
   }
 
   /// Normalizes the backend `errors` payload (a list of strings or objects with
   /// a `message` field) into a flat list of human-readable messages.
   static List<String> _parseErrors(dynamic raw) {
     if (raw is! List) return const <String>[];
+    // A malformed or hostile backend could return thousands of messages; cap
+    // the list so error UI stays readable and bounded.
+    const maxErrors = 20;
     final messages = <String>[];
-    for (final entry in raw) {
+    for (final entry in raw.take(maxErrors)) {
       if (entry is String && entry.trim().isNotEmpty) {
         messages.add(entry.trim());
       } else if (entry is Map) {
@@ -93,10 +103,10 @@ class ApiResponseModel<T> {
   }
 
   Map<String, dynamic> toJson() => {
-        'success': success,
-        'message': message,
-        'data': data,
-        'meta': meta,
-        if (errors.isNotEmpty) 'errors': errors,
-      };
+    'success': success,
+    'message': message,
+    'data': data,
+    'meta': meta,
+    if (errors.isNotEmpty) 'errors': errors,
+  };
 }

@@ -19,36 +19,51 @@ class ApiConstants {
   static String get changePassword => '$_baseUrl/auth/change-password';
   static String get updateProfile => '$_baseUrl/auth/update-profile';
 
+  /// Encodes dynamic path segments so ids can never inject extra path
+  /// segments or query fragments into a request URL.
+  static String _segment(Object id) =>
+      Uri.encodeComponent(id.toString().trim());
+
   static String get jobs => '$_baseUrl/jobs';
-  static String jobDetail(String id) => '$_baseUrl/jobs/$id';
+  static String jobDetail(String id) => '$_baseUrl/jobs/${_segment(id)}';
 
   static String get resumes => '$_baseUrl/resumes';
-  static String resumeDetail(String id) => '$_baseUrl/resumes/$id';
+  static String resumeDetail(String id) => '$_baseUrl/resumes/${_segment(id)}';
   static String get uploadResume => '$_baseUrl/resumes/upload';
-  static String resumeSetPrimary(String id) => '$_baseUrl/resumes/$id/primary';
+  static String resumeSetPrimary(String id) =>
+      '$_baseUrl/resumes/${_segment(id)}/primary';
 
   static String get dashboardStats => '$_baseUrl/dashboard/stats';
   static String get jobsAnalytics => '$_baseUrl/jobs/analytics/summary';
 
   // AI endpoints
-  static String resumeAnalyze(String resumeId) => '$_baseUrl/ai/resume/$resumeId/analyze';
-  static String resumeAnalysis(String resumeId) => '$_baseUrl/ai/resume/$resumeId/analysis';
+  static String resumeAnalyze(String resumeId) =>
+      '$_baseUrl/ai/resume/${_segment(resumeId)}/analyze';
+  static String resumeAnalysis(String resumeId) =>
+      '$_baseUrl/ai/resume/${_segment(resumeId)}/analysis';
   static String get resumeAnalyses => '$_baseUrl/ai/resume/analyses';
   static String get jobAnalyze => '$_baseUrl/ai/job/analyze';
-  static String jobAnalysis(String id) => '$_baseUrl/ai/job/analysis/$id';
+  static String jobAnalysis(String id) =>
+      '$_baseUrl/ai/job/analysis/${_segment(id)}';
   static String get jobAnalyses => '$_baseUrl/ai/job/analyses';
   static String get match => '$_baseUrl/ai/match';
-  static String matchResult(String id) => '$_baseUrl/ai/match/$id';
-  static String interviewGenerate(String jobId) => '$_baseUrl/ai/interview/generate/$jobId';
+  static String matchResult(String id) => '$_baseUrl/ai/match/${_segment(id)}';
+  static String interviewGenerate(String jobId) =>
+      '$_baseUrl/ai/interview/generate/${_segment(jobId)}';
   static String get interviewSessions => '$_baseUrl/ai/interview/sessions';
-  static String interviewSession(String id) => '$_baseUrl/ai/interview/session/$id';
+  static String interviewSession(String id) =>
+      '$_baseUrl/ai/interview/session/${_segment(id)}';
   static String get interviewAnswer => '$_baseUrl/ai/interview/answer';
-  static String interviewComplete(String id) => '$_baseUrl/ai/interview/complete/$id';
-  static String interviewResult(String id) => '$_baseUrl/ai/interview/result/$id';
+  static String interviewComplete(String id) =>
+      '$_baseUrl/ai/interview/complete/${_segment(id)}';
+  static String interviewResult(String id) =>
+      '$_baseUrl/ai/interview/result/${_segment(id)}';
   static String get careerInsights => '$_baseUrl/ai/career/insights';
-  static String get careerInsightsHistory => '$_baseUrl/ai/career/insights/history';
-  static String coverLetterGenerate() => '$_baseUrl/ai/cover-letter/generate';
-  static String coverLetter(String id) => '$_baseUrl/ai/cover-letter/$id';
+  static String get careerInsightsHistory =>
+      '$_baseUrl/ai/career/insights/history';
+  static String get coverLetterGenerate => '$_baseUrl/ai/cover-letter/generate';
+  static String coverLetter(String id) =>
+      '$_baseUrl/ai/cover-letter/${_segment(id)}';
   static String get coverLetterList => '$_baseUrl/ai/cover-letter/list';
 
   static String get pipelineAnalytics => '$_baseUrl/analytics/pipeline';
@@ -59,13 +74,15 @@ class ApiConstants {
   static String get healthScorecard => '$_baseUrl/analytics/health-scorecard';
   static String get customRangeAnalytics => '$_baseUrl/analytics/custom-range';
   static String get retentionAnalytics => '$_baseUrl/analytics/retention';
-  static String get productivityScore => '$_baseUrl/analytics/productivity-score';
+  static String get productivityScore =>
+      '$_baseUrl/analytics/productivity-score';
   static String get conversionFunnel => '$_baseUrl/analytics/conversion-funnel';
   static String get rejectionAnalytics => '$_baseUrl/analytics/rejections';
   static String get offerAnalytics => '$_baseUrl/analytics/offers';
   static String get interviewAnalytics => '$_baseUrl/analytics/interviews';
   static String get skillsGapAnalytics => '$_baseUrl/analytics/skills-gap';
-  static String get careerGrowthAnalytics => '$_baseUrl/analytics/career-growth';
+  static String get careerGrowthAnalytics =>
+      '$_baseUrl/analytics/career-growth';
 }
 
 class ApiHeaders {

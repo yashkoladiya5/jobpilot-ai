@@ -33,8 +33,7 @@ List<T> parseJsonList<T>(
 T parseJsonObject<T>(
   dynamic data,
   T Function(Map<String, dynamic> json) fromJson,
-) =>
-    fromJson(parseJsonMap(data));
+) => fromJson(parseJsonMap(data));
 
 /// Server-side failure derived from a failed envelope, preferring the
 /// backend's human-readable message and falling back to caller copy.
@@ -57,6 +56,11 @@ Either<Failure, T> wrapEnvelopeObject<T>(
     response,
     (data) => parseJsonObject(data, fromJson),
   );
+  // Respect the envelope's success flag even when a payload happens to be
+  // present; a failed response must never be treated as valid data.
+  if (apiResponse.isFailure) {
+    return Left(envelopeFailure(apiResponse, fallbackMessage));
+  }
   final data = apiResponse.data;
   if (data == null) {
     return Left(envelopeFailure(apiResponse, fallbackMessage));
@@ -87,6 +91,9 @@ Either<Failure, Map<String, dynamic>> wrapEnvelopeMap(
     response,
     parseJsonMap,
   );
+  if (apiResponse.isFailure) {
+    return Left(envelopeFailure(apiResponse, fallbackMessage));
+  }
   final data = apiResponse.data;
   if (data == null) {
     return Left(envelopeFailure(apiResponse, fallbackMessage));
@@ -104,8 +111,10 @@ Either<Failure, void> wrapEnvelopeVoid(
   Map<String, dynamic> response,
   String fallbackMessage,
 ) {
-  final apiResponse =
-      ApiResponseModel<dynamic>.fromJson(response, (data) => data);
+  final apiResponse = ApiResponseModel<dynamic>.fromJson(
+    response,
+    (data) => data,
+  );
   if (apiResponse.isFailure) {
     return Left(envelopeFailure(apiResponse, fallbackMessage));
   }

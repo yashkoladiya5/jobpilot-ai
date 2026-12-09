@@ -23,13 +23,29 @@ void configureDependencies({String? environment}) {
     developer.log('DI already initialized; skipping.', name: 'GetIt');
     return;
   }
-  _initialized = true;
   developer.log(
     'Initializing Dependency Injection (env: ${environment ?? "default"})...',
     name: 'GetIt',
   );
-  getIt.init(environment: environment);
-  developer.log('Dependency Injection initialized successfully.', name: 'GetIt');
+  try {
+    getIt.init(environment: environment);
+    // Only mark the container ready after init succeeds: a failed init leaves
+    // GetIt in an unknown state and must not be treated as a warm container by
+    // a later bootstrap attempt.
+    _initialized = true;
+  } catch (error) {
+    _initialized = false;
+    developer.log(
+      'Dependency Injection initialization failed: $error',
+      name: 'GetIt',
+      error: error,
+    );
+    rethrow;
+  }
+  developer.log(
+    'Dependency Injection initialized successfully.',
+    name: 'GetIt',
+  );
 }
 
 /// True once [configureDependencies] has populated the container.

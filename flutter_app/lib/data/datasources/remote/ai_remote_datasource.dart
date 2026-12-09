@@ -35,18 +35,13 @@ class AiRemoteDataSource {
   }) async {
     final response = await _dioClient.post(
       ApiConstants.jobAnalyze,
-      data: {
-        'jobDescription': jobDescription.trim(),
-        'jobId': ?_clean(jobId),
-      },
+      data: {'jobDescription': jobDescription.trim(), 'jobId': ?_clean(jobId)},
     );
     return asJsonMap(response.data);
   }
 
   Future<Map<String, dynamic>> getJobAnalysis(String analysisId) async {
-    final response = await _dioClient.get(
-      ApiConstants.jobAnalysis(analysisId),
-    );
+    final response = await _dioClient.get(ApiConstants.jobAnalysis(analysisId));
     return asJsonMap(response.data);
   }
 
@@ -101,10 +96,7 @@ class AiRemoteDataSource {
   ) async {
     final response = await _dioClient.post(
       ApiConstants.interviewAnswer,
-      data: {
-        'questionId': questionId.trim(),
-        'answer': answer.trim(),
-      },
+      data: {'questionId': questionId.trim(), 'answer': answer.trim()},
     );
     return asJsonMap(response.data);
   }
@@ -141,11 +133,18 @@ class AiRemoteDataSource {
     String? jobId,
     String? tone,
   }) async {
+    final cleanResumeId = resumeId.trim();
+    final cleanDescription = jobDescription.trim();
+    if (cleanResumeId.isEmpty || cleanDescription.isEmpty) {
+      throw const FormatException(
+        'A resume and job description are required to generate a cover letter',
+      );
+    }
     final response = await _dioClient.post(
-      ApiConstants.coverLetterGenerate(),
+      ApiConstants.coverLetterGenerate,
       data: {
-        'resumeId': resumeId.trim(),
-        'jobDescription': jobDescription.trim(),
+        'resumeId': cleanResumeId,
+        'jobDescription': cleanDescription,
         'jobId': ?_clean(jobId),
         'tone': ?_clean(tone),
       },
@@ -169,4 +168,3 @@ String? _clean(String? value) {
   final trimmed = value?.trim();
   return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
 }
-
