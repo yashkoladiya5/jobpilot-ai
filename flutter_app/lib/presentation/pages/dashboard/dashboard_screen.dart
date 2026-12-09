@@ -77,24 +77,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
         strokeWidth: 3.0,
         onRefresh: () async {
           context.read<DashboardBloc>().add(const RefreshDashboard());
-          context
-              .read<CareerInsightsBloc>()
-              .add(const RefreshCareerInsights());
+          context.read<CareerInsightsBloc>().add(const RefreshCareerInsights());
         },
         child: BlocBuilder<DashboardBloc, DashboardState>(
           builder: (context, state) {
             return switch (state) {
               DashboardInitial() => const SizedBox.shrink(),
               DashboardLoading() => const _DashboardShimmer(),
-              DashboardLoaded(:final stats) =>
-                _buildDashboardContent(context, stats),
-              DashboardExportSuccess(:final stats) =>
-                _buildDashboardContent(context, stats),
+              DashboardLoaded(:final stats) => _buildDashboardContent(
+                context,
+                stats,
+              ),
+              DashboardExportSuccess(:final stats) => _buildDashboardContent(
+                context,
+                stats,
+              ),
               DashboardError(:final message) => ErrorDisplay(
-                  message: message,
-                  onRetry: () =>
-                      context.read<DashboardBloc>().add(const LoadDashboard()),
-                ),
+                message: message,
+                onRetry: () =>
+                    context.read<DashboardBloc>().add(const LoadDashboard()),
+              ),
             };
           },
         ),
@@ -177,19 +179,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
         const SizedBox(height: 24),
         Text(
           'Recent Applications',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         if (stats.recentApplications.isEmpty)
-          EmptyState.noApplications(
-            onAdd: () => context.goNamed('jobs'),
-          )
+          EmptyState.noApplications(onAdd: () => context.goNamed('jobs'))
         else
-          ...stats.recentApplications.take(5).map(
-                (app) => _buildRecentApplicationItem(context, app),
-              ),
+          ...stats.recentApplications
+              .take(5)
+              .map((app) => _buildRecentApplicationItem(context, app)),
       ],
     );
   }
@@ -219,10 +219,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final stages = [
       {'status': 'SAVED', 'label': 'Saved', 'color': AppColors.warning},
       {'status': 'APPLIED', 'label': 'Applied', 'color': AppColors.primary},
-      {'status': 'INTERVIEW', 'label': 'Interview', 'color': AppColors.secondary},
+      {
+        'status': 'INTERVIEW',
+        'label': 'Interview',
+        'color': AppColors.secondary,
+      },
       {'status': 'OFFER', 'label': 'Offer', 'color': AppColors.success},
       {'status': 'REJECTED', 'label': 'Rejected', 'color': AppColors.error},
-      {'status': 'WITHDRAWN', 'label': 'Withdrawn', 'color': AppColors.withdrawnStrong},
+      {
+        'status': 'WITHDRAWN',
+        'label': 'Withdrawn',
+        'color': AppColors.withdrawnStrong,
+      },
     ];
 
     return Container(
@@ -245,7 +253,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               InkWell(
-                onTap: () => context.go('/ai/pipeline'),
+                onTap: () => context.go(AppConstants.aiPipelineRoute),
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -291,13 +299,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     children: [
                       Text(
                         '$count',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: st['color'] as Color),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: st['color'] as Color,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         st['label'] as String,
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
                     ],
@@ -315,10 +329,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return BlocBuilder<CareerInsightsBloc, CareerInsightsState>(
       builder: (context, state) {
         return switch (state) {
-          CareerInsightsInitial() || CareerInsightsLoading() =>
-            _buildCIShimmer(),
-          CareerInsightsLoaded(:final insight) =>
-            _buildCICard(context, insight),
+          CareerInsightsInitial() ||
+          CareerInsightsLoading() => _buildCIShimmer(),
+          CareerInsightsLoaded(:final insight) => _buildCICard(
+            context,
+            insight,
+          ),
           CareerInsightsError() => const SizedBox.shrink(),
         };
       },
@@ -330,8 +346,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final color = score >= 75
         ? AppColors.success
         : score >= 50
-            ? AppColors.warning
-            : AppColors.error;
+        ? AppColors.warning
+        : AppColors.error;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -378,18 +394,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Text(
                       'Career Insights',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Your overall career health score',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.6),
-                          ),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
                     ),
                   ],
                 ),
@@ -416,8 +431,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Shimmer.fromColors(
       baseColor: isDark ? AppColors.shimmerBaseDark : AppColors.shimmerBase,
-      highlightColor:
-          isDark ? AppColors.shimmerHighlightDark : AppColors.shimmerHighlight,
+      highlightColor: isDark
+          ? AppColors.shimmerHighlightDark
+          : AppColors.shimmerHighlight,
       child: Card(
         margin: EdgeInsets.zero,
         child: Container(
@@ -507,11 +523,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 label,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.7),
-                    ),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                ),
               ),
             ],
           ),
@@ -536,9 +551,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         leading: CircleAvatar(
           backgroundColor: AppColors.primary.withValues(alpha: 0.15),
           child: Text(
-            app.companyName.isNotEmpty
-                ? app.companyName[0].toUpperCase()
-                : '?',
+            app.companyName.isNotEmpty ? app.companyName[0].toUpperCase() : '?',
             style: const TextStyle(
               color: AppColors.primary,
               fontWeight: FontWeight.bold,
@@ -559,11 +572,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Text(
               DateFormat('MMM dd, yyyy').format(app.appliedDate),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.6),
-                  ),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.6),
+              ),
             ),
           ],
         ),
@@ -578,8 +590,9 @@ class _DashboardShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final base = isDark ? AppColors.shimmerBaseDark : AppColors.shimmerBase;
-    final highlight =
-        isDark ? AppColors.shimmerHighlightDark : AppColors.shimmerHighlight;
+    final highlight = isDark
+        ? AppColors.shimmerHighlightDark
+        : AppColors.shimmerHighlight;
     final surface = Theme.of(context).colorScheme.surface;
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -602,21 +615,24 @@ class _DashboardShimmer extends StatelessWidget {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
-            children: List.generate(4, (_) => Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Shimmer.fromColors(
-                    baseColor: base,
-                    highlightColor: highlight,
-                    child: Container(
-                      width: 150,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+            children: List.generate(
+              4,
+              (_) => Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Shimmer.fromColors(
+                  baseColor: base,
+                  highlightColor: highlight,
+                  child: Container(
+                    width: 150,
+                    height: 100,
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                )),
+                ),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 24),
@@ -633,20 +649,23 @@ class _DashboardShimmer extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        ...List.generate(3, (_) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Shimmer.fromColors(
-                baseColor: base,
-                highlightColor: highlight,
-                child: Container(
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+        ...List.generate(
+          3,
+          (_) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Shimmer.fromColors(
+              baseColor: base,
+              highlightColor: highlight,
+              child: Container(
+                height: 72,
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
-            )),
+            ),
+          ),
+        ),
       ],
     );
   }

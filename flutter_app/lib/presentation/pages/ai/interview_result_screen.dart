@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/interview_result.dart';
 import 'package:jobpilot_ai/domain/entities/interview_session.dart';
@@ -30,9 +31,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
   }
 
   void _reload() {
-    context
-        .read<InterviewBloc>()
-        .add(LoadInterviewResult(widget.sessionId));
+    context.read<InterviewBloc>().add(LoadInterviewResult(widget.sessionId));
   }
 
   Widget _buildErrorBanner(String message) {
@@ -50,9 +49,9 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
                 liveRegion: true,
                 child: Text(
                   message,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.error,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: AppColors.error),
                 ),
               ),
             ),
@@ -83,29 +82,22 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Interview Results'),
-      ),
+      appBar: AppBar(title: const Text('Interview Results')),
       body: BlocBuilder<InterviewBloc, InterviewState>(
         builder: (context, state) {
           return switch (state) {
             InterviewResultLoaded(:final result, :final session) =>
               _onResultLoaded(result, session),
             InterviewInitial() ||
-            InterviewLoading() =>
-              _cachedContent() ?? const _ResultShimmer(),
+            InterviewLoading() => _cachedContent() ?? const _ResultShimmer(),
             InterviewResultLoaded() ||
             InterviewSessionsLoaded() ||
             InterviewSessionLoaded() ||
             InterviewAnswerSubmitting() ||
-            InterviewGenerated() =>
-              _cachedContent() ?? const SizedBox.shrink(),
+            InterviewGenerated() => _cachedContent() ?? const SizedBox.shrink(),
             InterviewError(:final message) =>
               _cachedContent(errorBanner: message) ??
-                  ErrorDisplay(
-                    message: message,
-                    onRetry: _reload,
-                  ),
+                  ErrorDisplay(message: message, onRetry: _reload),
           };
         },
       ),
@@ -130,14 +122,17 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
             children: [
               Text(
                 session.companyName,
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 session.role,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.65),
                 ),
               ),
             ],
@@ -165,21 +160,30 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
                 color: AppColors.success.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.check,
-                  size: 16, color: AppColors.success),
+              child: const Icon(
+                Icons.check,
+                size: 16,
+                color: AppColors.success,
+              ),
             ),
             text: s,
           ),
         ),
         if (result.improvementAreas.isNotEmpty) ...[
           const SizedBox(height: 24),
-          _buildSectionHeader(theme, 'Improvement Areas',
-              color: AppColors.warning),
+          _buildSectionHeader(
+            theme,
+            'Improvement Areas',
+            color: AppColors.warning,
+          ),
           const SizedBox(height: 8),
           ...result.improvementAreas.map(
             (i) => _buildBulletRow(
-              marker: const Icon(Icons.circle,
-                  size: 8, color: AppColors.warning),
+              marker: const Icon(
+                Icons.circle,
+                size: 8,
+                color: AppColors.warning,
+              ),
               text: i,
             ),
           ),
@@ -196,15 +200,16 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.summarize,
-                      color: AppColors.primary, size: 20),
+                  const Icon(
+                    Icons.summarize,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       result.summary,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        height: 1.6,
-                      ),
+                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
                     ),
                   ),
                 ],
@@ -217,8 +222,8 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
           _buildSectionHeader(theme, 'Question Analysis & Model Answers'),
           const SizedBox(height: 12),
           ...session.questions.asMap().entries.map(
-                (entry) => _buildQuestionCard(entry.key, entry.value),
-              ),
+            (entry) => _buildQuestionCard(entry.key, entry.value),
+          ),
         ],
         const SizedBox(height: 32),
         SafeArea(
@@ -243,10 +248,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
     );
   }
 
-  Widget _buildBulletRow({
-    required Widget marker,
-    required String text,
-  }) {
+  Widget _buildBulletRow({required Widget marker, required String text}) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -293,7 +295,9 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
           '${q.category.toUpperCase()} • ${q.difficulty.toUpperCase()}',
           style: TextStyle(
             fontSize: 11,
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         children: [
@@ -308,7 +312,9 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.65),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -334,16 +340,16 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.auto_awesome,
-                            size: 16, color: AppColors.secondary),
+                        const Icon(
+                          Icons.auto_awesome,
+                          size: 16,
+                          color: AppColors.secondary,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             q.feedback!,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              height: 1.4,
-                            ),
+                            style: const TextStyle(fontSize: 12, height: 1.4),
                           ),
                         ),
                       ],
@@ -365,8 +371,11 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.star_outline,
-                              size: 16, color: AppColors.primary),
+                          Icon(
+                            Icons.star_outline,
+                            size: 16,
+                            color: AppColors.primary,
+                          ),
                           SizedBox(width: 6),
                           Text(
                             'Recommended STAR Model Framework',
@@ -383,7 +392,9 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
                         'State a concrete business problem (Situation), quantify your specific role (Task), describe technical/communication steps (Action), and close with quantified impact metrics (Result).',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.6),
                           height: 1.4,
                         ),
                       ),
@@ -412,8 +423,10 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
         const SizedBox(width: 10),
         Text(
           title,
-          style: theme.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold, color: color),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
         ),
       ],
     );
@@ -430,84 +443,83 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
     final rating = score >= 80
         ? 'Excellent!'
         : score >= 50
-            ? 'Good Progress'
-            : 'Needs Practice';
+        ? 'Good Progress'
+        : 'Needs Practice';
 
     return Center(
       child: Semantics(
         label: 'Overall score: ${score.round()} out of 100, $rating',
         excludeSemantics: true,
         child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: score / 100),
-        duration: const Duration(milliseconds: 1500),
-        curve: Curves.easeOutCubic,
-        builder: (context, value, _) {
-          return Column(
-            children: [
-              SizedBox(
-                width: 180,
-                height: 180,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 180,
-                      height: 180,
-                      child: CircularProgressIndicator(
-                        value: value,
-                        strokeWidth: 14,
-                        backgroundColor: AppColors.divider,
-                        valueColor: AlwaysStoppedAnimation(color),
-                        strokeCap: StrokeCap.round,
+          tween: Tween(begin: 0, end: score / 100),
+          duration: const Duration(milliseconds: 1500),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, _) {
+            return Column(
+              children: [
+                SizedBox(
+                  width: 180,
+                  height: 180,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 180,
+                        height: 180,
+                        child: CircularProgressIndicator(
+                          value: value,
+                          strokeWidth: 14,
+                          backgroundColor: AppColors.divider,
+                          valueColor: AlwaysStoppedAnimation(color),
+                          strokeCap: StrokeCap.round,
+                        ),
                       ),
-                    ),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '${(value * 100).round()}%',
-                          style: Theme.of(context)
-                              .textTheme
-                              .displayMedium
-                              ?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: color,
-                              ),
-                        ),
-                        Text(
-                          'Overall Score',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-                              ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  rating,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: color,
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${(value * 100).round()}%',
+                            style: Theme.of(context).textTheme.displayMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: color,
+                                ),
+                          ),
+                          Text(
+                            'Overall Score',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.65),
+                                ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    rating,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -526,13 +538,16 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
               children: [
                 Icon(Icons.fiber_manual_record, size: 10, color: color),
                 const SizedBox(width: 8),
-                Text(category,
-                    style: const TextStyle(fontWeight: FontWeight.w500)),
+                Text(
+                  category,
+                  style: const TextStyle(fontWeight: FontWeight.w500),
+                ),
               ],
             ),
-            Text('${score.round()}%',
-                style: TextStyle(
-                    fontWeight: FontWeight.w600, color: color)),
+            Text(
+              '${score.round()}%',
+              style: TextStyle(fontWeight: FontWeight.w600, color: color),
+            ),
           ],
         ),
         const SizedBox(height: 6),
@@ -550,11 +565,11 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
   }
 
   void _backToSessions() {
-    context.go('/ai/interview/sessions');
+    context.go(AppConstants.aiInterviewSessionsRoute);
   }
 
   void _practiceAgain() {
-    context.go('/ai/interview/sessions');
+    context.go(AppConstants.aiInterviewSessionsRoute);
   }
 }
 
@@ -581,25 +596,39 @@ class _ResultShimmer extends StatelessWidget {
         ),
         const SizedBox(height: 36),
         ...List.generate(
-            3,
-            (_) => const Padding(
-                  padding: EdgeInsets.only(bottom: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ShimmerPlaceholder(width: double.infinity, height: 16, borderRadius: 4),
-                      SizedBox(height: 6),
-                      ShimmerPlaceholder(width: double.infinity, height: 10, borderRadius: 6),
-                    ],
-                  ),
-                )),
+          3,
+          (_) => const Padding(
+            padding: EdgeInsets.only(bottom: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ShimmerPlaceholder(
+                  width: double.infinity,
+                  height: 16,
+                  borderRadius: 4,
+                ),
+                SizedBox(height: 6),
+                ShimmerPlaceholder(
+                  width: double.infinity,
+                  height: 10,
+                  borderRadius: 6,
+                ),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 24),
         ...List.generate(
-            3,
-            (_) => const Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: ShimmerPlaceholder(width: double.infinity, height: 20, borderRadius: 4),
-                )),
+          3,
+          (_) => const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: ShimmerPlaceholder(
+              width: double.infinity,
+              height: 20,
+              borderRadius: 4,
+            ),
+          ),
+        ),
       ],
     );
   }

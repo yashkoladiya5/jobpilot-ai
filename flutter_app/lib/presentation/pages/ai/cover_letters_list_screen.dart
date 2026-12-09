@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/cover_letter.dart';
 import 'package:jobpilot_ai/presentation/bloc/cover_letter/cover_letter_bloc.dart';
@@ -31,11 +32,9 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Cover Letters'),
-      ),
+      appBar: AppBar(title: const Text('Cover Letters')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/ai/cover-letter'),
+        onPressed: () => context.push(AppConstants.aiCoverLetterRoute),
         tooltip: 'Create a new AI cover letter',
         icon: const Icon(Icons.add),
         label: const Text('New Cover Letter'),
@@ -43,7 +42,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
       body: BlocConsumer<CoverLetterBloc, CoverLetterState>(
         listener: (context, state) {
           if (state is CoverLetterLoaded) {
-            context.push('/ai/cover-letter');
+            context.push(AppConstants.aiCoverLetterRoute);
           }
         },
         builder: (context, state) {
@@ -57,25 +56,30 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
               );
             },
             child: switch (state) {
-              CoverLetterInitial() => _cachedLetters != null
-                  ? _buildList(_cachedLetters!)
-                  : const _CoverLettersShimmer(),
-              CoverLetterGenerating() => _cachedLetters != null
-                  ? _buildList(_cachedLetters!)
-                  : const _CoverLettersShimmer(),
-              CoverLettersLoaded(:final coverLetters) =>
-                _buildList(_cachedLetters = coverLetters),
-              CoverLetterLoaded() => _cachedLetters != null
-                  ? _buildList(_cachedLetters!)
-                  : const _CoverLettersShimmer(),
-              CoverLetterError(:final message) => _cachedLetters != null
-                  ? _buildList(_cachedLetters!, errorBanner: message)
-                  : ErrorDisplay(
-                      message: message,
-                      onRetry: () => context
-                          .read<CoverLetterBloc>()
-                          .add(const LoadCoverLetters()),
-                    ),
+              CoverLetterInitial() =>
+                _cachedLetters != null
+                    ? _buildList(_cachedLetters!)
+                    : const _CoverLettersShimmer(),
+              CoverLetterGenerating() =>
+                _cachedLetters != null
+                    ? _buildList(_cachedLetters!)
+                    : const _CoverLettersShimmer(),
+              CoverLettersLoaded(:final coverLetters) => _buildList(
+                _cachedLetters = coverLetters,
+              ),
+              CoverLetterLoaded() =>
+                _cachedLetters != null
+                    ? _buildList(_cachedLetters!)
+                    : const _CoverLettersShimmer(),
+              CoverLetterError(:final message) =>
+                _cachedLetters != null
+                    ? _buildList(_cachedLetters!, errorBanner: message)
+                    : ErrorDisplay(
+                        message: message,
+                        onRetry: () => context.read<CoverLetterBloc>().add(
+                          const LoadCoverLetters(),
+                        ),
+                      ),
             },
           );
         },
@@ -98,9 +102,9 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
                 liveRegion: true,
                 child: Text(
                   message,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.error,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: AppColors.error),
                 ),
               ),
             ),
@@ -124,16 +128,18 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
         subtitle:
             'Stand out from the crowd! Generate a highly personalized cover letter tailored specifically to your resume and target job.',
         actionLabel: 'Generate New Letter',
-        onAction: () => context.push('/ai/cover-letter'),
+        onAction: () => context.push(AppConstants.aiCoverLetterRoute),
       );
     }
 
     final filtered = _selectedToneFilter == 'All'
         ? letters
         : letters
-            .where((l) =>
-                l.tone.toLowerCase() == _selectedToneFilter.toLowerCase())
-            .toList();
+              .where(
+                (l) =>
+                    l.tone.toLowerCase() == _selectedToneFilter.toLowerCase(),
+              )
+              .toList();
 
     return Column(
       children: [
@@ -166,10 +172,9 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
             child: Icon(
               Icons.filter_list_off,
               size: 44,
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.4),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.4),
             ),
           ),
           const SizedBox(height: 12),
@@ -179,10 +184,9 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
               'No ${_selectedToneFilter.toLowerCase()} tone cover letters',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.65),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.65),
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -194,10 +198,9 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
                 : '$totalCount letters are available in other tones',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.4),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.4),
               fontSize: 12,
             ),
           ),
@@ -211,8 +214,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
   }
 
   Widget _buildStatsHeader(List<CoverLetter> letters) {
-    final completedCount =
-        letters.where((l) => l.status == 'COMPLETED').length;
+    final completedCount = letters.where((l) => l.status == 'COMPLETED').length;
     final toneMap = <String, int>{};
     for (final l in letters) {
       toneMap[l.tone.toLowerCase()] = (toneMap[l.tone.toLowerCase()] ?? 0) + 1;
@@ -239,9 +241,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
@@ -274,7 +274,9 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.success.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
@@ -295,7 +297,9 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
                   'Top Tone: $topTone  •  Tailored for targeted job applications',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.65),
                   ),
                 ),
               ],
@@ -329,7 +333,11 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
               labelStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                color: isSelected ? AppColors.primary : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                color: isSelected
+                    ? AppColors.primary
+                    : Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.65),
               ),
               side: BorderSide(
                 color: isSelected
@@ -357,82 +365,89 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
         child: InkWell(
           onTap: () {
             context.read<CoverLetterBloc>().add(LoadCoverLetter(letter.id));
-            context.push('/ai/cover-letter');
+            context.push(AppConstants.aiCoverLetterRoute);
           },
           borderRadius: BorderRadius.circular(12),
           child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: toneColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: toneColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    letter.status == 'COMPLETED'
+                        ? Icons.mail
+                        : letter.status == 'PROCESSING'
+                        ? Icons.hourglass_top
+                        : Icons.error_outline,
+                    color: toneColor,
+                  ),
                 ),
-                child: Icon(
-                  letter.status == 'COMPLETED'
-                      ? Icons.mail
-                      : letter.status == 'PROCESSING'
-                          ? Icons.hourglass_top
-                          : Icons.error_outline,
-                  color: toneColor,
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        letter.resumeFileName.isNotEmpty
+                            ? letter.resumeFileName
+                            : 'Cover Letter',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${_capitalize(letter.tone)} tone',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.65),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        letter.coverLetterText.isNotEmpty
+                            ? letter.coverLetterText
+                            : 'Generating...',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.65),
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
+                    _buildStatusBadge(letter.status),
+                    const SizedBox(height: 4),
                     Text(
-                      letter.resumeFileName.isNotEmpty
-                          ? letter.resumeFileName
-                          : 'Cover Letter',
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${_capitalize(letter.tone)} tone',
+                      DateFormat('MMM dd').format(letter.createdAt),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.4),
+                        fontSize: 11,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      letter.coverLetterText.isNotEmpty
-                          ? letter.coverLetterText
-                          : 'Generating...',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  _buildStatusBadge(letter.status),
-                  const SizedBox(height: 4),
-                  Text(
-                    DateFormat('MMM dd').format(letter.createdAt),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );

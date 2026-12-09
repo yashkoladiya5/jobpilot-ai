@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/interview_session.dart';
 import 'package:jobpilot_ai/presentation/bloc/interview/interview_bloc.dart';
@@ -31,9 +32,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Interview Prep'),
-      ),
+      appBar: AppBar(title: const Text('Interview Prep')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showNewSessionDialog,
         tooltip: 'Start a new AI interview session',
@@ -44,7 +43,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
         listener: (context, state) {
           if (state is InterviewGenerated) {
             context.push(
-              '/ai/interview/session/${state.session.id}',
+              AppConstants.aiInterviewSessionRoute(state.session.id),
               extra: state.session,
             );
           }
@@ -60,34 +59,42 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
               );
             },
             child: switch (state) {
-              InterviewInitial() => _cachedSessions != null
-                  ? _buildList(_cachedSessions!)
-                  : const _SessionsShimmer(),
-              InterviewLoading() => _cachedSessions != null
-                  ? _buildList(_cachedSessions!)
-                  : const _SessionsShimmer(),
-              InterviewSessionsLoaded(:final sessions) =>
-                _buildList(_cachedSessions = sessions),
-              InterviewSessionLoaded() => _cachedSessions != null
-                  ? _buildList(_cachedSessions!)
-                  : const _SessionsShimmer(),
-              InterviewAnswerSubmitting() => _cachedSessions != null
-                  ? _buildList(_cachedSessions!)
-                  : const _SessionsShimmer(),
-              InterviewGenerated() => _cachedSessions != null
-                  ? _buildList(_cachedSessions!)
-                  : const _SessionsShimmer(),
-              InterviewResultLoaded() => _cachedSessions != null
-                  ? _buildList(_cachedSessions!)
-                  : const _SessionsShimmer(),
-              InterviewError(:final message) => _cachedSessions != null
-                  ? _buildList(_cachedSessions!, errorBanner: message)
-                  : ErrorDisplay(
-                      message: message,
-                      onRetry: () => context
-                          .read<InterviewBloc>()
-                          .add(const LoadInterviewSessions()),
-                    ),
+              InterviewInitial() =>
+                _cachedSessions != null
+                    ? _buildList(_cachedSessions!)
+                    : const _SessionsShimmer(),
+              InterviewLoading() =>
+                _cachedSessions != null
+                    ? _buildList(_cachedSessions!)
+                    : const _SessionsShimmer(),
+              InterviewSessionsLoaded(:final sessions) => _buildList(
+                _cachedSessions = sessions,
+              ),
+              InterviewSessionLoaded() =>
+                _cachedSessions != null
+                    ? _buildList(_cachedSessions!)
+                    : const _SessionsShimmer(),
+              InterviewAnswerSubmitting() =>
+                _cachedSessions != null
+                    ? _buildList(_cachedSessions!)
+                    : const _SessionsShimmer(),
+              InterviewGenerated() =>
+                _cachedSessions != null
+                    ? _buildList(_cachedSessions!)
+                    : const _SessionsShimmer(),
+              InterviewResultLoaded() =>
+                _cachedSessions != null
+                    ? _buildList(_cachedSessions!)
+                    : const _SessionsShimmer(),
+              InterviewError(:final message) =>
+                _cachedSessions != null
+                    ? _buildList(_cachedSessions!, errorBanner: message)
+                    : ErrorDisplay(
+                        message: message,
+                        onRetry: () => context.read<InterviewBloc>().add(
+                          const LoadInterviewSessions(),
+                        ),
+                      ),
             },
           );
         },
@@ -110,16 +117,16 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                 liveRegion: true,
                 child: Text(
                   message,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.error,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: AppColors.error),
                 ),
               ),
             ),
             TextButton.icon(
-              onPressed: () => context
-                  .read<InterviewBloc>()
-                  .add(const LoadInterviewSessions()),
+              onPressed: () => context.read<InterviewBloc>().add(
+                const LoadInterviewSessions(),
+              ),
               icon: const Icon(Icons.refresh, size: 18),
               label: const Text('Retry'),
             ),
@@ -170,11 +177,11 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
               if (companyController.text.trim().isNotEmpty &&
                   roleController.text.trim().isNotEmpty) {
                 context.read<InterviewBloc>().add(
-                      GenerateInterview(
-                        companyController.text.trim(),
-                        roleController.text.trim(),
-                      ),
-                    );
+                  GenerateInterview(
+                    companyController.text.trim(),
+                    roleController.text.trim(),
+                  ),
+                );
               }
             },
             child: const Text('Generate'),
@@ -223,7 +230,9 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
     final completed = sessions.where((s) => s.status == 'completed').length;
     final scoredSessions = sessions.where((s) => s.score != null).toList();
     final avgScore = scoredSessions.isNotEmpty
-        ? (scoredSessions.map((s) => s.score!).reduce((a, b) => a + b) / scoredSessions.length).round()
+        ? (scoredSessions.map((s) => s.score!).reduce((a, b) => a + b) /
+                  scoredSessions.length)
+              .round()
         : null;
 
     return Container(
@@ -239,7 +248,11 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
           CircleAvatar(
             radius: 20,
             backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-            child: const Icon(Icons.psychology, color: AppColors.primary, size: 22),
+            child: const Icon(
+              Icons.psychology,
+              color: AppColors.primary,
+              size: 22,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -251,13 +264,22 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                   children: [
                     const Text(
                       'Prep Overview',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryDark),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: AppColors.primaryDark,
+                      ),
                     ),
                     if (avgScore != null)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: _scoreColor(avgScore.toDouble()).withValues(alpha: 0.15),
+                          color: _scoreColor(
+                            avgScore.toDouble(),
+                          ).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -274,7 +296,12 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                 const SizedBox(height: 2),
                 Text(
                   '$completed of ${sessions.length} sessions completed',
-                  style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.65),
+                  ),
                 ),
               ],
             ),
@@ -301,107 +328,118 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
         child: InkWell(
           onTap: () {
             if (session.status == 'completed') {
-              context.push('/ai/interview/result/${session.id}');
+              context.push(AppConstants.aiInterviewResultRoute(session.id));
             } else {
               context.push(
-                '/ai/interview/session/${session.id}',
+                AppConstants.aiInterviewSessionRoute(session.id),
                 extra: session,
               );
             }
           },
           borderRadius: BorderRadius.circular(12),
           child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    session.status == 'completed'
+                        ? Icons.check_circle
+                        : session.status == 'in_progress'
+                        ? Icons.play_circle
+                        : Icons.schedule,
+                    color: statusColor,
+                  ),
                 ),
-                child: Icon(
-                  session.status == 'completed'
-                      ? Icons.check_circle
-                      : session.status == 'in_progress'
-                          ? Icons.play_circle
-                          : Icons.schedule,
-                  color: statusColor,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      session.companyName,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      session.role,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        session.companyName,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.question_answer,
-                          size: 14,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                      const SizedBox(height: 2),
+                      Text(
+                        session.role,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.65),
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${session.answeredQuestions}/${session.totalQuestions} answered',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.question_answer,
+                            size: 14,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withValues(alpha: 0.65),
                           ),
-                        ),
-                        if (session.score != null) ...[
-                          const SizedBox(width: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: scoreColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${session.answeredQuestions}/${session.totalQuestions} answered',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withValues(alpha: 0.65),
                             ),
-                            child: Text(
-                              '${session.score!.round()}%',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: scoreColor,
+                          ),
+                          if (session.score != null) ...[
+                            const SizedBox(width: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: scoreColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${session.score!.round()}%',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: scoreColor,
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _buildStatusBadge(session.status),
+                    const SizedBox(height: 4),
+                    Text(
+                      DateFormat('MMM dd, yyyy').format(session.createdAt),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.65),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  _buildStatusBadge(session.status),
-                  const SizedBox(height: 4),
-                  Text(
-                    DateFormat('MMM dd, yyyy').format(session.createdAt),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }

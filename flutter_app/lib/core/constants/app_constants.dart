@@ -60,7 +60,17 @@ class AppConstants {
   static const String aiResumeAnalysisRoute = '/ai/resume-analysis';
   static const String aiInterviewSessionsRoute = '/ai/interview/sessions';
   static const String aiCareerInsightsRoute = '/ai/career-insights';
-  
+  static const String aiPipelineRoute = '$aiHubRoute/pipeline';
+
+  /// Builds a deep link to a single interview session with the id encoded so
+  /// it can never add path segments or query parameters.
+  static String aiInterviewSessionRoute(String id) =>
+      '$aiHubRoute/interview/session/${Uri.encodeComponent(id)}';
+
+  /// Builds a deep link to a completed interview's result screen.
+  static String aiInterviewResultRoute(String id) =>
+      '$aiHubRoute/interview/result/${Uri.encodeComponent(id)}';
+
   // Analytics and tracking
   static const String analyticsDashboardRoute = '/analytics/dashboard';
   static const String analyticsSkillsMatchRoute = '/analytics/skills-match';

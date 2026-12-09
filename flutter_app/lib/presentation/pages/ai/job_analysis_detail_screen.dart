@@ -29,21 +29,22 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Analysis Details'),
-      ),
+      appBar: AppBar(title: const Text('Analysis Details')),
       body: BlocBuilder<AiJobBloc, AiJobState>(
         builder: (context, state) {
           return switch (state) {
-            AiJobInitial() => const SizedBox.shrink(),
+            AiJobInitial() => const _DetailShimmer(),
             AiJobAnalyzing() => const _DetailShimmer(),
             AiJobLoaded(:final analysis) => _buildContent(analysis),
-            AiJobAnalysesLoaded() => const SizedBox.shrink(),
+            // The list state can win briefly while the detail request is in
+            // flight; render the skeleton instead of a blank screen.
+            AiJobAnalysesLoaded() => const _DetailShimmer(),
             AiJobError(:final message) => ErrorDisplay(
-                message: message,
-                onRetry: () => context.read<AiJobBloc>()
-                    .add(LoadJobAnalysis(widget.analysisId)),
+              message: message,
+              onRetry: () => context.read<AiJobBloc>().add(
+                LoadJobAnalysis(widget.analysisId),
               ),
+            ),
           };
         },
       ),
@@ -67,7 +68,9 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
         Text(
           'Analyzed on ${DateFormat('MMM dd, yyyy').format(analysis.analyzedAt)}',
           style: theme.textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         if (analysis.matchScore > 0) ...[
@@ -92,7 +95,11 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
         ),
         if (analysis.experienceRequired.isNotEmpty) ...[
           const SizedBox(height: 24),
-          _buildSectionHeader(theme, 'Experience Required', Icons.business_center),
+          _buildSectionHeader(
+            theme,
+            'Experience Required',
+            Icons.business_center,
+          ),
           const SizedBox(height: 10),
           Card(
             margin: EdgeInsets.zero,
@@ -106,7 +113,11 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
                       color: AppColors.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.business_center, color: AppColors.primary, size: 20),
+                    child: const Icon(
+                      Icons.business_center,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -132,47 +143,59 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
         ],
         if (analysis.recommendations.isNotEmpty) ...[
           const SizedBox(height: 24),
-          _buildSectionHeader(theme, 'Recommendations', Icons.tips_and_updates_outlined),
+          _buildSectionHeader(
+            theme,
+            'Recommendations',
+            Icons.tips_and_updates_outlined,
+          ),
           const SizedBox(height: 10),
-          ...analysis.recommendations.asMap().entries.map((entry) => Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: AppColors.warning.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Center(
-                      child: Text(
-                        '${entry.key + 1}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.warning,
+          ...analysis.recommendations.asMap().entries.map(
+            (entry) => Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: AppColors.warning.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Center(
+                        child: Text(
+                          '${entry.key + 1}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.warning,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      entry.value,
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        entry.value,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          height: 1.5,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          )),
+          ),
         ],
         const SizedBox(height: 24),
-        _buildSectionHeader(theme, 'Original Description', Icons.description_outlined),
+        _buildSectionHeader(
+          theme,
+          'Original Description',
+          Icons.description_outlined,
+        ),
         const SizedBox(height: 10),
         Card(
           margin: EdgeInsets.zero,
@@ -182,7 +205,9 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
             child: Text(
               analysis.description,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.65),
                 height: 1.6,
               ),
             ),
@@ -234,13 +259,20 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: items.map((item) => Chip(
-            avatar: Icon(icon, size: 16, color: chipColor),
-            label: Text(item, style: const TextStyle(fontSize: 13)),
-            backgroundColor: chipColor.withValues(alpha: 0.08),
-            side: BorderSide.none,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          )).toList(),
+          children: items
+              .map(
+                (item) => Chip(
+                  avatar: Icon(icon, size: 16, color: chipColor),
+                  label: Text(item, style: const TextStyle(fontSize: 13)),
+                  backgroundColor: chipColor.withValues(alpha: 0.08),
+                  side: BorderSide.none,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                ),
+              )
+              .toList(),
         ),
       ],
     );
@@ -281,10 +313,8 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
                     ),
                     Text(
                       '${(value * 100).round()}%',
-                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: color,
-                      ),
+                      style: Theme.of(context).textTheme.headlineLarge
+                          ?.copyWith(fontWeight: FontWeight.bold, color: color),
                     ),
                   ],
                 ),
@@ -293,7 +323,9 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
               Text(
                 'Match Score',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.65),
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -323,17 +355,20 @@ class _DetailShimmer extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 32),
-        ...List.generate(5, (_) => const Padding(
-          padding: EdgeInsets.only(bottom: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ShimmerPlaceholder(width: 160, height: 18, borderRadius: 4),
-              SizedBox(height: 12),
-              ShimmerPlaceholder(width: double.infinity, height: 70),
-            ],
+        ...List.generate(
+          5,
+          (_) => const Padding(
+            padding: EdgeInsets.only(bottom: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ShimmerPlaceholder(width: 160, height: 18, borderRadius: 4),
+                SizedBox(height: 12),
+                ShimmerPlaceholder(width: double.infinity, height: 70),
+              ],
+            ),
           ),
-        )),
+        ),
       ],
     );
   }
