@@ -51,7 +51,8 @@ export const createJobSchema = z.object({
 });
 
 export const updateJobSchema = z.object({
-  body: z.object({
+  body: z
+    .object({
     companyName: z
       .string()
       .trim()
@@ -70,7 +71,12 @@ export const updateJobSchema = z.object({
     status: jobStatusEnum.optional(),
     notes: optionalTrimmedText(2000),
     resumeId: z.string().trim().min(1).max(64).optional(),
-  }),
+    })
+    // An empty PATCH would otherwise produce a pointless write and a success
+    // message even though nothing changed.
+    .refine((body) => Object.keys(body).length > 0, {
+      message: "At least one field must be provided for update",
+    }),
 });
 
 /** Validates the payload of PATCH /jobs/:id/status. */
@@ -92,15 +98,27 @@ export const updateJobNoteSchema = z.object({
 /** Validates `:id` route params for job endpoints. */
 export const jobIdParamSchema = z.object({
   params: z.object({
-    id: z.string().trim().min(1, "Job id is required"),
+    id: z.string().trim().min(1, "Job id is required").max(64),
   }),
 });
 
-/** Validates the query string accepted by the job list/search endpoint. */
+/**
+ * Validates the query string accepted by the job list/search endpoint. Every
+ * field the controller reads must be declared here: the validation middleware
+ * writes the parsed query back, which strips unknown keys.
+ */
 export const jobListQuerySchema = z.object({
   query: z.object({
     search: z.string().trim().max(120).optional(),
     status: jobStatusEnum.optional(),
+    location: z.string().trim().max(160).optional(),
+    remoteOnly: z
+      .enum(["true", "false", "1", "0"])
+      .optional(),
+    dateFrom: z.string().trim().max(40).optional(),
+    dateTo: z.string().trim().max(40).optional(),
+    sortBy: z.enum(["appliedDate", "companyName", "status"]).optional(),
+    sortOrder: z.enum(["asc", "desc"]).optional(),
     page: z.coerce.number().int().min(1).max(500).optional(),
     limit: z.coerce.number().int().min(1).max(100).optional(),
   }),

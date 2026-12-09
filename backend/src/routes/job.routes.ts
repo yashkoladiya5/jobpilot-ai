@@ -62,6 +62,7 @@ import {
   updateJobStatusSchema,
   updateJobNoteSchema,
   jobIdParamSchema,
+  jobListQuerySchema,
 } from "../validators/job.validator";
 
 /**
@@ -136,7 +137,7 @@ router.get("/:id/listing-expiry", estimateListingExpiry);
 // -----------------------------------------------------------------------
 // CRUD operations for jobs, all requiring user authentication
 // -----------------------------------------------------------------------
-router.get("/", getJobs);
+router.get("/", validate(jobListQuerySchema), getJobs);
 router.post("/", validate(createJobSchema), createJob);
 router.get("/:id", validate(jobIdParamSchema), getJobById);
 router.put("/:id", validate(jobIdParamSchema), validate(updateJobSchema), updateJob);

@@ -26,9 +26,12 @@ const created = (res: Response, message: string, data: unknown): void => {
  * so the global error handler emits the standard error envelope.
  */
 function requireIdParam(req: Request): string {
-  const { id } = req.params;
+  const id = typeof req.params.id === "string" ? req.params.id.trim() : "";
   if (!id) {
     throw ApiError.badRequest("Cover letter ID is required.");
+  }
+  if (id.length > 64) {
+    throw ApiError.badRequest("Cover letter ID is invalid.");
   }
   return id;
 }
@@ -36,10 +39,24 @@ function requireIdParam(req: Request): string {
 export const generateCoverLetter = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { resumeId, jobDescription, jobId, tone } = req.body;
-  if (!resumeId || !jobDescription) {
+  if (typeof resumeId !== "string" || typeof jobDescription !== "string") {
     throw ApiError.badRequest("resumeId and jobDescription are required");
   }
-  const result = await coverLetterService.generateCoverLetter(userId, resumeId, jobDescription, jobId, tone);
+  const cleanResumeId = resumeId.trim();
+  const cleanDescription = jobDescription.trim();
+  if (!cleanResumeId || !cleanDescription) {
+    throw ApiError.badRequest("resumeId and jobDescription are required");
+  }
+  if (cleanDescription.length > 20000) {
+    throw ApiError.badRequest("Job description is too long");
+  }
+  const result = await coverLetterService.generateCoverLetter(
+    userId,
+    cleanResumeId,
+    cleanDescription,
+    typeof jobId === "string" ? jobId.trim() : undefined,
+    typeof tone === "string" ? tone.trim() : undefined
+  );
   created(res, "Cover letter generated successfully", result);
 });
 
@@ -61,11 +78,19 @@ export const updateCoverLetter = asyncHandler(async (req: Request, res: Response
   const id = requireIdParam(req);
   const { coverLetterText, tone } = req.body;
 
-  if (!coverLetterText) {
+  if (typeof coverLetterText !== "string" || coverLetterText.trim().length === 0) {
     throw ApiError.badRequest("Cover letter text is required for update");
   }
+  if (coverLetterText.length > 50000) {
+    throw ApiError.badRequest("Cover letter text is too long");
+  }
 
-  const result = await coverLetterService.updateCoverLetter(userId, id, coverLetterText, tone);
+  const result = await coverLetterService.updateCoverLetter(
+    userId,
+    id,
+    coverLetterText.trim(),
+    typeof tone === "string" ? tone.trim() : undefined
+  );
   ok(res, "Cover letter manually updated successfully", result);
 });
 
@@ -83,11 +108,15 @@ export const adjustTone = asyncHandler(async (req: Request, res: Response) => {
   const id = requireIdParam(req);
   const { tone } = req.body;
 
-  if (!tone) {
+  if (typeof tone !== "string" || tone.trim().length === 0) {
     throw ApiError.badRequest("Tone is required for adjustment");
   }
 
-  const result = await coverLetterService.adjustCoverLetterTone(userId, id, tone);
+  const result = await coverLetterService.adjustCoverLetterTone(
+    userId,
+    id,
+    tone.trim()
+  );
 
   res.status(200).json({
     success: true,

@@ -12,6 +12,14 @@ import analyticsRoutes from "./analytics.routes";
 // they can never be shadowed: /ai/cover-letter is registered before /ai.
 const router = Router();
 
+// Conservative headers for every API response. These are cheap, safe for JSON
+// only endpoints, and mitigate MIME sniffing plus referrer leakage.
+router.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
+
 // Lightweight liveness probe for load balancers and the mobile app, kept
 // unauthenticated and dependency-free so it never touches the database.
 router.get("/health", (_req, res) => {
@@ -24,7 +32,6 @@ router.get("/health", (_req, res) => {
       status: "ok",
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
-      environment: process.env.NODE_ENV ?? "development",
     },
   });
 });

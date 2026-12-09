@@ -14,7 +14,14 @@ import {
   getCoverLetterReadinessScore,
 } from "../controllers/cover-letter.controller";
 import { authenticate } from "../middleware/auth";
+import { validate } from "../middleware/validate";
 import { aiLimiter } from "../middleware/rateLimiter";
+import {
+  adjustToneSchema,
+  coverLetterIdParamSchema,
+  generateCoverLetterSchema,
+  updateCoverLetterSchema,
+} from "../validators/cover-letter.validator";
 
 /**
  * Express router for cover letter endpoints.
@@ -31,21 +38,57 @@ router.use(authenticate);
 // -----------------------------------------------------------------------
 // Generation & collection-level endpoints (static paths)
 // -----------------------------------------------------------------------
-router.post("/generate", aiLimiter, generateCoverLetter);
+router.post(
+  "/generate",
+  aiLimiter,
+  validate(generateCoverLetterSchema),
+  generateCoverLetter
+);
 router.get("/list", getCoverLetters);
 router.get("/statistics", getCoverLetterStatistics);
 
 // -----------------------------------------------------------------------
 // Single cover letter CRUD & per-letter analysis actions
 // -----------------------------------------------------------------------
-router.get("/:id", getCoverLetter);
-router.patch("/:id", updateCoverLetter);
-router.delete("/:id", deleteCoverLetter);
-router.post("/:id/adjust-tone", aiLimiter, adjustTone);
-router.get("/:id/specificity", scoreLetterSpecificity);
-router.get("/:id/call-to-action", checkCallToAction);
-router.get("/:id/length-constraints", checkLengthConstraints);
-router.get("/:id/opening-hook", scoreOpeningHook);
-router.get("/:id/readiness-score", getCoverLetterReadinessScore);
+router.get("/:id", validate(coverLetterIdParamSchema), getCoverLetter);
+router.patch(
+  "/:id",
+  validate(coverLetterIdParamSchema),
+  validate(updateCoverLetterSchema),
+  updateCoverLetter
+);
+router.delete("/:id", validate(coverLetterIdParamSchema), deleteCoverLetter);
+router.post(
+  "/:id/adjust-tone",
+  aiLimiter,
+  validate(coverLetterIdParamSchema),
+  validate(adjustToneSchema),
+  adjustTone
+);
+router.get(
+  "/:id/specificity",
+  validate(coverLetterIdParamSchema),
+  scoreLetterSpecificity
+);
+router.get(
+  "/:id/call-to-action",
+  validate(coverLetterIdParamSchema),
+  checkCallToAction
+);
+router.get(
+  "/:id/length-constraints",
+  validate(coverLetterIdParamSchema),
+  checkLengthConstraints
+);
+router.get(
+  "/:id/opening-hook",
+  validate(coverLetterIdParamSchema),
+  scoreOpeningHook
+);
+router.get(
+  "/:id/readiness-score",
+  validate(coverLetterIdParamSchema),
+  getCoverLetterReadinessScore
+);
 
 export default router;
