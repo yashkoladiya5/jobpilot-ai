@@ -6,6 +6,7 @@ import { coverLetterSchema } from "./schemas/cover-letter.schema";
 import { buildCoverLetterPrompt } from "./prompts/cover-letter.prompt";
 import { readTextFileSafely } from "../../utils/fs";
 import { requireOwnedResume } from "../../utils/resume";
+import { jobExistsForUser } from "../../utils/job";
 import { countWords, splitSentences } from "../../utils/text";
 
 /** Tones accepted when generating or adjusting a cover letter. */
@@ -43,13 +44,22 @@ export class CoverLetterService {
       `[Binary file: ${resume.fileName} (${resume.mimeType}) - text extraction not yet supported for this format]`,
     );
 
+    // Only store a jobId that belongs to this user. A stale or foreign id
+    // would otherwise fail the foreign-key check (or silently link another
+    // user's row on databases without one).
+    const cleanJobId = jobId?.trim() ?? "";
+    const linkedJobId =
+      cleanJobId && (await jobExistsForUser(userId, cleanJobId))
+        ? cleanJobId
+        : null;
+
     const selectedTone = tone || "professional";
 
     const coverLetterRecord = await prisma.coverLetter.create({
       data: {
         userId,
         resumeId,
-        jobId: jobId || null,
+        jobId: linkedJobId,
         jobDescription: trimmedDescription,
         tone: selectedTone,
         coverLetterText: "",

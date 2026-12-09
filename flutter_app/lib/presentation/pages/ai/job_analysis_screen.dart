@@ -45,24 +45,23 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Analyze Job Description'),
-      ),
+      appBar: AppBar(title: const Text('Analyze Job Description')),
       body: BlocBuilder<AiJobBloc, AiJobState>(
         builder: (context, state) {
           return switch (state) {
             AiJobInitial() => _buildInputForm(theme, null),
-            AiJobAnalyzing() =>
-              _buildInputForm(theme, null, isAnalyzing: true),
-            AiJobLoaded(:final analysis) =>
-              _buildInputForm(theme, _lastAnalysis = analysis),
-            AiJobAnalysesLoaded() => const SizedBox.shrink(),
-            AiJobError(:final message) => _lastAnalysis != null
-                ? _buildInputForm(theme, _lastAnalysis, errorBanner: message)
-                : ErrorDisplay(
-                    message: message,
-                    onRetry: _analyze,
-                  ),
+            AiJobAnalyzing() => _buildInputForm(theme, null, isAnalyzing: true),
+            AiJobLoaded(:final analysis) => _buildInputForm(
+              theme,
+              _lastAnalysis = analysis,
+            ),
+            // The list state can briefly win when this screen shares a bloc;
+            // keep the form usable instead of blanking the page.
+            AiJobAnalysesLoaded() => _buildInputForm(theme, _lastAnalysis),
+            AiJobError(:final message) =>
+              _lastAnalysis != null
+                  ? _buildInputForm(theme, _lastAnalysis, errorBanner: message)
+                  : ErrorDisplay(message: message, onRetry: _analyze),
           };
         },
       ),
@@ -92,9 +91,9 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
               child: Text(
                 'Analyzing job description...',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -118,9 +117,9 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
                 liveRegion: true,
                 child: Text(
                   message,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.error,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: AppColors.error),
                 ),
               ),
             ),
@@ -143,7 +142,8 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: ElevatedButton.icon(
-              onPressed: _descriptionController.text.trim().length >= 30 && !isLoading
+              onPressed:
+                  _descriptionController.text.trim().length >= 30 && !isLoading
                   ? _analyze
                   : null,
               icon: isLoading
@@ -182,7 +182,9 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
         Text(
           'Paste a job description below to analyze its requirements and get a compatibility assessment.',
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         const SizedBox(height: 20),
@@ -208,13 +210,17 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
                     prefixIcon: Icon(Icons.work_outline),
                     hintText: 'Select a saved job...',
                   ),
-                  items: jobs.map((j) => DropdownMenuItem(
-                    value: j,
-                    child: Text(
-                      '${j.companyName} - ${j.role}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  )).toList(),
+                  items: jobs
+                      .map(
+                        (j) => DropdownMenuItem(
+                          value: j,
+                          child: Text(
+                            '${j.companyName} - ${j.role}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
                   onChanged: (job) {
                     if (job != null) {
                       _descriptionController.text =
@@ -239,7 +245,12 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
             if (_descriptionController.text.isNotEmpty)
               Text(
                 '${_descriptionController.text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length} words',
-                style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55)),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.55),
+                ),
               ),
           ],
         ),
@@ -247,7 +258,17 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
         TextField(
           controller: _descriptionController,
           maxLines: 10,
+          // Mirrors the backend limit so oversized pastes are rejected before
+          // the request is sent.
+          maxLength: 20000,
           onChanged: (_) => setState(() {}),
+          buildCounter:
+              (
+                context, {
+                required currentLength,
+                required isFocused,
+                maxLength,
+              }) => null,
           decoration: const InputDecoration(
             hintText: 'Paste the full job description here...',
             alignLabelWithHint: true,
@@ -300,7 +321,11 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
           ],
           if (analysis.missingSkills.isNotEmpty) ...[
             const SizedBox(height: 24),
-            _buildSectionHeader(theme, 'Missing Skills', Icons.highlight_off_outlined),
+            _buildSectionHeader(
+              theme,
+              'Missing Skills',
+              Icons.highlight_off_outlined,
+            ),
             const SizedBox(height: 10),
             _buildSkillChips(
               analysis.missingSkills,
@@ -314,7 +339,11 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
           ],
           if (analysis.experienceRequired.isNotEmpty) ...[
             const SizedBox(height: 24),
-            _buildSectionHeader(theme, 'Experience Required', Icons.business_center),
+            _buildSectionHeader(
+              theme,
+              'Experience Required',
+              Icons.business_center,
+            ),
             const SizedBox(height: 10),
             Card(
               margin: EdgeInsets.zero,
@@ -328,13 +357,19 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
                         color: AppColors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.business_center, color: AppColors.primary, size: 20),
+                      child: const Icon(
+                        Icons.business_center,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         analysis.experienceRequired,
-                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          height: 1.5,
+                        ),
                       ),
                     ),
                   ],
@@ -344,41 +379,49 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
           ],
           if (analysis.recommendations.isNotEmpty) ...[
             const SizedBox(height: 24),
-            _buildSectionHeader(theme, 'Recommended Changes', Icons.tips_and_updates_outlined),
+            _buildSectionHeader(
+              theme,
+              'Recommended Changes',
+              Icons.tips_and_updates_outlined,
+            ),
             const SizedBox(height: 10),
-            ...analysis.recommendations.asMap().entries.map((entry) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: AppColors.warning.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Center(
-                      child: Text(
-                        '${entry.key + 1}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.warning,
+            ...analysis.recommendations.asMap().entries.map(
+              (entry) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: AppColors.warning.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Center(
+                        child: Text(
+                          '${entry.key + 1}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.warning,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      entry.value,
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        entry.value,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          height: 1.5,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            )),
+            ),
           ],
         ],
       ),
@@ -395,18 +438,17 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
       spacing: 8,
       runSpacing: 8,
       children: skills
-          .map((s) => Chip(
-                avatar: avatar,
-                label: Text(s, style: const TextStyle(fontSize: 13)),
-                backgroundColor: backgroundColor,
-                side: borderColor == null
-                    ? BorderSide.none
-                    : BorderSide(color: borderColor),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 4,
-                  vertical: 2,
-                ),
-              ))
+          .map(
+            (s) => Chip(
+              avatar: avatar,
+              label: Text(s, style: const TextStyle(fontSize: 13)),
+              backgroundColor: backgroundColor,
+              side: borderColor == null
+                  ? BorderSide.none
+                  : BorderSide(color: borderColor),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            ),
+          )
           .toList(),
     );
   }
@@ -430,8 +472,8 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
     final color = score >= 80
         ? AppColors.success
         : score >= 50
-            ? AppColors.warning
-            : AppColors.error;
+        ? AppColors.warning
+        : AppColors.error;
     return Semantics(
       label: 'Job match score: ${score.round()} out of 100',
       excludeSemantics: true,
@@ -461,10 +503,8 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
                     ),
                     Text(
                       '${(value * 100).round()}%',
-                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: color,
-                      ),
+                      style: Theme.of(context).textTheme.headlineLarge
+                          ?.copyWith(fontWeight: FontWeight.bold, color: color),
                     ),
                   ],
                 ),
@@ -473,7 +513,9 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
               Text(
                 'Match Score',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.65),
                   fontWeight: FontWeight.w500,
                 ),
               ),

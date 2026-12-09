@@ -12,7 +12,6 @@ import 'package:jobpilot_ai/presentation/bloc/resume/resume_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
 import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
 
-
 enum CoverLetterTone {
   professional('Professional', 'professional'),
   enthusiastic('Enthusiastic', 'enthusiastic'),
@@ -62,7 +61,7 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
       );
       return;
     }
-    
+
     if (_descriptionController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -75,13 +74,18 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
 
     if (_selectedResume != null &&
         _descriptionController.text.trim().isNotEmpty) {
+      // The optional URL is context for the model, not a database job id.
+      // Passing it as `jobId` used to send a URL where an owned application id
+      // is required, which either failed the FK check or linked the wrong row.
+      final description = _descriptionController.text.trim();
+      final jobUrl = _jobUrlController.text.trim();
+      final enrichedDescription = jobUrl.isEmpty
+          ? description
+          : '$description\n\nJob posting URL: $jobUrl';
       context.read<CoverLetterBloc>().add(
         GenerateCoverLetter(
           _selectedResume!.id,
-          _descriptionController.text.trim(),
-          jobId: _jobUrlController.text.trim().isEmpty
-              ? null
-              : _jobUrlController.text.trim(),
+          enrichedDescription,
           tone: _selectedTone.value,
         ),
       );
@@ -97,15 +101,25 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
     });
   }
 
-  void _copyToClipboard(String text) {
-    Clipboard.setData(ClipboardData(text: text));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Cover letter copied to clipboard'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  Future<void> _copyToClipboard(String text) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cover letter copied to clipboard'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not copy the cover letter'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _shareText(String text) {
@@ -160,25 +174,25 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
           return BlocConsumer<CoverLetterBloc, CoverLetterState>(
             listener: (context, state) {
               if (state is CoverLetterLoaded) {
-                setState(() =>
-                    _generatedText = state.coverLetter.coverLetterText);
+                setState(
+                  () => _generatedText = state.coverLetter.coverLetterText,
+                );
               }
             },
             builder: (context, state) {
               return switch (state) {
-                CoverLetterInitial() =>
-                  _buildForm(theme, resumes),
-                CoverLetterGenerating() =>
-                  const _CoverLetterShimmer(),
-                CoverLetterLoaded(:final coverLetter) =>
-                  _buildResult(theme, resumes, coverLetter.coverLetterText),
-                CoverLettersLoaded() =>
-                  _buildForm(theme, resumes),
-                CoverLetterError(:final message) =>
-                  ErrorDisplay(
-                    message: message,
-                    onRetry: _generate,
-                  ),
+                CoverLetterInitial() => _buildForm(theme, resumes),
+                CoverLetterGenerating() => const _CoverLetterShimmer(),
+                CoverLetterLoaded(:final coverLetter) => _buildResult(
+                  theme,
+                  resumes,
+                  coverLetter.coverLetterText,
+                ),
+                CoverLettersLoaded() => _buildForm(theme, resumes),
+                CoverLetterError(:final message) => ErrorDisplay(
+                  message: message,
+                  onRetry: _generate,
+                ),
               };
             },
           );
@@ -193,7 +207,8 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
       builder: (context, state) {
         final isLoading = state is CoverLetterGenerating;
         final hasResult = state is CoverLetterLoaded;
-        final canGenerate = _selectedResume != null &&
+        final canGenerate =
+            _selectedResume != null &&
             _descriptionController.text.trim().length >= 30;
 
         return SafeArea(
@@ -220,8 +235,7 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.auto_awesome, size: 20),
-                      label:
-                          Text(isLoading ? 'Generating...' : 'Generate'),
+                      label: Text(isLoading ? 'Generating...' : 'Generate'),
                     ),
                   ),
                   if (!canGenerate) ...[
@@ -232,11 +246,10 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
                             ? 'Select a resume to continue'
                             : 'Add at least 30 characters of job description',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.6),
-                            ),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.6),
+                        ),
                       ),
                     ),
                   ],
@@ -249,8 +262,11 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
     );
   }
 
-  Widget _buildForm(ThemeData theme, List<Resume> resumes,
-      [String? generatedText]) {
+  Widget _buildForm(
+    ThemeData theme,
+    List<Resume> resumes, [
+    String? generatedText,
+  ]) {
     _selectedResume ??= resumes.isNotEmpty ? resumes.first : null;
 
     return ListView(
@@ -261,7 +277,9 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
         Text(
           'Select a resume and provide a job description to generate a tailored cover letter.',
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         const SizedBox(height: 20),
@@ -280,10 +298,7 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
           items: resumes.map((r) {
             return DropdownMenuItem(
               value: r,
-              child: Text(
-                r.fileName,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(r.fileName, overflow: TextOverflow.ellipsis),
             );
           }).toList(),
           onChanged: (r) => setState(() => _selectedResume = r),
@@ -298,14 +313,9 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
         const SizedBox(height: 8),
         DropdownButtonFormField<CoverLetterTone>(
           initialValue: _selectedTone,
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.tune),
-          ),
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.tune)),
           items: CoverLetterTone.values.map((t) {
-            return DropdownMenuItem(
-              value: t,
-              child: Text(t.label),
-            );
+            return DropdownMenuItem(value: t, child: Text(t.label));
           }).toList(),
           onChanged: (t) {
             if (t != null) setState(() => _selectedTone = t);
@@ -322,7 +332,15 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
         TextField(
           controller: _descriptionController,
           maxLines: 8,
+          maxLength: 20000,
           onChanged: (_) => setState(() {}),
+          buildCounter:
+              (
+                context, {
+                required currentLength,
+                required isFocused,
+                maxLength,
+              }) => null,
           decoration: const InputDecoration(
             hintText: 'Paste the full job description here...',
             alignLabelWithHint: true,
@@ -339,6 +357,14 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
         TextField(
           controller: _jobUrlController,
           keyboardType: TextInputType.url,
+          maxLength: 2048,
+          buildCounter:
+              (
+                context, {
+                required currentLength,
+                required isFocused,
+                maxLength,
+              }) => null,
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.link),
             hintText: 'https://...',
@@ -354,7 +380,10 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
   }
 
   Widget _buildResult(
-      ThemeData theme, List<Resume> resumes, String coverLetterText) {
+    ThemeData theme,
+    List<Resume> resumes,
+    String coverLetterText,
+  ) {
     _generatedText = coverLetterText;
 
     return ListView(
@@ -365,7 +394,9 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
         Text(
           'Select a resume and provide a job description to generate a tailored cover letter.',
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         const SizedBox(height: 20),
@@ -384,10 +415,7 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
           items: resumes.map((r) {
             return DropdownMenuItem(
               value: r,
-              child: Text(
-                r.fileName,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(r.fileName, overflow: TextOverflow.ellipsis),
             );
           }).toList(),
           onChanged: (r) => setState(() => _selectedResume = r),
@@ -402,14 +430,9 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
         const SizedBox(height: 8),
         DropdownButtonFormField<CoverLetterTone>(
           initialValue: _selectedTone,
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.tune),
-          ),
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.tune)),
           items: CoverLetterTone.values.map((t) {
-            return DropdownMenuItem(
-              value: t,
-              child: Text(t.label),
-            );
+            return DropdownMenuItem(value: t, child: Text(t.label));
           }).toList(),
           onChanged: (t) {
             if (t != null) setState(() => _selectedTone = t);
@@ -426,7 +449,15 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
         TextField(
           controller: _descriptionController,
           maxLines: 8,
+          maxLength: 20000,
           onChanged: (_) => setState(() {}),
+          buildCounter:
+              (
+                context, {
+                required currentLength,
+                required isFocused,
+                maxLength,
+              }) => null,
           decoration: const InputDecoration(
             hintText: 'Paste the full job description here...',
             alignLabelWithHint: true,
@@ -443,6 +474,14 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
         TextField(
           controller: _jobUrlController,
           keyboardType: TextInputType.url,
+          maxLength: 2048,
+          buildCounter:
+              (
+                context, {
+                required currentLength,
+                required isFocused,
+                maxLength,
+              }) => null,
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.link),
             hintText: 'https://...',
@@ -467,7 +506,11 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome, size: 22, color: AppColors.primary),
+              const Icon(
+                Icons.auto_awesome,
+                size: 22,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 8),
               Text(
                 'Generated Cover Letter',
@@ -477,8 +520,10 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
               ),
               const Spacer(),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
@@ -503,9 +548,7 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
                 children: [
                   Text(
                     text,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      height: 1.7,
-                    ),
+                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.7),
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -551,14 +594,18 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
               runSpacing: 8,
               children: highlights.map((h) {
                 return Chip(
-                  avatar: const Icon(Icons.check_circle,
-                      size: 16, color: AppColors.secondary),
+                  avatar: const Icon(
+                    Icons.check_circle,
+                    size: 16,
+                    color: AppColors.secondary,
+                  ),
                   label: Text(h, style: const TextStyle(fontSize: 13)),
-                  backgroundColor:
-                      AppColors.secondary.withValues(alpha: 0.08),
+                  backgroundColor: AppColors.secondary.withValues(alpha: 0.08),
                   side: BorderSide.none,
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 4, vertical: 2),
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
                 );
               }).toList(),
             ),
@@ -580,26 +627,41 @@ class _CoverLetterShimmer extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         const Center(
-          child: ShimmerPlaceholder(width: 80, height: 80, shape: BoxShape.circle),
+          child: ShimmerPlaceholder(
+            width: 80,
+            height: 80,
+            shape: BoxShape.circle,
+          ),
         ),
         const SizedBox(height: 24),
-        const Center(child: ShimmerPlaceholder(width: 200, height: 18, borderRadius: 4)),
+        const Center(
+          child: ShimmerPlaceholder(width: 200, height: 18, borderRadius: 4),
+        ),
         const SizedBox(height: 8),
-        const Center(child: ShimmerPlaceholder(width: 140, height: 14, borderRadius: 4)),
+        const Center(
+          child: ShimmerPlaceholder(width: 140, height: 14, borderRadius: 4),
+        ),
         const SizedBox(height: 32),
-        ...List.generate(4, (_) => const Padding(
-              padding: EdgeInsets.only(bottom: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ShimmerPlaceholder(width: 160, height: 18, borderRadius: 4),
-                  SizedBox(height: 12),
-                  ShimmerPlaceholder(width: double.infinity, height: 60),
-                  SizedBox(height: 8),
-                  ShimmerPlaceholder(width: double.infinity, height: 12, borderRadius: 4),
-                ],
-              ),
-            )),
+        ...List.generate(
+          4,
+          (_) => const Padding(
+            padding: EdgeInsets.only(bottom: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ShimmerPlaceholder(width: 160, height: 18, borderRadius: 4),
+                SizedBox(height: 12),
+                ShimmerPlaceholder(width: double.infinity, height: 60),
+                SizedBox(height: 8),
+                ShimmerPlaceholder(
+                  width: double.infinity,
+                  height: 12,
+                  borderRadius: 4,
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

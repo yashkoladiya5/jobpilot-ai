@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/resume.dart';
 import 'package:jobpilot_ai/presentation/bloc/resume/resume_bloc.dart';
@@ -31,7 +32,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
   Future<void> _pickAndUploadFile() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['pdf', 'doc', 'docx'],
+      allowedExtensions: ['pdf', 'doc', 'docx', 'txt'],
     );
     if (!mounted) return;
 
@@ -39,6 +40,21 @@ class _ResumeScreenState extends State<ResumeScreen> {
 
     final file = result.files.first;
     if (file.path == null) return;
+
+    // Reject oversized files before the confirmation dialog and network call.
+    if (file.size > AppConstants.maxResumeFileSizeBytes) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${file.name} is ${_formatFileSize(file.size)}. '
+            'The maximum upload size is '
+            '${AppConstants.maxResumeFileSizeBytes ~/ (1024 * 1024)} MB.',
+          ),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
 
     final confirmed = await _showFileConfirmation(file);
     if (confirmed == true && mounted) {
@@ -67,8 +83,8 @@ class _ResumeScreenState extends State<ResumeScreen> {
                   child: Text(
                     file.name,
                     style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -77,8 +93,10 @@ class _ResumeScreenState extends State<ResumeScreen> {
             Text(
               'Size: ${_formatFileSize(file.size)}',
               style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-                  ),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.65),
+              ),
             ),
           ],
         ),
@@ -114,7 +132,14 @@ class _ResumeScreenState extends State<ResumeScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65))),
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.65),
+                  ),
+                ),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -133,9 +158,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Resumes'),
-      ),
+      appBar: AppBar(title: const Text('Resumes')),
       floatingActionButton: FloatingActionButton(
         onPressed: _pickAndUploadFile,
         tooltip: 'Upload Resume',
@@ -194,7 +217,8 @@ class _ResumeScreenState extends State<ResumeScreen> {
                   : const SizedBox.shrink(),
               error: (message) => ErrorDisplay(
                 message: message,
-                onRetry: () => context.read<ResumeBloc>().add(const LoadResumes()),
+                onRetry: () =>
+                    context.read<ResumeBloc>().add(const LoadResumes()),
               ),
               orElse: () => const SizedBox.shrink(),
             ),
@@ -276,7 +300,8 @@ class _ResumeScreenState extends State<ResumeScreen> {
                   bloc.add(DeleteResume(resume.id));
                 }
               },
-              onTap: () => context.read<ResumeBloc>().add(SetPrimaryResume(resume.id)),
+              onTap: () =>
+                  context.read<ResumeBloc>().add(SetPrimaryResume(resume.id)),
             ),
           );
         },
@@ -303,7 +328,11 @@ class _ResumeScreenState extends State<ResumeScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.verified_outlined, color: AppColors.primary, size: 22),
+          const Icon(
+            Icons.verified_outlined,
+            color: AppColors.primary,
+            size: 22,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -326,7 +355,12 @@ class _ResumeScreenState extends State<ResumeScreen> {
                 const SizedBox(height: 2),
                 Text(
                   'Tap any card to set it as your default for job matching & analysis',
-                  style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.65),
+                  ),
                 ),
               ],
             ),
@@ -354,10 +388,13 @@ class _ResumeShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.only(top: 8, bottom: 88),
-      children: List.generate(3, (_) => const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: ShimmerPlaceholder(width: double.infinity, height: 72),
-      )),
+      children: List.generate(
+        3,
+        (_) => const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: ShimmerPlaceholder(width: double.infinity, height: 72),
+        ),
+      ),
     );
   }
 }

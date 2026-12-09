@@ -36,7 +36,8 @@ class _MatchingScreenState extends State<MatchingScreen> {
   }
 
   void _match() {
-    if (_selectedResume != null && _descriptionController.text.trim().isNotEmpty) {
+    if (_selectedResume != null &&
+        _descriptionController.text.trim().isNotEmpty) {
       context.read<AiMatchBloc>().add(
         MatchResumeToJob(
           _selectedResume!.id,
@@ -91,10 +92,14 @@ class _MatchingScreenState extends State<MatchingScreen> {
             },
             builder: (context, matchState) {
               return switch (matchState) {
-                AiMatchInitial() || AiMatchError() =>
-                  _buildForm(theme, resumes),
+                AiMatchInitial() ||
+                AiMatchError() => _buildForm(theme, resumes),
                 AiMatchMatching() => const _MatchingShimmer(),
-                AiMatchLoaded(:final result) => _buildForm(theme, resumes, result),
+                AiMatchLoaded(:final result) => _buildForm(
+                  theme,
+                  resumes,
+                  result,
+                ),
               };
             },
           );
@@ -109,7 +114,8 @@ class _MatchingScreenState extends State<MatchingScreen> {
       builder: (context, state) {
         final isLoading = state is AiMatchMatching;
         final hasResult = state is AiMatchLoaded;
-        final canMatch = _selectedResume != null &&
+        final canMatch =
+            _selectedResume != null &&
             _descriptionController.text.trim().length >= 30;
 
         return SafeArea(
@@ -133,9 +139,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.compare_arrows, size: 20),
                       label: Text(isLoading ? 'Matching...' : 'Match'),
@@ -149,11 +153,25 @@ class _MatchingScreenState extends State<MatchingScreen> {
     );
   }
 
-  Widget _buildForm(ThemeData theme, List<Resume> resumes, [MatchResult? result]) {
-    _selectedResume ??= resumes.isNotEmpty
-        ? resumes.firstWhere((r) => r.isPrimary == true,
-            orElse: () => resumes.first)
-        : null;
+  Widget _buildForm(
+    ThemeData theme,
+    List<Resume> resumes, [
+    MatchResult? result,
+  ]) {
+    // Re-resolve the selection against the current list: a background refresh
+    // can remove the previously selected resume, which would make the
+    // dropdown value invalid and assert.
+    if (resumes.isEmpty) {
+      _selectedResume = null;
+    } else {
+      _selectedResume = resumes.firstWhere(
+        (r) => r.id == _selectedResume?.id,
+        orElse: () => resumes.firstWhere(
+          (r) => r.isPrimary == true,
+          orElse: () => resumes.first,
+        ),
+      );
+    }
     if (result != null) _lastResult = result;
 
     return ListView(
@@ -164,7 +182,9 @@ class _MatchingScreenState extends State<MatchingScreen> {
         Text(
           'Select a resume and paste a job description to check compatibility.',
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.65),
           ),
         ),
         const SizedBox(height: 20),
@@ -183,10 +203,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
           items: resumes.map((r) {
             return DropdownMenuItem(
               value: r,
-              child: Text(
-                r.fileName,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(r.fileName, overflow: TextOverflow.ellipsis),
             );
           }).toList(),
           onChanged: (r) => setState(() => _selectedResume = r),
@@ -202,7 +219,15 @@ class _MatchingScreenState extends State<MatchingScreen> {
         TextField(
           controller: _descriptionController,
           maxLines: 8,
+          maxLength: 20000,
           onChanged: (_) => setState(() {}),
+          buildCounter:
+              (
+                context, {
+                required currentLength,
+                required isFocused,
+                maxLength,
+              }) => null,
           decoration: const InputDecoration(
             hintText: 'Paste the full job description here...',
             alignLabelWithHint: true,
@@ -221,8 +246,8 @@ class _MatchingScreenState extends State<MatchingScreen> {
     final scoreColor = result.matchScore >= 80
         ? AppColors.success
         : result.matchScore >= 50
-            ? AppColors.warning
-            : AppColors.error;
+        ? AppColors.warning
+        : AppColors.error;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,7 +295,9 @@ class _MatchingScreenState extends State<MatchingScreen> {
                             Text(
                               'Match Score',
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurface.withValues(alpha: 0.65),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -286,97 +313,153 @@ class _MatchingScreenState extends State<MatchingScreen> {
         ),
         const SizedBox(height: 28),
         if (result.matchedSkills.isNotEmpty) ...[
-          _buildSectionHeader(theme, 'Matched Skills', Icons.check_circle_outline, AppColors.success),
+          _buildSectionHeader(
+            theme,
+            'Matched Skills',
+            Icons.check_circle_outline,
+            AppColors.success,
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: result.matchedSkills.map((s) => Chip(
-              avatar: const Icon(Icons.check_circle, size: 18, color: AppColors.success),
-              label: Text(s, style: const TextStyle(fontSize: 13)),
-              backgroundColor: AppColors.success.withValues(alpha: 0.1),
-              side: BorderSide.none,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            )).toList(),
+            children: result.matchedSkills
+                .map(
+                  (s) => Chip(
+                    avatar: const Icon(
+                      Icons.check_circle,
+                      size: 18,
+                      color: AppColors.success,
+                    ),
+                    label: Text(s, style: const TextStyle(fontSize: 13)),
+                    backgroundColor: AppColors.success.withValues(alpha: 0.1),
+                    side: BorderSide.none,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                  ),
+                )
+                .toList(),
           ),
         ],
         if (result.missingSkills.isNotEmpty) ...[
           const SizedBox(height: 24),
-          _buildSectionHeader(theme, 'Missing Skills', Icons.highlight_off_outlined, AppColors.error),
+          _buildSectionHeader(
+            theme,
+            'Missing Skills',
+            Icons.highlight_off_outlined,
+            AppColors.error,
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: result.missingSkills.map((s) => Chip(
-              avatar: const Icon(Icons.warning_amber, size: 18, color: AppColors.error),
-              label: Text(s, style: const TextStyle(fontSize: 13)),
-              backgroundColor: AppColors.error.withValues(alpha: 0.1),
-              side: BorderSide.none,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            )).toList(),
+            children: result.missingSkills
+                .map(
+                  (s) => Chip(
+                    avatar: const Icon(
+                      Icons.warning_amber,
+                      size: 18,
+                      color: AppColors.error,
+                    ),
+                    label: Text(s, style: const TextStyle(fontSize: 13)),
+                    backgroundColor: AppColors.error.withValues(alpha: 0.1),
+                    side: BorderSide.none,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                  ),
+                )
+                .toList(),
           ),
         ],
         if (result.priorityImprovements.isNotEmpty) ...[
           const SizedBox(height: 24),
-          _buildSectionHeader(theme, 'Priority Improvements', Icons.priority_high_outlined, AppColors.warning),
+          _buildSectionHeader(
+            theme,
+            'Priority Improvements',
+            Icons.priority_high_outlined,
+            AppColors.warning,
+          ),
           const SizedBox(height: 10),
-          ...result.priorityImprovements.asMap().entries.map((entry) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
+          ...result.priorityImprovements.asMap().entries.map(
+            (entry) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: AppColors.warning.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Icon(
+                      Icons.priority_high,
+                      size: 16,
+                      color: AppColors.warning,
+                    ),
                   ),
-                  child: const Icon(Icons.priority_high, size: 16, color: AppColors.warning),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    entry.value,
-                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      entry.value,
+                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          )),
+          ),
         ],
         if (result.interviewRiskAreas.isNotEmpty) ...[
           const SizedBox(height: 24),
-          _buildSectionHeader(theme, 'Interview Risk Areas', Icons.warning_amber_outlined, AppColors.warning),
+          _buildSectionHeader(
+            theme,
+            'Interview Risk Areas',
+            Icons.warning_amber_outlined,
+            AppColors.warning,
+          ),
           const SizedBox(height: 10),
-          ...result.interviewRiskAreas.map((r) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Card(
-              margin: EdgeInsets.zero,
-              color: AppColors.warning.withValues(alpha: 0.04),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: AppColors.warning.withValues(alpha: 0.15),
+          ...result.interviewRiskAreas.map(
+            (r) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Card(
+                margin: EdgeInsets.zero,
+                color: AppColors.warning.withValues(alpha: 0.04),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: AppColors.warning.withValues(alpha: 0.15),
+                  ),
                 ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.warning_amber, size: 20, color: AppColors.warning),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        r,
-                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.warning_amber,
+                        size: 20,
+                        color: AppColors.warning,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          r,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          )),
+          ),
         ],
         const SizedBox(height: 24),
       ],
@@ -415,20 +498,27 @@ class _MatchingShimmer extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         const Center(
-          child: ShimmerPlaceholder(width: 180, height: 180, shape: BoxShape.circle),
+          child: ShimmerPlaceholder(
+            width: 180,
+            height: 180,
+            shape: BoxShape.circle,
+          ),
         ),
         const SizedBox(height: 32),
-        ...List.generate(5, (_) => const Padding(
-          padding: EdgeInsets.only(bottom: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ShimmerPlaceholder(width: 160, height: 18, borderRadius: 4),
-              SizedBox(height: 12),
-              ShimmerPlaceholder(width: double.infinity, height: 60),
-            ],
+        ...List.generate(
+          5,
+          (_) => const Padding(
+            padding: EdgeInsets.only(bottom: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ShimmerPlaceholder(width: 160, height: 18, borderRadius: 4),
+                SizedBox(height: 12),
+                ShimmerPlaceholder(width: double.infinity, height: 60),
+              ],
+            ),
           ),
-        )),
+        ),
       ],
     );
   }
