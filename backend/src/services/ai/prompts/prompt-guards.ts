@@ -15,6 +15,17 @@ export const JSON_ONLY_RULES =
   "Return ONLY a single valid JSON object. No markdown fences, no commentary, " +
   "no text before or after the JSON.";
 
-/** Wraps untrusted text in an XML-style delimiter for the model. */
-export const wrapUntrusted = (tag: string, text: string): string =>
-  `<${tag}>\n${text}\n</${tag}>`;
+/**
+ * Wraps untrusted text in an XML-style delimiter for the model. Any literal
+ * occurrence of the delimiter itself is entity-escaped first, so a resume that
+ * contains `</resume>` cannot close the block early and smuggle instructions
+ * outside the untrusted-data region.
+ */
+export const wrapUntrusted = (tag: string, text: string): string => {
+  const safeTag = tag.replace(/[^A-Za-z0-9_-]/g, "") || "untrusted";
+  const delimiter = new RegExp(`<\\s*/?\\s*${safeTag}\\s*>`, "gi");
+  const safeText = text.replace(delimiter, (match) =>
+    match.replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  );
+  return `<${safeTag}>\n${safeText}\n</${safeTag}>`;
+};

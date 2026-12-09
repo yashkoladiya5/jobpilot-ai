@@ -4,14 +4,16 @@ export const QUESTION_CATEGORIES = ['HR', 'TECHNICAL', 'BEHAVIORAL', 'SITUATIONA
 export const QUESTION_DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD'] as const;
 
 const questionSchema = z.object({
-  question: z.string().min(10).max(300),
+  // Trim before enforcing length so whitespace-padded questions and points
+  // cannot pass the minimum length and then collapse to empty strings.
+  question: z.string().trim().min(10).max(300),
   category: z.enum(QUESTION_CATEGORIES),
   difficulty: z.enum(QUESTION_DIFFICULTIES),
   expectedPoints: z
-    .array(z.string().min(3).max(300))
+    .array(z.string().trim().min(3).max(300))
     .min(1)
     .max(8)
-    .transform((points) => Array.from(new Set(points.map((point) => point.trim()).filter(Boolean)))),
+    .transform((points) => Array.from(new Set(points.filter(Boolean)))),
 });
 
 export const interviewQuestionsSchema = z.object({

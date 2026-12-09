@@ -3,12 +3,17 @@ import { HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 dotenv.config();
 
 const envInt = (value: string | undefined, fallback: number): number => {
-  const parsed = Number.parseInt(value ?? '', 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+  const raw = (value ?? '').trim();
+  if (raw.length === 0) return fallback;
+  // Strict full-string parse: "12abc" must not silently become 12.
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 
 export const geminiConfig = {
-  apiKey: process.env.GEMINI_API_KEY || '',
+  // Trim once at the source so a key copy-pasted with a trailing newline does
+  // not produce confusing 401s.
+  apiKey: (process.env.GEMINI_API_KEY || '').trim(),
   // Model and token budget are env-tunable so deployments can switch models
   // without a rebuild.
   model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',

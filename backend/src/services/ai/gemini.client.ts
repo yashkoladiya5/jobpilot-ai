@@ -43,8 +43,19 @@ export async function generateStructuredResponse<T>(
       const startTime = Date.now();
       logger.info(`[Gemini] Sending prompt (Attempt ${attempt + 1}/${retries + 1})...`);
 
-      const result = await model.generateContent(effectivePrompt);
+      const result = await withTimeout(
+        model.generateContent(effectivePrompt),
+        geminiConfig.timeoutMs
+      );
       const response = result.response;
+      const blockedReason = response.promptFeedback?.blockReason;
+      if (blockedReason) {
+        return {
+          success: false,
+          error: `Gemini blocked the request (${blockedReason})`,
+          rawResponse: '',
+        };
+      }
       const text = response.text();
 
       if (!text || text.trim().length === 0) {
@@ -116,8 +127,30 @@ export async function generateText(prompt: string): Promise<string> {
   }
 
   const model = getModel();
-  const result = await model.generateContent(truncatePrompt(prompt));
+  const result = await withTimeout(
+    model.generateContent(truncatePrompt(prompt)),
+    geminiConfig.timeoutMs
+  );
   return result.response.text();
+}
+
+/**
+ * Aborts a Gemini request that exceeds the configured timeout. The SDK does
+ * not expose a first-class abort here, so the losing promise is ignored, but
+ * callers stop waiting and the read timeout is no longer dead configuration.
+ */
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return promise;
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`Gemini request timed out after ${timeoutMs}ms`)),
+      timeoutMs
+    );
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
 }
 
 function extractJson(text: string): string | null {

@@ -10,7 +10,7 @@ export const resumeMatchingSchema = z.object({
   missingSkills: dedupedStrings(1, 120, 40),
   priorityImprovements: dedupedStrings(2, 300, 5),
   interviewRiskAreas: dedupedStrings(2, 300, 10),
-  overallAssessment: z.string().min(10).max(1000),
+  overallAssessment: z.string().trim().min(10).max(1000),
 });
 
 export type ResumeMatchingOutput = z.infer<typeof resumeMatchingSchema>;
