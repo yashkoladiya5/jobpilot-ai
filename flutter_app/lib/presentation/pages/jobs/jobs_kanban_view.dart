@@ -79,11 +79,17 @@ class JobsKanbanView extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     statusTitle,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
                   ),
                   const Spacer(),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
@@ -104,7 +110,8 @@ class JobsKanbanView extends StatelessWidget {
           const Divider(height: 1),
           Expanded(
             child: DragTarget<JobApplication>(
-              onWillAcceptWithDetails: (details) => details.data.status != status,
+              onWillAcceptWithDetails: (details) =>
+                  details.data.status != status,
               onAcceptWithDetails: (details) {
                 final job = details.data;
                 context.read<JobBloc>().add(
@@ -127,8 +134,9 @@ class JobsKanbanView extends StatelessWidget {
                                 Icon(
                                   status.icon,
                                   size: 22,
-                                  color: theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.35),
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.35,
+                                  ),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
@@ -153,13 +161,19 @@ class JobsKanbanView extends StatelessWidget {
                           ),
                         )
                       : ListView.builder(
-                              padding: const EdgeInsets.all(8),
-                              itemCount: columnJobs.length,
-                              itemBuilder: (context, idx) {
-                                final job = columnJobs[idx];
-                                return _buildDraggableJobCard(context, job);
-                              },
-                            ),
+                          // This list lives inside a horizontal board;
+                          // keep it out of the primary scroll controller
+                          // so pull-to-refresh on the page still works.
+                          primary: false,
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          padding: const EdgeInsets.all(8),
+                          itemCount: columnJobs.length,
+                          itemBuilder: (context, idx) {
+                            final job = columnJobs[idx];
+                            return _buildDraggableJobCard(context, job);
+                          },
+                        ),
                 );
               },
             ),
@@ -191,24 +205,35 @@ class JobsKanbanView extends StatelessWidget {
             children: [
               Text(
                 job.companyName,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 job.role,
-                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.65),
+                ),
               ),
             ],
           ),
         ),
       ),
       childWhenDragging: ExcludeSemantics(
-        child: Opacity(
-          opacity: 0.35,
-          child: _buildCardContent(context, job),
-        ),
+        child: Opacity(opacity: 0.35, child: _buildCardContent(context, job)),
       ),
-      child: _buildCardContent(context, job),
+      // Give assistive technologies a hint that the card is draggable, since
+      // the long-press gesture is not discoverable on its own.
+      child: Semantics(
+        hint: 'Long press and drag to change status',
+        button: true,
+        child: _buildCardContent(context, job),
+      ),
     );
   }
 
@@ -231,7 +256,10 @@ class JobsKanbanView extends StatelessWidget {
                   Expanded(
                     child: Text(
                       job.companyName,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -246,7 +274,10 @@ class JobsKanbanView extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 job.role,
-                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -257,7 +288,9 @@ class JobsKanbanView extends StatelessWidget {
                     Icon(
                       Icons.location_on_outlined,
                       size: 12,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.55),
                       semanticLabel: 'Location',
                     ),
                     const SizedBox(width: 2),
@@ -266,7 +299,9 @@ class JobsKanbanView extends StatelessWidget {
                         job.location!,
                         style: TextStyle(
                           fontSize: 10,
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.55),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -277,7 +312,9 @@ class JobsKanbanView extends StatelessWidget {
                     DateFormat('MMM d').format(job.appliedDate),
                     style: TextStyle(
                       fontSize: 10,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.45),
                     ),
                   ),
                 ],

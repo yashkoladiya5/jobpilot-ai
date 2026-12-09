@@ -116,16 +116,14 @@ class _AddJobScreenState extends State<AddJobScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Add Job Application'),
-      ),
+      appBar: AppBar(title: const Text('Add Job Application')),
       body: BlocConsumer<JobBloc, JobState>(
         listener: (context, state) {
           if (state is JobOperationSuccess) {
             _submitRequested = false;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.message)));
             context.pop();
           } else if (state is JobError) {
             _submitRequested = false;
@@ -180,15 +178,24 @@ class _AddJobScreenState extends State<AddJobScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _jobUrlController,
+              maxLength: 2048,
               decoration: const InputDecoration(
                 labelText: 'Job URL',
                 hintText: 'https://careers.example.com/role',
                 prefixIcon: Icon(Icons.link),
+                helperText: 'Optional — link to the original posting',
               ),
               keyboardType: TextInputType.url,
               textInputAction: TextInputAction.next,
               autocorrect: false,
               enableSuggestions: false,
+              buildCounter:
+                  (
+                    context, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
               validator: Validators.url,
             ),
             const SizedBox(height: 16),
@@ -236,20 +243,36 @@ class _AddJobScreenState extends State<AddJobScreen> {
               ),
               maxLines: 4,
               maxLength: AppConstants.maxNotesLength,
-              buildCounter: (context,
-                      {required currentLength,
-                      required isFocused,
-                      maxLength}) =>
-                  currentLength == 0 ? null : Text('$currentLength/$maxLength'),
+              buildCounter:
+                  (
+                    context, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => currentLength == 0
+                  ? null
+                  : Text('$currentLength/$maxLength'),
             ),
             const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _pickResume,
-              icon: const Icon(Icons.upload_file),
-              label: Text(_resumeId != null
-                  ? 'Resume: $_resumeId'
-                  : 'Attach Resume (optional)'),
-            ),
+            if (_resumeId == null)
+              OutlinedButton.icon(
+                onPressed: _pickResume,
+                icon: const Icon(Icons.upload_file),
+                label: const Text('Attach Resume (optional)'),
+              )
+            else
+              // Show the attached resume as a chip with an explicit remove
+              // action; a raw ID alone is hard to verify and impossible to
+              // detach once picked.
+              InputChip(
+                avatar: const Icon(Icons.description_outlined, size: 18),
+                label: Text(
+                  'Resume ${_shortResumeId(_resumeId!)}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onDeleted: () => setState(() => _resumeId = null),
+                deleteButtonTooltipMessage: 'Detach resume',
+              ),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: isLoading ? null : _submit,
@@ -271,4 +294,11 @@ class _AddJobScreenState extends State<AddJobScreen> {
   }
 
   String _statusLabel(ApplicationStatus status) => status.label;
+
+  /// Keeps long resume IDs readable inside the attachment chip.
+  String _shortResumeId(String id) {
+    final trimmed = id.trim();
+    if (trimmed.length <= 12) return trimmed;
+    return '${trimmed.substring(0, 8)}…${trimmed.substring(trimmed.length - 3)}';
+  }
 }

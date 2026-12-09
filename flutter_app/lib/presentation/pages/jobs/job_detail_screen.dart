@@ -66,9 +66,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         listener: (context, state) {
           if (state is JobOperationSuccess) {
             final isDelete = state.message.toLowerCase().contains('deleted');
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.message)));
             if (isDelete) {
               context.pop();
             } else {
@@ -87,22 +87,21 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           }
 
           return switch (state) {
-            JobInitial() => const SizedBox.shrink(),
-            JobLoading() => const Center(
-                child: CircularProgressIndicator(),
-              ),
+            JobInitial() => const Center(child: CircularProgressIndicator()),
+            JobLoading() => const Center(child: CircularProgressIndicator()),
             JobDetailLoaded(:final job) => _buildDetailContent(context, job),
             JobError(:final message) => ErrorDisplay(
-                message: message,
-                onRetry: () =>
-                    context.read<JobBloc>().add(LoadJobDetail(widget.jobId)),
-              ),
+              message: message,
+              onRetry: () =>
+                  context.read<JobBloc>().add(LoadJobDetail(widget.jobId)),
+            ),
             JobsLoaded() => const SizedBox.shrink(),
             AnalyticsLoaded() => const SizedBox.shrink(),
             SearchResultsLoaded() => const SizedBox.shrink(),
-            JobOperationSuccess() => _lastLoadedJob != null
-                ? _buildDetailContent(context, _lastLoadedJob!)
-                : const SizedBox.shrink(),
+            JobOperationSuccess() =>
+              _lastLoadedJob != null
+                  ? _buildDetailContent(context, _lastLoadedJob!)
+                  : const SizedBox.shrink(),
           };
         },
       ),
@@ -189,8 +188,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             child: Text(
               job.companyName,
               style: textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -198,8 +197,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             child: Text(
               job.role,
               style: textTheme.titleMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+                color: colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -251,16 +250,18 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             Text(
               'Notes',
               style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
-            Text(
+            // Notes are frequently copied into emails or other trackers, so
+            // keep them selectable instead of a static paragraph.
+            SelectableText(
               job.notes!,
               style: textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    height: 1.5,
-                  ),
+                color: colorScheme.onSurfaceVariant,
+                height: 1.5,
+              ),
             ),
           ],
           const SizedBox(height: 24),
@@ -271,19 +272,13 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
               prefixIcon: Icon(Icons.swap_horiz),
             ),
             items: ApplicationStatus.values.map((status) {
-              return DropdownMenuItem(
-                value: status,
-                child: Text(status.value),
-              );
+              return DropdownMenuItem(value: status, child: Text(status.value));
             }).toList(),
             onChanged: (newStatus) {
               if (newStatus != null && newStatus != job.status) {
                 context.read<JobBloc>().add(
-                      UpdateJob(
-                        job.id,
-                        UpdateJobParams(status: newStatus),
-                      ),
-                    );
+                  UpdateJob(job.id, UpdateJobParams(status: newStatus)),
+                );
               }
             },
           ),
@@ -350,18 +345,23 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: progression.map((stage) {
           final stageIdx = progression.indexOf(stage);
-          final isPastOrCurrent = currentIndex != -1 && stageIdx <= currentIndex;
+          final isPastOrCurrent =
+              currentIndex != -1 && stageIdx <= currentIndex;
           final isCurrent = stage == job.status;
           final stageLabel = _statusTitle(stage);
           final primaryColor = Theme.of(context).colorScheme.primary;
-          final onSurfaceVariant = Theme.of(context).colorScheme.onSurfaceVariant;
+          final onSurfaceVariant = Theme.of(
+            context,
+          ).colorScheme.onSurfaceVariant;
 
           return Tooltip(
             message: 'Set status to $stageLabel',
@@ -379,7 +379,10 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                 },
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -388,8 +391,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                         backgroundColor: isCurrent
                             ? primaryColor
                             : isPastOrCurrent
-                                ? primaryColor.withValues(alpha: 0.4)
-                                : onSurfaceVariant.withValues(alpha: 0.25),
+                            ? primaryColor.withValues(alpha: 0.4)
+                            : onSurfaceVariant.withValues(alpha: 0.25),
                         child: Icon(
                           isPastOrCurrent ? Icons.check : Icons.circle,
                           size: isCurrent ? 14 : 10,
@@ -403,7 +406,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                         stageLabel,
                         style: TextStyle(
                           fontSize: 10,
-                          fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+                          fontWeight: isCurrent
+                              ? FontWeight.bold
+                              : FontWeight.normal,
                           color: isCurrent ? primaryColor : onSurfaceVariant,
                         ),
                       ),
@@ -430,9 +435,11 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon,
-            size: 20,
-            color: Theme.of(context).colorScheme.onSurfaceVariant),
+        Icon(
+          icon,
+          size: 20,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -441,16 +448,17 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
               Text(
                 label,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color:
-                          Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
                 value,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
               ),
             ],
           ),
@@ -464,10 +472,14 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       ],
     );
 
-    Widget child = InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: row,
+    Widget child = Semantics(
+      button: onTap != null,
+      link: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: row,
+      ),
     );
     if (onTap != null) {
       child = Tooltip(message: 'Open $label', child: child);
@@ -493,10 +505,14 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           TextButton(
             onPressed: () {
               Navigator.of(ctx).pop();
+              // Fall back to the cached job when the bloc is between states
+              // (for example during a status refresh); otherwise the delete
+              // action would silently do nothing.
               final state = context.read<JobBloc>().state;
-              if (state is JobDetailLoaded) {
-                context.read<JobBloc>().add(DeleteJob(state.job.id));
-              }
+              final jobId = state is JobDetailLoaded
+                  ? state.job.id
+                  : _lastLoadedJob?.id ?? widget.jobId;
+              context.read<JobBloc>().add(DeleteJob(jobId));
             },
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,

@@ -94,10 +94,7 @@ double? salaryFloorInThousands(String? raw) {
 /// True when [job] passes the non-status filters (location, date, salary,
 /// favorites, notes). Kept separate so the status chip and the advanced
 /// status list can compose with it.
-bool jobMatchesNonStatusFilters(
-  JobApplication job,
-  JobFilterOptions filters,
-) {
+bool jobMatchesNonStatusFilters(JobApplication job, JobFilterOptions filters) {
   if (filters.favoritesOnly && !job.isFavorite) return false;
   if (filters.withNotesOnly && !job.hasNotes) return false;
 
@@ -135,10 +132,7 @@ bool jobMatchesNonStatusFilters(
 }
 
 /// True when [job] passes all currently applied filters.
-bool jobMatchesFilters(
-  JobApplication job,
-  JobFilterOptions filters,
-) {
+bool jobMatchesFilters(JobApplication job, JobFilterOptions filters) {
   if (filters.statuses.isNotEmpty && !filters.statuses.contains(job.status)) {
     return false;
   }
@@ -244,7 +238,10 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  TextButton(onPressed: _reset, child: const Text('Reset All')),
+                  TextButton(
+                    onPressed: _hasActiveFilters() ? _reset : null,
+                    child: const Text('Reset All'),
+                  ),
                 ],
               ),
               const Divider(height: 24),
@@ -354,6 +351,9 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                 max: 250,
                 divisions: 25,
                 label: _minSalary > 0 ? '\$${_minSalary.toInt()}k' : 'Any',
+                semanticFormatterCallback: (value) => value > 0
+                    ? 'Minimum salary \$${value.toInt()} thousand per year'
+                    : 'Any salary',
                 onChanged: (val) => setState(() => _minSalary = val),
               ),
               const SizedBox(height: 12),
@@ -380,9 +380,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                     Navigator.pop(context);
                   },
                   child: Text(
-                    _hasActiveFilters()
-                        ? 'Apply ${_buildOptions().activeFilterCount} Filter(s)'
-                        : 'Apply Filters',
+                    _applyLabel(),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -392,6 +390,14 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
         ),
       ),
     );
+  }
+
+  /// Builds a correctly pluralized apply label for the active filter count.
+  String _applyLabel() {
+    final count = _buildOptions().activeFilterCount;
+    if (count == 0) return 'Apply Filters';
+    if (count == 1) return 'Apply 1 Filter';
+    return 'Apply $count Filters';
   }
 
   Widget _buildSectionHeader(String title) {

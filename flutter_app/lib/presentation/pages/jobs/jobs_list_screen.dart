@@ -71,7 +71,9 @@ class _JobsListScreenState extends State<JobsListScreen> {
         title: const Text('Job Applications'),
         actions: [
           IconButton(
-            icon: Icon(_isKanbanMode ? Icons.view_list : Icons.view_kanban_outlined),
+            icon: Icon(
+              _isKanbanMode ? Icons.view_list : Icons.view_kanban_outlined,
+            ),
             tooltip: _isKanbanMode ? 'List View' : 'Kanban Board',
             onPressed: () => setState(() => _isKanbanMode = !_isKanbanMode),
           ),
@@ -108,14 +110,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
   Widget _buildStateContent(JobState state) {
     switch (state) {
       case JobInitial():
-        return Center(
-          child: Text(
-            'Initializing jobs data...',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-            ),
-          ),
-        );
+        return const _JobsShimmer();
       case JobLoading():
       case JobOperationSuccess():
       case JobDetailLoaded():
@@ -168,11 +163,13 @@ class _JobsListScreenState extends State<JobsListScreen> {
                     fillColor: Theme.of(context).colorScheme.surface,
                   ),
                   maxLength: AppConstants.maxSearchQueryLength,
-                  buildCounter: (context,
-                          {required currentLength,
-                          required isFocused,
-                          maxLength}) =>
-                      null,
+                  buildCounter:
+                      (
+                        context, {
+                        required currentLength,
+                        required isFocused,
+                        maxLength,
+                      }) => null,
                   onChanged: _onSearchChanged,
                 ),
               ),
@@ -188,11 +185,14 @@ class _JobsListScreenState extends State<JobsListScreen> {
                       context: context,
                       isScrollControlled: true,
                       shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(24),
+                        ),
                       ),
                       builder: (context) => JobFilterBottomSheet(
                         initialFilters: _advancedFilters,
-                        onApply: (updated) => setState(() => _advancedFilters = updated),
+                        onApply: (updated) =>
+                            setState(() => _advancedFilters = updated),
                       ),
                     );
                   },
@@ -208,8 +208,9 @@ class _JobsListScreenState extends State<JobsListScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             children: [
               _buildFilterChip('All', null),
-              ...ApplicationStatus.values.map((s) =>
-                  _buildFilterChip(_statusLabel(s), s)),
+              ...ApplicationStatus.values.map(
+                (s) => _buildFilterChip(_statusLabel(s), s),
+              ),
             ],
           ),
         ),
@@ -222,8 +223,14 @@ class _JobsListScreenState extends State<JobsListScreen> {
                 value: _sortBy,
                 underline: const SizedBox(),
                 items: const [
-                  DropdownMenuItem(value: 'appliedDate', child: Text('Date Applied')),
-                  DropdownMenuItem(value: 'companyName', child: Text('Company')),
+                  DropdownMenuItem(
+                    value: 'appliedDate',
+                    child: Text('Date Applied'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'companyName',
+                    child: Text('Company'),
+                  ),
                   DropdownMenuItem(value: 'status', child: Text('Status')),
                 ],
                 onChanged: (v) {
@@ -233,11 +240,17 @@ class _JobsListScreenState extends State<JobsListScreen> {
               const SizedBox(width: 8),
               IconButton(
                 icon: Icon(
-                  _sortOrder == 'desc' ? Icons.arrow_downward : Icons.arrow_upward,
+                  _sortOrder == 'desc'
+                      ? Icons.arrow_downward
+                      : Icons.arrow_upward,
                   size: 18,
                 ),
-                onPressed: () =>
-                    setState(() => _sortOrder = _sortOrder == 'desc' ? 'asc' : 'desc'),
+                tooltip: _sortOrder == 'desc'
+                    ? 'Currently newest first'
+                    : 'Currently oldest first',
+                onPressed: () => setState(
+                  () => _sortOrder = _sortOrder == 'desc' ? 'asc' : 'desc',
+                ),
                 constraints: const BoxConstraints(),
                 padding: const EdgeInsets.all(4),
               ),
@@ -267,18 +280,24 @@ class _JobsListScreenState extends State<JobsListScreen> {
     if (_statusFilter != null) {
       result = result.where((j) => j.status == _statusFilter).toList();
     } else if (_advancedFilters.statuses.isNotEmpty) {
-      result = result.where((j) => _advancedFilters.statuses.contains(j.status)).toList();
+      result = result
+          .where((j) => _advancedFilters.statuses.contains(j.status))
+          .toList();
     }
 
     // 2. Search Query (Company, Role, Location, Notes)
     final query = _searchController.text.trim().toLowerCase();
     if (query.isNotEmpty) {
-      result = result.where((j) =>
-        j.companyName.toLowerCase().contains(query) ||
-        j.role.toLowerCase().contains(query) ||
-        (j.location != null && j.location!.toLowerCase().contains(query)) ||
-        (j.notes != null && j.notes!.toLowerCase().contains(query))
-      ).toList();
+      result = result
+          .where(
+            (j) =>
+                j.companyName.toLowerCase().contains(query) ||
+                j.role.toLowerCase().contains(query) ||
+                (j.location != null &&
+                    j.location!.toLowerCase().contains(query)) ||
+                (j.notes != null && j.notes!.toLowerCase().contains(query)),
+          )
+          .toList();
     }
 
     // 3. Location, salary, date, favorites and notes filters live in the
@@ -322,10 +341,14 @@ class _JobsListScreenState extends State<JobsListScreen> {
 
     if (filtered.isEmpty) {
       final hasActiveSearch = _searchController.text.trim().isNotEmpty;
-      final emptyState = hasActiveSearch
+      final hasActiveFilters =
+          _statusFilter != null || _advancedFilters.hasActiveFilters;
+      final emptyState = hasActiveSearch || hasActiveFilters
           ? EmptyState(
               icon: Icons.search_off,
-              message: 'No jobs match your search',
+              message: hasActiveSearch
+                  ? 'No jobs match your search'
+                  : 'No jobs match these filters',
               subtitle: 'Try a different company, role, or filter.',
               actionLabel: 'Reset filters',
               actionIcon: Icons.filter_alt_off_outlined,
@@ -352,94 +375,94 @@ class _JobsListScreenState extends State<JobsListScreen> {
     }
 
     return CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(child: _buildSearchAndFilterBar()),
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final job = filtered[index];
-                return Dismissible(
-                  key: Key(job.id),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 24),
-                    color: theme.colorScheme.error,
-                    child: const Icon(Icons.delete, color: Colors.white),
-                  ),
-                  confirmDismiss: (direction) async {
-                    // Swipe-to-delete is destructive; require confirmation.
-                    if (direction != DismissDirection.endToStart) return false;
-                    return await showDialog<bool>(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            title: const Text('Delete application?'),
-                            content: Text(
-                              'Remove ${job.companyName} — ${job.role} from your pipeline?',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.of(ctx).pop(false),
-                                child: const Text('Cancel'),
-                              ),
-                              ElevatedButton(
-                                onPressed: () => Navigator.of(ctx).pop(true),
-                                child: const Text('Delete'),
-                              ),
-                            ],
-                          ),
-                        ) ??
-                        false;
-                  },
-                  onDismissed: (_) {
-                    context.read<JobBloc>().add(DeleteJob(job.id));
-                  },
-                  child: Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor:
-                            theme.colorScheme.primary.withValues(alpha: 0.12),
-                        child: Text(
-                          job.companyName.isNotEmpty
-                              ? job.companyName[0].toUpperCase()
-                              : '?',
-                          style: TextStyle(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverToBoxAdapter(child: _buildSearchAndFilterBar()),
+        SliverList(
+          delegate: SliverChildBuilderDelegate((context, index) {
+            final job = filtered[index];
+            return Dismissible(
+              key: Key(job.id),
+              direction: DismissDirection.endToStart,
+              background: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 24),
+                color: theme.colorScheme.error,
+                child: const Icon(Icons.delete, color: Colors.white),
+              ),
+              confirmDismiss: (direction) async {
+                // Swipe-to-delete is destructive; require confirmation.
+                if (direction != DismissDirection.endToStart) return false;
+                return await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Delete application?'),
+                        content: Text(
+                          'Remove ${job.companyName} — ${job.role} from your pipeline?',
                         ),
-                      ),
-                      title: Text(
-                        job.companyName,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(job.role),
-                          const SizedBox(height: 4),
-                          Text(
-                            DateFormat('MMM dd, yyyy').format(job.appliedDate),
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                                ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(false),
+                            child: const Text('Cancel'),
+                          ),
+                          ElevatedButton(
+                            onPressed: () => Navigator.of(ctx).pop(true),
+                            child: const Text('Delete'),
                           ),
                         ],
                       ),
-                      trailing: StatusChip(status: job.status),
-                      onTap: () =>
-                          context.push('${AppConstants.jobsRoute}/${job.id}'),
+                    ) ??
+                    false;
+              },
+              onDismissed: (_) {
+                context.read<JobBloc>().add(DeleteJob(job.id));
+              },
+              child: Card(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: theme.colorScheme.primary.withValues(
+                      alpha: 0.12,
+                    ),
+                    child: Text(
+                      job.companyName.isNotEmpty
+                          ? job.companyName[0].toUpperCase()
+                          : '?',
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                );
-              },
-              childCount: filtered.length,
-            ),
-          ),
-        ],
-      );
+                  title: Text(
+                    job.companyName,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(job.role),
+                      const SizedBox(height: 4),
+                      Text(
+                        DateFormat('MMM dd, yyyy').format(job.appliedDate),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.55,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  trailing: StatusChip(status: job.status),
+                  onTap: () =>
+                      context.push('${AppConstants.jobsRoute}/${job.id}'),
+                ),
+              ),
+            );
+          }, childCount: filtered.length),
+        ),
+      ],
+    );
   }
 
   String _statusLabel(ApplicationStatus status) => status.label;
@@ -451,10 +474,13 @@ class _JobsShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      children: List.generate(6, (_) => const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: ShimmerPlaceholder(width: double.infinity, height: 72),
-      )),
+      children: List.generate(
+        6,
+        (_) => const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: ShimmerPlaceholder(width: double.infinity, height: 72),
+        ),
+      ),
     );
   }
 }
