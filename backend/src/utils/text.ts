@@ -7,6 +7,17 @@
 const NOT_SENTENCE_BOUNDARY =
   /\b(?:e\.g|i\.e|etc|Mr|Mrs|Ms|Dr|Prof|Jr|Sr|vs|St|Inc|Ltd)\.$/i;
 
+/**
+ * Common English stop words. Hoisted so `termFrequency` does not rebuild the
+ * set on every call — it runs once per analysed resume or job description.
+ */
+const STOP_WORDS = new Set([
+  "the", "and", "for", "with", "that", "this", "from", "your", "you", "are",
+  "have", "has", "will", "our", "we", "be", "of", "to", "in", "on", "at", "as",
+  "a", "an", "is", "it", "its", "by", "or", "not", "but", "can", "all", "their",
+  "they", "was", "were", "been", "being", "more", "than", "also", "into", "when",
+]);
+
 export const countWords = (text: string): number => {
   if (!text) return 0;
   return text.split(/\s+/).filter(Boolean).length;
@@ -32,20 +43,13 @@ export const splitSentences = (text: string): string[] => {
 };
 
 export const termFrequency = (text: string, limit = 10): { term: string; count: number }[] => {
-  const stop = new Set([
-    "the", "and", "for", "with", "that", "this", "from", "your", "you", "are",
-    "have", "has", "will", "our", "we", "be", "of", "to", "in", "on", "at", "as",
-    "a", "an", "is", "it", "its", "by", "or", "not", "but", "can", "all", "their",
-    "they", "was", "were", "been", "being", "more", "than", "also", "into", "when",
-  ]);
-
   const counts = new Map<string, number>();
   if (text) {
     for (const raw of text.toLowerCase().split(/[^a-z0-9+#.-]+/)) {
       // Trim punctuation that only belongs between words ("node.js." should
       // count as "node.js", while "...and..." must count as "and").
       const term = raw.replace(/^[.\-+#]+|[.\-+#]+$/g, "");
-      if (term.length < 3 || stop.has(term)) continue;
+      if (term.length < 3 || STOP_WORDS.has(term)) continue;
       // Skip pure numbers/punctuation: they carry no keyword signal.
       if (!/[a-z]/.test(term)) continue;
       counts.set(term, (counts.get(term) ?? 0) + 1);
@@ -91,9 +95,16 @@ export const normalizeWhitespace = (text: string): string =>
 /** Removes HTML tags and common entities so AI prompts receive plain text. */
 export const stripHtml = (text: string): string =>
   text
+    // Drop script/style bodies first; removing only the tags would leave raw
+    // JavaScript or CSS in the prompt.
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&apos;/gi, "'")
     .replace(/\s+/g, " ")
     .trim();
 

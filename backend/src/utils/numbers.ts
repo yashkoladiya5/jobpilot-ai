@@ -1,6 +1,23 @@
 import { ApiError } from "./ApiError";
 
 /**
+ * Strict digits-only check shared by the integer parsers. Compiled once
+ * instead of re-created on every query-string parse.
+ */
+const DIGITS_ONLY = /^\d+$/;
+
+/**
+ * Parses a non-negative safe integer, or returns null when the string is not
+ * a plain digit run. Guards against absurdly long inputs before `Number()`.
+ */
+const parseDigits = (raw: string): number | null => {
+  if (raw.length === 0 || raw.length > 15) return null;
+  if (!DIGITS_ONLY.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+};
+
+/**
  * Parses an unknown (usually query/body) value as a positive integer.
  * Returns the provided fallback (often a default, or undefined) when the
  * value is absent.
@@ -14,9 +31,7 @@ export const parsePositiveInt = (value: unknown, fallback: number | undefined): 
   // Strict full-string numeric check: "12abc" must NOT silently become 12,
   // and "-3" / "abc" are not positive integers. Numbers beyond the safe
   // integer range are rejected instead of becoming imprecise floats.
-  if (!/^\d+$/.test(raw)) return NaN;
-  const parsed = Number(raw);
-  return Number.isSafeInteger(parsed) ? parsed : NaN;
+  return parseDigits(raw) ?? NaN;
 };
 
 /**
@@ -30,9 +45,7 @@ export const parseIntWithDefault = (value: unknown, fallback: number): number =>
     return fallback;
   }
   const raw = String(value).trim();
-  if (!/^\d+$/.test(raw)) return fallback;
-  const parsed = Number(raw);
-  return Number.isSafeInteger(parsed) ? parsed : fallback;
+  return parseDigits(raw) ?? fallback;
 };
 
 /**
@@ -82,7 +95,5 @@ export const toFiniteNumber = (value: unknown, fallback = 0): number => {
 export const parseNonNegativeInt = (value: unknown, fallback = 0): number => {
   if (value === undefined || value === null || value === "") return fallback;
   const raw = String(value).trim();
-  if (!/^\d+$/.test(raw)) return fallback;
-  const parsed = Number(raw);
-  return Number.isSafeInteger(parsed) ? parsed : fallback;
+  return parseDigits(raw) ?? fallback;
 };

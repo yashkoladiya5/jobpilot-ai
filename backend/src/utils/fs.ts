@@ -9,6 +9,14 @@ const readUtf8File = async (filePath: string, maxSizeBytes?: number): Promise<st
   if (!filePath) {
     throw new Error("File path is required");
   }
+  // A non-finite or negative limit is a programming error; reject it instead
+  // of silently disabling the cap or blocking every file.
+  if (
+    maxSizeBytes !== undefined &&
+    (!Number.isFinite(maxSizeBytes) || maxSizeBytes < 0)
+  ) {
+    throw new Error("Maximum file size must be a non-negative finite number");
+  }
   const fileStat = await stat(filePath);
   if (!fileStat.isFile()) {
     throw new Error("Path is not a regular file");
@@ -16,7 +24,10 @@ const readUtf8File = async (filePath: string, maxSizeBytes?: number): Promise<st
   if (maxSizeBytes !== undefined && fileStat.size > maxSizeBytes) {
     throw new Error(`File exceeds maximum allowed size of ${maxSizeBytes} bytes`);
   }
-  return readFile(filePath, "utf-8");
+  const content = await readFile(filePath, "utf-8");
+  // Strip a UTF-8 BOM so downstream prompt building and JSON parsing do not
+  // see an invisible leading character.
+  return content.charCodeAt(0) === 0xfeff ? content.slice(1) : content;
 };
 
 /**

@@ -6,6 +6,9 @@ import { ApiError } from "./ApiError";
  * the list capped at `maxItems` so a single request cannot build an unbounded
  * `IN (...)` clause downstream.
  */
+const normalizeMaxItems = (maxItems: number): number =>
+  Number.isFinite(maxItems) ? Math.max(0, Math.floor(maxItems)) : 0;
+
 export const requireStringArray = (
   value: unknown,
   message: string,
@@ -14,13 +17,14 @@ export const requireStringArray = (
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
     throw ApiError.badRequest(message);
   }
+  const limit = normalizeMaxItems(maxItems);
   return Array.from(
     new Set(
       (value as string[])
         .map((item) => item.trim())
         .filter((item) => item.length > 0)
     )
-  ).slice(0, Math.max(0, maxItems));
+  ).slice(0, limit);
 };
 
 /**
@@ -39,6 +43,7 @@ export const optionalTrimmedString = (value: unknown): string | undefined => {
  */
 export const optionalStringArray = (value: unknown, maxItems = 200): string[] => {
   if (!Array.isArray(value)) return [];
+  const limit = normalizeMaxItems(maxItems);
   return Array.from(
     new Set(
       value
@@ -46,7 +51,7 @@ export const optionalStringArray = (value: unknown, maxItems = 200): string[] =>
         .map((item) => item.trim())
         .filter((item) => item.length > 0)
     )
-  ).slice(0, Math.max(0, maxItems));
+  ).slice(0, limit);
 };
 
 /**
