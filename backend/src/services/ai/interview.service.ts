@@ -2,6 +2,11 @@ import prisma from "../../config/prisma";
 import { AnalysisStatus, Prisma } from "@prisma/client";
 import { generateStructuredResponse, toRawResponseJson } from "./gemini.client";
 import { buildInterviewQuestionsPrompt } from "./prompts/interview.prompt";
+import {
+  JSON_ONLY_RULES,
+  UNTRUSTED_INPUT_GUARD,
+  wrapUntrusted,
+} from "./prompts/prompt-guards";
 import { interviewQuestionsSchema, InterviewQuestionsOutput } from "./schemas/interview.schema";
 import { ApiError } from "../../utils/ApiError";
 import { readTextFileSafely } from "../../utils/fs";
@@ -165,6 +170,9 @@ export class InterviewService {
     if (trimmedAnswer.length === 0) {
       throw ApiError.badRequest("An answer is required before submitting.");
     }
+    if (trimmedAnswer.length > 10000) {
+      throw ApiError.badRequest("Answer must not exceed 10000 characters.");
+    }
 
     const question = await prisma.interviewQuestion.findUnique({
       where: { id: questionId },
@@ -209,7 +217,10 @@ export class InterviewService {
         improvementTip: z.string(),
       });
       const feedbackResult = await generateStructuredResponse(
-        `Evaluate this interview answer:\n\nQuestion: ${question.question}\n\nAnswer: ${trimmedAnswer}\n\nProvide structured feedback.`,
+        `${UNTRUSTED_INPUT_GUARD}\n\nEvaluate this interview answer.\n\n` +
+          `Question: ${wrapUntrusted("question", question.question)}\n\n` +
+          `Answer: ${wrapUntrusted("candidate_answer", trimmedAnswer)}\n\n` +
+          `Provide structured feedback. ${JSON_ONLY_RULES}`,
         feedbackSchema
       );
       if (feedbackResult.success && feedbackResult.data) {

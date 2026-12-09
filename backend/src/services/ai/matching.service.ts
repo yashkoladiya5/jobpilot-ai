@@ -157,9 +157,15 @@ export class MatchingService {
 
   async predictWorkStyleFit(userId: string, resumeId: string, companyValuesText: string) {
     const resume = await requireOwnedResume(userId, resumeId);
-    if (!companyValuesText || companyValuesText.trim().length === 0) {
+    const cleanValues = typeof companyValuesText === "string"
+      ? companyValuesText.trim()
+      : "";
+    if (cleanValues.length === 0) {
       throw ApiError.badRequest("companyValuesText is required for work-style fit.");
     }
+    // The comparison is keyword-based, so bound the input instead of doing
+    // work over an arbitrarily large string.
+    const boundedValues = cleanValues.slice(0, 20000);
 
     // Reuse the ownership-checked resume instead of a second, unscoped fetch.
     // Cap prompt size for very large resumes to protect token budgets.
@@ -170,7 +176,7 @@ export class MatchingService {
     )).slice(0, MAX_RESUME_CHARS);
 
     const resumeLower = resumeText.toLowerCase();
-    const valuesLower = companyValuesText.toLowerCase();
+    const valuesLower = boundedValues.toLowerCase();
 
     const dimensions: { name: string; signals: string[] }[] = [
       { name: "autonomy", signals: ["independent", "self-directed", "ownership", "solo", "自主"] },

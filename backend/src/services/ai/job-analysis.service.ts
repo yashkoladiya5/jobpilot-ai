@@ -4,6 +4,10 @@ import { generateStructuredResponse, generateText, toRawResponseJson } from "./g
 import { logger } from "../../utils/logger";
 import { jobAnalysisSchema } from "./schemas/job-analysis.schema";
 import { buildJobAnalysisPrompt } from "./prompts/job-analysis.prompt";
+import {
+  UNTRUSTED_INPUT_GUARD,
+  wrapUntrusted,
+} from "./prompts/prompt-guards";
 import { readTextFileSafely } from "../../utils/fs";
 import { requireOwnedJob } from "../../utils/job";
 import { requireOwnedResume } from "../../utils/resume";
@@ -208,15 +212,16 @@ export class JobAnalysisService {
       throw ApiError.badRequest("Cover letter and job description are both required.");
     }
 
-    const prompt = `Analyze this cover letter against the provided job description.
+    const prompt = `${UNTRUSTED_INPUT_GUARD}
+Analyze this cover letter against the provided job description.
 Identify keywords or hard skills from the job description that are missing in the cover letter.
 Suggest exactly where and how to integrate 2-3 of these missing keywords to make the cover letter stronger.
 
 Cover Letter:
-${coverLetter}
+${wrapUntrusted("cover_letter", coverLetter)}
 
 Job Description:
-${jobDescription}`;
+${wrapUntrusted("job_description", jobDescription)}`;
 
     try {
       const response = await generateStructuredResponse(prompt, z.object({

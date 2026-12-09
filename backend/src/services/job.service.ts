@@ -94,6 +94,27 @@ export class JobService {
     return requireOwnedJob(userId, id);
   }
 
+  /**
+   * Verifies that a resume id belongs to the user before it is attached to a
+   * job application. Foreign keys alone only prove the resume exists, so
+   * without this check one user could link (and later reference) another
+   * user's resume.
+   */
+  private async assertResumeOwnedByUser(
+    userId: string,
+    resumeId?: string
+  ): Promise<void> {
+    const cleanId = resumeId?.trim();
+    if (!cleanId) return;
+    const resume = await prisma.resume.findFirst({
+      where: { id: cleanId, userId },
+      select: { id: true },
+    });
+    if (!resume) {
+      throw ApiError.badRequest("The selected resume could not be found");
+    }
+  }
+
   async createJob(
     userId: string,
     data: {
@@ -107,17 +128,19 @@ export class JobService {
       resumeId?: string;
     }
   ) {
+    await this.assertResumeOwnedByUser(userId, data.resumeId);
+
     return prisma.jobApplication.create({
       data: {
         userId,
-        companyName: data.companyName,
-        role: data.role,
-        jobUrl: data.jobUrl,
-        salaryRange: data.salaryRange,
-        location: data.location,
+        companyName: data.companyName.trim(),
+        role: data.role.trim(),
+        jobUrl: data.jobUrl?.trim() || null,
+        salaryRange: data.salaryRange?.trim() || null,
+        location: data.location?.trim() || null,
         status: data.status ?? "SAVED",
-        notes: data.notes,
-        resumeId: data.resumeId,
+        notes: data.notes?.trim() || null,
+        resumeId: data.resumeId?.trim() || null,
       },
     });
   }
@@ -137,18 +160,21 @@ export class JobService {
     }>
   ) {
     await this.getJobById(userId, id);
+    await this.assertResumeOwnedByUser(userId, data.resumeId);
 
     return prisma.jobApplication.update({
       where: { id },
       data: {
-        companyName: data.companyName,
-        role: data.role,
-        jobUrl: data.jobUrl,
-        salaryRange: data.salaryRange,
-        location: data.location,
-        notes: data.notes,
+        companyName: data.companyName?.trim(),
+        role: data.role?.trim(),
+        jobUrl: data.jobUrl?.trim(),
+        salaryRange: data.salaryRange?.trim(),
+        location: data.location?.trim(),
+        notes: data.notes?.trim(),
         ...(data.status ? { status: data.status } : {}),
-        ...(data.resumeId !== undefined ? { resumeId: data.resumeId } : {}),
+        ...(data.resumeId !== undefined
+          ? { resumeId: data.resumeId.trim() || null }
+          : {}),
       },
     });
   }
@@ -183,17 +209,26 @@ export class JobService {
     // We get the job to ensure it belongs to the user and exists
     await this.getJobById(userId, id);
 
+    const cleanNotes = typeof notes === "string" ? notes.trim() : "";
+    if (cleanNotes.length > 2000) {
+      throw ApiError.badRequest("Notes must not exceed 2000 characters");
+    }
+
     return prisma.jobApplication.update({
       where: { id },
-      data: { notes },
+      data: { notes: cleanNotes || null },
     });
   }
 
   async archiveJob(userId: string, id: string) {
     const job = await this.getJobById(userId, id);
     
-    // We mock archiving by prefixing the note and setting a terminal status
-    const archivedNote = `[ARCHIVED on ${new Date().toISOString()}]\n${job.notes || ''}`;
+    // We mock archiving by prefixing the note and setting a terminal status.
+    // Only add the marker once so archiving twice does not stack prefixes.
+    const existingNotes = job.notes || "";
+    const archivedNote = existingNotes.startsWith("[ARCHIVED on ")
+      ? existingNotes
+      : `[ARCHIVED on ${new Date().toISOString()}]\n${existingNotes}`;
 
     return prisma.jobApplication.update({
       where: { id },
