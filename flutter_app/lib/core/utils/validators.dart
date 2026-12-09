@@ -10,6 +10,8 @@ class Validators {
   static final RegExp _letterRegex = RegExp(r'[A-Za-z]');
   static final RegExp _digitRegex = RegExp(r'[0-9]');
   static final RegExp _specialRegex = RegExp(r'[^A-Za-z0-9\s]');
+  static final RegExp _phoneRegex = RegExp(r'^\+?[0-9]{7,15}$');
+  static final RegExp _phoneSeparators = RegExp(r'[\s\-()]');
 
   static String? email(String? value) {
     if (value == null || value.trim().isEmpty) {
@@ -21,6 +23,10 @@ class Validators {
     }
     if (email.contains('..')) {
       return 'Email address cannot contain consecutive dots';
+    }
+    final atIndex = email.lastIndexOf('@');
+    if (atIndex > 64) {
+      return 'Email address is too long before the @ symbol';
     }
     if (!_emailRegex.hasMatch(email)) {
       return 'Please enter a valid email address';
@@ -148,9 +154,8 @@ class Validators {
 
   static String? phone(String? value) {
     if (value == null || value.trim().isEmpty) return null;
-    final phoneRegex = RegExp(r'^\+?[0-9]{7,15}$');
-    final normalized = value.trim().replaceAll(RegExp(r'[\s\-()]'), '');
-    if (!phoneRegex.hasMatch(normalized)) {
+    final normalized = value.trim().replaceAll(_phoneSeparators, '');
+    if (!_phoneRegex.hasMatch(normalized)) {
       return 'Please enter a valid phone number';
     }
     return null;

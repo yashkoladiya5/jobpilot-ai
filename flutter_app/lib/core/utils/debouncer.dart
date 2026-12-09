@@ -24,6 +24,7 @@ class Debouncer {
     _timer?.cancel();
     _pendingAction = action;
     _timer = Timer(delay, () {
+      _timer = null;
       _pendingAction = null;
       action();
     });
@@ -79,6 +80,7 @@ class Throttler {
     action();
     _isThrottling = true;
     _timer = Timer(delay, () {
+      _timer = null;
       _isThrottling = false;
     });
   }

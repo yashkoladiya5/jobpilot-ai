@@ -89,6 +89,11 @@ class AppColors {
   static const Color scrimLight = Color(0x52000000);
   static const Color scrimDark = Color(0x8A000000);
 
+  // Text selection tints matched to the active brand color so selection
+  // handles and highlights stay consistent across light and dark surfaces.
+  static const Color selectionLight = Color(0x331565C0);
+  static const Color selectionDark = Color(0x551E88E5);
+
   // Shimmer placeholder colors for loading skeletons
   static const Color shimmerBase = Color(0xFFE8EBF0);
   static const Color shimmerHighlight = Color(0xFFF8FAFC);

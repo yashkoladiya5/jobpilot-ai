@@ -21,6 +21,8 @@ class AppTheme {
       colorScheme: colorScheme,
       textTheme: GoogleFonts.interTextTheme(),
       scaffoldBackgroundColor: AppColors.scaffoldBackground,
+      disabledColor: AppColors.disabled,
+      pageTransitionsTheme: _pageTransitionsTheme,
       appBarTheme: const AppBarTheme(
         centerTitle: true,
         elevation: 0,
@@ -189,7 +191,7 @@ class AppTheme {
       ),
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: AppColors.primary,
-        selectionColor: Color(0x331565C0),
+        selectionColor: AppColors.selectionLight,
         selectionHandleColor: AppColors.primary,
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -271,6 +273,8 @@ class AppTheme {
       brightness: Brightness.dark,
       textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
       scaffoldBackgroundColor: AppColors.darkBackground,
+      disabledColor: AppColors.darkTextMuted,
+      pageTransitionsTheme: _pageTransitionsTheme,
       appBarTheme: const AppBarTheme(
         centerTitle: true,
         elevation: 0,
@@ -508,7 +512,7 @@ class AppTheme {
       ),
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: AppColors.primaryLight,
-        selectionColor: Color(0x551E88E5),
+        selectionColor: AppColors.selectionDark,
         selectionHandleColor: AppColors.primaryLight,
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -521,6 +525,19 @@ class AppTheme {
       iconTheme: const IconThemeData(color: AppColors.primaryLight, size: 24),
     );
   }
+
+  /// Keep navigation motion platform-native: Android uses the Material zoom
+  /// transition while iOS/macOS keep the horizontal Cupertino slide.
+  static const PageTransitionsTheme _pageTransitionsTheme = PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: ZoomPageTransitionsBuilder(),
+      TargetPlatform.fuchsia: ZoomPageTransitionsBuilder(),
+      TargetPlatform.linux: ZoomPageTransitionsBuilder(),
+      TargetPlatform.windows: ZoomPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+    },
+  );
 
   /// Builds the shared input decoration used by both themes so field borders,
   /// radii, and padding can never drift between light and dark mode.

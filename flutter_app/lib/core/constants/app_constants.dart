@@ -5,9 +5,10 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'JobPilot AI';
-  // Android emulator uses 10.0.2.2 to reach host machine.
-  // If it doesn't work on your setup, replace with your Mac's LAN IP.
-  static const String _androidHost = '192.168.1.13';
+  // Android emulator uses 10.0.2.2 to reach the host machine. Physical
+  // devices should pass their machine's LAN address through API_BASE_URL
+  // instead of relying on a developer-specific default.
+  static const String _androidHost = '10.0.2.2';
   static const String _localHost = 'localhost';
 
   /// Build-time override, e.g.
@@ -19,8 +20,11 @@ class AppConstants {
   );
 
   static String get apiBaseUrl {
-    if (_apiBaseUrlOverride.trim().isNotEmpty) {
-      return _apiBaseUrlOverride.trim();
+    final override = _apiBaseUrlOverride.trim();
+    if (override.isNotEmpty) {
+      // Strip trailing slashes so callers can safely append `/auth/login`
+      // without producing double slashes that some proxies reject.
+      return override.replaceFirst(RegExp(r'/+$'), '');
     }
     if (Platform.isAndroid) return 'http://$_androidHost:3000/api';
     return 'http://$_localHost:3000/api';
