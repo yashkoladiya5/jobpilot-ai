@@ -246,14 +246,26 @@ ${jobDescription}`;
 
   async generateResignationLetter(userId: string, data: { companyName: string, lastDay: string, reason?: string, tone?: string }) {
     const { companyName, lastDay, reason, tone = "professional" } = data;
-    
+
     if (!companyName || !lastDay) {
       throw ApiError.badRequest("companyName and lastDay are required.");
     }
 
-    const prompt = `Write a ${tone} resignation letter for an employee leaving ${companyName}.
-Their last day will be ${lastDay}.
-${reason ? `Reason for leaving: ${reason}` : 'No specific reason provided, keep it standard.'}
+    // These values are interpolated into a prompt, so strip control characters
+    // and bound each one; callers can also bypass route validation.
+    const clean = (value: string, max: number): string =>
+      value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+    const safeCompany = clean(companyName, 200);
+    const safeLastDay = clean(lastDay, 40);
+    const safeReason = reason ? clean(reason, 500) : "";
+    const safeTone = /^[A-Za-z ]{2,40}$/.test(tone) ? tone : "professional";
+    if (!safeCompany || !safeLastDay) {
+      throw ApiError.badRequest("companyName and lastDay are required.");
+    }
+
+    const prompt = `Write a ${safeTone} resignation letter for an employee leaving ${safeCompany}.
+Their last day will be ${safeLastDay}.
+${safeReason ? `Reason for leaving: ${safeReason}` : 'No specific reason provided, keep it standard.'}
 Format the output as a clean, ready-to-use email template.`;
 
     const generatedText = await generateText(prompt);

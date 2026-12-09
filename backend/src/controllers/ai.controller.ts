@@ -43,11 +43,31 @@ type IdParam = keyof typeof ID_PARAM_LABELS;
  * so the global error handler emits the standard error envelope.
  */
 function requireIdParam(req: Request, param: IdParam): string {
-  const value = req.params[param];
+  const raw = req.params[param];
+  const value = typeof raw === "string" ? raw.trim() : "";
   if (!value) {
     throw ApiError.badRequest(`${ID_PARAM_LABELS[param]} is required.`);
   }
+  if (value.length > 64) {
+    throw ApiError.badRequest(`${ID_PARAM_LABELS[param]} is invalid.`);
+  }
   return value;
+}
+
+/**
+ * Reads and bounds a job description from the body for handlers that are also
+ * callable without the route-level schema (defense in depth).
+ */
+function requireJobDescription(req: Request): string {
+  const { jobDescription } = req.body ?? {};
+  if (typeof jobDescription !== "string" || jobDescription.trim().length === 0) {
+    throw ApiError.badRequest("Job description is required.");
+  }
+  const clean = jobDescription.trim();
+  if (clean.length > 20000) {
+    throw ApiError.badRequest("Job description is too long.");
+  }
+  return clean;
 }
 
 /**
@@ -115,13 +135,18 @@ export const getSmartResumeSummary = asyncHandler(async (req: Request, res: Resp
 
 export const analyzeJob = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { jobDescription, jobId } = req.body;
+  const cleanDescription = requireJobDescription(req);
+  const rawJobId = req.body?.jobId;
+  const jobId =
+    typeof rawJobId === "string" && rawJobId.trim().length > 0
+      ? rawJobId.trim().slice(0, 64)
+      : undefined;
 
-  if (!jobDescription || typeof jobDescription !== "string" || jobDescription.trim().length === 0) {
-    throw ApiError.badRequest("jobDescription is required");
-  }
-
-  const analysis = await jobAnalysisService.analyzeJobDescription(userId, jobDescription, jobId);
+  const analysis = await jobAnalysisService.analyzeJobDescription(
+    userId,
+    cleanDescription,
+    jobId
+  );
   ok(res, "Job analysis completed", analysis);
 });
 
@@ -156,11 +181,17 @@ export const deleteResumeAnalysis = asyncHandler(async (req: Request, res: Respo
 
 export const matchResumeJob = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { resumeId, jobDescription } = req.body;
-  if (!resumeId || !jobDescription) {
-    throw ApiError.badRequest("resumeId and jobDescription are required");
+  const { resumeId } = req.body ?? {};
+  const cleanResumeId = typeof resumeId === "string" ? resumeId.trim() : "";
+  if (!cleanResumeId || cleanResumeId.length > 64) {
+    throw ApiError.badRequest("A valid resumeId is required");
   }
-  const result = await matchingService.matchResumeAndJob(userId, resumeId, jobDescription);
+  const cleanDescription = requireJobDescription(req);
+  const result = await matchingService.matchResumeAndJob(
+    userId,
+    cleanResumeId,
+    cleanDescription
+  );
   ok(res, "Match analysis completed", result);
 });
 
@@ -208,11 +239,24 @@ export const getInterviewSession = asyncHandler(async (req: Request, res: Respon
 
 export const submitAnswer = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { questionId, answer } = req.body;
-  if (!questionId || !answer) {
-    throw ApiError.badRequest("questionId and answer are required");
+  const { questionId, answer } = req.body ?? {};
+  const cleanQuestionId =
+    typeof questionId === "string" ? questionId.trim() : "";
+  const cleanAnswer = typeof answer === "string" ? answer.trim() : "";
+  if (!cleanQuestionId || cleanQuestionId.length > 64) {
+    throw ApiError.badRequest("A valid questionId is required");
   }
-  const result = await interviewService.submitAnswer(questionId, answer, userId);
+  if (!cleanAnswer) {
+    throw ApiError.badRequest("An answer is required");
+  }
+  if (cleanAnswer.length > 10000) {
+    throw ApiError.badRequest("Answer is too long");
+  }
+  const result = await interviewService.submitAnswer(
+    cleanQuestionId,
+    cleanAnswer,
+    userId
+  );
   ok(res, "Answer submitted", result);
 });
 
@@ -311,11 +355,7 @@ export const deleteCareerInsightsHistory = asyncHandler(async (req: Request, res
 
 export const extractJobKeywords = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { jobDescription } = req.body;
-
-  if (!jobDescription) {
-    throw ApiError.badRequest("Job description is required.");
-  }
+  const jobDescription = requireJobDescription(req);
 
   const keywords = await interviewService.extractJobKeywords(userId, jobDescription);
   ok(res, "Job keywords extracted successfully", keywords);
@@ -323,11 +363,7 @@ export const extractJobKeywords = asyncHandler(async (req: Request, res: Respons
 
 export const detectJobRedFlags = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { jobDescription } = req.body;
-
-  if (!jobDescription) {
-    throw ApiError.badRequest("Job description is required.");
-  }
+  const jobDescription = requireJobDescription(req);
 
   const result = await jobAnalysisService.detectJobRedFlags(userId, jobDescription);
   ok(res, "Job red flags detected successfully", result);
@@ -400,11 +436,7 @@ export const rewriteWeakVerbs = asyncHandler(async (req: Request, res: Response)
 
 export const scoreRemoteFriendliness = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { jobDescription } = req.body;
-
-  if (!jobDescription) {
-    throw ApiError.badRequest("Job description is required.");
-  }
+  const jobDescription = requireJobDescription(req);
 
   const result = await jobAnalysisService.scoreRemoteFriendliness(userId, jobDescription);
   ok(res, "Remote friendliness scored", result);
@@ -417,11 +449,7 @@ export const getDifficultyCurve = asyncHandler(async (req: Request, res: Respons
 
 export const estimateSeniority = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const { jobDescription } = req.body;
-
-  if (!jobDescription) {
-    throw ApiError.badRequest("Job description is required.");
-  }
+  const jobDescription = requireJobDescription(req);
 
   const result = await jobAnalysisService.estimateSeniority(userId, jobDescription);
   ok(res, "Seniority estimated", result);

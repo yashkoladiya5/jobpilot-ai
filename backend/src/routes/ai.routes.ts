@@ -55,6 +55,17 @@ import {
 } from "../controllers/ai.controller";
 import { authenticate } from "../middleware/auth";
 import { aiLimiter } from "../middleware/rateLimiter";
+import { validate } from "../middleware/validate";
+import {
+  analyzeJobBodySchema,
+  highlightKeywordsSchema,
+  matchResumeJobSchema,
+  resignationLetterSchema,
+  rewriteToneSchema,
+  salaryNegotiationSchema,
+  submitAnswerSchema,
+  workStyleFitSchema,
+} from "../validators/ai.validator";
 
 /**
  * Express router for all AI-driven endpoints.
@@ -80,27 +91,57 @@ router.get("/resume/:resumeId/smart-summary", getSmartResumeSummary);
 router.get("/resume/:resumeId/weak-verbs", rewriteWeakVerbs);
 
 // Job analysis
-router.post("/job/analyze", aiLimiter, analyzeJob);
-router.post("/job/extract-keywords", extractJobKeywords);
-router.post("/job/red-flags", detectJobRedFlags);
-router.post("/job/remote-friendliness", scoreRemoteFriendliness);
-router.post("/job/seniority-estimate", estimateSeniority);
+router.post(
+  "/job/analyze",
+  aiLimiter,
+  validate(analyzeJobBodySchema),
+  analyzeJob
+);
+// These endpoints also invoke the model, so they share the AI quota.
+router.post("/job/extract-keywords", aiLimiter, extractJobKeywords);
+router.post("/job/red-flags", aiLimiter, detectJobRedFlags);
+router.post(
+  "/job/remote-friendliness",
+  aiLimiter,
+  scoreRemoteFriendliness
+);
+router.post("/job/seniority-estimate", aiLimiter, estimateSeniority);
 router.get("/job/analysis/:analysisId", getJobAnalysis);
 router.get("/job/analyses", getJobAnalyses);
 router.get("/job/analysis-summary", getJobAnalysisSummary);
 router.delete("/job/analysis/:analysisId", deleteJobAnalysis);
 router.delete("/resume/analysis/:analysisId", deleteResumeAnalysis);
-router.post("/cover-letter/rewrite-tone", rewriteCoverLetterTone);
-router.post("/cover-letter/highlight-keywords", highlightCoverLetterKeywords);
-router.post("/resignation-letter/generate", generateResignationLetter);
+router.post(
+  "/cover-letter/rewrite-tone",
+  aiLimiter,
+  validate(rewriteToneSchema),
+  rewriteCoverLetterTone
+);
+router.post(
+  "/cover-letter/highlight-keywords",
+  aiLimiter,
+  validate(highlightKeywordsSchema),
+  highlightCoverLetterKeywords
+);
+router.post(
+  "/resignation-letter/generate",
+  aiLimiter,
+  validate(resignationLetterSchema),
+  generateResignationLetter
+);
 
 // Resume-Job matching
-router.post("/match", aiLimiter, matchResumeJob);
+router.post("/match", aiLimiter, validate(matchResumeJobSchema), matchResumeJob);
 router.get("/match/resume/:resumeId/top", getTopMatches);
 router.get("/match/recent", getRecentMatches);
 router.get("/match/:matchId", getMatchResult);
 router.get("/match/:matchId/details", getMatchDetails);
-router.post("/match/resume/:resumeId/work-style-fit", predictWorkStyleFit);
+router.post(
+  "/match/resume/:resumeId/work-style-fit",
+  aiLimiter,
+  validate(workStyleFitSchema),
+  predictWorkStyleFit
+);
 
 // Feedback endpoints for AI improvements
 // Inline stubs: they record nothing yet but must emit the standard envelope.
@@ -116,7 +157,11 @@ router.post("/job/analyses/:analysisId/feedback", (_req, res) => {
 router.post("/interview/generate", aiLimiter, generateInterview);
 router.get("/interview/sessions", getInterviewSessions);
 router.get("/interview/session/:sessionId", getInterviewSession);
-router.post("/interview/session/:sessionId/answer", submitAnswer);
+router.post(
+  "/interview/session/:sessionId/answer",
+  validate(submitAnswerSchema),
+  submitAnswer
+);
 router.post("/interview/session/:sessionId/complete", completeInterview);
 router.post("/interview/session/:sessionId/reset", resetInterviewSession);
 router.get("/interview/session/:sessionId/result", getInterviewResult);
@@ -125,10 +170,26 @@ router.patch("/interview/session/:sessionId/archive", archiveInterviewSession);
 router.get("/interview/tips", getInterviewTips);
 router.get("/interview/stats/category", getInterviewCategoryStats);
 router.get("/interview/readiness-score", getInterviewReadinessScore);
-router.post("/interview/job/:jobId/technical-assessment", generateMockTechnicalAssessment);
-router.post("/interview/job/:jobId/behavioral-assessment", generateMockBehavioralAssessment);
-router.post("/interview/job/:jobId/system-design-assessment", generateMockSystemDesignAssessment);
-router.post("/interview/job/:jobId/elevator-pitch", generateElevatorPitch);
+router.post(
+  "/interview/job/:jobId/technical-assessment",
+  aiLimiter,
+  generateMockTechnicalAssessment
+);
+router.post(
+  "/interview/job/:jobId/behavioral-assessment",
+  aiLimiter,
+  generateMockBehavioralAssessment
+);
+router.post(
+  "/interview/job/:jobId/system-design-assessment",
+  aiLimiter,
+  generateMockSystemDesignAssessment
+);
+router.post(
+  "/interview/job/:jobId/elevator-pitch",
+  aiLimiter,
+  generateElevatorPitch
+);
 router.get("/interview/session/:sessionId/answer-length", adviseAnswerLength);
 router.get("/interview/session/:sessionId/difficulty-curve", getDifficultyCurve);
 router.get("/interview/session/:sessionId/prep-budget", getPrepTimeBudget);
@@ -139,6 +200,11 @@ router.get("/career/insights", getCareerInsights);
 router.post("/career/insights/compute", aiLimiter, computeCareerInsights);
 router.get("/career/insights/history", getCareerInsightsHistory);
 router.delete("/career/insights/history", deleteCareerInsightsHistory);
-router.post("/career/negotiation-plan", generateSalaryNegotiationPlan);
+router.post(
+  "/career/negotiation-plan",
+  aiLimiter,
+  validate(salaryNegotiationSchema),
+  generateSalaryNegotiationPlan
+);
 
 export default router;
