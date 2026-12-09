@@ -23,9 +23,10 @@ export const errorHandler = (
   }
 
   const isApiError = err instanceof ApiError;
-  // Surface every 5xx (handled or not) and all dev-mode errors; keep 4xx
-  // client errors quiet outside development to reduce log noise.
-  if (config.nodeEnv === "development" || !isApiError || err.statusCode >= 500) {
+  // Log handled 5xx errors and all dev-mode errors here. Unhandled errors are
+  // logged once at the end of the middleware; logging them here as well would
+  // duplicate every unexpected failure.
+  if (config.nodeEnv === "development" || (isApiError && err.statusCode >= 500)) {
     logger.error("Error:", err);
   }
 
@@ -42,7 +43,9 @@ export const errorHandler = (
   if (err instanceof ApiError) {
     sendError(err.statusCode, err.message);
     return;
-  }  // Body-parser tags malformed-JSON bodies with type 'entity.parse.failed'.
+  }
+
+  // Body-parser tags malformed-JSON bodies with type 'entity.parse.failed'.
   // Other SyntaxErrors (e.g. from application code) indicate a server bug and
   // must not be misreported as a client-side 400 — let them fall through to the
   // 500 handler so they reach the error logger.

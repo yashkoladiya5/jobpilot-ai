@@ -20,9 +20,12 @@ export const validate = (schema: ZodSchema) => {
       const MAX_REPORTED_ERRORS = 25;
       const issues = parsed.error.issues;
       // Zod can report the same field twice (e.g. two refinements); collapse
-      // duplicates so clients can render one message per field.
+      // duplicates so clients can render one message per field. Cap the work
+      // before deduplicating as pathological payloads can yield thousands of
+      // issues.
       const seen = new Set<string>();
       const errors = issues
+        .slice(0, MAX_REPORTED_ERRORS * 4)
         .filter((issue) => {
           const key = `${issue.path.join(".")}|${issue.message}`;
           if (seen.has(key)) return false;

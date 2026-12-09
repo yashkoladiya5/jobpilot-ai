@@ -28,7 +28,10 @@ const createLimiter = ({
     legacyHeaders: false,
     skipSuccessfulRequests,
     keyGenerator: quotaKey,
-    message: { success: false, message, data: null },
+    // CORS preflight requests are browser-generated and must never consume a
+    // user's quota or trigger a 429 that the real request then inherits.
+    skip: (req) => req.method === "OPTIONS",
+    message: { success: false, message, errors: null, data: null },
   });
 
 /**

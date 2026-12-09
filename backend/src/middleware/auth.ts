@@ -58,6 +58,11 @@ export const authenticate = (
     if (!userId) {
       return next(ApiError.unauthorized("Authentication required: Token payload is missing the user id"));
     }
+    // Tokens must always carry an expiry claim; a signed token without one
+    // would otherwise remain valid forever even if it leaked.
+    if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
+      return next(ApiError.unauthorized("Authentication required: Token has no expiry"));
+    }
 
     // Check if token is nearing expiration (e.g. less than 1 hour left)
     const currentTimestamp = Math.floor(Date.now() / 1000);

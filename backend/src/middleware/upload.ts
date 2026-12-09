@@ -27,14 +27,17 @@ const storage = multer.diskStorage({
   },
 });
 
-const allowedMimeTypes = [
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "text/plain", // Adding basic text format support
-];
-
-const allowedExtensions = [".pdf", ".doc", ".docx", ".txt"];
+/**
+ * Allowed MIME/extension pairs. Checking each list independently would let a
+ * file named `malware.doc` with a spoofed `application/pdf` MIME type through;
+ * downstream readers key off the extension, so the pair must agree.
+ */
+const ALLOWED_TYPES: Readonly<Record<string, readonly string[]>> = {
+  "application/pdf": [".pdf"],
+  "application/msword": [".doc"],
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+  "text/plain": [".txt"],
+};
 
 const fileFilter = (
   _req: Express.Request,
@@ -42,15 +45,17 @@ const fileFilter = (
   cb: multer.FileFilterCallback
 ) => {
   const ext = path.extname(file.originalname).toLowerCase();
-  const mimeOk = allowedMimeTypes.includes(file.mimetype);
-  const extOk = allowedExtensions.includes(ext);
-  if (mimeOk && extOk) {
+  const allowedExtensions = ALLOWED_TYPES[file.mimetype];
+  const typeOk = allowedExtensions?.includes(ext) ?? false;
+  if (typeOk) {
     cb(null, true);
   } else {
     logger.warn(
       `[Upload] Rejected file: ${file.originalname} (${file.mimetype}${ext ? `, ext ${ext}` : ""}) - Unauthorized format`
     );
-    cb(ApiError.badRequest(`Unsupported file format '${file.mimetype}'. Only PDF, DOC, DOCX, and TXT files are allowed`));
+    cb(ApiError.badRequest(
+      `Unsupported file format '${file.mimetype}'. Files must be PDF (.pdf), Word (.doc/.docx), or plain text (.txt) and the extension must match the content type`
+    ));
   }
 };
 
