@@ -50,6 +50,15 @@ import {
 import { authenticate } from "../middleware/auth";
 import { upload } from "../middleware/upload";
 import { uploadLimiter } from "../middleware/rateLimiter";
+import { validate } from "../middleware/validate";
+import {
+  bulkDeleteResumesSchema,
+  jobDescriptionBodySchema,
+  renameResumeSchema,
+  resumeVariationSchema,
+  shareResumeSchema,
+  translateResumeSchema,
+} from "../validators/resume.validator";
 
 /**
  * Express router for resume file management.
@@ -82,10 +91,25 @@ router.get("/:id", authenticate, getResume);
 router.get("/:id/versions", authenticate, getResumeVersionHistory);
 router.get("/:id/quality-score", authenticate, getResumeQualityScore);
 router.get("/:id/ats-text", authenticate, getAtsOptimizedText);
-router.post("/:id/missing-keywords", authenticate, analyzeMissingKeywords);
-router.post("/:id/translate", authenticate, translateResume);
+router.post(
+  "/:id/missing-keywords",
+  authenticate,
+  validate(jobDescriptionBodySchema),
+  analyzeMissingKeywords,
+);
+router.post(
+  "/:id/translate",
+  authenticate,
+  validate(translateResumeSchema),
+  translateResume,
+);
 router.post("/:id/track-view", authenticate, trackResumeView);
-router.post("/:id/share", authenticate, generateShareableLink);
+router.post(
+  "/:id/share",
+  authenticate,
+  validate(shareResumeSchema),
+  generateShareableLink,
+);
 router.get("/:id/summary", authenticate, generateResumeSummary);
 router.get("/:id/export/json", authenticate, exportResumeAsJson);
 router.get("/:id/export/pdf", authenticate, exportResumeAsPdf);
@@ -94,15 +118,35 @@ router.post("/:id/title-match-report", authenticate, generateJobTitleMatchReport
 // -----------------------------------------------------------------------
 // Mutation operations & per-resume analysis actions
 // -----------------------------------------------------------------------
-router.post("/bulk/delete", authenticate, bulkDeleteResumes);
+router.post(
+  "/bulk/delete",
+  authenticate,
+  validate(bulkDeleteResumesSchema),
+  bulkDeleteResumes,
+);
 router.delete("/:id", authenticate, deleteResume);
 router.patch("/:id/primary", authenticate, setPrimaryResume);
-router.patch("/:id/rename", authenticate, renameResume);
+router.patch(
+  "/:id/rename",
+  authenticate,
+  validate(renameResumeSchema),
+  renameResume,
+);
 router.post("/:id/duplicate", authenticate, duplicateResume);
 router.post("/:id/clone", authenticate, cloneResume);
-router.post("/:id/variations", authenticate, generateResumeVariations);
+router.post(
+  "/:id/variations",
+  authenticate,
+  validate(resumeVariationSchema),
+  generateResumeVariations,
+);
 router.get("/:id/readability", authenticate, generateResumeReadabilityScore);
-router.post("/:id/match-keywords", authenticate, matchResumeKeywords);
+router.post(
+  "/:id/match-keywords",
+  authenticate,
+  validate(jobDescriptionBodySchema),
+  matchResumeKeywords,
+);
 router.get("/:id/parse-sections", authenticate, parseResumeSections);
 router.get("/:id/ats-formatting", authenticate, generateResumeATSFormattingTips);
 router.post("/:id/grammar-check", authenticate, checkCoverLetterGrammar);

@@ -1,4 +1,5 @@
 import fs from "fs";
+import { randomBytes } from "node:crypto";
 import prisma from "../config/prisma";
 import { config } from "../config";
 import { ApiError } from "../utils/ApiError";
@@ -35,10 +36,17 @@ export class ResumeService {
     // Make the first uploaded resume primary by default
     const count = await prisma.resume.count({ where: { userId } });
 
+    // Strip control characters and bound the stored display name; the on-disk
+    // name is already replaced with a UUID by multer.
+    const displayName = (file.originalname || "resume")
+      .replace(/[\u0000-\u001f\u007f]/g, "")
+      .trim()
+      .slice(0, 255) || "resume";
+
     const resume = await prisma.resume.create({
       data: {
         userId,
-        fileName: file.originalname,
+        fileName: displayName,
         filePath: file.path,
         fileSize: file.size,
         mimeType: file.mimetype,
@@ -438,20 +446,24 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
   async generateShareableLink(userId: string, id: string, expiresInDays: number = 7) {
     const resume = await requireOwnedResume(userId, id);
 
-    // In a real application, we would generate a secure token and store it in the database
-    // along with the expiration date and resume ID.
-    // For this mock, we generate a random string and return a simulated URL.
-    
-    const randomToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    // Bound the requested lifetime and reject non-finite values; otherwise a
+    // negative or huge input could produce an already-expired or far-future link.
+    const safeDays = Number.isFinite(expiresInDays)
+      ? Math.min(365, Math.max(1, Math.trunc(expiresInDays)))
+      : 7;
+
+    // Share tokens are bearer credentials: use 192 bits from a CSPRNG rather
+    // than Math.random, which is predictable.
+    const randomToken = randomBytes(24).toString("base64url");
     const expirationDate = new Date();
-    expirationDate.setDate(expirationDate.getDate() + expiresInDays);
+    expirationDate.setDate(expirationDate.getDate() + safeDays);
 
     return {
       resumeId: resume.id,
       fileName: resume.fileName,
       shareableLink: `https://jobpilot.ai/shared/resume/${randomToken}`,
       expiresAt: expirationDate.toISOString(),
-      message: `Shareable link generated successfully, valid for ${expiresInDays} days.`
+      message: `Shareable link generated successfully, valid for ${safeDays} days.`
     };
   }
 
@@ -558,19 +570,32 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
   async generateResumeVariations(userId: string, id: string, variationType: string) {
     const resume = await requireOwnedResume(userId, id);
 
-    if (!variationType) {
+    const cleanVariation = typeof variationType === "string" ? variationType.trim() : "";
+    if (!cleanVariation) {
       throw ApiError.badRequest("Variation type is required (e.g., 'technical', 'leadership', 'creative')");
+    }
+    // The variation is embedded in the copy path: whitelist its characters so
+    // values like "../../etc" can never escape the upload directory.
+    const safeVariation = cleanVariation
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40);
+    if (!safeVariation) {
+      throw ApiError.badRequest("Variation type contains no usable characters");
     }
 
     // Mock AI generating a variation of the resume
-    const newFileName = `${resume.fileName} (${variationType} variation)`;
-    const newFilePath = `${resume.filePath}_var_${variationType}_${Date.now()}`;
-    
+    const displayName = cleanVariation.slice(0, 80);
+    const newFileName = `${resume.fileName} (${displayName} variation)`;
+    const newFilePath = `${resume.filePath}_var_${safeVariation}_${Date.now()}`;
+
     try {
       // In reality, we'd take the parsed text, rewrite it with an LLM, and generate a new PDF.
       // Here we just copy the file as a placeholder.
       await fs.promises.copyFile(resume.filePath, newFilePath);
     } catch (e) {
+      logCaughtError("[resume] variation copy failed", e);
       throw ApiError.internal("Failed to generate resume variation file");
     }
 

@@ -388,8 +388,9 @@ export class AuthService {
       };
     }
 
-    // Mock generating a secure, time-limited magic link token
-    const mockMagicToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    // Magic-link tokens are credentials: generate them from a CSPRNG instead
+    // of Math.random, whose output is predictable.
+    const mockMagicToken = randomBytes(32).toString("hex");
     
     // In a real application, we would save the token hash with an expiration time to the database
     // and send an email using an email provider like SendGrid or AWS SES.

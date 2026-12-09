@@ -202,8 +202,19 @@ export const generateShareableLink = asyncHandler(async (req: Request, res: Resp
   const userId = getUserId(req);
   const { id } = req.params;
   const { expiresInDays } = req.body;
-  
-  const result = await resumeService.generateShareableLink(userId, id, expiresInDays);
+
+  if (
+    expiresInDays !== undefined &&
+    (typeof expiresInDays !== "number" || !Number.isFinite(expiresInDays))
+  ) {
+    throw ApiError.badRequest("expiresInDays must be a number");
+  }
+
+  const result = await resumeService.generateShareableLink(
+    userId,
+    id,
+    expiresInDays,
+  );
   
   ok(res, "Shareable link generated successfully", result);
 });
@@ -258,8 +269,16 @@ export const generateResumeVariations = asyncHandler(async (req: Request, res: R
   const userId = getUserId(req);
   const { id } = req.params;
   const { variationType } = req.body;
-  
-  const variedResume = await resumeService.generateResumeVariations(userId, id, variationType);
+
+  if (typeof variationType !== "string" || variationType.trim().length === 0) {
+    throw ApiError.badRequest("Variation type is required");
+  }
+
+  const variedResume = await resumeService.generateResumeVariations(
+    userId,
+    id,
+    variationType,
+  );
   
   res.status(201).json({
     success: true,
