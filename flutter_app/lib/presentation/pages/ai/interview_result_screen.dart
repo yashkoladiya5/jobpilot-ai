@@ -94,7 +94,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
             InterviewSessionsLoaded() ||
             InterviewSessionLoaded() ||
             InterviewAnswerSubmitting() ||
-            InterviewGenerated() => _cachedContent() ?? const SizedBox.shrink(),
+            InterviewGenerated() => _cachedContent() ?? const _ResultShimmer(),
             InterviewError(:final message) =>
               _cachedContent(errorBanner: message) ??
                   ErrorDisplay(message: message, onRetry: _reload),

@@ -32,34 +32,33 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () => context
-                .read<CareerInsightsBloc>()
-                .add(const RefreshCareerInsights()),
+            onPressed: () => context.read<CareerInsightsBloc>().add(
+              const RefreshCareerInsights(),
+            ),
           ),
         ],
       ),
-        body: RefreshIndicator(
-          onRefresh: () async {
-            final bloc = context.read<CareerInsightsBloc>();
-            // Fire the refresh first, then await its resulting state.
-            bloc.add(const RefreshCareerInsights());
-            await bloc.stream.firstWhere(
-              (s) => s is CareerInsightsLoaded || s is CareerInsightsError,
-            );
-          },
+      body: RefreshIndicator(
+        onRefresh: () async {
+          final bloc = context.read<CareerInsightsBloc>();
+          // Fire the refresh first, then await its resulting state.
+          bloc.add(const RefreshCareerInsights());
+          await bloc.stream.firstWhere(
+            (s) => s is CareerInsightsLoaded || s is CareerInsightsError,
+          );
+        },
         child: BlocBuilder<CareerInsightsBloc, CareerInsightsState>(
           builder: (context, state) {
             return switch (state) {
-              CareerInsightsInitial() => const SizedBox.shrink(),
+              CareerInsightsInitial() => const _InsightsShimmer(),
               CareerInsightsLoading() => const _InsightsShimmer(),
-              CareerInsightsLoaded(:final insight) =>
-                _buildContent(insight),
+              CareerInsightsLoaded(:final insight) => _buildContent(insight),
               CareerInsightsError(:final message) => ErrorDisplay(
-                  message: message,
-                  onRetry: () => context
-                      .read<CareerInsightsBloc>()
-                      .add(const LoadCareerInsights()),
+                message: message,
+                onRetry: () => context.read<CareerInsightsBloc>().add(
+                  const LoadCareerInsights(),
                 ),
+              ),
             };
           },
         ),
@@ -90,7 +89,9 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
             Text(
               'Updated: $lastUpdated',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.65),
               ),
             ),
           ],
@@ -100,24 +101,27 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
         const SizedBox(height: 30),
         Text(
           'Score Breakdown',
-          style: theme.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         const SizedBox(height: 12),
         _buildScoreCardsGrid(insight),
         const SizedBox(height: 24),
         Text(
           'Skill Gaps',
-          style: theme.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         const SizedBox(height: 12),
         _buildSkillGaps(insight.skillGaps),
         const SizedBox(height: 24),
         Text(
           'Recommendations',
-          style: theme.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         const SizedBox(height: 12),
         _buildRecommendations(insight.recommendations),
@@ -159,20 +163,18 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
                   children: [
                     Text(
                       '${(value * 100).round()}',
-                      style: Theme.of(context)
-                          .textTheme
-                          .displayLarge
-                          ?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: color,
-                          ),
+                      style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: color,
+                      ),
                     ),
                     Text(
                       'Career Score',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.65),
+                      ),
                     ),
                   ],
                 ),
@@ -258,9 +260,9 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
                 Text(
                   '${score.round()}',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: color,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: color,
+                  ),
                 ),
               ],
             ),
@@ -268,8 +270,10 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
             Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-                  ),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.65),
+              ),
             ),
             const SizedBox(height: 10),
             ClipRRect(
@@ -300,8 +304,10 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
               Text(
                 'No skill gaps identified!',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-                    ),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.65),
+                ),
               ),
             ],
           ),
@@ -334,14 +340,20 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Icon(Icons.lightbulb_outline,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
+              Icon(
+                Icons.lightbulb_outline,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.65),
+              ),
               const SizedBox(width: 12),
               Text(
                 'No recommendations yet.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-                    ),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.65),
+                ),
               ),
             ],
           ),
@@ -370,7 +382,11 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
                       color: AppColors.success.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.check, size: 18, color: AppColors.success),
+                    child: const Icon(
+                      Icons.check,
+                      size: 18,
+                      color: AppColors.success,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -379,18 +395,25 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
                       children: [
                         Text(
                           'Recommendation $index',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelSmall
-                              ?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65)),
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurface.withValues(alpha: 0.65),
+                              ),
                         ),
                         const SizedBox(height: 2),
                         Text(recommendation),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65), size: 20),
+                  Icon(
+                    Icons.chevron_right,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.65),
+                    size: 20,
+                  ),
                 ],
               ),
             ),
@@ -421,15 +444,15 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
           height: 220,
           child: Column(
             children: [
-              Expanded(
-                child: _buildHistoryChart(insight.history),
-              ),
+              Expanded(child: _buildHistoryChart(insight.history)),
               const SizedBox(height: 12),
               Text(
                 'Career score trend over time',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-                    ),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.65),
+                ),
               ),
             ],
           ),
@@ -506,24 +529,23 @@ class _HistoryChartPainter extends CustomPainter {
     final chartWidth = size.width - padding.dx * 2;
     final chartHeight = size.height - padding.dy * 2;
 
-    final minScore =
-        points.map((p) => p.score).reduce((a, b) => a < b ? a : b);
-    final maxScore =
-        points.map((p) => p.score).reduce((a, b) => a > b ? a : b);
+    final minScore = points.map((p) => p.score).reduce((a, b) => a < b ? a : b);
+    final maxScore = points.map((p) => p.score).reduce((a, b) => a > b ? a : b);
     final scoreRange = (maxScore - minScore).clamp(10, double.infinity);
 
     for (var i = 0; i < points.length; i++) {
       final x = padding.dx + (i / (points.length - 1)) * chartWidth;
-      final y = padding.dy +
+      final y =
+          padding.dy +
           chartHeight -
           ((points[i].score - minScore) / scoreRange) * chartHeight;
 
       if (i == 0) {
         canvas.drawCircle(Offset(x, y), 3, dotPaint);
       } else {
-        final prevX =
-            padding.dx + ((i - 1) / (points.length - 1)) * chartWidth;
-        final prevY = padding.dy +
+        final prevX = padding.dx + ((i - 1) / (points.length - 1)) * chartWidth;
+        final prevY =
+            padding.dy +
             chartHeight -
             ((points[i - 1].score - minScore) / scoreRange) * chartHeight;
         canvas.drawLine(Offset(prevX, prevY), Offset(x, y), paint);
@@ -564,17 +586,23 @@ class _InsightsShimmer extends StatelessWidget {
         const SizedBox(height: 32),
         const ShimmerPlaceholder(width: 140, height: 20, borderRadius: 4),
         const SizedBox(height: 12),
-        ...List.generate(4, (_) => const Padding(
-              padding: EdgeInsets.only(bottom: 12),
-              child: ShimmerPlaceholder(width: double.infinity, height: 80),
-            )),
+        ...List.generate(
+          4,
+          (_) => const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: ShimmerPlaceholder(width: double.infinity, height: 80),
+          ),
+        ),
         const SizedBox(height: 16),
         const ShimmerPlaceholder(width: 120, height: 20, borderRadius: 4),
         const SizedBox(height: 12),
-        ...List.generate(2, (_) => const Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: ShimmerPlaceholder(width: double.infinity, height: 60),
-            )),
+        ...List.generate(
+          2,
+          (_) => const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: ShimmerPlaceholder(width: double.infinity, height: 60),
+          ),
+        ),
       ],
     );
   }

@@ -82,7 +82,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: BlocBuilder<DashboardBloc, DashboardState>(
           builder: (context, state) {
             return switch (state) {
-              DashboardInitial() => const SizedBox.shrink(),
+              DashboardInitial() => const _DashboardShimmer(),
               DashboardLoading() => const _DashboardShimmer(),
               DashboardLoaded(:final stats) => _buildDashboardContent(
                 context,

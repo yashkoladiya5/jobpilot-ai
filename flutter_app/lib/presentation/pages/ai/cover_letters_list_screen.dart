@@ -39,12 +39,10 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
         icon: const Icon(Icons.add),
         label: const Text('New Cover Letter'),
       ),
-      body: BlocConsumer<CoverLetterBloc, CoverLetterState>(
-        listener: (context, state) {
-          if (state is CoverLetterLoaded) {
-            context.push(AppConstants.aiCoverLetterRoute);
-          }
-        },
+      // No listener here: loading an existing letter already navigates from
+      // the card's onTap, and the generation flow owns its own result screen.
+      // Pushing again on CoverLetterLoaded duplicated the route.
+      body: BlocBuilder<CoverLetterBloc, CoverLetterState>(
         builder: (context, state) {
           return RefreshIndicator(
             onRefresh: () async {
