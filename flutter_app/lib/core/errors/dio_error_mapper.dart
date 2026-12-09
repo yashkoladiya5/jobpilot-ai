@@ -25,7 +25,10 @@ Failure mapDioError(
   // faults; retry copy should point at the network.
   if (e.type == DioExceptionType.connectionError ||
       e.type == DioExceptionType.badCertificate ||
-      e.type == DioExceptionType.unknown) {
+      // `unknown` is Dio's default type and is also used when a server
+      // responded with an error envelope; only treat it as a transport
+      // failure when there is no HTTP response to classify.
+      (e.type == DioExceptionType.unknown && e.response == null)) {
     return Failure.networkFailure(
       message: 'Could not reach the server. Check your connection and retry.',
       code: e.response?.statusCode,
