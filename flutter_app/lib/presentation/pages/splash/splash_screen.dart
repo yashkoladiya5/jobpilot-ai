@@ -52,6 +52,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) async {
         state.whenOrNull(
@@ -64,42 +65,48 @@ class _SplashScreenState extends State<SplashScreen>
       child: Scaffold(
         body: Center(
           child: FadeTransition(
-            opacity: _fadeAnimation,
+            opacity: reduceMotion
+                ? const AlwaysStoppedAnimation<double>(1)
+                : _fadeAnimation,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Shimmer.fromColors(
-                  baseColor: AppColors.primary.withValues(alpha: 0.3),
-                  highlightColor: AppColors.primary,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.work_history_rounded,
-                        size: 84,
-                        color: AppColors.primary,
-                        semanticLabel: 'JobPilot AI logo',
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        AppConstants.appName,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                      ),
-                    ],
-                  ),
+                Builder(
+                  builder: (context) {
+                    final logo = Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.work_history_rounded,
+                          size: 84,
+                          color: AppColors.primary,
+                          semanticLabel: 'JobPilot AI logo',
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          AppConstants.appName,
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primary,
+                              ),
+                        ),
+                      ],
+                    );
+                    if (reduceMotion) return logo;
+                    return Shimmer.fromColors(
+                      baseColor: AppColors.primary.withValues(alpha: 0.3),
+                      highlightColor: AppColors.primary,
+                      child: logo,
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Track. Analyze. Land the offer.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
                 ),
                 const SizedBox(height: 36),
                 Semantics(
@@ -134,8 +141,7 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _handleUnauthenticated() async {
     String? onboardingDone;
     try {
-      onboardingDone =
-          await _storage.read(key: AppConstants.onboardingDoneKey);
+      onboardingDone = await _storage.read(key: AppConstants.onboardingDoneKey);
     } catch (_) {
       // Storage failures must not trap the user on the splash screen.
       onboardingDone = null;

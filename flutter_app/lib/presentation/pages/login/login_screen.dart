@@ -26,6 +26,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   final _passwordFocus = FocusNode();
   bool _obscurePassword = true;
+  // Local guard so a fast double tap cannot dispatch two login requests
+  // before the bloc has a chance to emit its loading state.
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -36,14 +39,16 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _onSubmit() {
+    if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
     if (_formKey.currentState?.validate() ?? false) {
+      _isSubmitting = true;
       context.read<AuthBloc>().add(
-            LoginSubmitted(
-              email: _emailController.text.trim(),
-              password: _passwordController.text,
-            ),
-          );
+        LoginSubmitted(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        ),
+      );
     }
   }
 
@@ -80,6 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
               context.go(_destination);
             },
             authError: (message) {
+              if (mounted) setState(() => _isSubmitting = false);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(message),
@@ -98,115 +104,125 @@ class _LoginScreenState extends State<LoginScreen> {
               child: SingleChildScrollView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 20,
+                ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 460),
                   child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox(height: size.height * 0.08),
-                    Icon(
-                      Icons.work_history_rounded,
-                      size: 68,
-                      color: theme.colorScheme.primary,
-                      semanticLabel: '${AppConstants.appName} logo',
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      AppConstants.appName,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
-                            letterSpacing: -0.5,
-                          ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Welcome back! Please sign in to continue managing your career journey.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                            color: onSurface.withValues(alpha: 0.65),
-                            height: 1.4,
-                          ),
-                    ),
-                    SizedBox(height: size.height * 0.04),
-                    AutofillGroup(
-                      child: Form(
-                      key: _formKey,
-                      child: Column(
-                        children: [
-                          AuthTextField(
-                            controller: _emailController,
-                            label: 'Email',
-                            hint: 'Enter your email',
-                            prefixIcon: Icons.email_outlined,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            autofillHints: const [AutofillHints.email],
-                            onSubmitted: (_) => _passwordFocus.requestFocus(),
-                            validator: Validators.email,
-                          ),
-                          const SizedBox(height: 16),
-                          AuthTextField(
-                            controller: _passwordController,
-                            label: 'Password',
-                            hint: 'Enter your password',
-                            prefixIcon: Icons.lock_outlined,
-                            obscureText: _obscurePassword,
-                            focusNode: _passwordFocus,
-                            textInputAction: TextInputAction.done,
-                            onSubmitted: (_) => _onSubmit(),
-                            autofillHints: const [AutofillHints.password],
-                            enableSuggestions: false,
-                            autocorrect: false,
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                color: onSurface.withValues(alpha: 0.55),
-                              ),
-                              onPressed: () => setState(
-                                  () => _obscurePassword = !_obscurePassword),
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Password is required';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 24),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48,
-                            child: ElevatedButton(
-                              onPressed: isLoading ? null : _onSubmit,
-                              child: isLoading
-                                  ? const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Text('Sign In'),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          TextButton(
-                            onPressed: isLoading
-                                ? null
-                                : () => context.go(AppConstants.registerRoute),
-                            child: const Text(
-                              "Don't have an account? Register",
-                            ),
-                          ),
-                        ],
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(height: size.height * 0.08),
+                      Icon(
+                        Icons.work_history_rounded,
+                        size: 68,
+                        color: theme.colorScheme.primary,
+                        semanticLabel: '${AppConstants.appName} logo',
                       ),
-                    ),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      Text(
+                        AppConstants.appName,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.primary,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Welcome back! Please sign in to continue managing your career journey.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: onSurface.withValues(alpha: 0.65),
+                          height: 1.4,
+                        ),
+                      ),
+                      SizedBox(height: size.height * 0.04),
+                      AutofillGroup(
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            children: [
+                              AuthTextField(
+                                controller: _emailController,
+                                label: 'Email',
+                                hint: 'Enter your email',
+                                prefixIcon: Icons.email_outlined,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                autofillHints: const [AutofillHints.email],
+                                onSubmitted: (_) =>
+                                    _passwordFocus.requestFocus(),
+                                validator: Validators.email,
+                              ),
+                              const SizedBox(height: 16),
+                              AuthTextField(
+                                controller: _passwordController,
+                                label: 'Password',
+                                hint: 'Enter your password',
+                                prefixIcon: Icons.lock_outlined,
+                                obscureText: _obscurePassword,
+                                focusNode: _passwordFocus,
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) => _onSubmit(),
+                                autofillHints: const [AutofillHints.password],
+                                enableSuggestions: false,
+                                autocorrect: false,
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    color: onSurface.withValues(alpha: 0.55),
+                                  ),
+                                  tooltip: _obscurePassword
+                                      ? 'Show password'
+                                      : 'Hide password',
+                                  onPressed: () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.trim().isEmpty) {
+                                    return 'Password is required';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 24),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: ElevatedButton(
+                                  onPressed: isLoading ? null : _onSubmit,
+                                  child: isLoading
+                                      ? const SizedBox(
+                                          height: 20,
+                                          width: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Text('Sign In'),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              TextButton(
+                                onPressed: isLoading
+                                    ? null
+                                    : () => context.go(
+                                        AppConstants.registerRoute,
+                                      ),
+                                child: const Text(
+                                  "Don't have an account? Register",
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

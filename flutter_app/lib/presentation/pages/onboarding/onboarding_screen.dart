@@ -28,13 +28,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _completeOnboarding(String destination) async {
     // Guard against double taps firing navigation twice.
     if (_isCompleting) return;
-    _isCompleting = true;
+    setState(() => _isCompleting = true);
     HapticFeedback.selectionClick();
     try {
-      await _storage.write(
-        key: AppConstants.onboardingDoneKey,
-        value: 'true',
-      );
+      await _storage.write(key: AppConstants.onboardingDoneKey, value: 'true');
     } catch (_) {
       // Storage failures must not stop the user from entering the app.
     }
@@ -127,9 +124,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   child: ElevatedButton.icon(
                     onPressed: _isCompleting
                         ? null
-                        : () => _completeOnboarding(
-                              AppConstants.registerRoute,
-                            ),
+                        : () => _completeOnboarding(AppConstants.registerRoute),
                     icon: const Icon(Icons.rocket_launch, size: 18),
                     label: const Text('Get Started'),
                   ),
@@ -150,109 +145,120 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }) {
     final theme = Theme.of(context);
     final bool isDark = theme.brightness == Brightness.dark;
-    final Color titleColor =
-        isDark ? AppColors.darkTextPrimary : Theme.of(context).colorScheme.onSurface;
-    final Color bodyColor =
-        isDark ? AppColors.darkTextSecondary : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65);
+    final Color titleColor = isDark
+        ? AppColors.darkTextPrimary
+        : Theme.of(context).colorScheme.onSurface;
+    final Color bodyColor = isDark
+        ? AppColors.darkTextSecondary
+        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 140,
-            height: 140,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(32),
-            ),
-            child: Icon(icon, size: 64, color: color),
-          ),
-          const SizedBox(height: 40),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall?.copyWith(
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(32),
+                ),
+                child: Icon(icon, size: 64, color: color),
+              ),
+              const SizedBox(height: 40),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: titleColor,
                 ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            description,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge?.copyWith(
+              ),
+              const SizedBox(height: 16),
+              Text(
+                description,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
                   color: bodyColor,
                   height: 1.4,
                 ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildLastPage() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 40),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 140,
-            height: 140,
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(32),
-            ),
-            child: const Icon(
-              Icons.rocket_launch,
-              size: 64,
-              color: AppColors.primaryLight,
-            ),
-          ),
-          const SizedBox(height: 40),
-          Text(
-            'Ready to Land Your Dream Job?',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(32),
+                ),
+                child: const Icon(
+                  Icons.rocket_launch,
+                  size: 64,
+                  color: AppColors.primaryLight,
+                ),
+              ),
+              const SizedBox(height: 40),
+              Text(
+                'Ready to Land Your Dream Job?',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Upload your resume, analyze job descriptions, and track your progress',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.65),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Upload your resume, analyze job descriptions, and track your progress',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.65),
                   height: 1.4,
                 ),
+              ),
+              const SizedBox(height: 40),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isCompleting
+                      ? null
+                      : () => _completeOnboarding(AppConstants.registerRoute),
+                  child: const Text('Create Account'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: _isCompleting
+                      ? null
+                      : () => _completeOnboarding(AppConstants.loginRoute),
+                  child: const Text('I already have an account'),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 40),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _isCompleting
-                  ? null
-                  : () => _completeOnboarding(AppConstants.registerRoute),
-              child: const Text('Create Account'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: _isCompleting
-                  ? null
-                  : () => _completeOnboarding(AppConstants.loginRoute),
-              child: const Text('I already have an account'),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -278,9 +284,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
             child: Semantics(
-            button: !isActive,
-            label: 'Go to page ${index + 1} of 3',
-            selected: isActive,
+              button: !isActive,
+              label: 'Go to page ${index + 1} of 3',
+              selected: isActive,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 margin: const EdgeInsets.symmetric(horizontal: 4),

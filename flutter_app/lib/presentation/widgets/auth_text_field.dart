@@ -88,22 +88,22 @@ class AuthTextField extends StatelessWidget {
       enableIMEPersonalizedLearning: !obscureText,
       // Tapping anywhere outside the field dismisses the keyboard, which is
       // what users expect on long auth forms.
-      onTapOutside: readOnly
+      onTapOutside: readOnly ? null : (_) => FocusScope.of(context).unfocus(),
+      buildCounter: maxLength == null
           ? null
-          : (_) => FocusScope.of(context).unfocus(),
-      buildCounter:
-          maxLength == null
-              ? null
-              : (
-                  context,
-                  {required currentLength,
-                  required isFocused,
-                  maxLength,
-                }) => null,
+          : (
+              context, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => null,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
         helperText: helperText,
+        // Validation messages can wrap to two lines instead of being clipped
+        // on narrow phones.
+        errorMaxLines: 2,
         prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
         suffixIcon: suffixIcon,
       ),
