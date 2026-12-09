@@ -679,13 +679,15 @@ export class DashboardService {
   }
 
   async snoozeNotifications(userId: string, snoozeDays: number) {
-    if (!snoozeDays || snoozeDays < 1) {
-      throw ApiError.badRequest("Must provide a valid number of days to snooze (minimum 1)");
+    if (!Number.isInteger(snoozeDays) || snoozeDays < 1 || snoozeDays > 365) {
+      throw ApiError.badRequest(
+        "Must provide a whole number of days to snooze between 1 and 365"
+      );
     }
-    
+
     // In a real application we would update a user settings record.
     // We will mock this logic and return the simulated update.
-    
+
     const resumeDate = new Date();
     resumeDate.setDate(resumeDate.getDate() + snoozeDays);
 

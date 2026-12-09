@@ -1,5 +1,12 @@
 import { Router } from "express";
 import { authenticate } from "../middleware/auth";
+import { validate } from "../middleware/validate";
+import {
+  dashboardActivityQuerySchema,
+  notificationPreferencesSchema,
+  snoozeNotificationsSchema,
+  widgetPreferencesSchema,
+} from "../validators/dashboard.validator";
 import { getStats, getRecentActivityLogs, getActionItems, getDashboardSummary, getDashboardAlerts, getUpcomingEvents, getDailyGoals, getRecommendedJobs, getWeeklySnapshot, getTopSkillsTrending, getGamificationScore, getSkillGapAnalysis, getBurnoutPredictor, getMorningBriefing, getConsistencyTracker, generateWeeklyReport, updateNotificationPreferences, snoozeNotifications, dismissAlert, pinAlert, dismissAllAlerts, clearAllActionItems, updateWidgetPreferences, getGoalStreaks, getCareerMilestones, getUpcomingDeadlines, getApplicationSuggestions, getWeeklyPerformance,  getInterviewPrepGuide,
   getDashboardMentalHealthCheck,
   getInterviewConfidenceScore,
@@ -37,7 +44,11 @@ router.use(authenticate);
 // Core dashboard data
 // -----------------------------------------------------------------------
 router.get("/stats", getStats);
-router.get("/activity", getRecentActivityLogs);
+router.get(
+  "/activity",
+  validate(dashboardActivityQuerySchema),
+  getRecentActivityLogs
+);
 router.get("/action-items", getActionItems);
 router.get("/summary", getDashboardSummary);
 router.get("/alerts", getDashboardAlerts);
@@ -53,12 +64,24 @@ router.get("/career-milestones", getCareerMilestones);
 // Alert & notification mutations
 // -----------------------------------------------------------------------
 router.patch("/action-items/clear", clearAllActionItems);
-router.patch("/notifications/preferences", updateNotificationPreferences);
-router.post("/notifications/snooze", snoozeNotifications);
+router.patch(
+  "/notifications/preferences",
+  validate(notificationPreferencesSchema),
+  updateNotificationPreferences
+);
+router.post(
+  "/notifications/snooze",
+  validate(snoozeNotificationsSchema),
+  snoozeNotifications
+);
 router.post("/alerts/:alertId/dismiss", dismissAlert);
 router.patch("/alerts/dismiss-all", dismissAllAlerts);
 router.patch("/alerts/:alertId/pin", pinAlert);
-router.patch("/widget/preferences", updateWidgetPreferences);
+router.patch(
+  "/widget/preferences",
+  validate(widgetPreferencesSchema),
+  updateWidgetPreferences
+);
 
 // -----------------------------------------------------------------------
 // Job & skill insights

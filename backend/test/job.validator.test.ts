@@ -1,6 +1,10 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createJobSchema, updateJobSchema } from "../src/validators/job.validator";
+import {
+  createJobSchema,
+  jobListQuerySchema,
+  updateJobSchema,
+} from "../src/validators/job.validator";
 import { ApplicationStatus } from "@prisma/client";
 
 describe("Job Validators Unit Tests", () => {
@@ -50,5 +54,39 @@ describe("Job Validators Unit Tests", () => {
     };
     const result = updateJobSchema.safeParse(invalidStatus);
     assert.equal(result.success, false);
+  });
+
+  it("updateJobSchema rejects an empty patch body", () => {
+    assert.equal(updateJobSchema.safeParse({ body: {} }).success, false);
+  });
+
+  it("jobListQuerySchema accepts the filters the controller reads", () => {
+    const parsed = jobListQuerySchema.safeParse({
+      query: {
+        search: "flutter",
+        location: "remote",
+        remoteOnly: "true",
+        dateFrom: "2025-01-01",
+        dateTo: "2025-02-01",
+        sortBy: "appliedDate",
+        sortOrder: "desc",
+        limit: "25",
+      },
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.query.limit, 25);
+    }
+  });
+
+  it("jobListQuerySchema rejects oversized limits and unknown sort keys", () => {
+    assert.equal(
+      jobListQuerySchema.safeParse({ query: { limit: "5000" } }).success,
+      false
+    );
+    assert.equal(
+      jobListQuerySchema.safeParse({ query: { sortBy: "random" } }).success,
+      false
+    );
   });
 });

@@ -1,6 +1,11 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { registerSchema, loginSchema } from "../src/validators/auth.validator";
+import {
+  changePasswordSchema,
+  loginSchema,
+  registerSchema,
+  updateEmailSchema,
+} from "../src/validators/auth.validator";
 
 describe("Auth Validators Unit Tests", () => {
   it("registerSchema validates correct payload", () => {
@@ -71,5 +76,41 @@ describe("Auth Validators Unit Tests", () => {
       },
     };
     assert.equal(loginSchema.safeParse(emptyPassword).success, false);
+  });
+
+  it("changePasswordSchema requires the oldPassword field and a strong new password", () => {
+    const valid = {
+      body: {
+        oldPassword: "OldPassword1!",
+        newPassword: "NewPassword2!",
+      },
+    };
+    assert.equal(changePasswordSchema.safeParse(valid).success, true);
+
+    const missingOld = {
+      body: {
+        currentPassword: "OldPassword1!",
+        newPassword: "NewPassword2!",
+      },
+    };
+    assert.equal(changePasswordSchema.safeParse(missingOld).success, false);
+
+    const weakNew = {
+      body: {
+        oldPassword: "OldPassword1!",
+        newPassword: "weakpass",
+      },
+    };
+    assert.equal(changePasswordSchema.safeParse(weakNew).success, false);
+  });
+
+  it("updateEmailSchema normalizes case and whitespace", () => {
+    const parsed = updateEmailSchema.safeParse({
+      body: { newEmail: "  Alex@Example.COM " },
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.body.newEmail, "alex@example.com");
+    }
   });
 });

@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler";
 import { getUserId } from "../middleware/auth";
 import { parsePositiveIntOrThrow } from "../utils/numbers";
+import { ApiError } from "../utils/ApiError";
 import { DashboardService } from "../services/dashboard.service";
 
 /**
@@ -45,9 +46,15 @@ export const getRecentActivityLogs = asyncHandler(async (req: Request, res: Resp
   const userId = getUserId(req);
   const { limit } = req.query;
 
-  const parsedLimit = parsePositiveIntOrThrow(limit, 10, "limit must be a positive integer.");
-  
-  const activityLogs = await dashboardService.getRecentActivityLogs(userId, parsedLimit);
+  const parsedLimit = parsePositiveIntOrThrow(
+    limit,
+    10,
+    "limit must be a positive integer."
+  );
+  // Bound the page size even for callers bypassing the route schema.
+  const safeLimit = Math.min(parsedLimit, 100);
+
+  const activityLogs = await dashboardService.getRecentActivityLogs(userId, safeLimit);
   
   ok(res, "Recent activity logs fetched successfully", activityLogs);
 });
@@ -168,7 +175,16 @@ export const updateNotificationPreferences = asyncHandler(async (req: Request, r
 export const snoozeNotifications = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { snoozeDays } = req.body;
-  
+
+  if (
+    typeof snoozeDays !== "number" ||
+    !Number.isInteger(snoozeDays) ||
+    snoozeDays < 1 ||
+    snoozeDays > 365
+  ) {
+    throw ApiError.badRequest("snoozeDays must be a whole number between 1 and 365");
+  }
+
   const result = await dashboardService.snoozeNotifications(userId, snoozeDays);
   
   ok(res, "Notifications snoozed successfully", result);
