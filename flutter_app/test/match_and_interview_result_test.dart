@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jobpilot_ai/domain/entities/match_result.dart';
 import 'package:jobpilot_ai/domain/entities/interview_result.dart';
+import 'package:jobpilot_ai/domain/entities/match_result.dart';
 
 void main() {
   group('MatchResult Entity Tests', () {

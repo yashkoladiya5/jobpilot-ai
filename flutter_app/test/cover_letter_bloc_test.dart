@@ -32,7 +32,7 @@ class FakeAiRepository implements AiRepository {
         tone: tone ?? 'professional',
         coverLetterText: 'Generated body text',
         status: 'COMPLETED',
-        createdAt: DateTime(2025, 1, 1),
+        createdAt: DateTime(2025),
       ));
 
   @override
@@ -46,7 +46,7 @@ class FakeAiRepository implements AiRepository {
         tone: 'professional',
         coverLetterText: 'Cover letter body text',
         status: 'COMPLETED',
-        createdAt: DateTime(2025, 1, 1),
+        createdAt: DateTime(2025),
       ));
 
   @override
@@ -69,7 +69,7 @@ void main() {
     tone: 'professional',
     coverLetterText: 'Dear Hiring Manager, I am writing to apply...',
     status: 'COMPLETED',
-    createdAt: DateTime(2025, 2, 1),
+    createdAt: DateTime(2025, 2),
   );
 
   setUp(() {

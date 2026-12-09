@@ -24,7 +24,7 @@ void main() {
           role: 'Engineer',
           jobUrl: url,
           status: ApplicationStatus.saved,
-          appliedDate: DateTime(2025, 1, 1),
+          appliedDate: DateTime(2025),
         );
 
     test('only http(s) links count as openable', () {
@@ -43,7 +43,7 @@ void main() {
           companyName: '   ',
           role: 'x',
           status: ApplicationStatus.saved,
-          appliedDate: DateTime(2025, 1, 1),
+          appliedDate: DateTime(2025),
         ).companyInitials,
         '?',
       );

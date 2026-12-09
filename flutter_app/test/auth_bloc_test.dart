@@ -47,7 +47,7 @@ void main() {
   late LogoutUseCase logoutUseCase;
   late AuthBloc authBloc;
 
-  final tUser = User(id: 'user-1', email: 'alex@example.com', name: 'Alex');
+  const tUser = User(id: 'user-1', email: 'alex@example.com', name: 'Alex');
 
   setUp(() {
     repository = FakeAuthRepository();
@@ -68,13 +68,13 @@ void main() {
   blocTest<AuthBloc, AuthState>(
     'emits [AuthLoading, Authenticated] when LoginSubmitted succeeds',
     build: () {
-      repository.loginResult = Right(tUser);
+      repository.loginResult = const Right(tUser);
       return authBloc;
     },
     act: (bloc) => bloc.add(const LoginSubmitted(email: 'alex@example.com', password: 'password123')),
     expect: () => [
       const AuthLoading(),
-      Authenticated(user: tUser),
+      const Authenticated(user: tUser),
     ],
   );
 
@@ -94,7 +94,7 @@ void main() {
   blocTest<AuthBloc, AuthState>(
     'emits [AuthLoading, Authenticated] when RegisterSubmitted succeeds',
     build: () {
-      repository.registerResult = Right(tUser);
+      repository.registerResult = const Right(tUser);
       return authBloc;
     },
     act: (bloc) => bloc.add(const RegisterSubmitted(
@@ -104,7 +104,7 @@ void main() {
     )),
     expect: () => [
       const AuthLoading(),
-      Authenticated(user: tUser),
+      const Authenticated(user: tUser),
     ],
   );
 
@@ -125,13 +125,13 @@ void main() {
     'emits [AuthLoading, Authenticated] when CheckAuthStatus is authenticated',
     build: () {
       repository.authenticated = true;
-      repository.meResult = Right(tUser);
+      repository.meResult = const Right(tUser);
       return authBloc;
     },
     act: (bloc) => bloc.add(const CheckAuthStatus()),
     expect: () => [
       const AuthLoading(),
-      Authenticated(user: tUser),
+      const Authenticated(user: tUser),
     ],
   );
 

@@ -39,7 +39,6 @@ void main() {
         companyName: 'Beta Labs',
         role: 'Mobile Dev',
         salaryRange: '   ',
-        notes: null,
         status: ApplicationStatus.saved,
         appliedDate: DateTime.parse('2026-11-21T10:00:00Z'),
       );

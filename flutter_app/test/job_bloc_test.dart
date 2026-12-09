@@ -36,7 +36,7 @@ class FakeJobRepository implements JobRepository {
         companyName: 'Acme',
         role: 'Dev',
         status: ApplicationStatus.applied,
-        appliedDate: DateTime(2025, 1, 1),
+        appliedDate: DateTime(2025),
       ));
 
   @override
@@ -47,7 +47,7 @@ class FakeJobRepository implements JobRepository {
         companyName: params.companyName,
         role: params.role,
         status: params.status ?? ApplicationStatus.applied,
-        appliedDate: params.appliedDate ?? DateTime(2025, 1, 1),
+        appliedDate: params.appliedDate ?? DateTime(2025),
       ));
 
   @override
@@ -58,7 +58,7 @@ class FakeJobRepository implements JobRepository {
         companyName: params.companyName ?? 'Acme',
         role: params.role ?? 'Dev',
         status: params.status ?? ApplicationStatus.applied,
-        appliedDate: params.appliedDate ?? DateTime(2025, 1, 1),
+        appliedDate: params.appliedDate ?? DateTime(2025),
       ));
 
   @override
@@ -83,7 +83,7 @@ void main() {
     companyName: 'Google',
     role: 'Flutter Engineer',
     status: ApplicationStatus.interview,
-    appliedDate: DateTime(2025, 2, 1),
+    appliedDate: DateTime(2025, 2),
   );
 
   setUp(() {
@@ -156,7 +156,7 @@ void main() {
       companyName: 'Google',
       role: 'Flutter Engineer',
       status: ApplicationStatus.applied,
-      appliedDate: DateTime(2025, 2, 1),
+      appliedDate: DateTime(2025, 2),
     ))),
     expect: () => [
       const JobLoading(),
@@ -173,7 +173,7 @@ void main() {
       companyName: '',
       role: '',
       status: ApplicationStatus.applied,
-      appliedDate: DateTime(2025, 2, 1),
+      appliedDate: DateTime(2025, 2),
     ))),
     expect: () => [
       const JobError('Company Name and Role cannot be empty'),
