@@ -35,8 +35,13 @@ class StatsCard extends StatelessWidget {
       message: tooltipMessage ?? label,
       waitDuration: const Duration(milliseconds: 500),
       child: Semantics(
-        label: '$label: $number',
+        label: delta == null
+            ? '$label: $number'
+            : '$label: $number, ${deltaPositive ? 'up' : 'down'} $delta',
         button: onTap != null,
+        // The composed label above is more useful than the raw child text,
+        // which would otherwise be announced twice by screen readers.
+        excludeSemantics: true,
         child: Card(
           margin: EdgeInsets.zero,
           elevation: 1,

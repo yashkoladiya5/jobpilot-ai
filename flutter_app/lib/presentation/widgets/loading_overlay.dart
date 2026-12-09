@@ -40,49 +40,58 @@ class LoadingOverlay extends StatelessWidget {
                 child: AnimatedScale(
                   scale: isLoading ? 1.0 : 0.9,
                   duration: transitionDuration,
-                  child: Container(
-                    color: isDark ? AppColors.scrimDark : AppColors.scrimLight,
-                    child: Center(
-                      child: Card(
-                        elevation: 8,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 32,
-                            vertical: 24,
+                  // Halt the spinner ticker while the overlay is faded out;
+                  // an invisible progress indicator would otherwise repaint
+                  // forever in the background.
+                  child: TickerMode(
+                    enabled: isLoading,
+                    child: Container(
+                      color: isDark
+                          ? AppColors.scrimDark
+                          : AppColors.scrimLight,
+                      child: Center(
+                        child: Card(
+                          elevation: 8,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
                           ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Semantics(
-                                label: 'Loading',
-                                liveRegion: true,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 3,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                              if (message != null) ...[
-                                const SizedBox(height: 20),
-                                AnimatedSwitcher(
-                                  duration: reduceMotion
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 250),
-                                  child: Text(
-                                    message!,
-                                    key: ValueKey(message),
-                                    textAlign: TextAlign.center,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: theme.colorScheme.primary,
-                                      letterSpacing: 0.5,
-                                    ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 24,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Semantics(
+                                  label: 'Loading',
+                                  liveRegion: true,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 3,
+                                    color: theme.colorScheme.primary,
                                   ),
                                 ),
+                                if (message != null) ...[
+                                  const SizedBox(height: 20),
+                                  AnimatedSwitcher(
+                                    duration: reduceMotion
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 250),
+                                    child: Text(
+                                      message!,
+                                      key: ValueKey(message),
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            color: theme.colorScheme.primary,
+                                            letterSpacing: 0.5,
+                                          ),
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
                       ),

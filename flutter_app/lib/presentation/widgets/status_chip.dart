@@ -8,11 +8,7 @@ class StatusChip extends StatelessWidget {
   /// Drops the leading icon; useful in dense table rows where space is tight.
   final bool showIcon;
 
-  const StatusChip({
-    super.key,
-    required this.status,
-    this.showIcon = true,
-  });
+  const StatusChip({super.key, required this.status, this.showIcon = true});
 
   @override
   Widget build(BuildContext context) {
@@ -59,9 +55,7 @@ class StatusChip extends StatelessWidget {
     switch (status) {
       case ApplicationStatus.saved:
         return _StatusConfig(
-          backgroundColor: dark
-              ? AppColors.darkDivider
-              : AppColors.neutral100,
+          backgroundColor: dark ? AppColors.darkDivider : AppColors.neutral100,
           textColor: dark ? AppColors.darkTextSecondary : AppColors.neutral800,
         );
       case ApplicationStatus.applied:
@@ -131,17 +125,17 @@ extension ApplicationStatusExtensions on ApplicationStatus {
   Color get color {
     switch (this) {
       case ApplicationStatus.saved:
-        return const Color(0xFF616161);
+        return AppColors.neutral700;
       case ApplicationStatus.applied:
-        return const Color(0xFF1565C0);
+        return AppColors.primary;
       case ApplicationStatus.interview:
-        return const Color(0xFFE65100);
+        return AppColors.warningStrong;
       case ApplicationStatus.offer:
-        return const Color(0xFF2E7D32);
+        return AppColors.successStrong;
       case ApplicationStatus.rejected:
-        return const Color(0xFFC62828);
+        return AppColors.errorStrong;
       case ApplicationStatus.withdrawn:
-        return const Color(0xFF7B1FA2);
+        return AppColors.withdrawnStrong;
     }
   }
 

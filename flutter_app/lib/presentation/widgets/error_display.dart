@@ -71,8 +71,10 @@ class ErrorDisplay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Panels can render inside constrained spaces (sheets, split screen), so
+    // allow the card to scroll rather than clipping the retry action.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Container(
           constraints: const BoxConstraints(maxWidth: 420),
@@ -89,7 +91,9 @@ class ErrorDisplay extends StatelessWidget {
                 .min, // Keep column size minimal inside the container
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ExcludeSemantics(child: Icon(icon, size: 68, color: theme.colorScheme.error)),
+              ExcludeSemantics(
+                child: Icon(icon, size: 68, color: theme.colorScheme.error),
+              ),
               const SizedBox(height: 16),
               Semantics(
                 container: true,
@@ -111,7 +115,9 @@ class ErrorDisplay extends StatelessWidget {
                       message,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.75,
+                        ),
                         height: 1.4,
                       ),
                     ),
@@ -130,7 +136,8 @@ class ErrorDisplay extends StatelessWidget {
                   label: Text(actionLabel ?? 'Try Again'),
                 ),
               ],
-              if (secondaryActionLabel != null && onSecondaryAction != null) ...[
+              if (secondaryActionLabel != null &&
+                  onSecondaryAction != null) ...[
                 SizedBox(height: onRetry != null ? 8 : 12),
                 TextButton(
                   onPressed: onSecondaryAction,

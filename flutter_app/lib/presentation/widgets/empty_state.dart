@@ -107,8 +107,10 @@ class EmptyState extends StatelessWidget {
     final theme = Theme.of(context);
     final iconSize = compact ? 40.0 : 86.0;
     final contentPadding = compact ? 12.0 : 24.0;
+    // Scroll instead of overflowing when the state is shown inside short
+    // panels such as bottom sheets or split-screen layouts.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.all(contentPadding),
         child: ConstrainedBox(
           // Keep copy at a comfortable reading measure on tablets and web
@@ -165,7 +167,11 @@ class EmptyState extends StatelessWidget {
                       minimumSize: const Size(0, 44),
                     ),
                     icon: Icon(actionIcon ?? Icons.add, size: 20),
-                    label: Text(actionLabel!),
+                    label: Text(
+                      actionLabel!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ],
