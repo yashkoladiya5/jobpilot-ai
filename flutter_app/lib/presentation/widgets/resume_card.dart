@@ -28,6 +28,7 @@ class ResumeCard extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: 'Resume ${resume.fileName}${isPrimary ? ', primary resume' : ''}',
+      hint: onTap != null ? 'Double tap to set as the primary resume' : null,
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: InkWell(
@@ -65,10 +66,7 @@ class ResumeCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                if (isPrimary)
-                  _buildPrimaryBadge(theme)
-                else
-                  _buildActions(),
+                if (isPrimary) _buildPrimaryBadge(theme) else _buildActions(),
               ],
             ),
           ),
@@ -177,10 +175,12 @@ class ResumeCard extends StatelessWidget {
   String? _fileTypeLabel() {
     final mimeType = resume.mimeType?.toLowerCase() ?? '';
     if (mimeType.contains('pdf')) return 'PDF';
-    if (mimeType.contains('word') ||
-        mimeType.contains('docx') ||
-        mimeType.contains('msword')) {
+    if (mimeType.contains('docx') ||
+        mimeType.contains('openxmlformats-officedocument')) {
       return 'DOCX';
+    }
+    if (mimeType.contains('msword') || mimeType.contains('word')) {
+      return 'DOC';
     }
     if (mimeType.contains('text') || mimeType.contains('plain')) return 'TXT';
     // Fall back to the file extension when the MIME type is missing or

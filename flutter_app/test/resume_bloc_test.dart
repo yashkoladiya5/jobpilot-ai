@@ -31,7 +31,7 @@ class FakeResumeRepository implements ResumeRepository {
         fileName: 'resume.pdf',
         filePath: 'http://example.com/resume.pdf',
         isPrimary: false,
-        createdAt: DateTime(2025, 1, 1),
+        createdAt: DateTime(2025),
       ));
 
   @override
@@ -47,7 +47,7 @@ class FakeResumeRepository implements ResumeRepository {
         fileName: 'resume.pdf',
         filePath: 'http://example.com/resume.pdf',
         isPrimary: true,
-        createdAt: DateTime(2025, 1, 1),
+        createdAt: DateTime(2025),
       ));
 }
 
@@ -61,7 +61,7 @@ void main() {
     fileName: 'alex_cv.pdf',
     filePath: 'https://storage.jobpilot.ai/alex_cv.pdf',
     isPrimary: true,
-    createdAt: DateTime(2025, 2, 1),
+    createdAt: DateTime(2025, 2),
   );
 
   setUp(() {

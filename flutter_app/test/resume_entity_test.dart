@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jobpilot_ai/domain/entities/resume.dart';
 import 'package:jobpilot_ai/domain/entities/cover_letter.dart';
+import 'package:jobpilot_ai/domain/entities/resume.dart';
 
 void main() {
   group('Resume Entity Tests', () {
@@ -20,7 +20,6 @@ void main() {
         userId: 'u1',
         fileName: 'cv.pdf',
         filePath: '/uploads/cv.pdf',
-        fileSize: null,
       );
       expect(unknownSizeResume.formattedSize, equals('Unknown Size'));
 

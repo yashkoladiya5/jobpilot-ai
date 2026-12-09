@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/resume_analysis.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_resume/ai_resume_bloc.dart';
@@ -39,26 +40,28 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Resume Analyses'),
-      ),
+      appBar: AppBar(title: const Text('Resume Analyses')),
       body: BlocBuilder<AiResumeBloc, AiResumeState>(
         builder: (context, state) {
           return switch (state) {
-            AiResumeInitial() => const SizedBox.shrink(),
-            AiResumeAnalyzing() => _lastAnalyses != null
-                ? _buildList(_lastAnalyses!)
-                : const _AnalysesShimmer(),
-            AiResumeAnalysesLoaded(:final analyses) =>
-              _buildList(_lastAnalyses = analyses),
-            AiResumeLoaded() => _lastAnalyses != null
-                ? _buildList(_lastAnalyses!)
-                : const _AnalysesShimmer(),
+            AiResumeInitial() => const _AnalysesShimmer(),
+            AiResumeAnalyzing() =>
+              _lastAnalyses != null
+                  ? _buildList(_lastAnalyses!)
+                  : const _AnalysesShimmer(),
+            AiResumeAnalysesLoaded(:final analyses) => _buildList(
+              _lastAnalyses = analyses,
+            ),
+            AiResumeLoaded() =>
+              _lastAnalyses != null
+                  ? _buildList(_lastAnalyses!)
+                  : const _AnalysesShimmer(),
             AiResumeError(:final message) => ErrorDisplay(
-                message: message,
-                onRetry: () => context.read<AiResumeBloc>()
-                    .add(const LoadAllResumeAnalyses()),
+              message: message,
+              onRetry: () => context.read<AiResumeBloc>().add(
+                const LoadAllResumeAnalyses(),
               ),
+            ),
           };
         },
       ),
@@ -67,8 +70,24 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
 
   Widget _buildList(List<ResumeAnalysis> analyses) {
     if (analyses.isEmpty) {
-      return EmptyState.noResumes(
-        onUpload: () => context.go('/resumes'),
+      return RefreshIndicator(
+        onRefresh: _onRefresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyState(
+                icon: Icons.fact_check_outlined,
+                message: 'No resume analyses yet',
+                subtitle:
+                    'Upload a resume in the vault, then run an AI analysis to see ATS feedback here.',
+                actionLabel: 'Go to Resumes',
+                onAction: () => context.go(AppConstants.resumesRoute),
+              ),
+            ),
+          ],
+        ),
       );
     }
 
@@ -88,92 +107,107 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
   }
 
   Widget _buildAnalysisCard(ResumeAnalysis analysis) {
-    final scoreColor = analysis.atsScore >= 80
+    final clampedScore = analysis.atsScore.clamp(0, 100);
+    final scoreColor = clampedScore >= 80
         ? AppColors.success
-        : analysis.atsScore >= 50
-            ? AppColors.warning
-            : AppColors.error;
+        : clampedScore >= 50
+        ? AppColors.warning
+        : AppColors.error;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-      child: InkWell(
-        onTap: () {
-          context.read<AiResumeBloc>()
-              .add(LoadResumeAnalysis(analysis.resumeId));
-          context.push('/ai/resume/${analysis.resumeId}/analysis');
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Semantics(
-                label: 'ATS score ${analysis.atsScore} out of 100',
-                child: SizedBox(
-                width: 52,
-                height: 52,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    CircularProgressIndicator(
-                      value: analysis.atsScore / 100,
-                      strokeWidth: 4,
-                      backgroundColor: AppColors.divider,
-                      valueColor: AlwaysStoppedAnimation(scoreColor),
-                      strokeCap: StrokeCap.round,
+    return Semantics(
+      button: true,
+      label: '${analysis.resumeFileName}, ATS score $clampedScore out of 100',
+      hint: 'Double tap to open the analysis',
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        child: InkWell(
+          onTap: () {
+            context.read<AiResumeBloc>().add(
+              LoadResumeAnalysis(analysis.resumeId),
+            );
+            context.push(
+              '${AppConstants.aiHubRoute}/resume/${analysis.resumeId}/analysis',
+            );
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Semantics(
+                  label: 'ATS score $clampedScore out of 100',
+                  child: SizedBox(
+                    width: 52,
+                    height: 52,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        CircularProgressIndicator(
+                          value: clampedScore / 100,
+                          strokeWidth: 4,
+                          backgroundColor: AppColors.divider,
+                          valueColor: AlwaysStoppedAnimation(scoreColor),
+                          strokeCap: StrokeCap.round,
+                        ),
+                        Text(
+                          '$clampedScore',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: scoreColor,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      '${analysis.atsScore}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: scoreColor,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        analysis.resumeFileName,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                  ],
-                ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      analysis.resumeFileName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
+                      const SizedBox(height: 4),
+                      Text(
+                        '${analysis.strengths.length} strengths, ${analysis.weaknesses.length} weaknesses',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurface.withValues(alpha: 0.65),
+                        ),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${analysis.strengths.length} strengths, ${analysis.weaknesses.length} weaknesses',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                DateFormat('MMM dd, yyyy').format(analysis.createdAt),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
+                const SizedBox(width: 12),
+                Text(
+                  DateFormat('MMM dd, yyyy').format(analysis.createdAt),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.65),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.4),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -188,10 +222,13 @@ class _AnalysesShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      children: List.generate(4, (_) => const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-        child: ShimmerPlaceholder(width: double.infinity, height: 80),
-      )),
+      children: List.generate(
+        4,
+        (_) => const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+          child: ShimmerPlaceholder(width: double.infinity, height: 80),
+        ),
+      ),
     );
   }
 }

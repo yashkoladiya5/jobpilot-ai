@@ -49,7 +49,7 @@ void main() {
         isFalse,
       );
       expect(
-        jobMatchesNonStatusFilters(_job(salaryRange: null), filters),
+        jobMatchesNonStatusFilters(_job(), filters),
         isFalse,
       );
     });
@@ -65,7 +65,7 @@ void main() {
       );
       expect(
         jobMatchesNonStatusFilters(
-          _job(location: 'Remote - US', favorite: false),
+          _job(location: 'Remote - US'),
           filters,
         ),
         isFalse,
