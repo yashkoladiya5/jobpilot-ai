@@ -20,6 +20,17 @@ Failure mapDioError(
       code: 408,
     );
   }
+  // Connection failures raised outside DioClient's interceptor (for example
+  // from a repository-owned Dio instance) must not be reported as 5xx server
+  // faults; retry copy should point at the network.
+  if (e.type == DioExceptionType.connectionError ||
+      e.type == DioExceptionType.badCertificate ||
+      e.type == DioExceptionType.unknown) {
+    return Failure.networkFailure(
+      message: 'Could not reach the server. Check your connection and retry.',
+      code: e.response?.statusCode,
+    );
+  }
   // Prefer the backend's human-readable message (which the error handler and
   // validation middleware place in the `{ success, message, ... }` envelope)
   // over the generic dio-derived message, so users see the real explanation.
@@ -54,16 +65,36 @@ bool _isTimeout(DioException e) {
 Failure _fromAppException(AppException error) {
   final message = error.message;
   final code = error.statusCode;
-  if (error is AuthException) return Failure.authFailure(message: message, code: code);
-  if (error is ValidationException) return Failure.validationFailure(message: message, code: code);
-  if (error is NetworkException) return Failure.networkFailure(message: message, code: code);
-  if (error is CacheException) return Failure.cacheFailure(message: message, code: code);
-  if (error is TimeoutException) return Failure.timeoutFailure(message: message, code: code);
-  if (error is RateLimitException) return Failure.rateLimitFailure(message: message, code: code);
-  if (error is PermissionException) return Failure.permissionFailure(message: message, code: code);
-  if (error is NotFoundException) return Failure.notFoundFailure(message: message, code: code);
-  if (error is ConflictException) return Failure.validationFailure(message: message, code: code);
-  if (error is AiProcessingException) return Failure.aiProcessingFailure(message: message, code: code);
+  if (error is AuthException) {
+    return Failure.authFailure(message: message, code: code);
+  }
+  if (error is ValidationException) {
+    return Failure.validationFailure(message: message, code: code);
+  }
+  if (error is NetworkException) {
+    return Failure.networkFailure(message: message, code: code);
+  }
+  if (error is CacheException) {
+    return Failure.cacheFailure(message: message, code: code);
+  }
+  if (error is TimeoutException) {
+    return Failure.timeoutFailure(message: message, code: code);
+  }
+  if (error is RateLimitException) {
+    return Failure.rateLimitFailure(message: message, code: code);
+  }
+  if (error is PermissionException) {
+    return Failure.permissionFailure(message: message, code: code);
+  }
+  if (error is NotFoundException) {
+    return Failure.notFoundFailure(message: message, code: code);
+  }
+  if (error is ConflictException) {
+    return Failure.validationFailure(message: message, code: code);
+  }
+  if (error is AiProcessingException) {
+    return Failure.aiProcessingFailure(message: message, code: code);
+  }
   return Failure.serverFailure(message: message, code: code);
 }
 
@@ -72,11 +103,25 @@ Failure _fromAppException(AppException error) {
 /// the generic dio message.
 String? _backendMessage(DioException e) {
   final data = e.response?.data;
-  if (data is Map<String, dynamic>) {
+  // Response bodies are often typed as Map<dynamic, dynamic>; use a generic
+  // map check so those envelopes still surface their message.
+  if (data is Map) {
     final message = data['message'];
     if (message is String && message.trim().isNotEmpty) {
       return message.trim();
     }
+    final errors = data['errors'];
+    if (errors is List && errors.isNotEmpty) {
+      final first = errors.first;
+      if (first is Map && first['message'] is String) {
+        return (first['message'] as String).trim();
+      }
+    }
+  }
+  if (data is String &&
+      data.trim().isNotEmpty &&
+      !data.trim().startsWith('<')) {
+    return data.trim();
   }
   return null;
 }

@@ -20,7 +20,9 @@ abstract class AppException implements Exception {
   /// Never-empty copy safe to show to end users.
   String get userMessage {
     final trimmed = message.trim();
-    return trimmed.isEmpty ? 'Something went wrong. Please try again.' : trimmed;
+    return trimmed.isEmpty
+        ? 'Something went wrong. Please try again.'
+        : trimmed;
   }
 }
 
@@ -49,7 +51,8 @@ class ValidationException extends AppException {
   const ValidationException({required super.message, super.statusCode});
 
   @override
-  String toString() => 'ValidationException: $message (statusCode: $statusCode)';
+  String toString() =>
+      'ValidationException: $message (statusCode: $statusCode)';
 }
 
 class CacheException extends AppException {
@@ -63,13 +66,14 @@ class AiProcessingException extends AppException {
   final String? modelError;
 
   const AiProcessingException({
-    required super.message, 
+    required super.message,
     super.statusCode,
     this.modelError,
   });
 
   @override
-  String toString() => 'AiProcessingException: $message (statusCode: $statusCode, modelError: $modelError)';
+  String toString() =>
+      'AiProcessingException: $message (statusCode: $statusCode, modelError: $modelError)';
 }
 
 class TimeoutException extends AppException {
@@ -83,7 +87,8 @@ class PermissionException extends AppException {
   const PermissionException({required super.message, super.statusCode});
 
   @override
-  String toString() => 'PermissionException: $message (statusCode: $statusCode)';
+  String toString() =>
+      'PermissionException: $message (statusCode: $statusCode)';
 }
 
 class RateLimitException extends AppException {
@@ -102,12 +107,15 @@ class RateLimitException extends AppException {
   static int? parseRetryAfter(String? header) {
     final raw = header?.trim();
     if (raw == null || raw.isEmpty) return null;
+    const maxRetryAfterSeconds = 24 * 60 * 60;
+    int clamp(int seconds) => seconds < 0
+        ? 0
+        : (seconds > maxRetryAfterSeconds ? maxRetryAfterSeconds : seconds);
     final seconds = int.tryParse(raw);
-    if (seconds != null) return seconds < 0 ? 0 : seconds;
+    if (seconds != null) return clamp(seconds);
     final date = DateTime.tryParse(raw);
     if (date == null) return null;
-    final diff = date.difference(DateTime.now()).inSeconds;
-    return diff < 0 ? 0 : diff;
+    return clamp(date.difference(DateTime.now()).inSeconds);
   }
 
   @override

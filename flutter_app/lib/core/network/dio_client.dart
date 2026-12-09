@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 import 'dart:io' show SocketException;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
@@ -40,7 +41,8 @@ class DioClient {
       // Ensure requests don't get cached inappropriately
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          options.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+          options.headers['Cache-Control'] =
+              'no-cache, no-store, must-revalidate';
           options.headers['Pragma'] = 'no-cache';
           options.headers['Expires'] = '0';
           handler.next(options);
@@ -142,10 +144,7 @@ class DioClient {
     return _dio.post<T>(
       path,
       data: data,
-      options: options ??
-          Options(
-            contentType: 'multipart/form-data',
-          ),
+      options: options ?? Options(contentType: 'multipart/form-data'),
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
     );
@@ -171,65 +170,68 @@ class _AuthInterceptor extends Interceptor {
 }
 
 class _LoggingInterceptor extends Interceptor {
-  static const _sensitiveKeys = {'password', 'token', 'authorization'};
+  static const _sensitiveKeys = {
+    'password',
+    'token',
+    'authorization',
+    'secret',
+    'cookie',
+    'api_key',
+    'apikey',
+  };
 
   /// Redacts obvious credential fields so tokens/passwords never reach logs.
   dynamic _redact(dynamic data) {
     if (data is Map) {
-      return data.map((key, value) => MapEntry(
-            key,
-            _sensitiveKeys.contains(key.toString().toLowerCase())
-                ? '••••••'
-                : _redact(value),
-          ));
+      return data.map(
+        (key, value) => MapEntry(
+          key,
+          _sensitiveKeys.contains(key.toString().toLowerCase())
+              ? '••••••'
+              : _redact(value),
+        ),
+      );
     }
     if (data is List) return data.map(_redact).toList();
     return data;
   }
 
   @override
-  void onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) {
-    developer.log('[HTTP] --> ${options.method} ${options.path}');
-    if (options.data != null) {
-      developer.log('[HTTP] Body: ${_redact(options.data)}');
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (kDebugMode) {
+      developer.log('[HTTP] --> ${options.method} ${options.path}');
+      if (options.data != null) {
+        developer.log('[HTTP] Body: ${_redact(options.data)}');
+      }
     }
     handler.next(options);
   }
 
   @override
-  void onResponse(
-    Response response,
-    ResponseInterceptorHandler handler,
-  ) {
-    developer.log('[HTTP] <-- ${response.statusCode} ${response.requestOptions.path}');
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    if (kDebugMode) {
+      developer.log(
+        '[HTTP] <-- ${response.statusCode} ${response.requestOptions.path}',
+      );
+    }
     handler.next(response);
   }
 
   @override
-  void onError(
-    DioException err,
-    ErrorInterceptorHandler handler,
-  ) {
-    developer.log('[HTTP] ERROR: ${err.type} - ${err.message}');
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (kDebugMode) {
+      developer.log('[HTTP] ERROR: ${err.type} - ${err.message}');
+    }
     handler.next(err);
   }
 }
 
 class _ErrorInterceptor extends Interceptor {
   @override
-  void onError(
-    DioException err,
-    ErrorInterceptorHandler handler,
-  ) {
+  void onError(DioException err, ErrorInterceptorHandler handler) {
     void rejectWith(Object error) {
       handler.reject(
-        DioException(
-          requestOptions: err.requestOptions,
-          error: error,
-        ),
+        DioException(requestOptions: err.requestOptions, error: error),
       );
     }
 
@@ -250,26 +252,27 @@ class _ErrorInterceptor extends Interceptor {
             extractBackendMessage(err) ?? 'An unexpected error occurred';
         switch (statusCode) {
           case 400:
-            rejectWith(ValidationException(message: message, statusCode: statusCode));
+            rejectWith(
+              ValidationException(message: message, statusCode: statusCode),
+            );
           case 401:
             rejectWith(AuthException(message: message, statusCode: statusCode));
           case 403:
-            rejectWith(PermissionException(
-              message: message,
-              statusCode: statusCode,
-            ));
+            rejectWith(
+              PermissionException(message: message, statusCode: statusCode),
+            );
           case 404:
-            rejectWith(NotFoundException(
-              message: message,
-              statusCode: statusCode,
-            ));
+            rejectWith(
+              NotFoundException(message: message, statusCode: statusCode),
+            );
           case 409:
-            rejectWith(ConflictException(
-              message: message,
-              statusCode: statusCode,
-            ));
+            rejectWith(
+              ConflictException(message: message, statusCode: statusCode),
+            );
           case 422:
-            rejectWith(ValidationException(message: message, statusCode: statusCode));
+            rejectWith(
+              ValidationException(message: message, statusCode: statusCode),
+            );
           case 429:
             final retryAfter = RateLimitException.parseRetryAfter(
               err.response?.headers.value('retry-after'),
@@ -277,23 +280,29 @@ class _ErrorInterceptor extends Interceptor {
             final waitCopy = retryAfter != null && retryAfter > 0
                 ? ' Try again in ${retryAfter}s.'
                 : ' Please try again later.';
-            rejectWith(RateLimitException(
-              message: 'Too many requests.$waitCopy',
-              statusCode: statusCode,
-              retryAfterSeconds: retryAfter,
-            ));
+            rejectWith(
+              RateLimitException(
+                message: 'Too many requests.$waitCopy',
+                statusCode: statusCode,
+                retryAfterSeconds: retryAfter,
+              ),
+            );
           case 500:
           case 502:
           case 503:
           case 504:
-            rejectWith(ServerException(
-              message: message == 'An unexpected error occurred'
-                  ? 'The server is having trouble right now. Please try again shortly.'
-                  : message,
-              statusCode: statusCode,
-            ));
+            rejectWith(
+              ServerException(
+                message: message == 'An unexpected error occurred'
+                    ? 'The server is having trouble right now. Please try again shortly.'
+                    : message,
+                statusCode: statusCode,
+              ),
+            );
           default:
-            rejectWith(ServerException(message: message, statusCode: statusCode));
+            rejectWith(
+              ServerException(message: message, statusCode: statusCode),
+            );
         }
       case DioExceptionType.badCertificate:
         rejectWith(
@@ -346,7 +355,9 @@ String? extractBackendMessage(DioException err) {
       }
     }
   }
-  if (data is String && data.trim().isNotEmpty && !data.trim().startsWith('<')) {
+  if (data is String &&
+      data.trim().isNotEmpty &&
+      !data.trim().startsWith('<')) {
     return data.trim();
   }
   return null;

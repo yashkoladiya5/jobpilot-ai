@@ -18,7 +18,9 @@ class AppBlocObserver extends BlocObserver {
   void onEvent(Bloc bloc, Object? event) {
     super.onEvent(bloc, event);
     _lastEventAt[bloc.runtimeType.toString()] = DateTime.now();
-    _log('[BlocObserver] Event: ${bloc.runtimeType} -> $event');
+    // Log only the event type: `toString()` on auth events can include the
+    // submitted email/password and must never reach developer logs.
+    _log('[BlocObserver] Event: ${bloc.runtimeType} -> ${event.runtimeType}');
   }
 
   @override
@@ -29,9 +31,11 @@ class AppBlocObserver extends BlocObserver {
     final elapsed = startedAt == null
         ? ''
         : ' (${DateTime.now().difference(startedAt).inMilliseconds}ms)';
-    _log('[BlocObserver] Transition: $key -> '
-        '${transition.currentState.runtimeType} => '
-        '${transition.nextState.runtimeType}$elapsed');
+    _log(
+      '[BlocObserver] Transition: $key -> '
+      '${transition.currentState.runtimeType} => '
+      '${transition.nextState.runtimeType}$elapsed',
+    );
   }
 
   @override
@@ -54,8 +58,7 @@ class AppBlocObserver extends BlocObserver {
   }
 
   void _log(String message) {
-    // Keep only the last two frames of the log for transitions to avoid noise.
     if (kReleaseMode) return;
-    developer.log(message);
+    developer.log(message, name: 'BlocObserver');
   }
 }

@@ -46,8 +46,9 @@ class _JobPilotAppState extends State<JobPilotApp> {
   Future<void> _loadThemeMode() async {
     String? mode;
     try {
-      mode = await const FlutterSecureStorage()
-          .read(key: AppConstants.themeModeKey);
+      mode = await const FlutterSecureStorage().read(
+        key: AppConstants.themeModeKey,
+      );
     } catch (_) {
       // A storage failure should never block startup; keep system default.
       mode = null;
@@ -80,6 +81,13 @@ class _JobPilotAppState extends State<JobPilotApp> {
 
   @override
   Widget build(BuildContext context) {
+    // Skip the cross-fade when the platform asks for reduced motion; the
+    // theme still changes, it just changes instantly.
+    final reduceMotion = WidgetsBinding
+        .instance
+        .platformDispatcher
+        .accessibilityFeatures
+        .disableAnimations;
     // Provide all the necessary BLoCs at the root of the widget tree.
     return MultiBlocProvider(
       providers: [
@@ -91,7 +99,9 @@ class _JobPilotAppState extends State<JobPilotApp> {
         BlocProvider<AiJobBloc>(create: (_) => getIt<AiJobBloc>()),
         BlocProvider<AiMatchBloc>(create: (_) => getIt<AiMatchBloc>()),
         BlocProvider<InterviewBloc>(create: (_) => getIt<InterviewBloc>()),
-        BlocProvider<CareerInsightsBloc>(create: (_) => getIt<CareerInsightsBloc>()),
+        BlocProvider<CareerInsightsBloc>(
+          create: (_) => getIt<CareerInsightsBloc>(),
+        ),
         BlocProvider<AnalyticsBloc>(create: (_) => getIt<AnalyticsBloc>()),
         BlocProvider<CoverLetterBloc>(create: (_) => getIt<CoverLetterBloc>()),
       ],
@@ -101,16 +111,17 @@ class _JobPilotAppState extends State<JobPilotApp> {
           // Clamp large system font scaling instead of forcing 1.0 so users
           // keep some accessibility scaling without breaking dense layouts.
           data: MediaQuery.of(context).copyWith(
-            textScaler: MediaQuery.textScalerOf(context).clamp(
-              minScaleFactor: 0.9,
-              maxScaleFactor: 1.5,
-            ),
+            textScaler: MediaQuery.textScalerOf(
+              context,
+            ).clamp(minScaleFactor: 0.9, maxScaleFactor: 1.5),
           ),
           child: child!,
         ),
         debugShowCheckedModeBanner: false,
         // Match the SDK/theme transition instead of snapping between themes.
-        themeAnimationDuration: const Duration(milliseconds: 250),
+        themeAnimationDuration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 250),
         themeAnimationCurve: Curves.easeInOut,
         // Allow drag-to-scroll on desktop/web where there is no touch surface.
         scrollBehavior: const MaterialScrollBehavior().copyWith(
