@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { authenticate } from "../middleware/auth";
 import { apiLimiter } from "../middleware/rateLimiter";
+import { validate } from "../middleware/validate";
+import { customRangeQuerySchema, monthlyFunnelQuerySchema } from "../validators/analytics.validator";
 import { getPipelineAnalytics, getTimelineData, getSkillMatchAnalytics, getRejectionAnalytics, getOfferAnalytics, getInterviewAnalytics, getWeeklyActivitySummary, getResumeAnalytics, getInterviewTrends, getJobSourceAnalytics, getSkillsGapAnalytics, getOfferNegotiationInsights, getCareerGrowthPotential, getPeerComparisonAnalytics, getOfferPredictor, getNetworkingROI, getJobSearchEffectiveness, getApplicationGhostingPredictor, trackLoginDuration, getCustomDateRangeStats, exportAnalyticsReport as getExportAnalyticsReport, getSkillDemandForecast, getApplicationConversionFunnel, getInterviewSuccessRate, getJobSearchDuration, getOfferNegotiationLeverage, getApplicationChannelEffectiveness, getProfileVisibilityScore,  getProfileViewsHistory,
   getUserRetentionStats,
   getTimeToHirePredictor,
@@ -43,7 +45,7 @@ router.get("/pipeline", getPipelineAnalytics);
 router.get("/timeline", getTimelineData);
 router.get("/resume", getResumeAnalytics);
 router.get("/weekly-summary", getWeeklyActivitySummary);
-router.get("/custom-range", getCustomDateRangeStats);
+router.get("/custom-range", validate(customRangeQuerySchema), getCustomDateRangeStats);
 router.post("/login-duration", trackLoginDuration);
 router.get("/export", getExportAnalyticsReport);
 router.get("/retention", getUserRetentionStats);
@@ -79,7 +81,7 @@ router.get("/keyword-match-trend", getKeywordMatchTrend);
 // -----------------------------------------------------------------------
 router.get("/rejections", getRejectionAnalytics);
 router.get("/conversion-funnel", getApplicationConversionFunnel);
-router.get("/monthly-funnel-trend", getMonthlyFunnelTrend);
+router.get("/monthly-funnel-trend", validate(monthlyFunnelQuerySchema), getMonthlyFunnelTrend);
 router.get("/pipeline-mix-shift", getPipelineMixShift);
 router.get("/stage-velocity", getStageVelocityBreakdown);
 router.get("/velocity-trend", getApplicationVelocityTrend);

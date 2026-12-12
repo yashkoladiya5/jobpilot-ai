@@ -108,3 +108,27 @@ export const refreshTokenSchema = z.object({
     refreshToken: z.string().trim().min(10, "Refresh token is required"),
   }),
 });
+
+/**
+ * Bounded route-id schemas shared by session, device, and admin endpoints.
+ * Registering them through `router.param` keeps every dynamic auth route from
+ * passing blank or oversized ids into Prisma lookups.
+ */
+const routeId = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `${label} is required.`)
+    .max(64, `${label} is invalid.`);
+
+export const sessionIdParamSchema = z.object({
+  params: z.object({ sessionId: routeId("Session ID") }),
+});
+
+export const deviceIdParamSchema = z.object({
+  params: z.object({ deviceId: routeId("Device ID") }),
+});
+
+export const targetUserIdParamSchema = z.object({
+  params: z.object({ targetUserId: routeId("User ID") }),
+});

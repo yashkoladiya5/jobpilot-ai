@@ -30,6 +30,9 @@ import {
   registerSchema,
   loginSchema,
   changePasswordSchema,
+  deviceIdParamSchema,
+  sessionIdParamSchema,
+  targetUserIdParamSchema,
   updateEmailSchema,
   updateNameSchema,
 } from "../validators/auth.validator";
@@ -37,6 +40,12 @@ import { authLimiter } from "../middleware/rateLimiter";
 
 // Router instance specifically for authentication endpoints
 const router = Router();
+
+// Dynamic auth routes share a small set of parameter names. Validate each
+// once here so blank or oversized ids never reach the database.
+router.param("sessionId", validate(sessionIdParamSchema));
+router.param("deviceId", validate(deviceIdParamSchema));
+router.param("targetUserId", validate(targetUserIdParamSchema));
 
 // -----------------------------------------------------------------------
 // Public endpoints (no authentication)

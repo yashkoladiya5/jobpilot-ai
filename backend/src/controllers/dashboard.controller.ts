@@ -16,12 +16,6 @@ const ok = (res: Response, message: string, data: unknown): void => {
   res.status(200).json({ success: true, message, data });
 };
 
-/** Uniform success envelope: 201 for successful operations. */
-const created = (res: Response, message: string, data: unknown): void => {
-  res.status(201).json({ success: true, message, data });
-};
-
-
 /**
  * Retrieves dashboard statistics for the currently authenticated user.
  * Provides high-level aggregations of user activities.
