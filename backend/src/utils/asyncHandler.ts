@@ -14,7 +14,12 @@ export const asyncHandler =
   (fn: (req: Request, res: Response, next: NextFunction) => Promise<void>, logErrors: boolean = false) =>
   (req: Request, res: Response, next: NextFunction): void => {
     const startedAt = Date.now();
-    Promise.resolve(fn(req, res, next))
+    // Invoke the handler inside the promise chain so a synchronous throw is
+    // captured by `.catch` and forwarded to the error middleware instead of
+    // escaping the wrapper (async functions already turn throws into
+    // rejections, but plain functions passed to asyncHandler do not).
+    Promise.resolve()
+      .then(() => fn(req, res, next))
       .then(() => {
         // Surface slow handlers so latency regressions are visible in logs.
         const elapsedMs = Date.now() - startedAt;
