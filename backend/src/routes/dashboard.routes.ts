@@ -2,6 +2,7 @@ import { Router } from "express";
 import { authenticate } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import {
+  alertIdParamSchema,
   dashboardActivityQuerySchema,
   notificationPreferencesSchema,
   snoozeNotificationsSchema,
@@ -36,6 +37,10 @@ import { getStats, getRecentActivityLogs, getActionItems, getDashboardSummary, g
  * routes that could otherwise capture them.
  */
 const router = Router();
+
+// Alert mutations share one `:alertId` parameter; validate it before any
+// handler runs so blank or oversized ids produce a consistent 400.
+router.param("alertId", validate(alertIdParamSchema));
 
 // Every dashboard route requires an authenticated user.
 router.use(authenticate);

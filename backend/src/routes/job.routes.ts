@@ -75,6 +75,11 @@ import {
  */
 const router = Router();
 
+// Every job subresource route uses the same `:id` parameter. Validating it
+// once here keeps malformed ids from reaching Prisma on any of the ~30
+// per-job workflow endpoints, not just the CRUD routes.
+router.param("id", validate(jobIdParamSchema));
+
 // Every job endpoint requires an authenticated user.
 router.use(authenticate);
 

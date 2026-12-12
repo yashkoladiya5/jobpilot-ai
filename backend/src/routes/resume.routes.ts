@@ -55,6 +55,7 @@ import {
   bulkDeleteResumesSchema,
   jobDescriptionBodySchema,
   renameResumeSchema,
+  resumeIdParamSchema,
   resumeVariationSchema,
   shareResumeSchema,
   translateResumeSchema,
@@ -69,6 +70,10 @@ import {
  * routes so they can never be shadowed.
  */
 const router = Router();
+
+// Every route below that uses `:id` shares the same bounds: reject blank or
+// oversized ids before they can reach Prisma, regardless of HTTP method.
+router.param("id", validate(resumeIdParamSchema));
 
 // Upload endpoint: rate-limited, authenticated, and restricted to one file per
 // request by the multer configuration.

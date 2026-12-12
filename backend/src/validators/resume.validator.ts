@@ -71,3 +71,18 @@ export const bulkDeleteResumesSchema = z.object({
       .max(100, "At most 100 resumes can be deleted at once"),
   }),
 });
+
+/**
+ * Validates the `:id` path parameter shared by every per-resume endpoint.
+ * Registered via `router.param` so a malformed id is rejected once instead of
+ * being re-validated (or forgotten) in each individual route.
+ */
+export const resumeIdParamSchema = z.object({
+  params: z.object({
+    id: z
+      .string()
+      .trim()
+      .min(1, "Resume ID is required.")
+      .max(64, "Resume ID is invalid."),
+  }),
+});

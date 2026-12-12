@@ -29,6 +29,22 @@ const optionalTrimmedText = (max: number) =>
     .optional()
     .or(z.literal(""));
 
+/**
+ * Optional date filter. Empty strings are allowed and treated as "no filter";
+ * any other value must parse as a real date so the service never silently
+ * ignores a typo such as `2026-02-31`.
+ */
+const optionalDateFilter = (field: string) =>
+  z
+    .string()
+    .trim()
+    .max(40, `${field} must not exceed 40 characters`)
+    .refine(
+      (value) => value === "" || !Number.isNaN(Date.parse(value)),
+      `${field} must be a valid date`
+    )
+    .optional();
+
 export const createJobSchema = z.object({
   body: z.object({
     companyName: z
@@ -108,18 +124,29 @@ export const jobIdParamSchema = z.object({
  * writes the parsed query back, which strips unknown keys.
  */
 export const jobListQuerySchema = z.object({
-  query: z.object({
-    search: z.string().trim().max(120).optional(),
-    status: jobStatusEnum.optional(),
-    location: z.string().trim().max(160).optional(),
-    remoteOnly: z
-      .enum(["true", "false", "1", "0"])
-      .optional(),
-    dateFrom: z.string().trim().max(40).optional(),
-    dateTo: z.string().trim().max(40).optional(),
-    sortBy: z.enum(["appliedDate", "companyName", "status"]).optional(),
-    sortOrder: z.enum(["asc", "desc"]).optional(),
-    page: z.coerce.number().int().min(1).max(500).optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional(),
-  }),
+  query: z
+    .object({
+      search: z.string().trim().max(120).optional(),
+      status: jobStatusEnum.optional(),
+      location: z.string().trim().max(160).optional(),
+      remoteOnly: z
+        .enum(["true", "false", "1", "0"])
+        .optional(),
+      dateFrom: optionalDateFilter("dateFrom"),
+      dateTo: optionalDateFilter("dateTo"),
+      sortBy: z.enum(["appliedDate", "companyName", "status"]).optional(),
+      sortOrder: z.enum(["asc", "desc"]).optional(),
+      page: z.coerce.number().int().min(1).max(500).optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional(),
+    })
+    .refine(
+      (query) => {
+        if (!query.dateFrom || !query.dateTo) return true;
+        return Date.parse(query.dateFrom) <= Date.parse(query.dateTo);
+      },
+      {
+        message: "dateFrom must be on or before dateTo",
+        path: ["dateTo"],
+      }
+    ),
 });

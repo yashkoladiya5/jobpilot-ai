@@ -50,3 +50,18 @@ export const dashboardActivityQuerySchema = z.object({
     limit: z.coerce.number().int().min(1).max(100).optional(),
   }),
 });
+
+/**
+ * Validates the `:alertId` path parameter used by the dismiss/pin routes.
+ * Alert ids are opaque strings, so only blank values and absurd lengths are
+ * rejected; the service still verifies ownership.
+ */
+export const alertIdParamSchema = z.object({
+  params: z.object({
+    alertId: z
+      .string()
+      .trim()
+      .min(1, "Alert ID is required.")
+      .max(64, "Alert ID is invalid."),
+  }),
+});
