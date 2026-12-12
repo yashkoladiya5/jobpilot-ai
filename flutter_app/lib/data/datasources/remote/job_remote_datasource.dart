@@ -8,31 +8,37 @@ class JobRemoteDataSource {
   final DioClient _dioClient;
   JobRemoteDataSource(this._dioClient);
 
-  Future<Map<String, dynamic>> getJobs() async {
-    final response = await _dioClient.get(ApiConstants.jobs);
-    return asJsonMap(response.data);
+  Future<Map<String, dynamic>> getJobs({int page = 1, int limit = 20}) async {
+    final response = await _dioClient.get(
+      ApiConstants.jobsPaged(page: page, limit: limit),
+    );
+    return asJsonMap(response.data, endpoint: ApiConstants.jobs);
   }
 
   Future<Map<String, dynamic>> getJobById(String id) async {
-    final response = await _dioClient.get(ApiConstants.jobDetail(id.trim()));
-    return asJsonMap(response.data);
+    final trimmed = id.trim();
+    final response =
+        await _dioClient.get(ApiConstants.jobDetail(trimmed));
+    return asJsonMap(response.data, endpoint: ApiConstants.jobs);
   }
 
   Future<Map<String, dynamic>> createJob(Map<String, dynamic> data) async {
     final response = await _dioClient.post(ApiConstants.jobs, data: data);
-    return asJsonMap(response.data);
+    return asJsonMap(response.data, endpoint: ApiConstants.jobs);
   }
 
   Future<Map<String, dynamic>> updateJob(
       String id, Map<String, dynamic> data) async {
+    final trimmed = id.trim();
     final response =
-        await _dioClient.put(ApiConstants.jobDetail(id.trim()), data: data);
-    return asJsonMap(response.data);
+        await _dioClient.put(ApiConstants.jobDetail(trimmed), data: data);
+    return asJsonMap(response.data, endpoint: ApiConstants.jobs);
   }
 
   Future<Map<String, dynamic>> deleteJob(String id) async {
-    final response = await _dioClient.delete(ApiConstants.jobDetail(id.trim()));
-    return asJsonMapOrEmptySuccess(response.data);
+    final trimmed = id.trim();
+    final response = await _dioClient.delete(ApiConstants.jobDetail(trimmed));
+    return asJsonMapOrEmptySuccess(response.data, endpoint: ApiConstants.jobs);
   }
 
   Future<Map<String, dynamic>> getJobsAnalytics() async {
@@ -40,12 +46,21 @@ class JobRemoteDataSource {
     return asJsonMap(response.data, endpoint: ApiConstants.jobsAnalytics);
   }
 
-  Future<Map<String, dynamic>> searchJobs(String query) async {
+  Future<Map<String, dynamic>> searchJobs(
+    String query, {
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final trimmed = query.trim();
+    // A blank query is not a search; avoid round-tripping an empty filter that
+    // the backend would treat as "match everything".
+    if (trimmed.isEmpty) {
+      return getJobs(page: page, limit: limit);
+    }
     final response = await _dioClient.get(
-      ApiConstants.jobs,
-      queryParameters: {'search': query.trim()},
+      ApiConstants.jobsSearch(trimmed, page: page, limit: limit),
     );
-    return asJsonMap(response.data);
+    return asJsonMap(response.data, endpoint: ApiConstants.jobs);
   }
 }
 

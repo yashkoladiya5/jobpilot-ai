@@ -26,6 +26,32 @@ class DashboardRemoteDataSource {
   Future<Map<String, dynamic>> getConversionFunnel() async =>
       _getMap(ApiConstants.conversionFunnel);
 
+  Future<Map<String, dynamic>> getRejectionAnalytics() async =>
+      _getMap(ApiConstants.rejectionAnalytics);
+
+  Future<Map<String, dynamic>> getOfferAnalytics() async =>
+      _getMap(ApiConstants.offerAnalytics);
+
+  Future<Map<String, dynamic>> getSkillsGapAnalytics() async =>
+      _getMap(ApiConstants.skillsGapAnalytics);
+
+  Future<Map<String, dynamic>> getRetentionAnalytics() async =>
+      _getMap(ApiConstants.retentionAnalytics);
+
+  /// Loads the full dashboard bundle (stats + pipeline) in one round trip so
+  /// the home screen can render a complete first paint instead of flashing
+  /// partially-filled cards.
+  Future<Map<String, dynamic>> getDashboardBundle() async {
+    final results = await Future.wait([
+      getStats(),
+      getPipelineAnalytics(),
+    ]);
+    return {
+      'stats': results[0],
+      'pipeline': results[1],
+    };
+  }
+
   /// Fetches an endpoint and normalizes the payload to a JSON map, throwing
   /// a descriptive exception when the backend returns an unexpected shape.
   Future<Map<String, dynamic>> _getMap(String path) async {

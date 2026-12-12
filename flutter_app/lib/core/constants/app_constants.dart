@@ -80,6 +80,13 @@ class AppConstants {
 
   // Resume upload constraints mirrored by the backend multer configuration.
   static const int maxResumeFileSizeBytes = 10 * 1024 * 1024;
+
+  /// Human-readable version of [maxResumeFileSizeBytes] for error copy.
+  static const int maxResumeFileSizeMb = 10;
+
+  /// Rounds a byte count up to whole megabytes for user-facing copy.
+  static int megabytesFor(int bytes) =>
+      bytes <= 0 ? 0 : ((bytes + (1024 * 1024) - 1) ~/ (1024 * 1024));
   static const List<String> allowedResumeMimeTypes = [
     'application/pdf',
     'application/msword',
