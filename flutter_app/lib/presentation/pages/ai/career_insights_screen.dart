@@ -67,6 +67,52 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
     );
   }
 
+  /// Small pill that summarises whether the career score is moving up or
+  /// down since the previous check-in, using the entity's trend helpers.
+  Widget _buildTrendChip(ThemeData theme, CareerInsight insight) {
+    final isUp = insight.isImproving;
+    final isFlat = (insight.recentTrend ?? 0).abs() < 0.05;
+    final color = isFlat
+        ? theme.colorScheme.onSurface.withValues(alpha: 0.6)
+        : (isUp
+            ? (theme.brightness == Brightness.dark
+                  ? AppColors.darkSuccess
+                  : AppColors.successStrong)
+            : (theme.brightness == Brightness.dark
+                  ? AppColors.errorLight
+                  : AppColors.errorStrong));
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isFlat
+                  ? Icons.trending_flat
+                  : (isUp ? Icons.trending_up : Icons.trending_down),
+              size: 14,
+              color: color,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              insight.trendLabel,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildContent(CareerInsight insight) {
     final theme = Theme.of(context);
     final lastUpdated = insight.history.isNotEmpty
@@ -97,6 +143,10 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
             ),
           ],
         ),
+        if (insight.recentTrend != null) ...[
+          const SizedBox(height: 10),
+          _buildTrendChip(theme, insight),
+        ],
         const SizedBox(height: 24),
         _buildCareerScore(insight.careerScore),
         const SizedBox(height: 30),

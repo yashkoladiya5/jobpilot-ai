@@ -528,16 +528,33 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
                   color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
-                  '$words words',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
+                child: Tooltip(
+                  // Cover letters that run very long are often trimmed by an
+                  // ATS or unread by recruiters; surface the usual target.
+                  message: words > 450
+                      ? 'Most strong cover letters are 250–400 words'
+                      : 'Word count',
+                  child: Text(
+                    '$words words',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
             ],
           ),
+          if (words > 450) ...[
+            const SizedBox(height: 6),
+            Text(
+              'This letter is longer than most; consider trimming to ~400 '
+              'words for better readability.',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: AppColors.warning,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Card(
             margin: EdgeInsets.zero,
