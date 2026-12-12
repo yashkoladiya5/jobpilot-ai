@@ -83,33 +83,51 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
             _buildDots(),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            Text(
+              'Swipe to explore',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.45),
+                letterSpacing: 0.4,
+              ),
+              semanticsLabel: 'Swipe left or right to explore onboarding pages',
+            ),
+            const SizedBox(height: 12),
             if (_currentPage < 2)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 32),
                 child: SizedBox(
                   width: double.infinity,
                   height: 48,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      HapticFeedback.selectionClick();
-                      _pageController.nextPage(
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeInOut,
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  child: Tooltip(
+                    message: 'Go to page ${_currentPage + 2} of 3',
+                    child: ElevatedButton(
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        _pageController.nextPage(
+                          duration: AppTimingConstants.respectingMotion(
+                            context,
+                            const Duration(milliseconds: 300),
+                          ),
+                          curve: Curves.easeInOut,
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('Continue'),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward, size: 18),
-                      ],
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text('Continue'),
+                          SizedBox(width: 8),
+                          Icon(Icons.arrow_forward, size: 18),
+                        ],
+                      ),
                     ),
                   ),
                 ),

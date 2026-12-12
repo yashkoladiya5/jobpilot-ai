@@ -62,7 +62,10 @@ class _SplashScreenState extends State<SplashScreen>
         );
       },
       child: Scaffold(
-        body: Center(
+        body: Semantics(
+          container: true,
+          label: '${AppConstants.appName} is starting',
+      child: Center(
           child: FadeTransition(
             opacity: reduceMotion
                 ? const AlwaysStoppedAnimation<double>(1)
@@ -111,11 +114,29 @@ class _SplashScreenState extends State<SplashScreen>
                 Semantics(
                   label: 'Checking your session',
                   liveRegion: true,
-                  child: const CircularProgressIndicator(),
+                  child: SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Securing your session…',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textScaler: TextScaler.noScaling,
                 ),
               ],
             ),
           ),
+        ),
         ),
       ),
     );

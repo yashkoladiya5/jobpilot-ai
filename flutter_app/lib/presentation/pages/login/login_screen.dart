@@ -210,11 +210,25 @@ class _LoginScreenState extends State<LoginScreen> {
                                           width: 20,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2,
+                                            semanticsLabel: 'Signing in',
                                           ),
                                         )
                                       : const Text('Sign In'),
                                 ),
                               ),
+                              if (!isLoading && !_isSubmitting) ...[
+                                const SizedBox(height: 8),
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    'Enter your email and password to continue.',
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: onSurface.withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 16),
                               TextButton(
                                 onPressed: isLoading
