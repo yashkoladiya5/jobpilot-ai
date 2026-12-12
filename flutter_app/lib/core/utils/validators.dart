@@ -1,6 +1,31 @@
 class Validators {
   Validators._();
 
+  /// Coarse 0–100 band for AI scores, shared by matching, analysis and
+  /// interview result screens so every gauge uses the same thresholds.
+  /// Returns one of `excellent`, `good`, `fair`, or `low`.
+  static String scoreBand(double score) {
+    if (!score.isFinite) return 'low';
+    if (score >= 80) return 'excellent';
+    if (score >= 60) return 'good';
+    if (score >= 40) return 'fair';
+    return 'low';
+  }
+
+  /// Human label for [scoreBand], ready for a badge.
+  static String scoreBandLabel(double score) {
+    switch (scoreBand(score)) {
+      case 'excellent':
+        return 'Excellent';
+      case 'good':
+        return 'Good';
+      case 'fair':
+        return 'Fair';
+      default:
+        return 'Needs work';
+    }
+  }
+
   /// Compiled once: `RegExp` construction is comparatively expensive and these
   /// validators run on every keystroke in form fields.
   static final RegExp _emailRegex = RegExp(
