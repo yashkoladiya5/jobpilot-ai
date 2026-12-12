@@ -91,3 +91,19 @@ export const workStyleFitSchema = z.object({
     companyValuesText: z.string().trim().max(5000).optional(),
   }),
 });
+
+/** Validates handlers that only need a job description in the body. */
+export const jobDescriptionOnlySchema = z.object({
+  body: z.object({ jobDescription }),
+});
+
+/** Bounds the `:analysisId` parameter used by feedback endpoints. */
+export const analysisIdParamSchema = z.object({
+  params: z.object({
+    analysisId: z
+      .string()
+      .trim()
+      .min(1, "Analysis ID is required.")
+      .max(64, "Analysis ID is invalid."),
+  }),
+});

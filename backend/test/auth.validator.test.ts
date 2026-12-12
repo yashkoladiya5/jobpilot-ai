@@ -2,7 +2,9 @@ import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   changePasswordSchema,
+  emailAliasSchema,
   loginSchema,
+  passwordCheckSchema,
   registerSchema,
   updateEmailSchema,
 } from "../src/validators/auth.validator";
@@ -112,5 +114,39 @@ describe("Auth Validators Unit Tests", () => {
     if (parsed.success) {
       assert.equal(parsed.data.body.newEmail, "alex@example.com");
     }
+  });
+});
+
+describe("Auth Utility Validators", () => {
+  it("passwordCheckSchema requires a bounded password", () => {
+    assert.equal(
+      passwordCheckSchema.safeParse({ body: { password: "secret" } }).success,
+      true
+    );
+    assert.equal(
+      passwordCheckSchema.safeParse({ body: { password: "" } }).success,
+      false
+    );
+    assert.equal(
+      passwordCheckSchema.safeParse({ body: { password: "x".repeat(1025) } })
+        .success,
+      false
+    );
+  });
+
+  it("emailAliasSchema normalizes and validates alias emails", () => {
+    const parsed = emailAliasSchema.safeParse({
+      body: { aliasEmail: "  Work+Jobs@Example.COM " },
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.body.aliasEmail, "work+jobs@example.com");
+    }
+
+    assert.equal(
+      emailAliasSchema.safeParse({ body: { aliasEmail: "not-an-email" } })
+        .success,
+      false
+    );
   });
 });

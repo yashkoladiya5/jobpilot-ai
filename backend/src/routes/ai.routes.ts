@@ -57,8 +57,10 @@ import { authenticate } from "../middleware/auth";
 import { aiLimiter } from "../middleware/rateLimiter";
 import { validate } from "../middleware/validate";
 import {
+  analysisIdParamSchema,
   analyzeJobBodySchema,
   highlightKeywordsSchema,
+  jobDescriptionOnlySchema,
   matchResumeJobSchema,
   resignationLetterSchema,
   rewriteToneSchema,
@@ -98,14 +100,30 @@ router.post(
   analyzeJob
 );
 // These endpoints also invoke the model, so they share the AI quota.
-router.post("/job/extract-keywords", aiLimiter, extractJobKeywords);
-router.post("/job/red-flags", aiLimiter, detectJobRedFlags);
+router.post(
+  "/job/extract-keywords",
+  aiLimiter,
+  validate(jobDescriptionOnlySchema),
+  extractJobKeywords
+);
+router.post(
+  "/job/red-flags",
+  aiLimiter,
+  validate(jobDescriptionOnlySchema),
+  detectJobRedFlags
+);
 router.post(
   "/job/remote-friendliness",
   aiLimiter,
+  validate(jobDescriptionOnlySchema),
   scoreRemoteFriendliness
 );
-router.post("/job/seniority-estimate", aiLimiter, estimateSeniority);
+router.post(
+  "/job/seniority-estimate",
+  aiLimiter,
+  validate(jobDescriptionOnlySchema),
+  estimateSeniority
+);
 router.get("/job/analysis/:analysisId", getJobAnalysis);
 router.get("/job/analyses", getJobAnalyses);
 router.get("/job/analysis-summary", getJobAnalysisSummary);
@@ -145,11 +163,17 @@ router.post(
 
 // Feedback endpoints for AI improvements
 // Inline stubs: they record nothing yet but must emit the standard envelope.
-router.post("/resume/analyses/:analysisId/feedback", (_req, res) => {
+router.post(
+  "/resume/analyses/:analysisId/feedback",
+  validate(analysisIdParamSchema),
+  (_req, res) => {
   res.status(200).json({ success: true, message: "Resume analysis feedback recorded successfully", data: null });
 });
 
-router.post("/job/analyses/:analysisId/feedback", (_req, res) => {
+router.post(
+  "/job/analyses/:analysisId/feedback",
+  validate(analysisIdParamSchema),
+  (_req, res) => {
   res.status(200).json({ success: true, message: "Job analysis feedback recorded successfully", data: null });
 });
 

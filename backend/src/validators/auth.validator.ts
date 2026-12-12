@@ -154,3 +154,25 @@ export const adminTargetUserSchema = z.object({
       .max(64, "targetUserId is invalid"),
   }),
 });
+
+/** Body schema for password strength and breach utility endpoints. */
+export const passwordCheckSchema = z.object({
+  body: z.object({
+    password: z
+      .string()
+      .min(1, "Password is required")
+      .max(1024, "Password must not exceed 1024 characters"),
+  }),
+});
+
+/** Body schema for adding or removing an email alias. */
+export const emailAliasSchema = z.object({
+  body: z.object({
+    aliasEmail: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .email("A valid alias email is required")
+      .max(254, "Alias email is too long"),
+  }),
+});

@@ -31,8 +31,10 @@ import {
   loginSchema,
   adminReasonSchema,
   adminTargetUserSchema,
+  emailAliasSchema,
   changePasswordSchema,
   deviceIdParamSchema,
+  passwordCheckSchema,
   sessionIdParamSchema,
   targetUserIdParamSchema,
   updateEmailSchema,
@@ -115,14 +117,34 @@ router.get("/backup-codes/usage", authenticate, getBackupCodeUsageReport);
 // Email aliases
 // -----------------------------------------------------------------------
 router.get("/email-aliases", authenticate, getEmailAliases);
-router.post("/email-aliases", authenticate, addEmailAlias);
-router.delete("/email-aliases", authenticate, removeEmailAlias);
+router.post(
+  "/email-aliases",
+  authenticate,
+  validate(emailAliasSchema),
+  addEmailAlias
+);
+router.delete(
+  "/email-aliases",
+  authenticate,
+  validate(emailAliasSchema),
+  removeEmailAlias
+);
 
 // -----------------------------------------------------------------------
 // Password hygiene & security analytics
 // -----------------------------------------------------------------------
-router.post("/password-strength", authenticate, checkPasswordStrength);
-router.post("/password-breach-check", authenticate, checkPasswordBreach);
+router.post(
+  "/password-strength",
+  authenticate,
+  validate(passwordCheckSchema),
+  checkPasswordStrength
+);
+router.post(
+  "/password-breach-check",
+  authenticate,
+  validate(passwordCheckSchema),
+  checkPasswordBreach
+);
 router.get("/password-age", authenticate, analyzePasswordAge);
 router.get("/password-reset-flag", authenticate, checkPasswordResetFlag);
 router.get("/password-expiry", authenticate, getPasswordExpiryReminder);
