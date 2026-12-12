@@ -29,3 +29,18 @@ export const wrapUntrusted = (tag: string, text: string): string => {
   );
   return `<${safeTag}>\n${safeText}\n</${safeTag}>`;
 };
+
+/**
+ * Bounds untrusted text to `maxWords` words (mirrors the configured
+ * GEMINI_MAX_INPUT_WORDS budget) so a pasted 40-page document cannot blow the
+ * model's context window. A trailing marker makes truncation visible to the
+ * model and to reviewers inspecting stored prompts.
+ */
+export const capUntrustedWords = (text: string, maxWords: number): string => {
+  if (!text) return "";
+  const max = Number.isFinite(maxWords) && maxWords > 0 ? Math.floor(maxWords) : 0;
+  if (max === 0) return "";
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= max) return text;
+  return `${words.slice(0, max).join(" ")}\n\n[content truncated to ${max} words]`;
+};

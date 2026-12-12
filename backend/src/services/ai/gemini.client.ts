@@ -9,7 +9,39 @@ interface GeminiResponse<T> {
   data?: T;
   rawResponse?: string;
   error?: string;
+  /** True when the failure looks transient (rate limit, timeout, 5xx/network). */
+  retryable?: boolean;
 }
+
+/**
+ * Classifies a Gemini/transport error as transient so we only retry failures a
+ * second attempt could plausibly fix. Network blips, 429 rate limits, timeouts,
+ * and 5xx upstream errors are retryable; auth/quota and 4xx are not.
+ */
+export const isTransientGeminiError = (message: string): boolean => {
+  const text = message.toLowerCase();
+  const transientMarkers = [
+    'timeout',
+    'timed out',
+    'econnreset',
+    'etimedout',
+    'econnrefused',
+    'enotfound',
+    'socket hang up',
+    'network',
+    'fetch failed',
+    'rate limit',
+    '429',
+    '500',
+    '502',
+    '503',
+    '504',
+    'overloaded',
+    'unavailable',
+    'internal',
+  ];
+  return transientMarkers.some((marker) => text.includes(marker));
+};
 
 /**
  * Wraps a raw model response in the JSON shape stored on analysis records.
@@ -64,7 +96,7 @@ export async function generateStructuredResponse<T>(
           await delay(geminiConfig.retryDelayMs * (attempt + 1));
           continue;
         }
-        return { success: false, error: lastError, rawResponse: text };
+        return { success: false, error: lastError, rawResponse: text, retryable: true };
       }
 
       const duration = Date.now() - startTime;
@@ -78,10 +110,22 @@ export async function generateStructuredResponse<T>(
           await delay(geminiConfig.retryDelayMs * (attempt + 1));
           continue;
         }
-        return { success: false, error: lastError, rawResponse: text };
+        return { success: false, error: lastError, rawResponse: text, retryable: true };
       }
 
-      const parsed = JSON.parse(jsonStr);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(jsonStr);
+      } catch {
+        // A truncated or slightly malformed object is worth one more
+        // generation attempt rather than a hard failure.
+        lastError = 'Gemini returned malformed JSON';
+        if (attempt < retries) {
+          await delay(geminiConfig.retryDelayMs * (attempt + 1));
+          continue;
+        }
+        return { success: false, error: lastError, rawResponse: text, retryable: true };
+      }
       const validated = schema.parse(parsed);
       return { success: true, data: validated, rawResponse: text };
     } catch (error: unknown) {
@@ -96,14 +140,21 @@ export async function generateStructuredResponse<T>(
         };
       }
       lastError = error instanceof Error ? error.message : 'Unknown Gemini error';
-      if (attempt < retries) {
+      const transient = isTransientGeminiError(lastError);
+      // Only retry failures that a fresh attempt could plausibly resolve; a
+      // permanent 4xx/auth error would just burn the retry budget.
+      if (transient && attempt < retries) {
+        logger.warn(
+          `[Gemini] Transient error on attempt ${attempt + 1}: ${lastError}. Retrying...`
+        );
         await delay(geminiConfig.retryDelayMs * (attempt + 1));
         continue;
       }
+      return { success: false, error: lastError, retryable: transient };
     }
   }
 
-  return { success: false, error: lastError };
+  return { success: false, error: lastError, retryable: isTransientGeminiError(lastError) };
 }
 
 let cachedGenAI: GoogleGenerativeAI | undefined;
