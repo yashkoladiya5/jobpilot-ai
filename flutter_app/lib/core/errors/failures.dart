@@ -121,6 +121,22 @@ extension FailureX on Failure {
         orElse: () => null,
       );
 
+  /// True when the failure indicates the AI service could not complete a
+  /// request; screens use this to offer a "try again" affordance.
+  bool get isAiRelated => maybeMap(
+        aiProcessingFailure: (_) => true,
+        orElse: () => false,
+      );
+
+  /// True when the failure is transient enough to warrant an automatic retry
+  /// with backoff (network/timeout/rate-limit), excluding hard 5xx faults.
+  bool get isTransient => maybeMap(
+        networkFailure: (_) => true,
+        timeoutFailure: (_) => true,
+        rateLimitFailure: (_) => true,
+        orElse: () => false,
+      );
+
   /// Never-empty copy safe to render directly in the UI.
   String get userMessage {
     final trimmed = message.trim();

@@ -22,3 +22,31 @@ Map<String, dynamic> asJsonMapOrEmptySuccess(Object? data, {String? endpoint}) {
   }
   return asJsonMap(data, endpoint: endpoint);
 }
+
+/// Safely reads a list payload out of an envelope-shaped response, treating a
+/// missing or non-list `data` field as an empty list so pagination callers
+/// never have to null-check before mapping.
+List<Map<String, dynamic>> asJsonList(Object? data, {String? endpoint}) {
+  if (data is List) {
+    return data.whereType<Map>().map(Map<String, dynamic>.from).toList();
+  }
+  if (data == null) return const [];
+  final suffix = endpoint == null ? '' : ' from $endpoint';
+  throw FormatException(
+    'Expected a JSON array response$suffix '
+    'but received ${data.runtimeType}',
+  );
+}
+
+/// Reads an integer field from a JSON map, falling back to [fallback] when the
+/// value is absent or not a finite, non-negative integer.
+int asIntField(Map<String, dynamic> json, String key, {int fallback = 0}) {
+  final value = json[key];
+  if (value is int && value >= 0) return value;
+  if (value is num && value.isFinite && value >= 0) return value.toInt();
+  if (value is String) {
+    final parsed = int.tryParse(value.trim());
+    if (parsed != null && parsed >= 0) return parsed;
+  }
+  return fallback;
+}

@@ -232,4 +232,52 @@ class Validators {
     }
     return null;
   }
+
+  /// Ensures a salary range string ("80k – 120k") is short enough and, when it
+  /// contains numbers, that the lower bound does not exceed the upper bound.
+  static String? salaryRange(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    final trimmed = value.trim();
+    if (trimmed.length > 100) return 'Salary range is too long';
+    final numbers = RegExp(r'\d[\d,]*')
+        .allMatches(trimmed)
+        .map((m) => int.tryParse(m.group(0)!.replaceAll(',', '')) ?? 0)
+        .toList();
+    if (numbers.length >= 2 && numbers.first > numbers[1]) {
+      return 'Minimum salary should not exceed the maximum';
+    }
+    return null;
+  }
+
+  /// Validates a pasted resume identifier: non-blank and at most [maxLength]
+  /// visible characters, which mirrors the id length accepted by the backend.
+  static String? identifier(String? value, {int maxLength = 64}) {
+    if (value == null || value.trim().isEmpty) {
+      return 'ID is required';
+    }
+    if (value.trim().length > maxLength) {
+      return 'ID must not exceed $maxLength characters';
+    }
+    if (RegExp(r'\s').hasMatch(value.trim())) {
+      return 'ID must not contain spaces';
+    }
+    return null;
+  }
+
+  /// Ensures an optional notes/description field respects [maxLength] and does
+  /// not contain control characters that break copy/paste formatting.
+  static String? multilineText(
+    String? value, {
+    int maxLength = 2000,
+    String fieldName = 'Text',
+  }) {
+    if (value == null || value.trim().isEmpty) return null;
+    if (RegExp(r'[\u0000-\u0008\u000B\u000C\u000E-\u001F]').hasMatch(value)) {
+      return '$fieldName contains unsupported characters';
+    }
+    if (value.length > maxLength) {
+      return '$fieldName must not exceed $maxLength characters';
+    }
+    return null;
+  }
 }

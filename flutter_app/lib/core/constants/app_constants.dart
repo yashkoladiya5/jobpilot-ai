@@ -1,5 +1,7 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/material.dart' show BuildContext, MediaQuery;
+
 /// Global application configuration, routing constants, and environment variables.
 class AppConstants {
   AppConstants._();
@@ -89,6 +91,14 @@ class AppConstants {
   static const int defaultPageSize = 20;
   static const int maxPageSize = 100;
 
+  /// Clamps a requested page size into the supported [1, maxPageSize] range so
+  /// callers cannot ask the backend for an unbounded list.
+  static int clampPageSize(int requested) =>
+      requested.clamp(1, maxPageSize);
+
+  /// Clamps a requested 1-based page number to at least 1.
+  static int clampPage(int requested) => requested < 1 ? 1 : requested;
+
   // Field limits mirrored by the backend Zod schemas so the client rejects
   // over-long input before it leaves the device.
   static const int maxCompanyNameLength = 120;
@@ -109,6 +119,14 @@ class AppTimingConstants {
   static const Duration shimmerCycle = Duration(milliseconds: 1200);
   static const Duration snackBarShort = Duration(seconds: 2);
   static const Duration snackBarLong = Duration(seconds: 4);
+  static const Duration errorBanner = Duration(seconds: 6);
+
+  /// Returns [duration] or [Duration.zero] when the platform asks to reduce
+  /// motion, so callers can keep a single animation path.
+  static Duration respectingMotion(BuildContext context, Duration duration) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return reduceMotion ? Duration.zero : duration;
+  }
 }
 
 /// Contains standardized padding, margin, and size constants for consistent UI.
@@ -157,6 +175,18 @@ class AppBreakpoints {
 
   /// True when the viewport is narrow enough to use single-column layouts.
   static bool isCompact(double width) => width < compact;
+
+  /// True when the viewport is wide enough for side-by-side panes (e.g. list +
+  /// detail) rather than a stacked phone layout.
+  static bool isWide(double width) => width >= medium;
+
+  /// Number of stat/metric tiles that fit comfortably in a responsive grid at
+  /// the given width, kept between 2 and 4.
+  static int statColumnsFor(double width) {
+    if (width >= expanded) return 4;
+    if (width >= medium) return 3;
+    return 2;
+  }
 }
 
 /// Retry and polling behaviour for network-bound operations.

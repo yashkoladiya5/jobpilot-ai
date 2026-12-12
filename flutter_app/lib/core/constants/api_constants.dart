@@ -66,6 +66,23 @@ class ApiConstants {
       '$_baseUrl/ai/cover-letter/${_segment(id)}';
   static String get coverLetterList => '$_baseUrl/ai/cover-letter/list';
 
+  /// Builds a jobs list request with clamped pagination so callers cannot
+  /// request page 0 or an unbounded page size.
+  static String jobsPaged({required int page, required int limit}) {
+    final safePage = AppConstants.clampPage(page);
+    final safeLimit = AppConstants.clampPageSize(limit);
+    return '$jobs?page=$safePage&limit=$safeLimit';
+  }
+
+  /// Builds a jobs search request with the query encoded so special characters
+  /// never break the URL.
+  static String jobsSearch(String query, {required int page, required int limit}) {
+    final safePage = AppConstants.clampPage(page);
+    final safeLimit = AppConstants.clampPageSize(limit);
+    final encoded = Uri.encodeQueryComponent(query.trim());
+    return '$jobs?search=$encoded&page=$safePage&limit=$safeLimit';
+  }
+
   static String get pipelineAnalytics => '$_baseUrl/analytics/pipeline';
   static String get timelineAnalytics => '$_baseUrl/analytics/timeline';
   static String get skillMatchAnalytics => '$_baseUrl/analytics/skills-match';
@@ -118,4 +135,15 @@ class ApiHeaders {
     }
     return headers;
   }
+
+  /// True when [headers] carries a non-blank bearer token, used by tests and
+  /// interceptors to decide whether a session is attached.
+  static bool hasBearerToken(Map<String, String> headers) {
+    final value = headers[authorization];
+    return value != null && value.startsWith('Bearer ') && value.length > 7;
+  }
+
+  /// Versions the API envelope so future response-shape changes can be
+  /// negotiated instead of silently breaking older clients.
+  static const String envelopeVersion = '1';
 }
