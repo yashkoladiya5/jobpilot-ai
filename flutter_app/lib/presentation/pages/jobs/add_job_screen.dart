@@ -8,6 +8,7 @@ import 'package:jobpilot_ai/domain/repositories/job_repository.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_state.dart';
+import 'package:jobpilot_ai/presentation/pages/jobs/resume_id_dialog.dart';
 import 'package:jobpilot_ai/presentation/widgets/status_chip.dart';
 
 class AddJobScreen extends StatefulWidget {
@@ -41,39 +42,16 @@ class _AddJobScreenState extends State<AddJobScreen> {
   }
 
   Future<void> _pickResume() async {
-    final controller = TextEditingController();
-    final id = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Enter Resume ID'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            hintText: 'Paste resume ID',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text),
-            child: const Text('Attach'),
-          ),
-        ],
-      ),
-    );
-    final trimmedId = id?.trim() ?? '';
-    if (trimmedId.isNotEmpty && trimmedId.length <= 64) {
-      setState(() => _resumeId = trimmedId);
-    } else if (trimmedId.isNotEmpty && mounted) {
+    final id = await showResumeIdDialog(context, title: 'Attach Resume');
+    if (id == null || !mounted) return;
+    final error = Validators.identifier(id);
+    if (error == null) {
+      setState(() => _resumeId = id.trim());
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('That resume ID does not look valid.')),
+        SnackBar(content: Text(error)),
       );
     }
-    controller.dispose();
   }
 
   void _submit() {
@@ -196,8 +174,17 @@ class _AddJobScreenState extends State<AddJobScreen> {
               maxLength: AppConstants.maxSalaryRangeLength,
               decoration: const InputDecoration(
                 labelText: 'Salary Range',
+                hintText: r'$80k – $120k',
                 prefixIcon: Icon(Icons.attach_money),
               ),
+              buildCounter:
+                  (
+                    context, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
+              validator: Validators.salaryRange,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -235,6 +222,7 @@ class _AddJobScreenState extends State<AddJobScreen> {
               ),
               maxLines: 4,
               maxLength: AppConstants.maxNotesLength,
+              validator: Validators.multilineText,
               buildCounter:
                   (
                     context, {

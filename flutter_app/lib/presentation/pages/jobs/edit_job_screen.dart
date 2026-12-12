@@ -8,6 +8,7 @@ import 'package:jobpilot_ai/domain/repositories/job_repository.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_state.dart';
+import 'package:jobpilot_ai/presentation/pages/jobs/resume_id_dialog.dart';
 import 'package:jobpilot_ai/presentation/widgets/status_chip.dart';
 
 class EditJobScreen extends StatefulWidget {
@@ -57,39 +58,13 @@ class _EditJobScreenState extends State<EditJobScreen> {
   }
 
   Future<void> _pickResume() async {
-    final controller = TextEditingController();
-    final id = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Enter Resume ID'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            hintText: 'Paste resume ID',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text),
-            child: const Text('Attach'),
-          ),
-        ],
-      ),
+    final id = await showResumeIdDialog(
+      context,
+      title: 'Attach Resume',
+      initialValue: _resumeId,
     );
-    final trimmedId = id?.trim() ?? '';
-    if (trimmedId.isNotEmpty && trimmedId.length <= 64) {
-      setState(() => _resumeId = trimmedId);
-    } else if (trimmedId.isNotEmpty && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('That resume ID does not look valid.')),
-      );
-    }
-    controller.dispose();
+    if (id == null || !mounted) return;
+    setState(() => _resumeId = id);
   }
 
   void _submit() {
@@ -187,15 +162,22 @@ class _EditJobScreenState extends State<EditJobScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _jobUrlController,
+              maxLength: 2048,
               decoration: const InputDecoration(
                 labelText: 'Job URL',
                 hintText: 'https://careers.example.com/role',
                 prefixIcon: Icon(Icons.link),
+                helperText: 'Optional - link to the original posting',
               ),
               keyboardType: TextInputType.url,
               textInputAction: TextInputAction.next,
               autocorrect: false,
               enableSuggestions: false,
+              buildCounter: (context,
+                      {required currentLength,
+                      required isFocused,
+                      maxLength}) =>
+                  null,
               validator: Validators.url,
             ),
             const SizedBox(height: 16),
@@ -204,8 +186,15 @@ class _EditJobScreenState extends State<EditJobScreen> {
               maxLength: AppConstants.maxSalaryRangeLength,
               decoration: const InputDecoration(
                 labelText: 'Salary Range',
+                hintText: r'$80k – $120k',
                 prefixIcon: Icon(Icons.attach_money),
               ),
+              buildCounter: (context,
+                      {required currentLength,
+                      required isFocused,
+                      maxLength}) =>
+                  null,
+              validator: Validators.salaryRange,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -243,6 +232,7 @@ class _EditJobScreenState extends State<EditJobScreen> {
               ),
               maxLines: 4,
               maxLength: AppConstants.maxNotesLength,
+              validator: Validators.multilineText,
               buildCounter: (context,
                       {required currentLength,
                       required isFocused,
@@ -250,15 +240,24 @@ class _EditJobScreenState extends State<EditJobScreen> {
                   currentLength == 0 ? null : Text('$currentLength/$maxLength'),
             ),
             const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _pickResume,
-              icon: const Icon(Icons.upload_file),
-              label: Text(
-                _resumeId != null
-                    ? 'Resume: ${_shortResumeId(_resumeId!)}'
-                    : 'Attach Resume (optional)',
+            // Mirror the add screen: show an attached resume as a removable
+            // chip instead of a button whose label silently swallows the id.
+            if (_resumeId == null)
+              OutlinedButton.icon(
+                onPressed: _pickResume,
+                icon: const Icon(Icons.upload_file),
+                label: const Text('Attach Resume (optional)'),
+              )
+            else
+              InputChip(
+                avatar: const Icon(Icons.description_outlined, size: 18),
+                label: Text(
+                  'Resume ${_shortResumeId(_resumeId!)}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onDeleted: () => setState(() => _resumeId = null),
+                deleteButtonTooltipMessage: 'Detach resume',
               ),
-            ),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: isLoading ? null : _submit,
