@@ -57,3 +57,14 @@ export const coverLetterIdParamSchema = z.object({
     id: z.string().trim().min(1, "Cover letter ID is required.").max(64),
   }),
 });
+
+/**
+ * Optional filters for the cover-letter list endpoint. An unknown tone is
+ * rejected up front so callers get a precise 400 instead of an empty list.
+ */
+export const coverLetterListQuerySchema = z.object({
+  query: z.object({
+    tone: toneSchema.optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  }),
+});

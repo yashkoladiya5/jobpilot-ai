@@ -52,6 +52,16 @@ export const dashboardActivityQuerySchema = z.object({
 });
 
 /**
+ * Query schema for the stats endpoint. `range` restricts the reporting window
+ * to a known preset so the service never has to guess a default per caller.
+ */
+export const dashboardStatsQuerySchema = z.object({
+  query: z.object({
+    range: z.enum(["7d", "30d", "90d", "all"]).optional(),
+  }),
+});
+
+/**
  * Validates the `:alertId` path parameter used by the dismiss/pin routes.
  * Alert ids are opaque strings, so only blank values and absurd lengths are
  * rejected; the service still verifies ownership.

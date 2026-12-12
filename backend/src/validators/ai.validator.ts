@@ -11,6 +11,25 @@ const jobDescription = z
   .min(1, "Job description is required")
   .max(20000, "Job description must not exceed 20000 characters");
 
+/** Validates the `:resumeId` / `:id` path parameter for AI endpoints. */
+export const aiIdParamSchema = z.object({
+  params: z.object({
+    id: z.string().trim().min(1, "ID is required").max(64, "ID is invalid"),
+  }),
+});
+
+/**
+ * Shared query schema for AI history/list endpoints (resume analyses, job
+ * analyses, cover letters, interview sessions). `limit` is capped so a client
+ * cannot request an unbounded list, and `page` stays 1-based.
+ */
+export const aiListQuerySchema = z.object({
+  query: z.object({
+    page: z.coerce.number().int().min(1).max(500).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  }),
+});
+
 export const analyzeJobBodySchema = z.object({
   body: z.object({
     jobDescription,

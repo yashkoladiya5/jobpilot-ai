@@ -7,6 +7,39 @@ import { z } from "zod";
  * values it does not understand.
  */
 
+/**
+ * Optional inclusive date window shared by time-series analytics endpoints.
+ * Both bounds are optional; when present they must parse and be ordered so
+ * downstream bucketing never receives a reversed range.
+ */
+export const analyticsRangeQuerySchema = z
+  .object({
+    query: z.object({
+      startDate: z.string().trim().min(1).optional(),
+      endDate: z.string().trim().min(1).optional(),
+    }),
+  })
+  .refine(
+    (value) =>
+      value.query.startDate === undefined ||
+      !Number.isNaN(Date.parse(value.query.startDate)),
+    { message: "startDate must be a valid date", path: ["query", "startDate"] }
+  )
+  .refine(
+    (value) =>
+      value.query.endDate === undefined ||
+      !Number.isNaN(Date.parse(value.query.endDate)),
+    { message: "endDate must be a valid date", path: ["query", "endDate"] }
+  )
+  .refine(
+    (value) => {
+      const { startDate, endDate } = value.query;
+      if (!startDate || !endDate) return true;
+      return Date.parse(startDate) <= Date.parse(endDate);
+    },
+    { message: "startDate must be on or before endDate", path: ["query", "endDate"] }
+  );
+
 /** POST /analytics/monthly-funnel-trend */
 export const monthlyFunnelQuerySchema = z.object({
   query: z.object({
