@@ -21,6 +21,10 @@ class JobAnalysisScreen extends StatefulWidget {
 class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
   final _descriptionController = TextEditingController();
   JobAnalysis? _lastAnalysis;
+  // Set when the user tries to analyze with too little text, so the button no
+  // longer fails silently on an empty or trivially short paste.
+  String? _inputError;
+  static const int _minDescriptionLength = 40;
 
   @override
   void initState() {
@@ -36,9 +40,17 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
 
   void _analyze() {
     final text = _descriptionController.text.trim();
-    if (text.isNotEmpty) {
-      context.read<AiJobBloc>().add(AnalyzeJobDescription(text));
+    if (text.length < _minDescriptionLength) {
+      setState(() {
+        _inputError = text.isEmpty
+            ? 'Paste a job description to analyze'
+            : 'Add a little more detail (at least $_minDescriptionLength '
+                'characters)';
+      });
+      return;
     }
+    setState(() => _inputError = null);
+    context.read<AiJobBloc>().add(AnalyzeJobDescription(text));
   }
 
   @override
@@ -261,7 +273,10 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
           // Mirrors the backend limit so oversized pastes are rejected before
           // the request is sent.
           maxLength: 20000,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => setState(() {
+            // Clear a stale error as soon as the user starts fixing the input.
+            if (_inputError != null) _inputError = null;
+          }),
           buildCounter:
               (
                 context, {
@@ -269,9 +284,11 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
                 required isFocused,
                 maxLength,
               }) => null,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Paste the full job description here...',
             alignLabelWithHint: true,
+            errorText: _inputError,
+            errorMaxLines: 2,
           ),
         ),
         if (isAnalyzing) ...[

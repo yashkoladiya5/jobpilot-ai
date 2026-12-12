@@ -92,15 +92,20 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
       );
     }
 
+    // Newest analyses first, independent of the order the API returned, so the
+    // most recent result is always the first thing the user sees.
+    final ordered = [...analyses]
+      ..sort((a, b) => b.analyzedAt.compareTo(a.analyzedAt));
+
     return RefreshIndicator(
       onRefresh: _onRefresh,
       child: ListView.builder(
         // Keep pull-to-refresh working even when the list is short.
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(top: 8, bottom: 20),
-        itemCount: analyses.length,
+        itemCount: ordered.length,
         itemBuilder: (context, index) {
-          final analysis = analyses[index];
+          final analysis = ordered[index];
           return _buildAnalysisCard(analysis);
         },
       ),

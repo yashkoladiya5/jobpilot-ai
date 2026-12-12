@@ -58,20 +58,42 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
+        // Selectable so users can copy the role title into an application or
+        // note without re-typing it.
+        SelectableText(
           analysis.displayTitle,
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          'Analyzed on ${DateFormat('MMM dd, yyyy').format(analysis.analyzedAt)}',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: 0.65),
-          ),
+        Row(
+          children: [
+            Icon(
+              Icons.schedule,
+              size: 13,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                'Analyzed on '
+                '${DateFormat('MMM dd, yyyy').format(analysis.analyzedAt)}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                ),
+              ),
+            ),
+            if (analysis.gapCount > 0)
+              Text(
+                '${analysis.gapCount} skill '
+                '${analysis.gapCount == 1 ? 'gap' : 'gaps'}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: AppColors.warning,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ],
         ),
         if (analysis.matchScore > 0) ...[
           const SizedBox(height: 24),

@@ -43,8 +43,19 @@ class JobAnalysis {
             : [],
       );
 
-  /// Whole-number match score suitable for direct display (0-100).
-  int get displayScore => matchScore.round();
+  /// Whole-number match score suitable for direct display (0-100). Clamped so
+  /// an out-of-range AI value cannot overflow score rings or progress bars.
+  int get displayScore {
+    if (!matchScore.isFinite) return 0;
+    return matchScore.clamp(0, 100).round();
+  }
+
+  /// Number of skills the posting expects that the resume does not list,
+  /// surfaced on list cards so gaps are visible before opening the detail.
+  int get gapCount => missingSkills.length;
+
+  /// True when the posting lists at least one required skill.
+  bool get hasRequiredSkills => requiredSkills.isNotEmpty;
 
   /// Combined must-have and nice-to-have skill list without duplicates.
   List<String> get allSkills => {

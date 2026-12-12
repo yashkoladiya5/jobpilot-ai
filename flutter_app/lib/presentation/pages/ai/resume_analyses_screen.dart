@@ -91,15 +91,20 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
       );
     }
 
+    // Newest analyses first, independent of the API's ordering, so a freshly
+    // generated analysis always appears at the top of the list.
+    final ordered = [...analyses]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
     return RefreshIndicator(
       onRefresh: _onRefresh,
       child: ListView.builder(
         // Keep pull-to-refresh working even when the list is short.
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(top: 8, bottom: 16),
-        itemCount: analyses.length,
+        itemCount: ordered.length,
         itemBuilder: (context, index) {
-          final analysis = analyses[index];
+          final analysis = ordered[index];
           return _buildAnalysisCard(analysis);
         },
       ),
