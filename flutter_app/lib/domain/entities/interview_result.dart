@@ -25,8 +25,34 @@ class InterviewResult {
         summary: json['summary'] as String,
       );
 
-  /// Whole-number score suitable for direct display (0-100).
-  int get displayScore => (overallScore * 100).round();
+  /// Whole-number score suitable for direct display (0-100), clamped so a
+  /// malformed AI payload cannot exceed the gauge's range.
+  int get displayScore {
+    final scaled = overallScore * 100;
+    if (!scaled.isFinite) return 0;
+    return scaled.clamp(0, 100).round();
+  }
+
+  /// Fraction (0.0–1.0) of tracked categories scoring at or above [threshold],
+  /// used for a "readiness" summary line.
+  double passedCategoryRatio([double threshold = 0.7]) {
+    if (categoryScores.isEmpty) return 0;
+    final passed =
+        categoryScores.values.where((value) => value >= threshold).length;
+    return passed / categoryScores.length;
+  }
+
+  /// Verdict label bucketing the overall score for result headers.
+  String get verdictLabel {
+    final score = displayScore;
+    if (score >= 85) return 'Outstanding';
+    if (score >= 70) return 'Strong performance';
+    if (score >= 50) return 'Promising';
+    return 'Needs practice';
+  }
+
+  /// True when the result lists at least one area to work on.
+  bool get hasImprovements => improvementAreas.isNotEmpty;
 
   /// The highest-scoring category, or null when no category scores exist.
   MapEntry<String, double>? get bestCategory {

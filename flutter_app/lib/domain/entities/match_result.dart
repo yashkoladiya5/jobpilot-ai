@@ -23,8 +23,38 @@ class MatchResult {
             List<String>.from(json['interviewRiskAreas'] as List),
       );
 
-  /// Whole-number score suitable for direct display (0-100).
-  int get displayScore => (matchScore * 100).round();
+  /// Whole-number score suitable for direct display (0-100). Clamped so an
+  /// out-of-range AI payload cannot overflow progress bars or badges.
+  int get displayScore {
+    final scaled = (matchScore * 100);
+    if (!scaled.isFinite) return 0;
+    return scaled.clamp(0, 100).round();
+  }
+
+  /// Ratio of the role's requirements the resume already covers (0.0–1.0),
+  /// or null when the backend reported no skills at all.
+  double? get coverageRatio {
+    final total = matchedSkills.length + missingSkills.length;
+    if (total == 0) return null;
+    return (matchedSkills.length / total).clamp(0.0, 1.0);
+  }
+
+  /// Display copy for [coverageRatio], e.g. "3 of 5 skills matched", or null
+  /// when there is nothing to compare.
+  String? get coverageLabel {
+    final total = matchedSkills.length + missingSkills.length;
+    if (total == 0) return null;
+    return '${matchedSkills.length} of $total skills matched';
+  }
+
+  /// True when there are actionable improvements to show in a checklist.
+  bool get hasImprovements => priorityImprovements.isNotEmpty;
+
+  /// Up to [limit] matched skills, for compact chip rows.
+  List<String> topMatchedSkills([int limit = 5]) {
+    if (limit <= 0) return const [];
+    return matchedSkills.take(limit).toList(growable: false);
+  }
 
   /// Verdict label bucketing the raw score for quick scanning.
   String get verdictLabel {

@@ -105,6 +105,33 @@ class CareerInsight {
     return skillGaps.take(limit).toList(growable: false);
   }
 
+  /// Change in career score between the most recent two history points, or
+  /// null when fewer than two points exist. Positive means improving.
+  double? get recentTrend {
+    if (history.length < 2) return null;
+    final sorted = [...history]..sort((a, b) => a.date.compareTo(b.date));
+    final delta = sorted.last.score - sorted[sorted.length - 2].score;
+    return delta.isFinite ? delta : null;
+  }
+
+  /// Signed display label for [recentTrend], e.g. "+4.2 pts" or "No change".
+  String get trendLabel {
+    final delta = recentTrend;
+    if (delta == null) return 'Not enough history';
+    if (delta.abs() < 0.05) return 'No change';
+    final rounded = delta.toStringAsFixed(1);
+    return delta > 0 ? '+$rounded pts' : '$rounded pts';
+  }
+
+  /// True when the career score is trending upward between recent points.
+  bool get isImproving => (recentTrend ?? 0) > 0;
+
+  /// Up to [limit] recommendations, most relevant first.
+  List<String> topRecommendations([int limit = 3]) {
+    if (limit <= 0) return const [];
+    return recommendations.take(limit).toList(growable: false);
+  }
+
   /// Coarse 0-100 score band label for badges and summaries.
   String get overallBand {
     final score = overallHealth;

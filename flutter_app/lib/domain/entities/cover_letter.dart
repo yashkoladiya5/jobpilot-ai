@@ -48,6 +48,20 @@ class CoverLetter {
   /// True when the letter was generated for a tracked job application.
   bool get hasJobLink => jobId != null && jobId!.trim().isNotEmpty;
 
+  /// True when the letter body has renderable content.
+  bool get hasBody => coverLetterText.trim().isNotEmpty;
+
+  /// Title-cased tone for display ("professional" -> "Professional").
+  String get displayTone {
+    final trimmed = tone.trim();
+    if (trimmed.isEmpty) return 'Professional';
+    return '${trimmed[0].toUpperCase()}${trimmed.substring(1).toLowerCase()}';
+  }
+
+  /// Letter body with leading/trailing blank lines removed, safe to render in
+  /// a preview pane without awkward gaps.
+  String get trimmedBody => coverLetterText.trim();
+
   /// Whole-word count of the letter body for quick quality checks.
   int get wordCount => coverLetterText
       .trim()

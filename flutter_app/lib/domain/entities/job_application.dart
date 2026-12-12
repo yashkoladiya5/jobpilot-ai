@@ -81,6 +81,30 @@ class JobApplication with _$JobApplication {
       status == ApplicationStatus.saved ||
       status == ApplicationStatus.applied ||
       status == ApplicationStatus.interview;
+
+  /// Company + role in one line for list rows, skipping blank segments so no
+  /// stray separators appear when either value is missing.
+  String get headerLabel {
+    final company = companyName.trim();
+    final title = role.trim();
+    if (company.isEmpty) return title;
+    if (title.isEmpty) return company;
+    return '$company · $title';
+  }
+
+  /// True when the application is stale: still open but untouched for more
+  /// than [days] days. Useful for nudging users to follow up.
+  bool isStale({int days = 14}) {
+    if (!isActionable) return false;
+    final last = updatedAt ?? appliedDate;
+    return DateTime.now().difference(last).inDays > days;
+  }
+
+  /// Ordinal round label for the UI, e.g. "Round 1" or "3 rounds".
+  String get interviewRoundsLabel {
+    if (interviewRounds <= 0) return 'No rounds yet';
+    return interviewRounds == 1 ? '1 round' : '$interviewRounds rounds';
+  }
 }
 
 /// Standardized enum representing all possible stages of a job application.
@@ -117,5 +141,23 @@ enum ApplicationStatus {
       if (status.value == normalized) return status;
     }
     return null;
+  }
+
+  /// A short human phrase for the status, used in sentence copy and toasts.
+  String get actionLabel {
+    switch (this) {
+      case ApplicationStatus.saved:
+        return 'mark as applied';
+      case ApplicationStatus.applied:
+        return 'move to interview';
+      case ApplicationStatus.interview:
+        return 'record an offer';
+      case ApplicationStatus.offer:
+        return 'archive offer';
+      case ApplicationStatus.rejected:
+        return 'reopen application';
+      case ApplicationStatus.withdrawn:
+        return 'reopen application';
+    }
   }
 }
