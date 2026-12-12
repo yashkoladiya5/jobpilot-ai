@@ -568,7 +568,12 @@ export const getAccountActivityDigest = asyncHandler(async (req: Request, res: R
 
 export const getPasswordExpiryReminder = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const rotationDays = parsePositiveIntOrThrow(req.query.rotationDays, 90, "rotationDays must be a positive integer");
+  // Bound the reminder window to one year; larger values add no value and
+  // would scan an unnecessarily long history.
+  const rotationDays = Math.min(
+    parsePositiveIntOrThrow(req.query.rotationDays, 90, "rotationDays must be a positive integer"),
+    365
+  );
 
   const result = await authService.getPasswordExpiryReminder(userId, rotationDays);
   ok(res, "Password expiry reminder generated", result);

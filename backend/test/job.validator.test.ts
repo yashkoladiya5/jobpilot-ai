@@ -90,3 +90,33 @@ describe("Job Validators Unit Tests", () => {
     );
   });
 });
+
+describe("Job List Date Filter Validation", () => {
+  it("accepts empty or ordered ISO dates", () => {
+    assert.equal(
+      jobListQuerySchema.safeParse({ query: { dateFrom: "", dateTo: "" } })
+        .success,
+      true
+    );
+    assert.equal(
+      jobListQuerySchema.safeParse({
+        query: { dateFrom: "2026-01-01", dateTo: "2026-02-01" },
+      }).success,
+      true
+    );
+  });
+
+  it("rejects unparseable dates and inverted ranges", () => {
+    assert.equal(
+      jobListQuerySchema.safeParse({ query: { dateFrom: "not-a-date" } })
+        .success,
+      false
+    );
+    assert.equal(
+      jobListQuerySchema.safeParse({
+        query: { dateFrom: "2026-02-01", dateTo: "2026-01-01" },
+      }).success,
+      false
+    );
+  });
+});

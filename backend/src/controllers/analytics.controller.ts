@@ -319,7 +319,12 @@ export const getResponseTimeBenchmark = asyncHandler(async (req: Request, res: R
 
 export const getMonthlyFunnelTrend = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const months = parsePositiveIntOrThrow(req.query.months, 3, "months must be a positive integer");
+  // Keep direct controller calls bounded even when the route schema is
+  // bypassed (defense in depth).
+  const months = Math.min(
+    parsePositiveIntOrThrow(req.query.months, 3, "months must be a positive integer"),
+    24
+  );
 
   const result = await analyticsService.getMonthlyFunnelTrend(userId, months);
   ok(res, "Monthly funnel trend generated successfully", result);

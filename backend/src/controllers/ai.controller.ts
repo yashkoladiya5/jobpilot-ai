@@ -202,7 +202,12 @@ export const getMatchResult = asyncHandler(async (req: Request, res: Response) =
 
 export const getTopMatches = asyncHandler(async (req: Request, res: Response) => {
   await withIdParam(req, res, "resumeId", "Top matches fetched successfully", async (userId, resumeId) => {
-    const parsedLimit = parsePositiveIntOrThrow(req.query.limit, 5, "limit must be a positive integer");
+    // Cap the page size so a single request cannot ask the service to
+    // serialize an unbounded number of matches.
+    const parsedLimit = Math.min(
+      parsePositiveIntOrThrow(req.query.limit, 5, "limit must be a positive integer"),
+      50
+    );
     return matchingService.getTopMatchesForResume(resumeId, userId, parsedLimit);
   });
 });
