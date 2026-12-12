@@ -292,6 +292,17 @@ class _MatchingScreenState extends State<MatchingScreen> {
                               ),
                             ),
                             const SizedBox(height: 4),
+                            if (result.coverageLabel != null) ...[
+                              Text(
+                                result.coverageLabel!,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurface
+                                      .withValues(alpha: 0.55),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                            ],
                             Text(
                               'Match Score',
                               style: theme.textTheme.bodySmall?.copyWith(

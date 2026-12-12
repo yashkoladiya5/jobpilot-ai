@@ -480,14 +480,29 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          Text(
-                            '${_answerController.text.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).length} words',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurface.withValues(alpha: 0.55),
-                            ),
+                          Builder(
+                            builder: (context) {
+                              final words = _answerController.text
+                                  .trim()
+                                  .split(RegExp(r'\s+'))
+                                  .where((s) => s.isNotEmpty)
+                                  .length;
+                              // Nudge toward a substantive answer: interview
+                              // feedback is noticeably better past ~40 words.
+                              final tooShort = words > 0 && words < 40;
+                              return Text(
+                                tooShort
+                                    ? '$words words · aim for 40+'
+                                    : '$words words',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: tooShort ? 0.8 : 0.55),
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),
