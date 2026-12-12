@@ -176,7 +176,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
               const SizedBox(width: 8),
               Badge(
                 isLabelVisible: activeFiltersCount > 0,
-                label: Text('$activeFiltersCount'),
+                label: Text(activeFiltersCount > 9 ? '9+' : '$activeFiltersCount'),
                 child: IconButton.filledTonal(
                   icon: const Icon(Icons.tune),
                   tooltip: 'Filter options',

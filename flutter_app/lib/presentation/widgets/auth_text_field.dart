@@ -28,6 +28,7 @@ class AuthTextField extends StatelessWidget {
   final bool readOnly;
   final VoidCallback? onTap;
   final TextAlign textAlign;
+  final EdgeInsets scrollPadding;
 
   const AuthTextField({
     super.key,
@@ -57,6 +58,7 @@ class AuthTextField extends StatelessWidget {
     this.readOnly = false,
     this.onTap,
     this.textAlign = TextAlign.start,
+    this.scrollPadding = const EdgeInsets.only(bottom: 120),
   });
 
   @override
@@ -77,6 +79,7 @@ class AuthTextField extends StatelessWidget {
       readOnly: readOnly,
       onTap: onTap,
       textAlign: textAlign,
+      scrollPadding: scrollPadding,
       autovalidateMode: autovalidateMode,
       textCapitalization: textCapitalization,
       autofillHints: autofillHints,

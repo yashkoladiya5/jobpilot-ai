@@ -47,10 +47,11 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             tooltip: 'Edit job',
             onPressed: () {
               final state = context.read<JobBloc>().state;
-              if (state is JobDetailLoaded) {
+              final job = state is JobDetailLoaded ? state.job : _lastLoadedJob;
+              if (job != null) {
                 context.push(
-                  '${AppConstants.jobsRoute}/${state.job.id}/edit',
-                  extra: state.job,
+                  '${AppConstants.jobsRoute}/${job.id}/edit',
+                  extra: job,
                 );
               }
             },

@@ -81,8 +81,13 @@ class _EditJobScreenState extends State<EditJobScreen> {
         ],
       ),
     );
-    if (id != null && id.isNotEmpty) {
-      setState(() => _resumeId = id);
+    final trimmedId = id?.trim() ?? '';
+    if (trimmedId.isNotEmpty && trimmedId.length <= 64) {
+      setState(() => _resumeId = trimmedId);
+    } else if (trimmedId.isNotEmpty && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('That resume ID does not look valid.')),
+      );
     }
     controller.dispose();
   }
@@ -91,19 +96,6 @@ class _EditJobScreenState extends State<EditJobScreen> {
     if (_submitRequested) return;
     if (!_formKey.currentState!.validate()) return;
 
-    final jobUrl = _jobUrlController.text.trim();
-    final urlError = Validators.url(jobUrl);
-    if (urlError != null) {
-      // Keep the form submit-able: the request never left the device.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(urlError),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
     _submitRequested = true;
 
     final params = UpdateJobParams(
@@ -261,9 +253,11 @@ class _EditJobScreenState extends State<EditJobScreen> {
             OutlinedButton.icon(
               onPressed: _pickResume,
               icon: const Icon(Icons.upload_file),
-              label: Text(_resumeId != null
-                  ? 'Resume: $_resumeId'
-                  : 'Attach Resume (optional)'),
+              label: Text(
+                _resumeId != null
+                    ? 'Resume: ${_shortResumeId(_resumeId!)}'
+                    : 'Attach Resume (optional)',
+              ),
             ),
             const SizedBox(height: 24),
             ElevatedButton(
@@ -286,4 +280,11 @@ class _EditJobScreenState extends State<EditJobScreen> {
   }
 
   String _statusLabel(ApplicationStatus status) => status.label;
+
+  /// Keeps long resume IDs readable inside the attachment button.
+  String _shortResumeId(String id) {
+    final trimmed = id.trim();
+    if (trimmed.length <= 12) return trimmed;
+    return '${trimmed.substring(0, 8)}…${trimmed.substring(trimmed.length - 3)}';
+  }
 }

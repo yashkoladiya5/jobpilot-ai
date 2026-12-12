@@ -65,8 +65,13 @@ class _AddJobScreenState extends State<AddJobScreen> {
         ],
       ),
     );
-    if (id != null && id.isNotEmpty) {
-      setState(() => _resumeId = id);
+    final trimmedId = id?.trim() ?? '';
+    if (trimmedId.isNotEmpty && trimmedId.length <= 64) {
+      setState(() => _resumeId = trimmedId);
+    } else if (trimmedId.isNotEmpty && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('That resume ID does not look valid.')),
+      );
     }
     controller.dispose();
   }
@@ -75,19 +80,6 @@ class _AddJobScreenState extends State<AddJobScreen> {
     if (_submitRequested) return;
     if (!_formKey.currentState!.validate()) return;
 
-    final urlText = _jobUrlController.text.trim();
-    final urlError = Validators.url(urlText);
-    if (urlError != null) {
-      // Do not latch the in-flight flag here: the request is never sent, so
-      // leaving it set would block every later submit attempt.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(urlError),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
-      return;
-    }
     _submitRequested = true;
 
     final params = CreateJobParams(
