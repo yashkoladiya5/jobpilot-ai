@@ -29,6 +29,12 @@ class AuthTextField extends StatelessWidget {
   final VoidCallback? onTap;
   final TextAlign textAlign;
   final EdgeInsets scrollPadding;
+  final bool showCursor;
+  final TextDirection? textDirection;
+  final String? errorText;
+
+  /// When true, appends a trailing clear button while the field has text.
+  final bool showClearButton;
 
   const AuthTextField({
     super.key,
@@ -59,7 +65,32 @@ class AuthTextField extends StatelessWidget {
     this.onTap,
     this.textAlign = TextAlign.start,
     this.scrollPadding = const EdgeInsets.only(bottom: 120),
+    this.showCursor = true,
+    this.textDirection,
+    this.errorText,
+    this.showClearButton = false,
   });
+
+  /// Combines an explicit [suffixIcon] with an optional clear button so a
+  /// password reveal toggle and a clear affordance can coexist.
+  Widget? _buildSuffixIcon() {
+    final clear = showClearButton && enabled && !readOnly
+        ? IconButton(
+            icon: const Icon(Icons.close, size: 18),
+            tooltip: 'Clear',
+            onPressed: () {
+              controller.clear();
+              onChanged?.call('');
+            },
+          )
+        : null;
+    if (suffixIcon == null) return clear;
+    if (clear == null) return suffixIcon;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [clear, suffixIcon!],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,15 +131,18 @@ class AuthTextField extends StatelessWidget {
               required isFocused,
               maxLength,
             }) => null,
+      textDirection: textDirection,
+      showCursor: showCursor,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
         helperText: helperText,
+        errorText: errorText,
         // Validation messages can wrap to two lines instead of being clipped
         // on narrow phones.
         errorMaxLines: 2,
         prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
-        suffixIcon: suffixIcon,
+        suffixIcon: _buildSuffixIcon(),
       ),
     );
   }
