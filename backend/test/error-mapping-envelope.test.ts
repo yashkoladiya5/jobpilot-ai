@@ -1,0 +1,60 @@
+import test, { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { ApiError } from "../src/utils/ApiError";
+import { retryHintsFor, statusCodeFor } from "../src/utils/errorMapping";
+import { successEnvelope, paginatedEnvelope } from "../src/utils/envelope";
+
+describe("errorMapping helpers", () => {
+  it("statusCodeFor returns ApiError status and 500 for unknown errors", () => {
+    assert.equal(statusCodeFor(ApiError.notFound("x")), 404);
+    assert.equal(statusCodeFor(new Error("boom")), 500);
+    assert.equal(statusCodeFor("string"), 500);
+  });
+
+  it("retryHintsFor marks rate limits retryable with backoff", () => {
+    const hints = retryHintsFor(ApiError.tooManyRequests("slow down"));
+    assert.equal(hints.retryable, true);
+    assert.equal(hints.retryAfterSeconds, 30);
+  });
+
+  it("retryHintsFor prefers an explicit retry-after and floors it", () => {
+    const hints = retryHintsFor(ApiError.tooManyRequests("slow"), 12.9);
+    assert.equal(hints.retryAfterSeconds, 12);
+  });
+
+  it("retryHintsFor ignores invalid explicit values", () => {
+    const hints = retryHintsFor(ApiError.badGateway(), Number.NaN);
+    assert.equal(hints.retryAfterSeconds, 10);
+  });
+
+  it("retryHintsFor marks validation errors as not retryable", () => {
+    const hints = retryHintsFor(ApiError.badRequest("bad"));
+    assert.equal(hints.retryable, false);
+    assert.equal(hints.retryAfterSeconds, null);
+  });
+});
+
+describe("envelope helpers", () => {
+  it("successEnvelope wraps data with the standard shape", () => {
+    const env = successEnvelope({ id: 1 }, "Created");
+    assert.deepEqual(env, {
+      success: true,
+      message: "Created",
+      data: { id: 1 },
+      errors: null,
+    });
+  });
+
+  it("paginatedEnvelope computes totalPages and clamps a zero limit", () => {
+    const env = paginatedEnvelope([1, 2, 3], { page: 1, limit: 0, total: 3 });
+    assert.equal(env.data?.pagination.limit, 1);
+    assert.equal(env.data?.pagination.totalPages, 3);
+  });
+
+  it("paginatedEnvelope round-trips items and total pages", () => {
+    const env = paginatedEnvelope(["a", "b"], { page: 2, limit: 2, total: 5 });
+    assert.equal(env.data?.pagination.totalPages, 3);
+    assert.equal(env.data?.pagination.page, 2);
+    assert.deepEqual(env.data?.items, ["a", "b"]);
+  });
+});
