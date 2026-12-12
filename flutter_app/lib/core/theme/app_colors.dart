@@ -73,6 +73,18 @@ class AppColors {
   static const Color withdrawnStrong = Color(0xFF512DA8);
   static const Color darkWithdrawn = Color(0xFFB39DDB);
 
+  // Tinted confirmation/notice surfaces for success and informational
+  // banners. The on* values are chosen for WCAG AA contrast against their own
+  // container in the matching brightness.
+  static const Color successBanner = Color(0xFFEDF7EE);
+  static const Color darkSuccessBanner = Color(0xFF17351C);
+  static const Color onSuccessBanner = Color(0xFF1B5E20);
+  static const Color onDarkSuccessBanner = Color(0xFFB9E8BC);
+  static const Color noticeBanner = Color(0xFFEFF6FF);
+  static const Color darkNoticeBanner = Color(0xFF10233A);
+  static const Color onNoticeBanner = Color(0xFF0D47A1);
+  static const Color onDarkNoticeBanner = Color(0xFFAECBFA);
+
   // Muted foreground aliases and low-emphasis overlays.
   static const Color textMuted = Color(0xFF9E9E9E);
   static const Color darkTextMuted = Color(0xFF8B939C);
@@ -113,4 +125,30 @@ class AppColors {
     end: Alignment.bottomRight,
     colors: [secondary, secondaryLight],
   );
+
+  /// Neutral fade used behind section headers and dialog scroll edges so
+  /// content dissolves into the surface instead of ending at a hard line.
+  static const LinearGradient surfaceFade = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x00FFFFFF), Color(0x00FFFFFF)],
+  );
+
+  /// Returns the page background for the active [brightness]; keeps
+  /// ad-hoc `isDark ? a : b` pairs out of screens.
+  static Color backgroundFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkBackground : background;
+
+  /// Returns the card/surface fill for the active [brightness].
+  static Color surfaceFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkSurface : surface;
+
+  /// Returns the primary text color with the correct contrast per [brightness].
+  static Color textPrimaryFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkTextPrimary : textPrimary;
+
+  /// Returns the secondary text color with the correct contrast per
+  /// [brightness], used for helper copy and metadata rows.
+  static Color textSecondaryFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkTextSecondary : textSecondary;
 }

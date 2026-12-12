@@ -1,10 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 
 /// A centralized class for defining the application's overall theme and styling.
 class AppTheme {
   AppTheme._();
+
+  /// Shared corner radius scale so cards, sheets and chips never drift apart.
+  static const double radiusSmall = 8;
+  static const double radiusMedium = 12;
+  static const double radiusLarge = 16;
+
+  /// Tappable controls must remain at least 48dp tall on both platforms for
+  /// comfortable touch targets. Buttons use it as their minimum height.
+  static const double minTouchTarget = 48;
+
+  /// Overlay style for status bars and navigation bars, keyed to brightness so
+  /// icons stay legible over the tinted app bars in both themes.
+  static const SystemUiOverlayStyle lightOverlay = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: AppColors.surface,
+    systemNavigationBarIconBrightness: Brightness.dark,
+  );
+
+  static const SystemUiOverlayStyle darkOverlay = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: AppColors.darkSurface,
+    systemNavigationBarIconBrightness: Brightness.light,
+  );
+
+  /// Boolean alias exposed to [MaterialApp.debugShowCheckedModeBanner] callers
+  /// that want to hide the banner in release builds.
+  static bool get showDebugBanner => const bool.fromEnvironment('dart.vm.product');
 
   /// Retrieves the default light theme configuration for the application.
   static ThemeData get lightTheme {

@@ -33,6 +33,40 @@ class ShimmerPlaceholder extends StatelessWidget {
         borderRadius = 0,
         shape = BoxShape.circle;
 
+  /// A headline-then-caption pair used at the top of skeleton cards.
+  const ShimmerPlaceholder.heading({super.key})
+      : width = 180,
+        height = 18,
+        borderRadius = 8,
+        shape = BoxShape.rectangle;
+
+  /// A short metadata line (dates, tags) that sits under a heading.
+  const ShimmerPlaceholder.meta({super.key})
+      : width = 96,
+        height = 12,
+        borderRadius = 6,
+        shape = BoxShape.rectangle;
+
+  /// Builds a vertical list of [count] full-width placeholder lines with
+  /// consistent gaps, so list skeletons share one spacing convention.
+  static Widget lines({
+    int count = 3,
+    double height = 14,
+    double spacing = 10,
+    double width = double.infinity,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var index = 0; index < count; index++) ...[
+          if (index > 0) SizedBox(height: spacing),
+          ShimmerPlaceholder(width: width, height: height),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

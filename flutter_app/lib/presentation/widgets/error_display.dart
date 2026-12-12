@@ -68,6 +68,43 @@ class ErrorDisplay extends StatelessWidget {
     );
   }
 
+  factory ErrorDisplay.aiUnavailable({VoidCallback? onRetry}) {
+    return ErrorDisplay(
+      icon: Icons.auto_awesome_outlined,
+      title: 'AI is taking a break',
+      message:
+          'The AI service could not finish this request. Please retry in a moment.',
+      onRetry: onRetry,
+    );
+  }
+
+  factory ErrorDisplay.rateLimited({VoidCallback? onRetry}) {
+    return ErrorDisplay(
+      icon: Icons.schedule_outlined,
+      title: 'Too many requests',
+      message:
+          'You are moving fast! Wait a moment before trying this action again.',
+      actionLabel: onRetry != null ? 'Retry' : null,
+      onRetry: onRetry,
+    );
+  }
+
+  factory ErrorDisplay.validation({
+    String? message,
+    String? secondaryActionLabel,
+    VoidCallback? onSecondaryAction,
+  }) {
+    return ErrorDisplay(
+      icon: Icons.rule_outlined,
+      title: 'Check your input',
+      message: (message?.trim().isNotEmpty ?? false)
+          ? message!.trim()
+          : 'Some of the details look off. Review the highlighted fields.',
+      secondaryActionLabel: secondaryActionLabel,
+      onSecondaryAction: onSecondaryAction,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

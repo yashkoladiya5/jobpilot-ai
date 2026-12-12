@@ -102,6 +102,40 @@ class EmptyState extends StatelessWidget {
     );
   }
 
+  static EmptyState noAnalyses({VoidCallback? onAnalyze}) {
+    return EmptyState(
+      icon: Icons.insights_outlined,
+      message: 'No analyses yet',
+      subtitle:
+          'Run an AI analysis on a resume or job description to see results here',
+      actionLabel: onAnalyze != null ? 'Run Analysis' : null,
+      actionIcon: onAnalyze != null ? Icons.auto_awesome : null,
+      onAction: onAnalyze,
+    );
+  }
+
+  static EmptyState noMatches({VoidCallback? onStart}) {
+    return EmptyState(
+      icon: Icons.compare_arrows_rounded,
+      message: 'No matches run yet',
+      subtitle:
+          'Compare a resume against a job posting to see how well you fit',
+      actionLabel: onStart != null ? 'Match a Resume' : null,
+      onAction: onStart,
+    );
+  }
+
+  static EmptyState noJobsFound({VoidCallback? onClearFilters}) {
+    return EmptyState(
+      icon: Icons.filter_alt_off_outlined,
+      message: 'No jobs match these filters',
+      subtitle: 'Try widening the status range or clearing your filters',
+      actionLabel: onClearFilters != null ? 'Clear Filters' : null,
+      actionIcon: onClearFilters != null ? Icons.filter_alt_off : null,
+      onAction: onClearFilters,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
