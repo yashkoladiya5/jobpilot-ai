@@ -122,23 +122,6 @@ extension ApplicationStatusExtensions on ApplicationStatus {
     }
   }
 
-  Color get color {
-    switch (this) {
-      case ApplicationStatus.saved:
-        return AppColors.neutral700;
-      case ApplicationStatus.applied:
-        return AppColors.primary;
-      case ApplicationStatus.interview:
-        return AppColors.warningStrong;
-      case ApplicationStatus.offer:
-        return AppColors.successStrong;
-      case ApplicationStatus.rejected:
-        return AppColors.errorStrong;
-      case ApplicationStatus.withdrawn:
-        return AppColors.withdrawnStrong;
-    }
-  }
-
   bool get isCompleted {
     return this == ApplicationStatus.offer ||
         this == ApplicationStatus.rejected ||

@@ -316,7 +316,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
           cmp = a.companyName.compareTo(b.companyName);
           break;
         case 'status':
-          cmp = a.status.name.compareTo(b.status.name);
+          cmp = a.status.index.compareTo(b.status.index);
           break;
         default:
           cmp = a.appliedDate.compareTo(b.appliedDate);
@@ -388,7 +388,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.only(right: 24),
                 color: theme.colorScheme.error,
-                child: const Icon(Icons.delete, color: Colors.white),
+                child: Icon(Icons.delete, color: theme.colorScheme.onError),
               ),
               confirmDismiss: (direction) async {
                 // Swipe-to-delete is destructive; require confirmation.

@@ -31,6 +31,10 @@ class StatsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final onSurface = theme.colorScheme.onSurface;
+    final isDark = theme.brightness == Brightness.dark;
+    final deltaColor = deltaPositive
+        ? (isDark ? AppColors.darkSuccess : AppColors.success)
+        : (isDark ? AppColors.errorLight : AppColors.error);
     return Tooltip(
       message: tooltipMessage ?? label,
       waitDuration: const Duration(milliseconds: 500),
@@ -103,9 +107,7 @@ class StatsCard extends StatelessWidget {
                                 ? Icons.trending_up_rounded
                                 : Icons.trending_down_rounded,
                             size: 14,
-                            color: deltaPositive
-                                ? AppColors.success
-                                : AppColors.error,
+                            color: deltaColor,
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -117,9 +119,7 @@ class StatsCard extends StatelessWidget {
                             semanticsLabel:
                                 '${deltaPositive ? 'Up' : 'Down'} $delta',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: deltaPositive
-                                  ? AppColors.success
-                                  : AppColors.error,
+                              color: deltaColor,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

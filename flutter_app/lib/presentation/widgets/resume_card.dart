@@ -66,7 +66,7 @@ class ResumeCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                if (isPrimary) _buildPrimaryBadge(theme) else _buildActions(),
+                if (isPrimary) _buildPrimaryBadge(theme) else _buildActions(theme),
               ],
             ),
           ),
@@ -77,9 +77,12 @@ class ResumeCard extends StatelessWidget {
 
   /// Only renders actions that actually have a handler, so a read-only card
   /// never shows disabled-looking icon buttons that do nothing when tapped.
-  Widget _buildActions() {
+  Widget _buildActions(ThemeData theme) {
     final hasSetPrimary = onSetPrimary != null || onTap != null;
     if (!hasSetPrimary && onDelete == null) return const SizedBox.shrink();
+    final isDark = theme.brightness == Brightness.dark;
+    final warningColor = isDark ? AppColors.darkWarning : AppColors.warning;
+    final errorColor = isDark ? AppColors.errorLight : AppColors.error;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -87,14 +90,14 @@ class ResumeCard extends StatelessWidget {
           IconButton(
             onPressed: onSetPrimary ?? onTap,
             icon: const Icon(Icons.star_border),
-            color: AppColors.warning,
+            color: warningColor,
             tooltip: 'Set as primary',
           ),
         if (onDelete != null)
           IconButton(
             onPressed: onDelete,
             icon: const Icon(Icons.delete_outline),
-            color: AppColors.error,
+            color: errorColor,
             tooltip: 'Delete resume',
           ),
       ],
@@ -102,42 +105,47 @@ class ResumeCard extends StatelessWidget {
   }
 
   Widget _buildFileIcon(bool isPdf, ThemeData theme) {
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = isPdf
+        ? (isDark ? AppColors.errorLight : AppColors.error)
+        : theme.colorScheme.primary;
     return Container(
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: isPdf
-            ? AppColors.error.withValues(alpha: 0.1)
-            : AppColors.primary.withValues(alpha: 0.1),
+        color: accent.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Icon(
         isPdf ? Icons.picture_as_pdf : Icons.description_outlined,
-        color: isPdf ? AppColors.error : AppColors.primary,
+        color: accent,
         size: 24,
       ),
     );
   }
 
   Widget _buildPrimaryBadge(ThemeData theme) {
+    final successColor = theme.brightness == Brightness.dark
+        ? AppColors.darkSuccess
+        : AppColors.successStrong;
     return Tooltip(
       message: 'This resume will be used as default for applications',
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: AppColors.success.withValues(alpha: 0.1),
+          color: successColor.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
+          border: Border.all(color: successColor.withValues(alpha: 0.3)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.check_circle, size: 14, color: AppColors.success),
+            Icon(Icons.check_circle, size: 14, color: successColor),
             const SizedBox(width: 4),
             Text(
               'Primary',
               style: theme.textTheme.labelSmall?.copyWith(
-                color: AppColors.success,
+                color: successColor,
                 fontWeight: FontWeight.w600,
               ),
             ),

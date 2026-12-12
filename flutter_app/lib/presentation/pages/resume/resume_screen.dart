@@ -275,12 +275,12 @@ class _ResumeScreenState extends State<ResumeScreen> {
               padding: const EdgeInsets.only(right: 24),
               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               decoration: BoxDecoration(
-                color: AppColors.error,
+                color: Theme.of(context).colorScheme.error,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.delete_outline,
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.onError,
                 size: 28,
                 semanticLabel: 'Delete',
               ),
