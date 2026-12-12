@@ -1,0 +1,44 @@
+/**
+ * Pagination offset math shared by list endpoints. Kept pure so the guard
+ * rails (never page 0, never a zero/negative limit) can be unit-tested without
+ * a database.
+ */
+export interface PageWindow {
+  page: number;
+  limit: number;
+  skip: number;
+  take: number;
+}
+
+/**
+ * Computes a Prisma-style `skip`/`take` window from 1-based `page` and a
+ * `limit`. Non-finite or out-of-range inputs are clamped: page is at least 1,
+ * limit is within [1, maxLimit], so a caller can never request an unbounded
+ * query or a negative offset.
+ */
+export const pageWindow = (
+  page: number,
+  limit: number,
+  maxLimit = 100
+): PageWindow => {
+  const safeMax = Number.isFinite(maxLimit) && maxLimit > 0 ? Math.floor(maxLimit) : 100;
+  const safePage =
+    Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
+  const safeLimit =
+    Number.isFinite(limit) && limit >= 1
+      ? Math.min(safeMax, Math.floor(limit))
+      : Math.min(safeMax, 20);
+  return {
+    page: safePage,
+    limit: safeLimit,
+    skip: (safePage - 1) * safeLimit,
+    take: safeLimit,
+  };
+};
+
+/** Total page count for `total` rows at `limit` per page (minimum 1). */
+export const totalPages = (total: number, limit: number): number => {
+  if (!Number.isFinite(total) || total <= 0) return 1;
+  if (!Number.isFinite(limit) || limit <= 0) return 1;
+  return Math.ceil(total / limit);
+};

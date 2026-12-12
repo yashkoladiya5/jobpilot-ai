@@ -4,6 +4,7 @@ import { getUserId } from "../middleware/auth";
 import { parsePositiveIntOrThrow } from "../utils/numbers";
 import { ApiError } from "../utils/ApiError";
 import { DashboardService } from "../services/dashboard.service";
+import { applyNoStore } from "../utils/cache";
 
 /**
  * Controller for Dashboard operations.
@@ -11,8 +12,12 @@ import { DashboardService } from "../services/dashboard.service";
  */
 const dashboardService = new DashboardService();
 
-/** Uniform success envelope: 200 for successful operations. */
+/**
+ * Uniform success envelope: 200 for successful operations. Dashboard data is
+ * per-user and time-sensitive, so it must never be served from a shared cache.
+ */
 const ok = (res: Response, message: string, data: unknown): void => {
+  applyNoStore(res);
   res.status(200).json({ success: true, message, data });
 };
 

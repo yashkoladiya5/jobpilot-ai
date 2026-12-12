@@ -3,6 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler";
 import { getUserId } from "../middleware/auth";
 import { ApiError } from "../utils/ApiError";
 import { CoverLetterService } from "../services/ai/cover-letter.service";
+import { applyNoStore } from "../utils/cache";
 
 /**
  * Controller for Cover Letter operations.
@@ -10,13 +11,18 @@ import { CoverLetterService } from "../services/ai/cover-letter.service";
  */
 const coverLetterService = new CoverLetterService();
 
-/** Uniform success envelope: 200 for successful operations. */
+/**
+ * Uniform success envelope: 200 for successful operations. Cover letters are
+ * private per-user content, so every response is marked non-cacheable.
+ */
 const ok = (res: Response, message: string, data: unknown): void => {
+  applyNoStore(res);
   res.status(200).json({ success: true, message, data });
 };
 
 /** Uniform success envelope: 201 for successful operations. */
 const created = (res: Response, message: string, data: unknown): void => {
+  applyNoStore(res);
   res.status(201).json({ success: true, message, data });
 };
 
