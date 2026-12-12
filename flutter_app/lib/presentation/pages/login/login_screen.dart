@@ -94,6 +94,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               );
             },
+            // A state reset (for example after a silent token failure) must
+            // re-enable the button; otherwise the form stays disabled even
+            // though no request is in flight.
+            unauthenticated: (_) {
+              if (mounted && _isSubmitting) {
+                setState(() => _isSubmitting = false);
+              }
+            },
           );
         },
         builder: (context, state) {

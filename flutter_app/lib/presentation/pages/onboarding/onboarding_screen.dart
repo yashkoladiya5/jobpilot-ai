@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
-import 'package:jobpilot_ai/core/theme/app_colors.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -70,14 +69,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     title: 'Track Every Application',
                     description:
                         'Keep track of jobs, resumes, and applications all in one place with powerful AI insights.',
-                    color: AppColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   _buildPage(
                     icon: Icons.auto_awesome,
                     title: 'AI That Helps You Get Hired',
                     description:
                         'Analyze your resume, match with jobs, and ace your interviews with AI guidance tailored to your career goals.',
-                    color: AppColors.secondary,
+                    color: Theme.of(context).colorScheme.secondary,
                   ),
                   _buildLastPage(),
                 ],
@@ -144,13 +143,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     required Color color,
   }) {
     final theme = Theme.of(context);
-    final bool isDark = theme.brightness == Brightness.dark;
-    final Color titleColor = isDark
-        ? AppColors.darkTextPrimary
-        : Theme.of(context).colorScheme.onSurface;
-    final Color bodyColor = isDark
-        ? AppColors.darkTextSecondary
-        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65);
+    final Color titleColor = theme.colorScheme.onSurface;
+    final Color bodyColor =
+        theme.colorScheme.onSurface.withValues(alpha: 0.65);
 
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
@@ -207,13 +202,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 width: 140,
                 height: 140,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight.withValues(alpha: 0.1),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(32),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.rocket_launch,
                   size: 64,
-                  color: AppColors.primaryLight,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
               const SizedBox(height: 40),

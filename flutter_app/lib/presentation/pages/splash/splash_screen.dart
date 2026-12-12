@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
-import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/presentation/bloc/auth/auth_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/auth/auth_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/auth/auth_state.dart';
@@ -76,10 +75,10 @@ class _SplashScreenState extends State<SplashScreen>
                     final logo = Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.work_history_rounded,
                           size: 84,
-                          color: AppColors.primary,
+                          color: theme.colorScheme.primary,
                           semanticLabel: 'JobPilot AI logo',
                         ),
                         const SizedBox(height: 20),
@@ -88,15 +87,15 @@ class _SplashScreenState extends State<SplashScreen>
                           style: Theme.of(context).textTheme.headlineMedium
                               ?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
+                                color: theme.colorScheme.primary,
                               ),
                         ),
                       ],
                     );
                     if (reduceMotion) return logo;
                     return Shimmer.fromColors(
-                      baseColor: AppColors.primary.withValues(alpha: 0.3),
-                      highlightColor: AppColors.primary,
+                      baseColor: theme.colorScheme.primary.withValues(alpha: 0.3),
+                      highlightColor: theme.colorScheme.primary,
                       child: logo,
                     );
                   },

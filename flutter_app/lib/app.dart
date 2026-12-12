@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
@@ -107,16 +108,35 @@ class _JobPilotAppState extends State<JobPilotApp> {
       ],
       child: MaterialApp.router(
         title: 'JobPilot AI',
-        builder: (context, child) => MediaQuery(
-          // Clamp large system font scaling instead of forcing 1.0 so users
-          // keep some accessibility scaling without breaking dense layouts.
-          data: MediaQuery.of(context).copyWith(
-            textScaler: MediaQuery.textScalerOf(
-              context,
-            ).clamp(minScaleFactor: 0.9, maxScaleFactor: 1.5),
-          ),
-          child: child!,
-        ),
+        builder: (context, child) {
+          // Status and navigation bar icons must follow the active theme;
+          // dark icons on a dark background are unreadable.
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness:
+                  isDark ? Brightness.light : Brightness.dark,
+              statusBarBrightness:
+                  isDark ? Brightness.dark : Brightness.light,
+              systemNavigationBarColor: Colors.transparent,
+              systemNavigationBarIconBrightness:
+                  isDark ? Brightness.light : Brightness.dark,
+              systemNavigationBarContrastEnforced: false,
+            ),
+            child: MediaQuery(
+              // Clamp large system font scaling instead of forcing 1.0 so
+              // users keep some accessibility scaling without breaking
+              // dense layouts.
+              data: MediaQuery.of(context).copyWith(
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(minScaleFactor: 0.9, maxScaleFactor: 1.5),
+              ),
+              child: child!,
+            ),
+          );
+        },
         debugShowCheckedModeBanner: false,
         // Match the SDK/theme transition instead of snapping between themes.
         themeAnimationDuration: reduceMotion

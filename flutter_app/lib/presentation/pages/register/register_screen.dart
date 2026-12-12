@@ -278,32 +278,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (_password.isEmpty) return const SizedBox.shrink();
 
     final strength = Validators.passwordStrength(_password);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     Color strengthColor;
     String strengthLabel;
     switch (strength) {
       case 1:
-        strengthColor = AppColors.error;
+        strengthColor = isDark ? AppColors.errorLight : AppColors.error;
         strengthLabel = 'Weak';
         break;
       case 2:
-        strengthColor = AppColors.warning;
+        strengthColor = isDark ? AppColors.darkWarning : AppColors.warning;
         strengthLabel = 'Fair';
         break;
       case 3:
-        strengthColor = AppColors.info;
+        strengthColor = isDark ? AppColors.darkInfo : AppColors.info;
         strengthLabel = 'Good';
         break;
       case 4:
-        strengthColor = AppColors.success;
+        strengthColor = isDark ? AppColors.darkSuccess : AppColors.successStrong;
         strengthLabel = 'Strong';
         break;
       default:
-        strengthColor = AppColors.error;
+        strengthColor = isDark ? AppColors.errorLight : AppColors.error;
         strengthLabel = 'Very Weak';
     }
 
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Semantics(
