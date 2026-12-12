@@ -1,0 +1,42 @@
+import test, { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  toSingleLinePreview,
+  isBlank,
+  firstNonBlank,
+} from "../src/utils/text";
+
+describe("Text extended helpers", () => {
+  it("toSingleLinePreview collapses whitespace and returns blank for empty", () => {
+    assert.equal(toSingleLinePreview(""), "");
+    assert.equal(
+      toSingleLinePreview("  hello   world  "),
+      "hello world",
+    );
+  });
+
+  it("toSingleLinePreview truncates on word boundaries with an ellipsis", () => {
+    const preview = toSingleLinePreview("one two three four five", 12);
+    assert.ok(preview.endsWith("…"));
+    assert.ok(preview.length <= 12);
+    assert.ok(!preview.includes("four"));
+  });
+
+  it("toSingleLinePreview falls back to a 140-char default for bad lengths", () => {
+    const long = "word ".repeat(100).trim();
+    const preview = toSingleLinePreview(long, -5);
+    assert.ok(preview.length <= 140);
+  });
+
+  it("isBlank flags empty and whitespace-only strings", () => {
+    assert.equal(isBlank(""), true);
+    assert.equal(isBlank("   "), true);
+    assert.equal(isBlank(null), true);
+    assert.equal(isBlank("x"), false);
+  });
+
+  it("firstNonBlank returns the first usable trimmed value", () => {
+    assert.equal(firstNonBlank(null, "  ", "hello   ", "world"), "hello");
+    assert.equal(firstNonBlank("", null), "");
+  });
+});
