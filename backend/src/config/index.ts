@@ -32,6 +32,15 @@ export const config = {
     .split(",")
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0),
+  /**
+   * Comma-separated allowlist of user ids permitted to call the /auth/admin
+   * endpoints. Empty by default so a fresh deployment denies every caller
+   * instead of trusting every authenticated account.
+   */
+  adminUserIds: (process.env.ADMIN_USER_IDS || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0),
 };
 
 /** Non-sensitive configuration safe to expose on health/debug endpoints. */

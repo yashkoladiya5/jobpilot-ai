@@ -111,3 +111,36 @@ export const inspectToken = (
     };
   }
 };
+
+/**
+ * True when `userId` appears in the administrator allowlist. Ids are compared
+ * after trimming so a stray space in `ADMIN_USER_IDS` cannot silently grant
+ * or revoke access.
+ */
+export const isAdminUser = (
+  userId: string,
+  allowlist: readonly string[] = config.adminUserIds
+): boolean => {
+  const cleanUserId = userId?.trim();
+  return Boolean(cleanUserId) && allowlist.includes(cleanUserId);
+};
+
+/**
+ * Restricts a route to configured administrators. Must be mounted after
+ * `authenticate` so `req.user` is populated; an empty allowlist denies every
+ * caller, which is the safe default for a fresh deployment.
+ */
+export const requireAdmin = (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): void => {
+  const userId = (req as AuthenticatedRequest).user?.id?.trim();
+  if (!userId) {
+    return next(ApiError.unauthorized("Authentication required."));
+  }
+  if (!isAdminUser(userId)) {
+    return next(ApiError.forbidden("Administrator privileges are required."));
+  }
+  next();
+};

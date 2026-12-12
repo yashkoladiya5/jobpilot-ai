@@ -24,11 +24,13 @@ import { register, login, getMe, deleteAccount, updatePassword, updateEmail, upd
   getSignInPatternReport,
   getAccountSecurityChecklist,
 } from "../controllers/auth.controller";
-import { authenticate } from "../middleware/auth";
+import { authenticate, requireAdmin } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import {
   registerSchema,
   loginSchema,
+  adminReasonSchema,
+  adminTargetUserSchema,
   changePasswordSchema,
   deviceIdParamSchema,
   sessionIdParamSchema,
@@ -134,11 +136,35 @@ router.get("/activity-digest", authenticate, getAccountActivityDigest);
 router.get("/streak", authenticate, getLoginStreak);
 
 // -----------------------------------------------------------------------
-// Administrative actions (authenticated; caller is expected to be an admin)
+// Administrative actions: authenticated AND allowlisted via ADMIN_USER_IDS.
 // -----------------------------------------------------------------------
-router.post("/admin/require-password-reset/:targetUserId", authenticate, requirePasswordReset);
-router.post("/admin/require-2fa-setup/:targetUserId", authenticate, requireTwoFactorSetup);
-router.post("/admin/enforce-session-timeout", authenticate, enforceSessionTimeout);
-router.post("/trigger-password-reset", authenticate, triggerPasswordReset);
+router.post(
+  "/admin/require-password-reset/:targetUserId",
+  authenticate,
+  requireAdmin,
+  validate(adminReasonSchema),
+  requirePasswordReset
+);
+router.post(
+  "/admin/require-2fa-setup/:targetUserId",
+  authenticate,
+  requireAdmin,
+  validate(adminReasonSchema),
+  requireTwoFactorSetup
+);
+router.post(
+  "/admin/enforce-session-timeout",
+  authenticate,
+  requireAdmin,
+  validate(adminTargetUserSchema),
+  enforceSessionTimeout
+);
+router.post(
+  "/trigger-password-reset",
+  authenticate,
+  requireAdmin,
+  validate(adminTargetUserSchema),
+  triggerPasswordReset
+);
 
 export default router;

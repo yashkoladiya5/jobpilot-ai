@@ -132,3 +132,25 @@ export const deviceIdParamSchema = z.object({
 export const targetUserIdParamSchema = z.object({
   params: z.object({ targetUserId: routeId("User ID") }),
 });
+
+/** Shared body schema for administrator actions that require a reason. */
+export const adminReasonSchema = z.object({
+  body: z.object({
+    reason: z
+      .string()
+      .trim()
+      .min(1, "A reason is required for this action.")
+      .max(500, "Reason must not exceed 500 characters"),
+  }),
+});
+
+/** Body schema for admin actions that target another account. */
+export const adminTargetUserSchema = z.object({
+  body: z.object({
+    targetUserId: z
+      .string()
+      .trim()
+      .min(1, "targetUserId is required")
+      .max(64, "targetUserId is invalid"),
+  }),
+});
