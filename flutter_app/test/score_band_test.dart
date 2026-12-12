@@ -15,7 +15,8 @@ void main() {
 
     test('treats non-finite scores as the low band', () {
       expect(Validators.scoreBand(double.nan), 'low');
-      expect(Validators.scoreBand(double.infinity), 'excellent');
+      // Infinity is not a real score, so it must not masquerade as "excellent".
+      expect(Validators.scoreBand(double.infinity), 'low');
     });
 
     test('exposes a human label per band', () {
