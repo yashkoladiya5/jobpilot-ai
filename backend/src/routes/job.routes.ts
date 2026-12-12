@@ -57,6 +57,7 @@ import {
 import { authenticate } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import {
+  bulkUpdateJobStatusSchema,
   createJobSchema,
   updateJobSchema,
   updateJobStatusSchema,
@@ -102,7 +103,11 @@ router.get("/activity", checkApplicationActivity);
 // -----------------------------------------------------------------------
 // Bulk operations
 // -----------------------------------------------------------------------
-router.patch("/bulk/status", bulkUpdateStatus);
+router.patch(
+  "/bulk/status",
+  validate(bulkUpdateJobStatusSchema),
+  bulkUpdateStatus
+);
 router.patch("/bulk/archive", bulkArchiveJobs);
 router.patch("/archive/old", archiveOldApplications);
 router.post("/bulk/delete", bulkDeleteJobs);

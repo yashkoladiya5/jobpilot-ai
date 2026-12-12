@@ -150,3 +150,14 @@ export const jobListQuerySchema = z.object({
       }
     ),
 });
+
+/** Validates the payload of PATCH /jobs/bulk/status. */
+export const bulkUpdateJobStatusSchema = z.object({
+  body: z.object({
+    jobIds: z
+      .array(z.string().trim().min(1).max(64))
+      .min(1, "At least one job ID is required")
+      .max(200, "At most 200 jobs can be updated at once"),
+    status: jobStatusEnum,
+  }),
+});

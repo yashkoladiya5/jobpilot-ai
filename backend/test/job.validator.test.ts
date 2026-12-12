@@ -1,6 +1,7 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  bulkUpdateJobStatusSchema,
   createJobSchema,
   jobListQuerySchema,
   updateJobSchema,
@@ -115,6 +116,35 @@ describe("Job List Date Filter Validation", () => {
     assert.equal(
       jobListQuerySchema.safeParse({
         query: { dateFrom: "2026-02-01", dateTo: "2026-01-01" },
+      }).success,
+      false
+    );
+  });
+});
+
+describe("Bulk Job Status Validation", () => {
+  it("accepts a bounded id list with a known status", () => {
+    assert.equal(
+      bulkUpdateJobStatusSchema.safeParse({
+        body: {
+          jobIds: ["job-1", "job-2"],
+          status: ApplicationStatus.INTERVIEW,
+        },
+      }).success,
+      true
+    );
+  });
+
+  it("rejects empty id lists and unknown statuses", () => {
+    assert.equal(
+      bulkUpdateJobStatusSchema.safeParse({
+        body: { jobIds: [], status: ApplicationStatus.APPLIED },
+      }).success,
+      false
+    );
+    assert.equal(
+      bulkUpdateJobStatusSchema.safeParse({
+        body: { jobIds: ["job-1"], status: "not-a-status" },
       }).success,
       false
     );

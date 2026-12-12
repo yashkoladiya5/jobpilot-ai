@@ -296,7 +296,16 @@ export const archiveOldApplications = asyncHandler(async (req: Request, res: Res
   const userId = getUserId(req);
   const { olderThanDays } = req.body;
   
-  const parsedDays = parsePositiveIntOrThrow(olderThanDays, 30, "olderThanDays must be a positive integer.");
+  // Ten years is far beyond any realistic pipeline; cap the window so a
+  // stray huge value cannot produce a pathological archive query.
+  const parsedDays = Math.min(
+    parsePositiveIntOrThrow(
+      olderThanDays,
+      30,
+      "olderThanDays must be a positive integer."
+    ),
+    3650
+  );
 
   const result = await jobService.archiveOldApplications(userId, parsedDays);
 
