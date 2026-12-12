@@ -59,3 +59,26 @@ export async function countResumesForUser(userId: string): Promise<number> {
   if (!userId?.trim()) return 0;
   return prisma.resume.count({ where: { userId } });
 }
+
+/** True when the user already has at least one resume uploaded. */
+export async function hasAnyResume(userId: string): Promise<boolean> {
+  if (!userId?.trim()) return false;
+  const resume = await prisma.resume.findFirst({
+    where: { userId },
+    select: { id: true },
+  });
+  return resume !== null;
+}
+
+/**
+ * Returns the user's most recently uploaded resume, or null when they have
+ * none. Used to pre-select a resume for AI analysis without forcing the user
+ * to pick one every time.
+ */
+export async function findLatestResumeForUser(userId: string): Promise<Resume | null> {
+  if (!userId?.trim()) return null;
+  return prisma.resume.findFirst({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+  });
+}

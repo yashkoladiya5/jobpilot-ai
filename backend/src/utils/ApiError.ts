@@ -76,6 +76,23 @@ export class ApiError extends Error {
     return this.statusCode === 408 || this.statusCode === 429 || this.isServerError;
   }
 
+  /** True for 400/422 errors that carry per-field validation problems. */
+  get isValidationError(): boolean {
+    return this.statusCode === 400 || this.statusCode === 422;
+  }
+
+  /**
+   * Suggested `Retry-After` in seconds for transient failures, or null when
+   * retrying makes no sense. Rate limits get a conservative back-off so clients
+   * never hammer the endpoint after being rejected.
+   */
+  get retryAfterSeconds(): number | null {
+    if (this.statusCode === 429) return 30;
+    if (this.statusCode === 408 || this.statusCode === 504) return 5;
+    if (this.statusCode === 502 || this.statusCode === 503) return 10;
+    return null;
+  }
+
   /** JSON-safe shape used when serializing errors for logs or responses. */
   toJSON(): { name: string; statusCode: number; message: string } {
     return { name: this.name, statusCode: this.statusCode, message: this.message };

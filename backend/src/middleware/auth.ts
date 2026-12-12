@@ -81,6 +81,21 @@ export const authenticate = (
   }
 };
 
+/** Bumped when the bearer-token contract changes, echoed back to clients. */
+export const AUTH_TOKEN_VERSION = 1;
+
+/**
+ * Reads the bearer token from an Authorization header, returning null when the
+ * header uses another scheme or carries a blank credential. Centralizes the
+ * parsing already used by `authenticate` so other callers (e.g. WebSocket
+ * upgrades) accept exactly the same header shape.
+ */
+export const extractBearerToken = (header: string | undefined): string | null => {
+  if (!header || !/^bearer\s/i.test(header)) return null;
+  const token = header.replace(/^bearer\s+/i, "").trim();
+  return token || null;
+};
+
 /**
  * Generates a new JWT for an authenticated user.
  * 
@@ -88,7 +103,13 @@ export const authenticate = (
  * @returns A signed JWT string
  */
 export const generateToken = (userId: string): string => {
-  return jwt.sign({ userId }, config.jwtSecret, {
+  const cleanUserId = userId?.trim();
+  if (!cleanUserId) {
+    // Signing a token for a blank id would produce an unusable, confusing
+    // credential; fail at the source rather than at verify time.
+    throw ApiError.internal("Cannot issue an authentication token without a user id");
+  }
+  return jwt.sign({ userId: cleanUserId, ver: AUTH_TOKEN_VERSION }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn as jwt.SignOptions["expiresIn"],
   });
 };
@@ -123,6 +144,17 @@ export const isAdminUser = (
 ): boolean => {
   const cleanUserId = userId?.trim();
   return Boolean(cleanUserId) && allowlist.includes(cleanUserId);
+};
+
+/**
+ * Returns the remaining lifetime of a JWT in seconds, or null when the claim
+ * is missing or already expired. Lets handlers apply a shorter cache TTL than
+ * the session itself so responses never outlive the token that authorized them.
+ */
+export const tokenSecondsRemaining = (exp: number | undefined): number | null => {
+  if (typeof exp !== "number" || !Number.isFinite(exp)) return null;
+  const remaining = Math.floor(exp - Date.now() / 1000);
+  return remaining > 0 ? remaining : null;
 };
 
 /**

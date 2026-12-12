@@ -55,6 +55,44 @@ export const optionalStringArray = (value: unknown, maxItems = 200): string[] =>
 };
 
 /**
+ * Reads a pagination pair from a query object, normalizing both fields so a
+ * caller can never request page 0 or an unbounded page size. Returns a
+ * 1-based `page` and a `limit` clamped into [1, maxLimit].
+ */
+export const parsePagination = (
+  query: { page?: unknown; limit?: unknown },
+  { defaultLimit = 20, maxLimit = 100 }: { defaultLimit?: number; maxLimit?: number } = {}
+): { page: number; limit: number; offset: number } => {
+  const safeMax = Number.isFinite(maxLimit) ? Math.max(1, Math.floor(maxLimit)) : 100;
+  const safeDefault = Math.min(safeMax, Number.isFinite(defaultLimit) ? Math.max(1, Math.floor(defaultLimit)) : 20);
+  const parsePositive = (value: unknown, fallback: number): number => {
+    const raw = String(value ?? "").trim();
+    if (!/^\d+$/.test(raw)) return fallback;
+    const parsed = Number(raw);
+    return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : fallback;
+  };
+  const page = parsePositive(query.page, 1);
+  const limit = Math.min(safeMax, parsePositive(query.limit, safeDefault));
+  return { page, limit, offset: (page - 1) * limit };
+};
+
+/**
+ * Reads a query parameter expected to be an ISO-8601 date, returning `null`
+ * for absent values and throwing a 400 for values that parse to Invalid Date.
+ */
+export const parseOptionalDateParam = (value: unknown, fieldName: string): Date | null => {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string") {
+    throw ApiError.badRequest(`${fieldName} must be a date string`);
+  }
+  const parsed = new Date(value.trim());
+  if (Number.isNaN(parsed.getTime())) {
+    throw ApiError.badRequest(`${fieldName} is not a valid date`);
+  }
+  return parsed;
+};
+
+/**
  * Ensures a body value is a plain JSON-style object, throwing a 400 with
  * `message` otherwise so handlers never validate properties on primitives,
  * arrays, dates, or class instances.

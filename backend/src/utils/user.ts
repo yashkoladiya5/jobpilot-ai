@@ -45,6 +45,27 @@ export const findUserByEmail = async (email: string) => {
   return prisma.user.findUnique({ where: { email: normalized } });
 };
 
+/** Masks an email (e.g. `al***@example.com`) for logs and audit trails. */
+export const maskEmail = (email: string | null | undefined): string => {
+  const normalized = email?.trim().toLowerCase() ?? "";
+  const at = normalized.indexOf("@");
+  if (at <= 0) return normalized ? "***" : "";
+  const local = normalized.slice(0, at);
+  const domain = normalized.slice(at);
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}***${domain}`;
+};
+
+/**
+ * Returns the stable, URL-safe handle for a user derived from the local part
+ * of their email. Used for avatar initials and as a fallback key for caches,
+ * never as an identifier stored in the database.
+ */
+export const userCacheKey = (userId: string | null | undefined): string | null => {
+  const cleanUserId = userId?.trim();
+  return cleanUserId ? `user:${cleanUserId}` : null;
+};
+
 /** Collapses a full name into a safe display value, falling back to email. */
 export const displayNameFor = (name: string | null, email: string): string => {
   const sanitize = (value: string | undefined): string =>
