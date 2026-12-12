@@ -305,9 +305,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         strengthLabel = 'Very Weak';
     }
 
+    final missingHints = Validators.passwordMissingRequirements(_password);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Semantics(
+        liveRegion: true,
         label: 'Password strength: $strengthLabel',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +339,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 final filled = index < strength;
                 return Expanded(
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
+                    duration: AppTimingConstants.respectingMotion(
+                      context,
+                      const Duration(milliseconds: 200),
+                    ),
                     height: 4,
                     margin: EdgeInsets.only(right: index < 3 ? 4 : 0),
                     decoration: BoxDecoration(
@@ -349,6 +355,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 );
               }),
             ),
+            if (missingHints.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Still needed: ${missingHints.join(', ')}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                ),
+              ),
+            ],
           ],
         ),
       ),

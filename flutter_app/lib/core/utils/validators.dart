@@ -73,6 +73,19 @@ class Validators {
     return score;
   }
 
+  /// Human-readable requirements a password still fails to meet, used by the
+  /// live strength meter to guide users toward a passing password. Empty when
+  /// the value already satisfies every rule.
+  static List<String> passwordMissingRequirements(String? value) {
+    final password = value ?? '';
+    return [
+      if (password.length < 8) '8+ characters',
+      if (!_letterRegex.hasMatch(password)) 'a letter',
+      if (!_digitRegex.hasMatch(password)) 'a number',
+      if (!_specialRegex.hasMatch(password)) 'a special character',
+    ];
+  }
+
   static String? name(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Name is required';
