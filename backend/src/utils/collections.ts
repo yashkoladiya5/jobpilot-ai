@@ -99,6 +99,33 @@ export const maxBy = <T>(items: readonly T[], valueFn: (item: T) => number): T |
   return best;
 };
 
+/**
+ * Returns the first item matching `predicate`, or undefined. A dedicated
+ * helper keeps call sites readable when scanning analytics rows for a key.
+ */
+export const findFirst = <T>(
+  items: readonly T[],
+  predicate: (item: T) => boolean
+): T | undefined => {
+  for (const item of items) {
+    if (predicate(item)) return item;
+  }
+  return undefined;
+};
+
+/**
+ * Chunks a list into fixed-size pages, clamped to at least one item per page
+ * so a bad page size cannot create an infinite loop.
+ */
+export const chunk = <T>(items: readonly T[], size: number): T[][] => {
+  const step = Number.isFinite(size) && size > 0 ? Math.max(1, Math.floor(size)) : 1;
+  const result: T[][] = [];
+  for (let index = 0; index < items.length; index += step) {
+    result.push(items.slice(index, index + step));
+  }
+  return result;
+};
+
 /** Splits items into two arrays based on `predicate`, preserving order. */
 export const partition = <T>(
   items: readonly T[],
@@ -108,4 +135,22 @@ export const partition = <T>(
   const rest: T[] = [];
   for (const item of items) (predicate(item) ? matching : rest).push(item);
   return [matching, rest];
+};
+
+/**
+ * Returns up to `count` items with the highest `valueFn` scores, ordered
+ * descending. Non-finite scores are ignored so a bad feed row cannot poison
+ * leaderboards like "best-matched jobs".
+ */
+export const topBy = <T>(
+  items: readonly T[],
+  valueFn: (item: T) => number,
+  count: number
+): T[] => {
+  const limit = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  if (limit === 0) return [];
+  return items
+    .filter((item) => Number.isFinite(valueFn(item)))
+    .sort((a, b) => valueFn(b) - valueFn(a))
+    .slice(0, limit);
 };

@@ -9,6 +9,40 @@ export const clampNumber = (value: number, min: number, max: number): number => 
   return Math.min(high, Math.max(low, value));
 };
 
+/** Clamps `value` into [0, 100] — the range used by every score in the app. */
+export const clampPercent = (value: number): number => clampNumber(value, 0, 100);
+
+/**
+ * Linear interpolation between `start` and `end` by `t` (clamped to [0, 1]).
+ * Non-finite inputs return `start` rather than producing NaN, which keeps
+ * progress bars and gauges stable when their inputs are missing.
+ */
+export const lerp = (start: number, end: number, t: number): number => {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(t)) {
+    return Number.isFinite(start) ? start : 0;
+  }
+  const clamped = Math.min(1, Math.max(0, t));
+  return start + (end - start) * clamped;
+};
+
+/**
+ * Clamps `percent` into [0, 100], rounds it, and appends a `%` sign for
+ * badges/labels. Non-finite input renders as "0%".
+ */
+export const formatPercent = (percent: number): string =>
+  `${Math.round(clampPercent(percent))}%`;
+
+/**
+ * Returns how far `value` has travelled through [min, max] as a 0–100
+ * percentage. A zero-width or inverted range yields 0 rather than dividing by
+ * zero.
+ */
+export const progressPercent = (value: number, min = 0, max = 100): number => {
+  if (!Number.isFinite(value) || !Number.isFinite(min) || !Number.isFinite(max)) return 0;
+  if (max <= min) return 0;
+  return clampPercent(((value - min) / (max - min)) * 100);
+};
+
 /**
  * Returns a uniformly distributed random integer in the inclusive [min, max] range.
  * Inputs are rounded and the range is normalized when min > max, so the result

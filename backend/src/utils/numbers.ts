@@ -97,3 +97,28 @@ export const parseNonNegativeInt = (value: unknown, fallback = 0): number => {
   const raw = String(value).trim();
   return parseDigits(raw) ?? fallback;
 };
+
+/**
+ * Parses an integer from a value, clamped into the inclusive [min, max] range.
+ * Absent or malformed values return the device-sanitized fallback so a bad
+ * query param (e.g. `?page=0`) never escapes as 0 or a negative page size.
+ */
+export const parseClampedInt = (
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number
+): number => {
+  const parsed = parseIntWithDefault(value, fallback);
+  return Math.min(max, Math.max(min, parsed));
+};
+
+/**
+ * Rounds a numeric value to `decimals` places and returns it as a fixed string
+ * (default 1). Non-finite input returns "0" so metric labels never show NaN.
+ */
+export const formatDecimal = (value: number, decimals = 1): string => {
+  if (!Number.isFinite(value)) return "0";
+  const places = Number.isFinite(decimals) ? Math.min(20, Math.max(0, Math.floor(decimals))) : 1;
+  return value.toFixed(places);
+};

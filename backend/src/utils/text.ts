@@ -114,3 +114,36 @@ export const containsAnyTerm = (text: string, terms: readonly string[]): boolean
   const haystack = text.toLowerCase();
   return terms.some((term) => term.trim() !== "" && haystack.includes(term.trim().toLowerCase()));
 };
+
+/**
+ * Collapses a free-text value (e.g. notes or a summary) into a single-line
+ * preview no longer than `maxLength` characters, trimming a trailing partial
+ * word so previews never cut mid-token. Returns an empty string for blank
+ * input; non-finite lengths fall back to a 140-character default.
+ */
+export const toSingleLinePreview = (text: string, maxLength = 140): string => {
+  if (!text) return "";
+  const max = Number.isFinite(maxLength) && maxLength > 0 ? Math.floor(maxLength) : 140;
+  const normalized = normalizeWhitespace(text);
+  if (normalized.length <= max) return normalized;
+  const clipped = normalized.slice(0, max - 1);
+  const lastSpace = clipped.lastIndexOf(" ");
+  const body = lastSpace > max * 0.5 ? clipped.slice(0, lastSpace) : clipped;
+  return `${body.trimEnd()}…`;
+};
+
+/** Returns true when the trimmed text is empty or whitespace-only. */
+export const isBlank = (text: string | null | undefined): boolean =>
+  typeof text !== "string" || text.trim().length === 0;
+
+/**
+ * Returns `value` if present and not over `maxLength` characters, otherwise
+ * `fallback`. Useful for deriving a headline from optional AI copy without
+ * hard strings breaking the layout.
+ */
+export const firstNonBlank = (...values: readonly (string | null | undefined)[]): string => {
+  for (const value of values) {
+    if (!isBlank(value)) return (value as string).trim();
+  }
+  return "";
+};

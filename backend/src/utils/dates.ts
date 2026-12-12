@@ -1,4 +1,40 @@
 export const MS_PER_DAY = 1000 * 60 * 60 * 24;
+export const MS_PER_HOUR = 1000 * 60 * 60;
+export const MS_PER_MINUTE = 1000 * 60;
+
+/** True when the value is a Date holding a real (non-NaN) timestamp. */
+export const isValidDate = (value: unknown): value is Date =>
+  value instanceof Date && !Number.isNaN(value.getTime());
+
+/** Returns a fresh Date `hours` in the past; non-finite inputs collapse to now. */
+export const hoursAgo = (hours: number): Date =>
+  new Date(Date.now() - (Number.isFinite(hours) ? Math.trunc(hours) : 0) * MS_PER_HOUR);
+
+/**
+ * Returns a human-readable "x minutes ago" style label for activity feeds.
+ * Future timestamps and invalid dates fall back to "just now" so the UI never
+ * renders "-3 hours ago" or "Invalid Date".
+ */
+export const relativeTimeLabel = (date: Date, now: Date = new Date()): string => {
+  if (!isValidDate(date) || !isValidDate(now)) return "just now";
+  const diffMs = now.getTime() - date.getTime();
+  if (diffMs < MS_PER_MINUTE) return "just now";
+
+  const minutes = Math.floor(diffMs / MS_PER_MINUTE);
+  if (minutes < 60) return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
+
+  const hours = Math.floor(diffMs / MS_PER_HOUR);
+  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+
+  const days = Math.floor(diffMs / MS_PER_DAY);
+  if (days < 30) return `${days} ${days === 1 ? "day" : "days"} ago`;
+
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months} ${months === 1 ? "month" : "months"} ago`;
+
+  const years = Math.floor(days / 365);
+  return `${years} ${years === 1 ? "year" : "years"} ago`;
+};
 
 /**
  * Returns a Date object `days` in the past (local time-based).
@@ -99,4 +135,15 @@ export const isSameDayUtc = (a: Date, b: Date): boolean => {
   const first = startOfDayUtc(a).getTime();
   const second = startOfDayUtc(b).getTime();
   return first === second;
+};
+
+/**
+ * Inclusive count of whole UTC days between `from` and `to`; a same-day span
+ * counts as 1. Non-finite spans or invalid dates yield 1 so streaks and
+ * windows never report a zero day count.
+ */
+export const inclusiveDaySpan = (from: Date, to: Date): number => {
+  if (!isValidDate(from) || !isValidDate(to)) return 1;
+  const diff = Math.floor((to.getTime() - from.getTime()) / MS_PER_DAY);
+  return Math.max(1, Number.isFinite(diff) ? diff + 1 : 1);
 };
