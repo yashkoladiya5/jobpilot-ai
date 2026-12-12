@@ -30,7 +30,10 @@ class JobsKanbanView extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       children: columns.map((status) {
-        final columnJobs = jobs.where((j) => j.status == status).toList();
+        // Newest applications first within each column so the freshest work is
+        // always at the top of the board without re-sorting the source list.
+        final columnJobs = jobs.where((j) => j.status == status).toList()
+          ..sort((a, b) => b.appliedDate.compareTo(a.appliedDate));
         return _buildKanbanColumn(context, status, columnJobs);
       }).toList(),
     );

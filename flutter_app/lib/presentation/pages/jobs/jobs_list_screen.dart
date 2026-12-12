@@ -64,6 +64,13 @@ class _JobsListScreenState extends State<JobsListScreen> {
     });
   }
 
+  /// True when any chip, search term, or advanced filter is narrowing the
+  /// list, so the UI can offer a single reset affordance.
+  bool get _hasAnyFilter =>
+      _searchController.text.trim().isNotEmpty ||
+      _statusFilter != null ||
+      _advancedFilters.hasActiveFilters;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -254,6 +261,16 @@ class _JobsListScreenState extends State<JobsListScreen> {
                 constraints: const BoxConstraints(),
                 padding: const EdgeInsets.all(4),
               ),
+              const Spacer(),
+              if (_hasAnyFilter)
+                TextButton.icon(
+                  onPressed: _clearFilters,
+                  icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
+                  label: const Text('Reset'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
             ],
           ),
         ),
@@ -349,7 +366,9 @@ class _JobsListScreenState extends State<JobsListScreen> {
               message: hasActiveSearch
                   ? 'No jobs match your search'
                   : 'No jobs match these filters',
-              subtitle: 'Try a different company, role, or filter.',
+              subtitle: hasActiveSearch
+                  ? 'Try a different company, role, or location.'
+                  : 'Try widening your filters or resetting them.',
               actionLabel: 'Reset filters',
               actionIcon: Icons.filter_alt_off_outlined,
               onAction: _clearFilters,
@@ -378,6 +397,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(child: _buildSearchAndFilterBar()),
+        SliverToBoxAdapter(child: _buildResultsCount(filtered.length)),
         SliverList(
           delegate: SliverChildBuilderDelegate((context, index) {
             final job = filtered[index];
@@ -468,6 +488,28 @@ class _JobsListScreenState extends State<JobsListScreen> {
           }, childCount: filtered.length),
         ),
       ],
+    );
+  }
+
+  /// Small "N applications" caption so users can confirm how many rows the
+  /// current filters produced without counting by eye.
+  Widget _buildResultsCount(int count) {
+    final label = count == 1 ? '1 application' : '$count applications';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context)
+                .colorScheme
+                .onSurface
+                .withValues(alpha: 0.5),
+            letterSpacing: 0.3,
+          ),
+        ),
+      ),
     );
   }
 

@@ -38,6 +38,11 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         title: const Text('Job Details'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.content_copy_outlined),
+            tooltip: 'Copy summary',
+            onPressed: () => _copySummary(context),
+          ),
+          IconButton(
             icon: const Icon(Icons.link),
             tooltip: 'Copy job link',
             onPressed: () => _copyJobLink(context),
@@ -106,6 +111,20 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           };
         },
       ),
+    );
+  }
+
+  /// Copies a short "company · role" summary so users can paste it into a
+  /// note, message, or tracker spreadsheet.
+  Future<void> _copySummary(BuildContext context) async {
+    final state = context.read<JobBloc>().state;
+    final job = state is JobDetailLoaded ? state.job : _lastLoadedJob;
+    if (job == null) return;
+    final summary = job.headerLabel;
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: summary));
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Copied application summary')),
     );
   }
 
