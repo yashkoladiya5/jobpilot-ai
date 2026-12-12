@@ -52,6 +52,19 @@ class DashboardStats with _$DashboardStats {
 
   /// True when at least one application was updated in the recent window.
   bool get hasRecentActivity => recentActivity > 0;
+
+  /// Offer conversion as a percentage of all applications, clamped to 100 to
+  /// survive inconsistent upstream counts. 0 when there are no applications.
+  double get offerRate {
+    if (totalApplications <= 0) return 0;
+    return ((offerCount / totalApplications) * 100).clamp(0, 100).toDouble();
+  }
+
+  /// Whole-number interview conversion for badge copy.
+  int get interviewRatePercent => interviewRate.round();
+
+  /// Whole-number offer conversion for badge copy.
+  int get offerRatePercent => offerRate.round();
 }
 
 @freezed

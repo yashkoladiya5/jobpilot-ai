@@ -149,6 +149,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               _buildStatsCard(
                 context,
+                icon: Icons.timelapse,
+                color: AppColors.info,
+                number: stats.activeApplications.toString(),
+                label: 'Active Pipeline',
+              ),
+              _buildStatsCard(
+                context,
                 icon: Icons.people_outline,
                 color: AppColors.secondary,
                 number: interviewCount.toString(),
@@ -320,8 +327,54 @@ class _DashboardScreenState extends State<DashboardScreen> {
               );
             }).toList(),
           ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            children: [
+              _buildConversionLabel(
+                context,
+                icon: Icons.people_outline,
+                text: 'Interview rate '
+                    '${stats.interviewRatePercent}%',
+              ),
+              _buildConversionLabel(
+                context,
+                icon: Icons.emoji_events_outlined,
+                text: 'Offer rate ${stats.offerRatePercent}%',
+              ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  /// A compact icon + caption used under the pipeline bar to surface
+  /// conversion rates without a second chart.
+  Widget _buildConversionLabel(
+    BuildContext context, {
+    required IconData icon,
+    required String text,
+  }) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: 14,
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          text,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 

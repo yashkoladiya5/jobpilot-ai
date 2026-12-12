@@ -130,9 +130,13 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
       );
     }
 
+    // Newest letters first regardless of API ordering, then apply the tone
+    // filter on the already-sorted list so the order stays stable.
+    final ordered = [...letters]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final filtered = _selectedToneFilter == 'All'
-        ? letters
-        : letters
+        ? ordered
+        : ordered
               .where(
                 (l) =>
                     l.tone.toLowerCase() == _selectedToneFilter.toLowerCase(),

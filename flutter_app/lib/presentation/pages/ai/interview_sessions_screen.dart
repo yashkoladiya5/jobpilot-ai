@@ -205,6 +205,11 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
       );
     }
 
+    // Show the most recent practice sessions first so the latest attempt is
+    // always at the top of the list.
+    final ordered = [...sessions]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
     return Column(
       children: [
         if (errorBanner != null) _buildErrorBanner(errorBanner),
@@ -213,12 +218,12 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(top: 8, bottom: 88),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            itemCount: sessions.length + 1,
+            itemCount: ordered.length + 1,
             itemBuilder: (context, index) {
               if (index == 0) {
                 return _buildReadinessSummaryBanner(sessions);
               }
-              return _buildSessionCard(sessions[index - 1]);
+              return _buildSessionCard(ordered[index - 1]);
             },
           ),
         ),
