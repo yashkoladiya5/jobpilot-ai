@@ -262,12 +262,12 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Prep Overview',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
-                        color: AppColors.primaryDark,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                     if (avgScore != null)
@@ -279,6 +279,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                         decoration: BoxDecoration(
                           color: _scoreColor(
                             avgScore.toDouble(),
+                            Theme.of(context),
                           ).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
@@ -287,7 +288,10 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: _scoreColor(avgScore.toDouble()),
+                            color: _scoreColor(
+                              avgScore.toDouble(),
+                              Theme.of(context),
+                            ),
                           ),
                         ),
                       ),
@@ -313,9 +317,9 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
 
   Widget _buildSessionCard(InterviewSession session) {
     final theme = Theme.of(context);
-    final statusColor = _statusColor(session.status);
+    final statusColor = _statusColor(session.status, theme);
     final scoreColor = session.score != null
-        ? _scoreColor(session.score!)
+        ? _scoreColor(session.score!, theme)
         : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65);
 
     return Card(
@@ -424,7 +428,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    _buildStatusBadge(session.status),
+                    _buildStatusBadge(session.status, theme),
                     const SizedBox(height: 4),
                     Text(
                       DateFormat('MMM dd, yyyy').format(session.createdAt),
@@ -444,14 +448,15 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
     );
   }
 
-  Color _statusColor(String status) {
+  Color _statusColor(String status, ThemeData theme) {
+    final isDark = theme.brightness == Brightness.dark;
     switch (status) {
       case 'completed':
-        return AppColors.success;
+        return isDark ? AppColors.darkSuccess : AppColors.successStrong;
       case 'in_progress':
-        return AppColors.primary;
+        return theme.colorScheme.primary;
       default:
-        return AppColors.warning;
+        return isDark ? AppColors.darkWarning : AppColors.warningStrong;
     }
   }
 
@@ -466,14 +471,19 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
     }
   }
 
-  Color _scoreColor(double score) {
-    if (score >= 80) return AppColors.success;
-    if (score >= 50) return AppColors.warning;
-    return AppColors.error;
+  Color _scoreColor(double score, ThemeData theme) {
+    final isDark = theme.brightness == Brightness.dark;
+    if (score >= 80) {
+      return isDark ? AppColors.darkSuccess : AppColors.successStrong;
+    }
+    if (score >= 50) {
+      return isDark ? AppColors.darkWarning : AppColors.warningStrong;
+    }
+    return isDark ? AppColors.errorLight : AppColors.error;
   }
 
-  Widget _buildStatusBadge(String status) {
-    final color = _statusColor(status);
+  Widget _buildStatusBadge(String status, ThemeData theme) {
+    final color = _statusColor(status, theme);
     final label = _statusLabel(status);
     final icon = switch (status) {
       'completed' => Icons.check,

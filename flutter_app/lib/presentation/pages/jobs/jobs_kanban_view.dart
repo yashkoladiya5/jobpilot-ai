@@ -41,9 +41,9 @@ class JobsKanbanView extends StatelessWidget {
     ApplicationStatus status,
     List<JobApplication> columnJobs,
   ) {
-    final statusColor = _statusColor(status);
-    final statusTitle = _statusTitle(status);
     final theme = Theme.of(context);
+    final statusColor = _statusColor(theme, status);
+    final statusTitle = _statusTitle(status);
 
     return Container(
       width: 280,
@@ -323,20 +323,21 @@ class JobsKanbanView extends StatelessWidget {
 
   String _statusTitle(ApplicationStatus status) => status.label;
 
-  Color _statusColor(ApplicationStatus status) {
+  Color _statusColor(ThemeData theme, ApplicationStatus status) {
+    final isDark = theme.brightness == Brightness.dark;
     switch (status) {
       case ApplicationStatus.saved:
-        return AppColors.neutral500;
+        return theme.colorScheme.onSurface.withValues(alpha: 0.45);
       case ApplicationStatus.applied:
-        return AppColors.primary;
+        return theme.colorScheme.primary;
       case ApplicationStatus.interview:
-        return AppColors.warning;
+        return isDark ? AppColors.darkWarning : AppColors.warningStrong;
       case ApplicationStatus.offer:
-        return AppColors.success;
+        return isDark ? AppColors.darkSuccess : AppColors.successStrong;
       case ApplicationStatus.rejected:
-        return AppColors.error;
+        return isDark ? AppColors.errorLight : AppColors.errorStrong;
       case ApplicationStatus.withdrawn:
-        return AppColors.withdrawnStrong;
+        return isDark ? AppColors.darkWithdrawn : AppColors.withdrawnStrong;
     }
   }
 }
