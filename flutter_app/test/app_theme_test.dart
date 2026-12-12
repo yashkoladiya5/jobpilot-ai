@@ -32,6 +32,15 @@ void main() {
 
       // SnackBar theme checks
       expect(theme.snackBarTheme.behavior, equals(SnackBarBehavior.floating));
+
+      // Shared component themes keep new widgets visually consistent.
+      expect(theme.filledButtonTheme.style, isNotNull);
+      expect(theme.segmentedButtonTheme.style, isNotNull);
+      expect(theme.badgeTheme.backgroundColor, equals(AppColors.primary));
+      expect(
+        AppTheme.darkTheme.badgeTheme.backgroundColor,
+        equals(AppColors.primaryLight),
+      );
     });
   });
 }

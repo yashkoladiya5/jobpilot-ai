@@ -23,12 +23,19 @@ void main() async {
   // Transparent status bar on both brightnesses; the navigation bar follows
   // the theme so dark mode does not show a jarring white strip.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  // Follow the platform brightness until MaterialApp takes over with the
+  // in-app theme, so the first frame never shows unreadable icons.
+  final platformIsDark =
+      WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+          Brightness.dark;
   SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
+    SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
+      statusBarIconBrightness:
+          platformIsDark ? Brightness.light : Brightness.dark,
       systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.dark,
+      systemNavigationBarIconBrightness:
+          platformIsDark ? Brightness.light : Brightness.dark,
       systemNavigationBarContrastEnforced: false,
     ),
   );

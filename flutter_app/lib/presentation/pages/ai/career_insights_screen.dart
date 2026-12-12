@@ -32,6 +32,7 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh insights',
             onPressed: () => context.read<CareerInsightsBloc>().add(
               const RefreshCareerInsights(),
             ),
