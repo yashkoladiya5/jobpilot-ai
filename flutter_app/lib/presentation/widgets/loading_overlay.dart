@@ -6,11 +6,16 @@ class LoadingOverlay extends StatelessWidget {
   final Widget child;
   final String? message;
 
+  /// When true the scrim is fully opaque so the underlying content is hidden
+  /// (e.g. a blocking sign-out), instead of merely dimmed.
+  final bool opaque;
+
   const LoadingOverlay({
     super.key,
     required this.isLoading,
     required this.child,
     this.message,
+    this.opaque = false,
   });
 
   @override
@@ -46,9 +51,13 @@ class LoadingOverlay extends StatelessWidget {
                   child: TickerMode(
                     enabled: isLoading,
                     child: Container(
-                      color: isDark
-                          ? AppColors.scrimDark
-                          : AppColors.scrimLight,
+                      color: opaque
+                          ? (isDark
+                              ? AppColors.darkBackground
+                              : AppColors.surface)
+                          : (isDark
+                              ? AppColors.scrimDark
+                              : AppColors.scrimLight),
                       child: Center(
                         child: Card(
                           elevation: 8,
@@ -69,6 +78,7 @@ class LoadingOverlay extends StatelessWidget {
                                   child: CircularProgressIndicator(
                                     strokeWidth: 3,
                                     color: theme.colorScheme.primary,
+                                    semanticsLabel: message ?? 'Loading',
                                   ),
                                 ),
                                 if (message != null) ...[

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
+import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
 
 class StatsCard extends StatelessWidget {
   final IconData icon;
@@ -13,6 +14,10 @@ class StatsCard extends StatelessWidget {
   final String? delta;
   final bool deltaPositive;
 
+  /// Optional skeleton state that hides the values and shows placeholders
+  /// while stats are loading, keeping the card's footprint stable.
+  final bool isLoading;
+
   const StatsCard({
     super.key,
     required this.icon,
@@ -25,6 +30,7 @@ class StatsCard extends StatelessWidget {
     this.expand = false,
     this.delta,
     this.deltaPositive = true,
+    this.isLoading = false,
   });
 
   @override
@@ -35,6 +41,36 @@ class StatsCard extends StatelessWidget {
     final deltaColor = deltaPositive
         ? (isDark ? AppColors.darkSuccess : AppColors.success)
         : (isDark ? AppColors.errorLight : AppColors.error);
+    if (isLoading) {
+      return Card(
+        margin: EdgeInsets.zero,
+        elevation: 1,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: SizedBox(
+          width: expand ? double.infinity : 156,
+          child: const Padding(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ShimmerPlaceholder(
+                  width: 40,
+                  height: 40,
+                  borderRadius: 10,
+                ),
+                SizedBox(height: 12),
+                ShimmerPlaceholder(width: 64, height: 22, borderRadius: 6),
+                SizedBox(height: 8),
+                ShimmerPlaceholder(width: 100, height: 12, borderRadius: 6),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Tooltip(
       message: tooltipMessage ?? label,
       waitDuration: const Duration(milliseconds: 500),

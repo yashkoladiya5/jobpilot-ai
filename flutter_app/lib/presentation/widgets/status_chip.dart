@@ -8,7 +8,15 @@ class StatusChip extends StatelessWidget {
   /// Drops the leading icon; useful in dense table rows where space is tight.
   final bool showIcon;
 
-  const StatusChip({super.key, required this.status, this.showIcon = true});
+  /// Uses the compact padding/typography for filter chips and table cells.
+  final bool dense;
+
+  const StatusChip({
+    super.key,
+    required this.status,
+    this.showIcon = true,
+    this.dense = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +27,10 @@ class StatusChip extends StatelessWidget {
       child: Tooltip(
         message: status.description,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: EdgeInsets.symmetric(
+            horizontal: dense ? 8 : 12,
+            vertical: dense ? 2 : 4,
+          ),
           decoration: BoxDecoration(
             color: config.backgroundColor,
             borderRadius: BorderRadius.circular(12),
@@ -29,14 +40,18 @@ class StatusChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (showIcon) ...[
-                Icon(status.icon, size: 13, color: config.textColor),
-                const SizedBox(width: 4),
+                Icon(
+                  status.icon,
+                  size: dense ? 11 : 13,
+                  color: config.textColor,
+                ),
+                SizedBox(width: dense ? 3 : 4),
               ],
               Text(
                 status.label,
                 style: TextStyle(
                   color: config.textColor,
-                  fontSize: 12,
+                  fontSize: dense ? 11 : 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),

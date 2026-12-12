@@ -25,9 +25,12 @@ class ResumeCard extends StatelessWidget {
     final mimeType = resume.mimeType?.toLowerCase() ?? '';
     final isPdf = mimeType.contains('pdf');
 
+    final subtitle = _buildSubtitle();
     return Semantics(
       button: onTap != null,
-      label: 'Resume ${resume.fileName}${isPrimary ? ', primary resume' : ''}',
+      label: 'Resume ${resume.fileName}'
+          '${isPrimary ? ', primary resume' : ''}'
+          '${subtitle.isNotEmpty ? '. $subtitle' : ''}',
       hint: onTap != null ? 'Double tap to set as the primary resume' : null,
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -53,9 +56,36 @@ class ResumeCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      if (mimeType.isEmpty) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              size: 14,
+                              color: theme.brightness == Brightness.dark
+                                  ? AppColors.darkWarning
+                                  : AppColors.warning,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                'File type unavailable for analysis',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.brightness == Brightness.dark
+                                      ? AppColors.darkWarning
+                                      : AppColors.warningStrong,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 4),
                       Text(
-                        _buildSubtitle(),
+                        subtitle,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: onSurface.withValues(alpha: 0.6),
                         ),
@@ -73,6 +103,15 @@ class ResumeCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// True when the upload carries a recognizable document type. Analysis
+  /// requires a parseable type, so screens can warn before the user starts.
+  static bool isAnalyzable(Resume resume) {
+    final mimeType = resume.mimeType?.toLowerCase() ?? '';
+    if (mimeType.isNotEmpty) return true;
+    final name = resume.fileName.toLowerCase();
+    return name.contains('.');
   }
 
   /// Only renders actions that actually have a handler, so a read-only card

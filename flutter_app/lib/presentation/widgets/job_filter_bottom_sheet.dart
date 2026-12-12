@@ -49,6 +49,27 @@ class JobFilterOptions {
     return copyWith(statuses: next);
   }
 
+  /// Instance copy with no filters applied, so callers can call
+  /// `filters.clear()` instead of referencing the static [empty] constant.
+  JobFilterOptions clear() => empty;
+
+  /// Short, human-readable summary for the active-filter chip, e.g.
+  /// "3 filters · Remote · 90d". Falls back to "No filters" when empty.
+  String get summaryLabel {
+    if (!hasActiveFilters) return 'No filters';
+    final parts = <String>[
+      if (statuses.isNotEmpty)
+        '${statuses.length} ${statuses.length == 1 ? 'status' : 'statuses'}',
+      if (locationType != 'all')
+        '${locationType[0].toUpperCase()}${locationType.substring(1)}',
+      if (favoritesOnly) 'Favorites',
+      if (withNotesOnly) 'With notes',
+      if (minSalary > 0) '\$${minSalary.round()}k+',
+      if (dateRange != 'all') dateRange,
+    ];
+    return parts.join(' · ');
+  }
+
   JobFilterOptions copyWith({
     Set<ApplicationStatus>? statuses,
     String? locationType,
