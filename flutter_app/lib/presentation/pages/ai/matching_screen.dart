@@ -272,7 +272,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
                           child: CircularProgressIndicator(
                             value: value,
                             strokeWidth: 14,
-                            backgroundColor: AppColors.divider,
+                            backgroundColor: Theme.of(context).dividerColor,
                             valueColor: AlwaysStoppedAnimation(scoreColor),
                             strokeCap: StrokeCap.round,
                           ),

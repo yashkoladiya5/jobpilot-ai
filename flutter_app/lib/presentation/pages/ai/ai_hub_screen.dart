@@ -661,8 +661,8 @@ class _ShimmerBoxState extends State<_ShimmerBox>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(widget.borderRadius),
             color: Color.lerp(
-              AppColors.divider,
-              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4).withValues(alpha: 0.4),
+              Theme.of(context).dividerColor,
+              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
               _controller.value,
             ),
           ),

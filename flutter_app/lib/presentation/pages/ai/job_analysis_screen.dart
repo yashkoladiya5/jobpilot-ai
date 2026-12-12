@@ -496,7 +496,7 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
                       child: CircularProgressIndicator(
                         value: value,
                         strokeWidth: 12,
-                        backgroundColor: AppColors.divider,
+                        backgroundColor: Theme.of(context).dividerColor,
                         valueColor: AlwaysStoppedAnimation(color),
                         strokeCap: StrokeCap.round,
                       ),

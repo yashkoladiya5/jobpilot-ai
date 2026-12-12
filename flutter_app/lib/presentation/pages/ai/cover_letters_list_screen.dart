@@ -340,7 +340,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
               side: BorderSide(
                 color: isSelected
                     ? AppColors.primary
-                    : AppColors.neutral400.withValues(alpha: 0.45),
+                    : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
               ),
             ),
           );

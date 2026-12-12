@@ -145,7 +145,7 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
                         CircularProgressIndicator(
                           value: clampedScore / 100,
                           strokeWidth: 4,
-                          backgroundColor: AppColors.divider,
+                          backgroundColor: Theme.of(context).dividerColor,
                           valueColor: AlwaysStoppedAnimation(scoreColor),
                           strokeCap: StrokeCap.round,
                         ),
