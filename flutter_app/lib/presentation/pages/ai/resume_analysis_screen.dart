@@ -175,17 +175,24 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
   Widget _buildBottomBar() {
     return BlocBuilder<AiResumeBloc, AiResumeState>(
       builder: (context, state) {
-        if (state is AiResumeLoaded || state is AiResumeAnalyzing) {
-          return const SizedBox.shrink();
-        }
+        // Once results exist, offer a re-run that keeps the old analysis on
+        // screen instead of hiding the bar entirely.
+        if (state is AiResumeAnalyzing) return const SizedBox.shrink();
+        final hasResult = state is AiResumeLoaded || _lastAnalysis != null;
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: ElevatedButton.icon(
-              onPressed: _analyzeNow,
-              icon: const Icon(Icons.auto_awesome),
-              label: const Text('Analyze Now'),
-            ),
+            child: hasResult
+                ? OutlinedButton.icon(
+                    onPressed: _analyzeNow,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Re-run analysis'),
+                  )
+                : ElevatedButton.icon(
+                    onPressed: _analyzeNow,
+                    icon: const Icon(Icons.auto_awesome),
+                    label: const Text('Analyze Now'),
+                  ),
           ),
         );
       },
