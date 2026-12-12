@@ -199,7 +199,7 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
         const SizedBox(height: 10),
         Card(
           margin: EdgeInsets.zero,
-          color: AppColors.background,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
@@ -306,7 +306,7 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
                       child: CircularProgressIndicator(
                         value: value,
                         strokeWidth: 12,
-                        backgroundColor: AppColors.divider,
+                        backgroundColor: Theme.of(context).dividerColor,
                         valueColor: AlwaysStoppedAnimation(color),
                         strokeCap: StrokeCap.round,
                       ),

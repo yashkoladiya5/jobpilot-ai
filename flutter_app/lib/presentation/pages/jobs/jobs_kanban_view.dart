@@ -44,18 +44,15 @@ class JobsKanbanView extends StatelessWidget {
     final statusColor = _statusColor(status);
     final statusTitle = _statusTitle(status);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       width: 280,
       margin: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        color: isDark
-            ? theme.colorScheme.surface.withValues(alpha: 0.5)
-            : AppColors.neutral100,
+        color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? theme.dividerColor : AppColors.neutral300,
+          color: theme.dividerColor,
         ),
       ),
       child: Column(
@@ -189,9 +186,7 @@ class JobsKanbanView extends StatelessWidget {
       feedback: Material(
         elevation: 6,
         borderRadius: BorderRadius.circular(12),
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.darkCardBackground
-            : AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         child: Container(
           width: 260,
           padding: const EdgeInsets.all(12),

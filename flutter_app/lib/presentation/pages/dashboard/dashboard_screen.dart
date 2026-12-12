@@ -370,7 +370,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: CircularProgressIndicator(
                         value: insight.careerScore / 100,
                         strokeWidth: 5,
-                        backgroundColor: AppColors.divider,
+                        backgroundColor: Theme.of(context).dividerColor,
                         valueColor: AlwaysStoppedAnimation(color),
                         strokeCap: StrokeCap.round,
                       ),

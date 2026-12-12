@@ -153,7 +153,7 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
                   child: CircularProgressIndicator(
                     value: value,
                     strokeWidth: 14,
-                    backgroundColor: AppColors.divider,
+                    backgroundColor: Theme.of(context).dividerColor,
                     valueColor: AlwaysStoppedAnimation(color),
                     strokeCap: StrokeCap.round,
                   ),
@@ -281,7 +281,7 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
               child: LinearProgressIndicator(
                 value: score / 100,
                 minHeight: 6,
-                backgroundColor: AppColors.divider,
+                backgroundColor: Theme.of(context).dividerColor,
                 valueColor: AlwaysStoppedAnimation(color),
               ),
             ),

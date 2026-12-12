@@ -469,7 +469,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
                         child: CircularProgressIndicator(
                           value: value,
                           strokeWidth: 14,
-                          backgroundColor: AppColors.divider,
+                          backgroundColor: Theme.of(context).dividerColor,
                           valueColor: AlwaysStoppedAnimation(color),
                           strokeCap: StrokeCap.round,
                         ),
@@ -556,7 +556,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
           child: LinearProgressIndicator(
             value: score / 100,
             minHeight: 10,
-            backgroundColor: AppColors.divider,
+            backgroundColor: Theme.of(context).dividerColor,
             valueColor: AlwaysStoppedAnimation(color),
           ),
         ),

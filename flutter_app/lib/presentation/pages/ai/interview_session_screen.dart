@@ -213,7 +213,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 6,
-                  backgroundColor: AppColors.divider,
+                  backgroundColor: Theme.of(context).dividerColor,
                   valueColor: const AlwaysStoppedAnimation(AppColors.primary),
                 ),
               ),
