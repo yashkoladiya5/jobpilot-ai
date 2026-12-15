@@ -33,4 +33,12 @@ extension AiResumeStateX on AiResumeState {
           ? 'Resume analysis failed.'
           : (this as AiResumeError).message.trim())
       : null;
+
+  /// The loaded analysis, or null in every other state.
+  ResumeAnalysis? get analysisOrNull =>
+      this is AiResumeLoaded ? (this as AiResumeLoaded).analysis : null;
+
+  /// True when a non-empty analyses list has been received.
+  bool get hasAnalyses => this is AiResumeAnalysesLoaded &&
+      (this as AiResumeAnalysesLoaded).analyses.isNotEmpty;
 }

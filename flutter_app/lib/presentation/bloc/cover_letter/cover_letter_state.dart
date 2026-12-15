@@ -36,4 +36,11 @@ extension CoverLetterStateX on CoverLetterState {
           ? 'Cover letter request failed.'
           : (this as CoverLetterError).message.trim())
       : null;
+
+  /// The generated letter when one is loaded, otherwise null.
+  CoverLetter? get coverLetterOrNull =>
+      this is CoverLetterLoaded ? (this as CoverLetterLoaded).coverLetter : null;
+
+  /// True when a list response has been received (even if empty).
+  bool get hasList => this is CoverLettersLoaded;
 }

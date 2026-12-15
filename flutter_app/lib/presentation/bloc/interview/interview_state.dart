@@ -48,4 +48,16 @@ extension InterviewStateX on InterviewState {
           ? 'Interview request failed.'
           : (this as InterviewError).message.trim())
       : null;
+
+  /// The session currently being answered, null when none is active.
+  InterviewSession? get activeSession {
+    final state = this;
+    if (state is InterviewSessionLoaded) return state.session;
+    if (state is InterviewGenerated) return state.session;
+    if (state is InterviewResultLoaded) return state.session;
+    return null;
+  }
+
+  /// True while an answer is being submitted.
+  bool get isSubmitting => this is InterviewAnswerSubmitting;
 }

@@ -33,4 +33,12 @@ extension AiJobStateX on AiJobState {
           ? 'Job analysis failed.'
           : (this as AiJobError).message.trim())
       : null;
+
+  /// The loaded analysis, or null in every other state.
+  JobAnalysis? get analysisOrNull =>
+      this is AiJobLoaded ? (this as AiJobLoaded).analysis : null;
+
+  /// True when a non-empty analyses list has been received.
+  bool get hasAnalyses => this is AiJobAnalysesLoaded &&
+      (this as AiJobAnalysesLoaded).analyses.isNotEmpty;
 }
