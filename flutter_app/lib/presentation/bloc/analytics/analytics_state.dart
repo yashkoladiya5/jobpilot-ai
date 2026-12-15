@@ -1,6 +1,9 @@
 import 'package:jobpilot_ai/domain/entities/pipeline_analytics.dart';
 
-sealed class AnalyticsState {}
+sealed class AnalyticsState {
+  /// True while the initial analytics request is in flight.
+  bool get isInitialLoad => this is AnalyticsLoading;
+}
 
 class AnalyticsInitial extends AnalyticsState {}
 
@@ -34,9 +37,6 @@ class AnalyticsLoaded extends AnalyticsState {
 
   /// True when the pipeline has no applications to chart yet.
   bool get isEmpty => !analytics.hasData;
-
-  /// True while the initial analytics request is in flight.
-  bool get isInitialLoad => this is AnalyticsLoading;
 
   /// Timeline entries safe to iterate without null checks.
   List<TimelineEntry> get timelineEntries => timeline ?? const [];
