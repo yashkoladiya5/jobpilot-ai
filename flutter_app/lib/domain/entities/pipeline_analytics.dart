@@ -65,6 +65,32 @@ class PipelineAnalytics {
   /// Overall success rate formatted as a percentage string.
   String get successRateLabel =>
       '${conversionRates.overallSuccessRate.toStringAsFixed(1)}%';
+
+  /// Applications still moving through the pipeline (saved/applied/
+  /// interview), excluding terminal stages.
+  int get activeCount =>
+      countFor('SAVED') + countFor('APPLIED') + interviewCount;
+
+  /// Statuses with a non-zero count, largest first, for chart legends.
+  List<StatusCount> get nonEmptyStatuses {
+    final entries = byStatus.where((s) => s.count > 0).toList();
+    entries.sort((a, b) => b.count.compareTo(a.count));
+    return entries;
+  }
+
+  /// Most recent month in the trend series, or null when unavailable.
+  MonthlyTrend? get latestMonth {
+    if (monthlyTrend.isEmpty) return null;
+    return monthlyTrend.reduce(
+      (a, b) => a.month.compareTo(b.month) >= 0 ? a : b,
+    );
+  }
+
+  /// Company with the most applications, or null when none reported.
+  CompanyCount? get topCompany {
+    if (topCompanies.isEmpty) return null;
+    return topCompanies.reduce((a, b) => a.count >= b.count ? a : b);
+  }
 }
 
 class StatusCount {

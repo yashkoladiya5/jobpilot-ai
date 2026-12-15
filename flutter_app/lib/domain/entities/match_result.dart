@@ -69,4 +69,25 @@ class MatchResult {
 
   /// True when the match surfaced at least one skill gap to address.
   bool get hasSkillGaps => missingSkills.isNotEmpty;
+
+  /// Number of skills the resume already covers.
+  int get matchedCount => matchedSkills.length;
+
+  /// Number of skills the resume is missing.
+  int get missingCount => missingSkills.length;
+
+  /// True when the score lands in the top band (>= 80%).
+  bool get isStrongMatch => displayScore >= 80;
+
+  /// Up to [limit] missing skills for a compact gap list.
+  List<String> topMissingSkills([int limit = 5]) {
+    if (limit <= 0) return const [];
+    return missingSkills.take(limit).toList(growable: false);
+  }
+
+  /// Up to [limit] improvement actions for a checklist.
+  List<String> topImprovements([int limit = 3]) {
+    if (limit <= 0) return const [];
+    return priorityImprovements.take(limit).toList(growable: false);
+  }
 }

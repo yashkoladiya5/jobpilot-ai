@@ -70,4 +70,25 @@ class JobAnalysis {
   String get displayTitle => (jobTitle?.trim().isNotEmpty ?? false)
       ? jobTitle!.trim()
       : 'Job Analysis';
+
+  /// Share of required skills the resume already covers (0.0–1.0), or null
+  /// when the posting lists no required skills.
+  double? get requirementCoverage {
+    if (requiredSkills.isEmpty) return null;
+    final missing = missingSkills.toSet();
+    final covered = requiredSkills.where((s) => !missing.contains(s)).length;
+    return (covered / requiredSkills.length).clamp(0.0, 1.0);
+  }
+
+  /// True when the analysis reports a strong resume match (>= 80%).
+  bool get isStrongMatch => displayScore >= 80;
+
+  /// True when experience requirements were captured in the analysis.
+  bool get hasExperienceInfo => experienceRequired.trim().isNotEmpty;
+
+  /// Up to [limit] recommendations for compact card layouts.
+  List<String> topRecommendations([int limit = 3]) {
+    if (limit <= 0) return const [];
+    return recommendations.take(limit).toList(growable: false);
+  }
 }

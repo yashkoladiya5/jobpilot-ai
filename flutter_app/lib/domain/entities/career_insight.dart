@@ -126,6 +126,26 @@ class CareerInsight {
   /// True when the career score is trending upward between recent points.
   bool get isImproving => (recentTrend ?? 0) > 0;
 
+  /// Compact arrow indicating the recent trend direction.
+  String get trendArrow {
+    final delta = recentTrend;
+    if (delta == null || delta.abs() < 0.05) return '→';
+    return delta > 0 ? '▲' : '▼';
+  }
+
+  /// History points ordered oldest to newest for charts.
+  List<CareerHistoryPoint> get sortedHistory {
+    final points = [...history]..sort((a, b) => a.date.compareTo(b.date));
+    return List.unmodifiable(points);
+  }
+
+  /// Most recent history point, or null when no history exists.
+  CareerHistoryPoint? get latestPoint =>
+      sortedHistory.isEmpty ? null : sortedHistory.last;
+
+  /// True when the AI returned at least one recommendation.
+  bool get hasRecommendations => recommendations.isNotEmpty;
+
   /// Up to [limit] recommendations, most relevant first.
   List<String> topRecommendations([int limit = 3]) {
     if (limit <= 0) return const [];

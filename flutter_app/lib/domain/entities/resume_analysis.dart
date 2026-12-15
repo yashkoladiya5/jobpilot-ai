@@ -57,4 +57,25 @@ class ResumeAnalysis {
   /// True when keyword optimization is the dominant gap.
   bool get isKeywordGapCritical =>
       missingKeywords.length > strengths.length;
+
+  /// ATS score clamped to the 0–100 gauge range.
+  int get clampedScore => atsScore.clamp(0, 100);
+
+  /// True when at least one keyword is missing from the resume.
+  bool get hasMissingKeywords => missingKeywords.isNotEmpty;
+
+  /// True when the analysis lists strengths to keep.
+  bool get hasStrengths => strengths.isNotEmpty;
+
+  /// Up to [limit] suggestions for a compact action list.
+  List<String> topSuggestions([int limit = 3]) {
+    if (limit <= 0) return const [];
+    return suggestions.take(limit).toList(growable: false);
+  }
+
+  /// Resume name for display, falling back to a neutral label.
+  String get displayName {
+    final name = resumeFileName.trim();
+    return name.isEmpty ? 'Resume' : name;
+  }
 }

@@ -72,4 +72,33 @@ class InterviewResult {
 
   /// True when the candidate has at least one clear strength to lean on.
   bool get hasStrengths => strengths.isNotEmpty;
+
+  /// Number of tracked scoring categories.
+  int get categoryCount => categoryScores.length;
+
+  /// Average of all category scores (0.0–1.0), or 0 when unscored.
+  double get averageCategoryScore {
+    if (categoryScores.isEmpty) return 0;
+    final values = categoryScores.values.where((v) => v.isFinite);
+    if (values.isEmpty) return 0;
+    return values.reduce((a, b) => a + b) / values.length;
+  }
+
+  /// Categories ordered best to worst for a ranked breakdown.
+  List<MapEntry<String, double>> get rankedCategories {
+    final entries = categoryScores.entries
+        .where((entry) => entry.value.isFinite)
+        .toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return List.unmodifiable(entries);
+  }
+
+  /// First sentence of the summary for list previews.
+  String get summaryPreview {
+    final text = summary.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (text.isEmpty) return '';
+    final end = text.indexOf(RegExp(r'[.!?]'));
+    final snippet = end >= 0 ? text.substring(0, end + 1) : text;
+    return snippet.length > 120 ? '${snippet.substring(0, 120)}…' : snippet;
+  }
 }
