@@ -25,6 +25,22 @@ class InterviewQuestion {
         feedback: json['feedback'] as String?,
       );
 
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is InterviewQuestion &&
+        other.id == id &&
+        other.question == question &&
+        other.category == category &&
+        other.difficulty == difficulty &&
+        other.answer == answer &&
+        other.feedback == feedback;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, question, category, difficulty, answer, feedback);
+
   /// True when a non-blank answer has been recorded.
   bool get isAnswered => answer != null && answer!.trim().isNotEmpty;
 

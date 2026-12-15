@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
@@ -97,6 +98,28 @@ class JobFilterOptions {
 
   static String _capitalized(String value) =>
       value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is JobFilterOptions &&
+        setEquals(other.statuses, statuses) &&
+        other.locationType == locationType &&
+        other.favoritesOnly == favoritesOnly &&
+        other.withNotesOnly == withNotesOnly &&
+        other.minSalary == minSalary &&
+        other.dateRange == dateRange;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        Object.hashAllUnordered(statuses),
+        locationType,
+        favoritesOnly,
+        withNotesOnly,
+        minSalary,
+        dateRange,
+      );
 
   JobFilterOptions copyWith({
     Set<ApplicationStatus>? statuses,

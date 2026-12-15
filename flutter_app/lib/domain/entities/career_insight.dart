@@ -9,6 +9,18 @@ class CareerHistoryPoint {
     required this.label,
   });
 
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is CareerHistoryPoint &&
+        other.date == date &&
+        other.score == score &&
+        other.label == label;
+  }
+
+  @override
+  int get hashCode => Object.hash(date, score, label);
+
   factory CareerHistoryPoint.fromJson(Map<String, dynamic> json) =>
       CareerHistoryPoint(
         date: DateTime.tryParse(json['date'] as String? ?? '') ??

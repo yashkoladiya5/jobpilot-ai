@@ -104,6 +104,18 @@ class StatusCount {
     required this.percentage,
   });
 
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is StatusCount &&
+        other.status == status &&
+        other.count == count &&
+        other.percentage == percentage;
+  }
+
+  @override
+  int get hashCode => Object.hash(status, count, percentage);
+
   factory StatusCount.fromJson(Map<String, dynamic> json) => StatusCount(
         status: json['status'] is String ? json['status'] as String : '',
         count: (json['count'] as num?)?.toInt() ?? 0,

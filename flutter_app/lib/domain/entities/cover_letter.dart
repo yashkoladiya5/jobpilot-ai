@@ -85,6 +85,34 @@ class CoverLetter {
     return minutes < 1 ? 1 : minutes;
   }
 
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is CoverLetter &&
+        other.id == id &&
+        other.resumeId == resumeId &&
+        other.resumeFileName == resumeFileName &&
+        other.jobId == jobId &&
+        other.jobDescription == jobDescription &&
+        other.tone == tone &&
+        other.coverLetterText == coverLetterText &&
+        other.status == status &&
+        other.createdAt == createdAt;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        resumeId,
+        resumeFileName,
+        jobId,
+        jobDescription,
+        tone,
+        coverLetterText,
+        status,
+        createdAt,
+      );
+
   /// True when generation failed and the user should be offered a retry.
   bool get isFailed => status.toUpperCase() == 'FAILED';
 
