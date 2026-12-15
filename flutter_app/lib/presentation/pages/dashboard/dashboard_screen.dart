@@ -248,28 +248,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildPipelineEmptyState(BuildContext context) {
     final theme = Theme.of(context);
-    return Semantics(
-      container: true,
-      label:
-          'No pipeline activity yet. Add your first application to see stage-by-stage progress.',
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.dividerColor),
-        ),
-        child: Row(
-          children: [
-            ExcludeSemantics(
-              child: Icon(
-                Icons.filter_alt_outlined,
-                color: theme.colorScheme.primary,
-              ),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.dividerColor),
+      ),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              Icons.filter_alt_outlined,
+              color: theme.colorScheme.primary,
             ),
-            const SizedBox(width: 12),
-            Expanded(
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Semantics(
+              label:
+                  'No pipeline activity yet. Add your first application to see stage-by-stage progress.',
+              excludeSemantics: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -289,12 +288,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
             ),
-            TextButton(
-              onPressed: () => context.push(AppConstants.jobCreateRoute),
-              child: const Text('Add'),
-            ),
-          ],
-        ),
+          ),
+          TextButton(
+            onPressed: () => context.push(AppConstants.jobCreateRoute),
+            child: const Text('Add'),
+          ),
+        ],
       ),
     );
   }
@@ -630,6 +629,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildQuickActions(BuildContext context) {
     final theme = Theme.of(context);
+    final brightness = theme.brightness;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -648,7 +648,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 context,
                 icon: Icons.auto_awesome,
                 label: 'Analyze a Resume',
-                color: AppColors.primary,
+                color: theme.colorScheme.primary,
                 onTap: () => context.goNamed('aiHub'),
               ),
               const SizedBox(width: 12),
@@ -656,7 +656,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 context,
                 icon: Icons.work,
                 label: 'Match a Job',
-                color: AppColors.secondary,
+                color: brightness == Brightness.dark
+                    ? AppColors.secondaryLight
+                    : AppColors.secondary,
                 onTap: () => context.goNamed('aiMatch'),
               ),
               const SizedBox(width: 12),
@@ -664,7 +666,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 context,
                 icon: Icons.record_voice_over,
                 label: 'Start Interview Prep',
-                color: AppColors.warning,
+                color: brightness == Brightness.dark
+                    ? AppColors.darkWarning
+                    : AppColors.warning,
                 onTap: () => context.goNamed('interviewSessions'),
               ),
             ],
@@ -681,35 +685,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required Color color,
     required VoidCallback onTap,
   }) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: 150,
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            width: 150,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: color, size: 28),
                 ),
-                child: Icon(icon, color: color, size: 28),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                const SizedBox(height: 12),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -720,45 +732,55 @@ class _DashboardScreenState extends State<DashboardScreen> {
     BuildContext context,
     RecentApplication app,
   ) {
+    final theme = Theme.of(context);
     final applicationStatus = ApplicationStatus.values.firstWhere(
       (e) => e.value == app.status,
       orElse: () => ApplicationStatus.saved,
     );
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        onTap: () => context.goNamed('jobs'),
-        leading: CircleAvatar(
-          backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-          child: Text(
-            app.companyName.isNotEmpty ? app.companyName[0].toUpperCase() : '?',
-            style: const TextStyle(
-              color: AppColors.primary,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        title: Text(
-          app.companyName,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(app.role),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            StatusChip(status: applicationStatus),
-            const SizedBox(height: 4),
-            Text(
-              DateFormat('MMM dd, yyyy').format(app.appliedDate),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.6),
+    return MergeSemantics(
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: ListTile(
+          onTap: () => context.goNamed('jobs'),
+          leading: CircleAvatar(
+            backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
+            child: Text(
+              app.companyName.isNotEmpty
+                  ? app.companyName[0].toUpperCase()
+                  : '?',
+              style: TextStyle(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.bold,
               ),
             ),
-          ],
+          ),
+          title: Text(
+            app.companyName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            app.role,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              StatusChip(status: applicationStatus),
+              const SizedBox(height: 4),
+              Text(
+                DateFormat('MMM dd, yyyy').format(app.appliedDate),
+                maxLines: 1,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -769,85 +791,55 @@ class _DashboardShimmer extends StatelessWidget {
   const _DashboardShimmer();
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = isDark ? AppColors.shimmerBaseDark : AppColors.shimmerBase;
-    final highlight = isDark
-        ? AppColors.shimmerHighlightDark
-        : AppColors.shimmerHighlight;
-    final surface = Theme.of(context).colorScheme.surface;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Shimmer.fromColors(
-          baseColor: base,
-          highlightColor: highlight,
-          child: Card(
-            margin: EdgeInsets.zero,
-            child: Container(
-              height: 88,
-              decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: List.generate(
-              4,
-              (_) => Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Shimmer.fromColors(
-                  baseColor: base,
-                  highlightColor: highlight,
-                  child: Container(
-                    width: 150,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: surface,
-                      borderRadius: BorderRadius.circular(12),
+    return Semantics(
+      label: 'Loading dashboard',
+      liveRegion: true,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          ShimmerPlaceholder.card(height: 88),
+          const SizedBox(height: 24),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = AppBreakpoints.statColumnsFor(
+                constraints.maxWidth,
+              );
+              const spacing = 12.0;
+              final itemWidth =
+                  (constraints.maxWidth - spacing * (columns - 1)) / columns;
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: List.generate(
+                  6,
+                  (_) => SizedBox(
+                    width: itemWidth,
+                    child: ShimmerPlaceholder.card(
+                      height: 132,
+                      showContent: false,
                     ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
-        ),
-        const SizedBox(height: 24),
-        Shimmer.fromColors(
-          baseColor: base,
-          highlightColor: highlight,
-          child: Container(
-            height: 20,
-            width: 120,
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        ...List.generate(
-          3,
-          (_) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Shimmer.fromColors(
-              baseColor: base,
-              highlightColor: highlight,
-              child: Container(
-                height: 72,
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+          const SizedBox(height: 24),
+          ShimmerPlaceholder.card(height: 180),
+          const SizedBox(height: 24),
+          const ShimmerPlaceholder(width: 160, height: 20, borderRadius: 8),
+          const SizedBox(height: 12),
+          ShimmerPlaceholder.list(count: 3, itemHeight: 72),
+        ],
+      ),
     );
   }
+}
+
+class _PipelineStage {
+  const _PipelineStage(this.status, this.label, this.color);
+
+  final String status;
+  final String label;
+  final Color color;
 }

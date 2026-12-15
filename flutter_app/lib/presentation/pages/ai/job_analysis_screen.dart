@@ -9,7 +9,6 @@ import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_state.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/job/job_state.dart';
-import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
 
 class JobAnalysisScreen extends StatefulWidget {
   const JobAnalysisScreen({super.key});
@@ -25,6 +24,7 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
   // longer fails silently on an empty or trivially short paste.
   String? _inputError;
   static const int _minDescriptionLength = 40;
+  static const int _maxDescriptionLength = 20000;
 
   @override
   void initState() {
@@ -39,6 +39,8 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
   }
 
   void _analyze() {
+    if (context.read<AiJobBloc>().state is AiJobAnalyzing) return;
+    FocusScope.of(context).unfocus();
     final text = _descriptionController.text.trim();
     if (text.length < _minDescriptionLength) {
       setState(() {
@@ -49,9 +51,19 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
       });
       return;
     }
+    if (text.length > _maxDescriptionLength) {
+      setState(() {
+        _inputError =
+            'Keep the description under $_maxDescriptionLength characters';
+      });
+      return;
+    }
     setState(() => _inputError = null);
     context.read<AiJobBloc>().add(AnalyzeJobDescription(text));
   }
+
+  int _wordCount(String text) =>
+      text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
 
   @override
   Widget build(BuildContext context) {
@@ -70,10 +82,13 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
             // The list state can briefly win when this screen shares a bloc;
             // keep the form usable instead of blanking the page.
             AiJobAnalysesLoaded() => _buildInputForm(theme, _lastAnalysis),
-            AiJobError(:final message) =>
-              _lastAnalysis != null
-                  ? _buildInputForm(theme, _lastAnalysis, errorBanner: message)
-                  : ErrorDisplay(message: message, onRetry: _analyze),
+            // Keep the form on screen so the pasted description and its
+            // validation state survive a failed analysis.
+            AiJobError(:final message) => _buildInputForm(
+              theme,
+              _lastAnalysis,
+              errorBanner: message,
+            ),
           };
         },
       ),
@@ -82,19 +97,21 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
   }
 
   Widget _buildAnalyzingBanner() {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.primary;
     return Card(
       margin: EdgeInsets.zero,
-      color: AppColors.primary.withValues(alpha: 0.06),
+      color: color.withValues(alpha: 0.06),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            const SizedBox(
+            SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppColors.primary,
+                color: color,
               ),
             ),
             const SizedBox(width: 12),
@@ -102,8 +119,8 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
               liveRegion: true,
               child: Text(
                 'Analyzing job description...',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.primary,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: color,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -115,23 +132,23 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
   }
 
   Widget _buildErrorBanner(String message) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.error;
     return Card(
       margin: EdgeInsets.zero,
-      color: AppColors.error.withValues(alpha: 0.08),
+      color: color.withValues(alpha: 0.08),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+            Icon(Icons.error_outline, color: color, size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: Semantics(
                 liveRegion: true,
                 child: Text(
                   message,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: AppColors.error),
+                  style: theme.textTheme.bodySmall?.copyWith(color: color),
                 ),
               ),
             ),
@@ -155,7 +172,9 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
             padding: const EdgeInsets.all(16),
             child: ElevatedButton.icon(
               onPressed:
-                  _descriptionController.text.trim().length >= 30 && !isLoading
+                  _descriptionController.text.trim().length >=
+                          _minDescriptionLength &&
+                      !isLoading
                   ? _analyze
                   : null,
               icon: isLoading
@@ -256,12 +275,10 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
             ),
             if (_descriptionController.text.isNotEmpty)
               Text(
-                '${_descriptionController.text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length} words',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.55),
+                '${_wordCount(_descriptionController.text)} words · '
+                '${_descriptionController.text.length}/$_maxDescriptionLength',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
                 ),
               ),
           ],
@@ -272,7 +289,7 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
           maxLines: 10,
           // Mirrors the backend limit so oversized pastes are rejected before
           // the request is sent.
-          maxLength: 20000,
+          maxLength: _maxDescriptionLength,
           onChanged: (_) => setState(() {
             // Clear a stale error as soon as the user starts fixing the input.
             if (_inputError != null) _inputError = null;
@@ -458,7 +475,12 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
           .map(
             (s) => Chip(
               avatar: avatar,
-              label: Text(s, style: const TextStyle(fontSize: 13)),
+              label: Text(
+                s,
+                style: const TextStyle(fontSize: 13),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
               backgroundColor: backgroundColor,
               side: borderColor == null
                   ? BorderSide.none
@@ -473,12 +495,16 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
   Widget _buildSectionHeader(ThemeData theme, String title, IconData icon) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: AppColors.primary),
+        Icon(icon, size: 20, color: theme.colorScheme.primary),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ],
@@ -486,16 +512,14 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
   }
 
   Widget _buildMatchScore(double score) {
-    final color = score >= 80
-        ? AppColors.success
-        : score >= 50
-        ? AppColors.warning
-        : AppColors.error;
+    final theme = Theme.of(context);
+    final clamped = score.isFinite ? score.clamp(0, 100).toDouble() : 0.0;
+    final color = AppColors.scoreColorFor(theme.brightness, clamped);
     return Semantics(
-      label: 'Job match score: ${score.round()} out of 100',
+      label: 'Job match score: ${clamped.round()} out of 100',
       excludeSemantics: true,
       child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: score / 100),
+        tween: Tween(begin: 0, end: clamped / 100),
         duration: const Duration(milliseconds: 1200),
         curve: Curves.easeOutCubic,
         builder: (context, value, child) {

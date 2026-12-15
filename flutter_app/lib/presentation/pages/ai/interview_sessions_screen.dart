@@ -41,6 +41,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
       ),
       body: BlocConsumer<InterviewBloc, InterviewState>(
         listener: (context, state) {
+          if (!mounted) return;
           if (state is InterviewGenerated) {
             context.push(
               AppConstants.aiInterviewSessionRoute(state.session.id),
@@ -196,19 +197,37 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
 
   Widget _buildList(List<InterviewSession> sessions, {String? errorBanner}) {
     if (sessions.isEmpty) {
-      return EmptyState(
-        icon: Icons.record_voice_over,
-        message:
-            'No interview sessions yet.\nStart practicing for your next interview!',
-        actionLabel: 'Start Interview',
-        onAction: _showNewSessionDialog,
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.symmetric(
+          vertical: MediaQuery.sizeOf(context).height * 0.08,
+        ),
+        children: [
+          EmptyState(
+            icon: Icons.record_voice_over,
+            message:
+                'No interview sessions yet.\nStart practicing for your next interview!',
+            actionLabel: 'Start Interview',
+            onAction: _showNewSessionDialog,
+          ),
+        ],
       );
     }
 
     // Show the most recent practice sessions first so the latest attempt is
-    // always at the top of the list.
+    // always at the top of the list, grouped by how recently it was created.
     final ordered = [...sessions]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final entries = <Object>[];
+    String? currentBucket;
+    for (final session in ordered) {
+      final bucket = _dateBucket(session.createdAt);
+      if (bucket != currentBucket) {
+        entries.add(bucket);
+        currentBucket = bucket;
+      }
+      entries.add(session);
+    }
 
     return Column(
       children: [
@@ -218,12 +237,14 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(top: 8, bottom: 88),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            itemCount: ordered.length + 1,
+            itemCount: entries.length + 1,
             itemBuilder: (context, index) {
               if (index == 0) {
                 return _buildReadinessSummaryBanner(sessions);
               }
-              return _buildSessionCard(ordered[index - 1]);
+              final entry = entries[index - 1];
+              if (entry is String) return _buildDateHeader(entry);
+              return _buildSessionCard(entry as InterviewSession);
             },
           ),
         ),
@@ -231,13 +252,46 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
     );
   }
 
+  String _dateBucket(DateTime date) {
+    final now = DateTime.now();
+    final day = DateTime(date.year, date.month, date.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final diff = today.difference(day).inDays;
+    if (diff <= 0) return 'Today';
+    if (diff == 1) return 'Yesterday';
+    if (diff < 7) return 'Earlier this week';
+    return 'Earlier';
+  }
+
+  Widget _buildDateHeader(String label) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label.toUpperCase(),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildReadinessSummaryBanner(List<InterviewSession> sessions) {
+    final theme = Theme.of(context);
     final completed = sessions.where((s) => s.status == 'completed').length;
     final scoredSessions = sessions.where((s) => s.score != null).toList();
     final avgScore = scoredSessions.isNotEmpty
         ? (scoredSessions.map((s) => s.score!).reduce((a, b) => a + b) /
                   scoredSessions.length)
               .round()
+        : null;
+    final avgScoreColor = avgScore != null
+        ? AppColors.scoreColorFor(theme.brightness, avgScore.toDouble())
         : null;
 
     return Container(
@@ -282,10 +336,10 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: _scoreColor(
+                          color: AppColors.scoreContainerFor(
+                            theme.brightness,
                             avgScore.toDouble(),
-                            Theme.of(context),
-                          ).withValues(alpha: 0.15),
+                          ),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -293,10 +347,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: _scoreColor(
-                              avgScore.toDouble(),
-                              Theme.of(context),
-                            ),
+                            color: avgScoreColor,
                           ),
                         ),
                       ),
@@ -324,8 +375,8 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
     final theme = Theme.of(context);
     final statusColor = _statusColor(session.status, theme);
     final scoreColor = session.score != null
-        ? _scoreColor(session.score!, theme)
-        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65);
+        ? AppColors.scoreColorFor(theme.brightness, session.score!)
+        : theme.colorScheme.onSurface.withValues(alpha: 0.65);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -333,7 +384,11 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
         button: true,
         label:
             'Interview at ${session.companyName} for ${session.role} role, '
-            'status: ${_statusLabel(session.status)}',
+            'status: ${_statusLabel(session.status)}'
+            '${session.score != null ? ', score ${session.score!.round()} percent' : ''}',
+        hint: session.status == 'completed'
+            ? 'Double tap to view results'
+            : 'Double tap to continue this session',
         child: InkWell(
           onTap: () {
             if (session.status == 'completed') {
@@ -373,6 +428,8 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                     children: [
                       Text(
                         session.companyName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -380,6 +437,8 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                       const SizedBox(height: 2),
                       Text(
                         session.role,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Theme.of(
                             context,
@@ -413,7 +472,10 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: scoreColor.withValues(alpha: 0.12),
+                                color: AppColors.scoreContainerFor(
+                                  theme.brightness,
+                                  session.score!,
+                                ),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -436,7 +498,7 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
                     _buildStatusBadge(session.status, theme),
                     const SizedBox(height: 4),
                     Text(
-                      DateFormat('MMM dd, yyyy').format(session.createdAt),
+                      DateFormat('MMM d, yyyy').format(session.createdAt),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: Theme.of(
                           context,
@@ -476,17 +538,6 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
     }
   }
 
-  Color _scoreColor(double score, ThemeData theme) {
-    final isDark = theme.brightness == Brightness.dark;
-    if (score >= 80) {
-      return isDark ? AppColors.darkSuccess : AppColors.successStrong;
-    }
-    if (score >= 50) {
-      return isDark ? AppColors.darkWarning : AppColors.warningStrong;
-    }
-    return isDark ? AppColors.errorLight : AppColors.error;
-  }
-
   Widget _buildStatusBadge(String status, ThemeData theme) {
     final color = _statusColor(status, theme);
     final label = _statusLabel(status);
@@ -496,26 +547,30 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
       _ => Icons.schedule,
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: color,
+    return Semantics(
+      label: 'Status: $label',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 12, color: color),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

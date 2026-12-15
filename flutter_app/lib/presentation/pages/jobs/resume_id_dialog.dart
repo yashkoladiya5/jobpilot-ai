@@ -37,7 +37,6 @@ Future<String?> showResumeIdDialog(
               autovalidateMode: AutovalidateMode.onUserInteraction,
               keyboardType: TextInputType.text,
               textInputAction: TextInputAction.done,
-              textCapitalization: TextCapitalization.none,
               autocorrect: false,
               enableSuggestions: false,
               smartDashesType: SmartDashesType.disabled,
@@ -56,8 +55,7 @@ Future<String?> showResumeIdDialog(
                     required isFocused,
                     maxLength,
                   }) => null,
-              validator: (value) =>
-                  Validators.identifier(value, maxLength: _maxResumeIdLength),
+              validator: (value) => Validators.identifier(value),
             ),
           ),
         ),

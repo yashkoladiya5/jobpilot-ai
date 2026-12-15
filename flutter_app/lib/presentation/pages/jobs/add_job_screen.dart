@@ -324,10 +324,7 @@ class _AddJobScreenState extends State<AddJobScreen> {
                 maxLines: 4,
                 maxLength: AppConstants.maxNotesLength,
                 textInputAction: TextInputAction.newline,
-                validator: (v) => Validators.multilineText(
-                  v,
-                  maxLength: AppConstants.maxNotesLength,
-                ),
+                validator: (v) => Validators.multilineText(v),
                 buildCounter:
                     (
                       context, {
