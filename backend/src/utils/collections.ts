@@ -194,3 +194,16 @@ export const topBy = <T>(
     .sort((a, b) => valueFn(b) - valueFn(a))
     .slice(0, limit);
 };
+
+/** Indexes items by a string key, keeping the first item for duplicate keys. */
+export const indexBy = <T>(
+  items: readonly T[],
+  keyFn: (item: T) => string,
+): Record<string, T> => {
+  const result: Record<string, T> = {};
+  for (const item of items) {
+    const key = keyFn(item);
+    if (!(key in result)) result[key] = item;
+  }
+  return result;
+};

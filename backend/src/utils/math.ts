@@ -161,3 +161,11 @@ export const weightedAverage = (
   }
   return weightSum > 0 ? total / weightSum : fallback;
 };
+
+/** Population variance of finite values; 0 for fewer than two values. */
+export const variance = (values: readonly number[]): number => {
+  const finite = values.filter((value) => Number.isFinite(value));
+  if (finite.length < 2) return 0;
+  const avg = finite.reduce((sum, value) => sum + value, 0) / finite.length;
+  return finite.reduce((sum, value) => sum + (value - avg) ** 2, 0) / finite.length;
+};

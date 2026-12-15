@@ -193,3 +193,17 @@ export const isSafeHttpUrl = (value: unknown): value is string => {
     return false;
   }
 };
+
+/** Parses a query value against a closed set, returning the fallback otherwise. */
+export const parseQueryEnum = <T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T,
+): T => {
+  const candidate = Array.isArray(value) ? value[value.length - 1] : value;
+  if (typeof candidate !== "string") return fallback;
+  const normalized = candidate.trim();
+  return (allowed as readonly string[]).includes(normalized)
+    ? (normalized as T)
+    : fallback;
+};

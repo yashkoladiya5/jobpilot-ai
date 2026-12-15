@@ -217,3 +217,15 @@ export const formatCompactNumber = (value: number): string => {
   }
   return `${sign}${Math.round(absolute)}`;
 };
+
+/** Parses a percentage string ("82.5%") into a clamped 0–100 number. */
+export const parsePercentage = (value: unknown, fallback = 0): number => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.min(100, Math.max(0, value));
+  }
+  if (typeof value === "string") {
+    const parsed = Number.parseFloat(value.replace(/[%\s]/g, ""));
+    if (Number.isFinite(parsed)) return Math.min(100, Math.max(0, parsed));
+  }
+  return fallback;
+};

@@ -227,3 +227,13 @@ export const businessDaysBetween = (from: Date, to: Date): number => {
   }
   return days;
 };
+
+/** True when the given UTC year has 366 days. */
+export const isLeapYearUtc = (year: number): boolean =>
+  Number.isInteger(year) && (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0));
+
+/** Start of the UTC year for the given date. */
+export const startOfYearUtc = (date: Date): Date => {
+  if (Number.isNaN(date.getTime())) return new Date(NaN);
+  return new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+};

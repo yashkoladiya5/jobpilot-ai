@@ -227,3 +227,10 @@ export const initialsFromName = (name: unknown): string => {
   const initials = `${first}${last}`.toUpperCase();
   return initials.length > 0 ? initials : '?';
 };
+
+/** Pluralizes a noun for simple count copy: 1 application, 2 applications. */
+export const pluralize = (
+  count: number,
+  singular: string,
+  plural = `${singular}s`,
+): string => `${count} ${count === 1 ? singular : plural}`;
