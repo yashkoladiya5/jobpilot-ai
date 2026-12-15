@@ -254,7 +254,8 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
     return (clamped / _salaryStep).round() * _salaryStep;
   }
 
-  int get _activeFilterCount {    var count = 0;
+  int get _activeFilterCount {
+    var count = 0;
     if (_statuses.isNotEmpty) count += _statuses.length;
     if (_locationType != 'all') count++;
     if (_favoritesOnly) count++;
@@ -294,9 +295,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
     return AnimatedPadding(
       duration: const Duration(milliseconds: 150),
       curve: Curves.easeOut,
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
         decoration: BoxDecoration(
           color: theme.scaffoldBackgroundColor,
@@ -318,7 +317,9 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                     height: 4,
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.25),
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.25,
+                      ),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -422,9 +423,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                     value: _minSalary,
                     max: _maxSalary,
                     divisions: (_maxSalary / _salaryStep).round(),
-                    label: _minSalary > 0
-                        ? '\$${_minSalary.round()}k'
-                        : 'Any',
+                    label: _minSalary > 0 ? '\$${_minSalary.round()}k' : 'Any',
                     semanticFormatterCallback: (value) => value > 0
                         ? 'Minimum salary \$${value.round()} thousand per year'
                         : 'Any salary',

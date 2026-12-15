@@ -213,3 +213,17 @@ export const firstNonBlank = (...values: readonly (string | null | undefined)[])
   }
   return "";
 };
+
+/**
+ * Builds up to two uppercase initials from a person's display name.
+ * Falls back to "?" when the name contains no letters or numbers.
+ */
+export const initialsFromName = (name: unknown): string => {
+  if (typeof name !== 'string') return '?';
+  const parts = name.trim().split(/\s+/).filter((part) => part.length > 0);
+  if (parts.length === 0) return '?';
+  const first = Array.from(parts[0])[0] ?? '';
+  const last = parts.length > 1 ? Array.from(parts[parts.length - 1])[0] ?? '' : '';
+  const initials = `${first}${last}`.toUpperCase();
+  return initials.length > 0 ? initials : '?';
+};

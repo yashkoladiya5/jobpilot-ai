@@ -205,3 +205,25 @@ export const rangesOverlap = (
   const secondEnd = Math.max(second.start.getTime(), second.end.getTime());
   return firstStart <= secondEnd && secondStart <= firstEnd;
 };
+
+/** True when the given date falls on a Saturday or Sunday (UTC). */
+export const isWeekendUtc = (date: Date): boolean => {
+  if (Number.isNaN(date.getTime())) return false;
+  const day = date.getUTCDay();
+  return day === 0 || day === 6;
+};
+
+/** Whole business days between two dates, excluding weekends. */
+export const businessDaysBetween = (from: Date, to: Date): number => {
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return 0;
+  const start = startOfDayUtc(from);
+  const end = startOfDayUtc(to);
+  if (end < start) return 0;
+  let days = 0;
+  const cursor = new Date(start);
+  while (cursor < end) {
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+    if (!isWeekendUtc(cursor)) days += 1;
+  }
+  return days;
+};

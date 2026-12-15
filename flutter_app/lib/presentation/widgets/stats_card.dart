@@ -133,8 +133,9 @@ class StatsCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             hoverColor: theme.colorScheme.primary.withValues(alpha: 0.04),
             focusColor: theme.colorScheme.primary.withValues(alpha: 0.08),
-            mouseCursor:
-                onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+            mouseCursor: onTap != null
+                ? SystemMouseCursors.click
+                : MouseCursor.defer,
             child: Container(
               width: expand ? double.infinity : 156,
               padding: const EdgeInsets.all(16),

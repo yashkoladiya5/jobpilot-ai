@@ -142,3 +142,22 @@ export const median = (values: readonly number[], fallback = 0): number => {
     ? (finite[middle - 1] + finite[middle]) / 2
     : finite[middle];
 };
+
+/** Weighted average of values with matching weights; ignores invalid pairs. */
+export const weightedAverage = (
+  values: readonly number[],
+  weights: readonly number[],
+  fallback = 0,
+): number => {
+  const size = Math.min(values.length, weights.length);
+  let total = 0;
+  let weightSum = 0;
+  for (let index = 0; index < size; index += 1) {
+    const value = values[index];
+    const weight = weights[index];
+    if (!Number.isFinite(value) || !Number.isFinite(weight) || weight <= 0) continue;
+    total += value * weight;
+    weightSum += weight;
+  }
+  return weightSum > 0 ? total / weightSum : fallback;
+};

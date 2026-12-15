@@ -200,3 +200,20 @@ export const parseRange = (value: unknown): { min: number; max: number } | null 
   if (!Number.isFinite(first) || !Number.isFinite(second)) return null;
   return { min: Math.min(first, second), max: Math.max(first, second) };
 };
+
+/** Formats a number compactly, e.g. 1_250 -> "1.3k", 2_000_000 -> "2M". */
+export const formatCompactNumber = (value: number): string => {
+  if (!Number.isFinite(value)) return '0';
+  const sign = value < 0 ? '-' : '';
+  const absolute = Math.abs(value);
+  if (absolute >= 1_000_000_000) {
+    return `${sign}${formatDecimal(absolute / 1_000_000_000, 1).replace(/\.0$/, '')}B`;
+  }
+  if (absolute >= 1_000_000) {
+    return `${sign}${formatDecimal(absolute / 1_000_000, 1).replace(/\.0$/, '')}M`;
+  }
+  if (absolute >= 1_000) {
+    return `${sign}${formatDecimal(absolute / 1_000, 1).replace(/\.0$/, '')}k`;
+  }
+  return `${sign}${Math.round(absolute)}`;
+};
