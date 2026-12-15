@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/match_result.dart';
@@ -52,6 +53,46 @@ class _MatchingScreenState extends State<MatchingScreen> {
     setState(() => _lastResult = null);
   }
 
+  Future<void> _copySummary(MatchResult result) async {
+    final summary = StringBuffer()
+      ..writeln('Resume match summary')
+      ..writeln('Score: ${result.displayScore}% (${result.verdictLabel})');
+    if (result.coverageLabel != null) summary.writeln(result.coverageLabel);
+    if (result.matchedSkills.isNotEmpty) {
+      summary.writeln('Matched skills: ${result.matchedSkills.join(', ')}');
+    }
+    if (result.missingSkills.isNotEmpty) {
+      summary.writeln('Missing skills: ${result.missingSkills.join(', ')}');
+    }
+    if (result.priorityImprovements.isNotEmpty) {
+      summary.writeln('Priority improvements:');
+      for (final improvement in result.priorityImprovements) {
+        summary.writeln('- $improvement');
+      }
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await Clipboard.setData(
+        ClipboardData(text: summary.toString().trimRight()),
+      );
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Match summary copied to clipboard'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not copy the match summary'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -59,12 +100,18 @@ class _MatchingScreenState extends State<MatchingScreen> {
       appBar: AppBar(
         title: const Text('Resume Matching'),
         actions: [
-          if (_lastResult != null)
+          if (_lastResult != null) ...[
+            IconButton(
+              onPressed: () => _copySummary(_lastResult!),
+              icon: const Icon(Icons.copy_all_outlined),
+              tooltip: 'Copy summary',
+            ),
             IconButton(
               onPressed: _clearForm,
               icon: const Icon(Icons.refresh),
               tooltip: 'Clear form',
             ),
+          ],
         ],
       ),
       body: BlocBuilder<ResumeBloc, ResumeState>(
@@ -76,6 +123,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
 
           return BlocConsumer<AiMatchBloc, AiMatchState>(
             listener: (context, matchState) {
+              if (!mounted) return;
               if (matchState is AiMatchLoaded) {
                 setState(() => _lastResult = matchState.result);
               }
@@ -92,13 +140,17 @@ class _MatchingScreenState extends State<MatchingScreen> {
             },
             builder: (context, matchState) {
               return switch (matchState) {
-                AiMatchInitial() ||
-                AiMatchError() => _buildForm(theme, resumes),
+                AiMatchInitial() => _buildForm(theme, resumes),
+                AiMatchError(:final message) => _buildForm(
+                  theme,
+                  resumes,
+                  errorMessage: message,
+                ),
                 AiMatchMatching() => const _MatchingShimmer(),
                 AiMatchLoaded(:final result) => _buildForm(
                   theme,
                   resumes,
-                  result,
+                  result: result,
                 ),
               };
             },
@@ -155,9 +207,10 @@ class _MatchingScreenState extends State<MatchingScreen> {
 
   Widget _buildForm(
     ThemeData theme,
-    List<Resume> resumes, [
+    List<Resume> resumes, {
     MatchResult? result,
-  ]) {
+    String? errorMessage,
+  }) {
     // Re-resolve the selection against the current list: a background refresh
     // can remove the previously selected resume, which would make the
     // dropdown value invalid and assert.
@@ -179,6 +232,14 @@ class _MatchingScreenState extends State<MatchingScreen> {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(24),
       children: [
+        if (errorMessage != null) ...[
+          _buildErrorBanner(theme, errorMessage),
+          const SizedBox(height: 16),
+        ],
+        if (resumes.isEmpty) ...[
+          _buildNoResumesNotice(theme),
+          const SizedBox(height: 16),
+        ],
         Text(
           'Select a resume and paste a job description to check compatibility.',
           style: theme.textTheme.bodyMedium?.copyWith(
@@ -200,13 +261,16 @@ class _MatchingScreenState extends State<MatchingScreen> {
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.description),
           ),
+          hint: resumes.isEmpty ? const Text('No resumes available') : null,
           items: resumes.map((r) {
             return DropdownMenuItem(
               value: r,
               child: Text(r.fileName, overflow: TextOverflow.ellipsis),
             );
           }).toList(),
-          onChanged: (r) => setState(() => _selectedResume = r),
+          onChanged: resumes.isEmpty
+              ? null
+              : (r) => setState(() => _selectedResume = r),
         ),
         const SizedBox(height: 20),
         Text(
@@ -243,18 +307,20 @@ class _MatchingScreenState extends State<MatchingScreen> {
   }
 
   Widget _buildResults(ThemeData theme, MatchResult result) {
-    final scoreColor = result.matchScore >= 80
-        ? AppColors.success
-        : result.matchScore >= 50
-        ? AppColors.warning
-        : AppColors.error;
+    final scoreColor = AppColors.scoreColorFor(
+      theme.brightness,
+      result.displayScore.toDouble(),
+    );
+    final successColor = _successColor(theme);
+    final warningColor = _warningColor(theme);
+    final errorColor = _errorColor(theme);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Center(
           child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: result.matchScore / 100),
+            tween: Tween(begin: 0, end: result.displayScore / 100),
             duration: const Duration(milliseconds: 1200),
             curve: Curves.easeOutCubic,
             builder: (context, value, child) {
@@ -283,6 +349,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
                             Semantics(
                               label:
                                   'Match score ${result.displayScore} percent, ${result.verdictLabel}',
+                              excludeSemantics: true,
                               child: Text(
                                 '${result.displayScore}%',
                                 style: theme.textTheme.displaySmall?.copyWith(
@@ -328,7 +395,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
             theme,
             'Matched Skills',
             Icons.check_circle_outline,
-            AppColors.success,
+            successColor,
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -337,13 +404,18 @@ class _MatchingScreenState extends State<MatchingScreen> {
             children: result.matchedSkills
                 .map(
                   (s) => Chip(
-                    avatar: const Icon(
+                    avatar: Icon(
                       Icons.check_circle,
                       size: 18,
-                      color: AppColors.success,
+                      color: successColor,
                     ),
-                    label: Text(s, style: const TextStyle(fontSize: 13)),
-                    backgroundColor: AppColors.success.withValues(alpha: 0.1),
+                    label: Text(
+                      s,
+                      style: const TextStyle(fontSize: 13),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    backgroundColor: successColor.withValues(alpha: 0.1),
                     side: BorderSide.none,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 4,
@@ -360,7 +432,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
             theme,
             'Missing Skills',
             Icons.highlight_off_outlined,
-            AppColors.error,
+            errorColor,
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -369,13 +441,18 @@ class _MatchingScreenState extends State<MatchingScreen> {
             children: result.missingSkills
                 .map(
                   (s) => Chip(
-                    avatar: const Icon(
+                    avatar: Icon(
                       Icons.warning_amber,
                       size: 18,
-                      color: AppColors.error,
+                      color: errorColor,
                     ),
-                    label: Text(s, style: const TextStyle(fontSize: 13)),
-                    backgroundColor: AppColors.error.withValues(alpha: 0.1),
+                    label: Text(
+                      s,
+                      style: const TextStyle(fontSize: 13),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    backgroundColor: errorColor.withValues(alpha: 0.1),
                     side: BorderSide.none,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 4,
@@ -392,7 +469,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
             theme,
             'Priority Improvements',
             Icons.priority_high_outlined,
-            AppColors.warning,
+            warningColor,
           ),
           const SizedBox(height: 10),
           ...result.priorityImprovements.asMap().entries.map(
@@ -404,13 +481,13 @@ class _MatchingScreenState extends State<MatchingScreen> {
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: AppColors.warning.withValues(alpha: 0.1),
+                      color: warningColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.priority_high,
                       size: 16,
-                      color: AppColors.warning,
+                      color: warningColor,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -431,7 +508,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
             theme,
             'Interview Risk Areas',
             Icons.warning_amber_outlined,
-            AppColors.warning,
+            warningColor,
           ),
           const SizedBox(height: 10),
           ...result.interviewRiskAreas.map(
@@ -439,11 +516,11 @@ class _MatchingScreenState extends State<MatchingScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Card(
                 margin: EdgeInsets.zero,
-                color: AppColors.warning.withValues(alpha: 0.04),
+                color: warningColor.withValues(alpha: 0.04),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
-                    color: AppColors.warning.withValues(alpha: 0.15),
+                    color: warningColor.withValues(alpha: 0.15),
                   ),
                 ),
                 child: Padding(
@@ -451,10 +528,10 @@ class _MatchingScreenState extends State<MatchingScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.warning_amber,
                         size: 20,
-                        color: AppColors.warning,
+                        color: warningColor,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -477,6 +554,72 @@ class _MatchingScreenState extends State<MatchingScreen> {
     );
   }
 
+  Widget _buildErrorBanner(ThemeData theme, String message) {
+    return Card(
+      margin: EdgeInsets.zero,
+      color: theme.colorScheme.error.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Icon(
+              Icons.error_outline,
+              color: theme.colorScheme.error,
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  message,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoResumesNotice(ThemeData theme) {
+    final color = _warningColor(theme);
+    return Card(
+      margin: EdgeInsets.zero,
+      color: color.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Icon(Icons.description_outlined, color: color, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'No resumes found. Upload a resume before running a match.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _successColor(ThemeData theme) => theme.brightness == Brightness.dark
+      ? AppColors.darkSuccess
+      : AppColors.successStrong;
+
+  Color _warningColor(ThemeData theme) => theme.brightness == Brightness.dark
+      ? AppColors.darkWarning
+      : AppColors.warningStrong;
+
+  Color _errorColor(ThemeData theme) => theme.brightness == Brightness.dark
+      ? AppColors.errorLight
+      : AppColors.error;
+
   Widget _buildSectionHeader(
     ThemeData theme,
     String title,
@@ -487,10 +630,14 @@ class _MatchingScreenState extends State<MatchingScreen> {
       children: [
         Icon(icon, size: 20, color: color),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ],

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/dashboard_stats.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';
@@ -16,9 +17,9 @@ import 'package:jobpilot_ai/presentation/bloc/dashboard/dashboard_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/dashboard/dashboard_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/empty_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/error_display.dart';
+import 'package:jobpilot_ai/presentation/widgets/shimmer_placeholder.dart';
 import 'package:jobpilot_ai/presentation/widgets/stats_card.dart';
 import 'package:jobpilot_ai/presentation/widgets/status_chip.dart';
-import 'package:shimmer/shimmer.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -33,6 +34,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     context.read<DashboardBloc>().add(const LoadDashboard());
     context.read<CareerInsightsBloc>().add(const LoadCareerInsights());
+  }
+
+  Future<void> _refresh() async {
+    final dashboardBloc = context.read<DashboardBloc>();
+    context.read<CareerInsightsBloc>().add(const RefreshCareerInsights());
+    dashboardBloc.add(const RefreshDashboard());
+    try {
+      await dashboardBloc.stream.firstWhere(
+        (state) =>
+            state is DashboardLoaded ||
+            state is DashboardExportSuccess ||
+            state is DashboardError,
+      );
+    } on StateError {
+      return;
+    }
   }
 
   Future<void> _confirmLogout() async {
@@ -72,13 +89,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
       body: RefreshIndicator(
-        color: AppColors.primary,
+        color: Theme.of(context).colorScheme.primary,
         backgroundColor: Theme.of(context).colorScheme.surface,
         strokeWidth: 3.0,
-        onRefresh: () async {
-          context.read<DashboardBloc>().add(const RefreshDashboard());
-          context.read<CareerInsightsBloc>().add(const RefreshCareerInsights());
-        },
+        onRefresh: _refresh,
         child: BlocBuilder<DashboardBloc, DashboardState>(
           builder: (context, state) {
             return switch (state) {
@@ -119,68 +133,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       );
     }
-    final interviewCount = stats.interviewCount;
-    final savedCount = stats.savedCount;
-    final offerCount = stats.offerCount;
-
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       children: [
         _buildCareerInsightsSection(context),
         const SizedBox(height: 28),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _buildStatsCard(
-                context,
-                icon: Icons.work_outline,
-                color: AppColors.primary,
-                number: stats.totalApplications.toString(),
-                label: 'Total Applications',
-              ),
-              _buildStatsCard(
-                context,
-                icon: Icons.star_border,
-                color: AppColors.warning,
-                number: savedCount.toString(),
-                label: 'Saved Jobs',
-              ),
-              _buildStatsCard(
-                context,
-                icon: Icons.timelapse,
-                color: AppColors.info,
-                number: stats.activeApplications.toString(),
-                label: 'Active Pipeline',
-              ),
-              _buildStatsCard(
-                context,
-                icon: Icons.people_outline,
-                color: AppColors.secondary,
-                number: interviewCount.toString(),
-                label: 'Interviews',
-              ),
-              _buildStatsCard(
-                context,
-                icon: Icons.check_circle_outline,
-                color: AppColors.success,
-                number: offerCount.toString(),
-                label: 'Offers',
-              ),
-              _buildStatsCard(
-                context,
-                icon: Icons.trending_up,
-                color: AppColors.secondary,
-                number: stats.recentActivity.toString(),
-                label: 'Recent Activity',
-                route: '/ai/pipeline',
-              ),
-            ],
-          ),
-        ),
+        _buildStatsGrid(context, stats),
         const SizedBox(height: 24),
-        _buildPipelineSummaryBar(context, stats),
+        if (stats.totalApplications == 0)
+          _buildPipelineEmptyState(context)
+        else
+          _buildPipelineSummaryBar(context, stats),
         const SizedBox(height: 24),
         _buildQuickActions(context),
         const SizedBox(height: 24),
@@ -201,6 +165,140 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Widget _buildStatsGrid(BuildContext context, DashboardStats stats) {
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final cards = <Widget>[
+      _buildStatsCard(
+        context,
+        icon: Icons.work_outline,
+        color: theme.colorScheme.primary,
+        number: stats.totalApplications.toString(),
+        label: 'Total Applications',
+        expand: true,
+      ),
+      _buildStatsCard(
+        context,
+        icon: Icons.star_border,
+        color: brightness == Brightness.dark
+            ? AppColors.darkWarning
+            : AppColors.warning,
+        number: stats.savedCount.toString(),
+        label: 'Saved Jobs',
+        expand: true,
+      ),
+      _buildStatsCard(
+        context,
+        icon: Icons.timelapse,
+        color: brightness == Brightness.dark
+            ? AppColors.darkInfo
+            : AppColors.info,
+        number: stats.activeApplications.toString(),
+        label: 'Active Pipeline',
+        expand: true,
+      ),
+      _buildStatsCard(
+        context,
+        icon: Icons.people_outline,
+        color: brightness == Brightness.dark
+            ? AppColors.secondaryLight
+            : AppColors.secondary,
+        number: stats.interviewCount.toString(),
+        label: 'Interviews',
+        expand: true,
+      ),
+      _buildStatsCard(
+        context,
+        icon: Icons.check_circle_outline,
+        color: AppColors.deltaColorFor(brightness, positive: true),
+        number: stats.offerCount.toString(),
+        label: 'Offers',
+        expand: true,
+      ),
+      _buildStatsCard(
+        context,
+        icon: Icons.trending_up,
+        color: AppColors.deltaColorFor(
+          brightness,
+          positive: stats.hasRecentActivity,
+        ),
+        number: stats.recentActivity.toString(),
+        label: 'Recent Activity',
+        route: '/ai/pipeline',
+        expand: true,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = AppBreakpoints.statColumnsFor(constraints.maxWidth);
+        const spacing = 12.0;
+        final itemWidth =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final card in cards)
+              SizedBox(width: itemWidth, child: card),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildPipelineEmptyState(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      container: true,
+      label:
+          'No pipeline activity yet. Add your first application to see stage-by-stage progress.',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: theme.dividerColor),
+        ),
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: Icon(
+                Icons.filter_alt_outlined,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'No pipeline activity yet',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Add your first application to see stage-by-stage progress.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.push(AppConstants.jobCreateRoute),
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildStatsCard(
     BuildContext context, {
     required IconData icon,
@@ -208,36 +306,54 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required String number,
     required String label,
     String route = '/jobs',
+    bool expand = false,
   }) {
-    return InkWell(
+    return StatsCard(
+      icon: icon,
+      iconBackgroundColor: color,
+      number: number,
+      label: label,
+      expand: expand,
       onTap: () => context.go(route),
-      borderRadius: BorderRadius.circular(16),
-      child: StatsCard(
-        icon: icon,
-        iconBackgroundColor: color,
-        number: number,
-        label: label,
-      ),
     );
   }
 
   Widget _buildPipelineSummaryBar(BuildContext context, DashboardStats stats) {
     final theme = Theme.of(context);
-    final stages = [
-      {'status': 'SAVED', 'label': 'Saved', 'color': AppColors.warning},
-      {'status': 'APPLIED', 'label': 'Applied', 'color': AppColors.primary},
-      {
-        'status': 'INTERVIEW',
-        'label': 'Interview',
-        'color': AppColors.secondary,
-      },
-      {'status': 'OFFER', 'label': 'Offer', 'color': AppColors.success},
-      {'status': 'REJECTED', 'label': 'Rejected', 'color': AppColors.error},
-      {
-        'status': 'WITHDRAWN',
-        'label': 'Withdrawn',
-        'color': AppColors.withdrawnStrong,
-      },
+    final brightness = theme.brightness;
+    final stages = <_PipelineStage>[
+      _PipelineStage(
+        'SAVED',
+        'Saved',
+        brightness == Brightness.dark
+            ? AppColors.darkWarning
+            : AppColors.warning,
+      ),
+      _PipelineStage('APPLIED', 'Applied', theme.colorScheme.primary),
+      _PipelineStage(
+        'INTERVIEW',
+        'Interview',
+        brightness == Brightness.dark
+            ? AppColors.secondaryLight
+            : AppColors.secondary,
+      ),
+      _PipelineStage(
+        'OFFER',
+        'Offer',
+        AppColors.deltaColorFor(brightness, positive: true),
+      ),
+      _PipelineStage(
+        'REJECTED',
+        'Rejected',
+        AppColors.deltaColorFor(brightness, positive: false),
+      ),
+      _PipelineStage(
+        'WITHDRAWN',
+        'Withdrawn',
+        brightness == Brightness.dark
+            ? AppColors.darkWithdrawn
+            : AppColors.withdrawnStrong,
+      ),
     ];
 
     return Container(
@@ -251,14 +367,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Application Pipeline Status',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  'Application Pipeline Status',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               InkWell(
                 onTap: () => context.go(AppConstants.aiPipelineRoute),
                 borderRadius: BorderRadius.circular(8),
@@ -290,38 +410,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 14),
           Row(
-            children: stages.map((st) {
-              final count = stats.byStatus
-                  .where((s) => s.status == st['status'])
-                  .fold(0, (sum, s) => sum + s.count);
+            children: stages.map((stage) {
+              final count = stats.countFor(stage.status);
               return Expanded(
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: (st['color'] as Color).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        '$count',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: st['color'] as Color,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        st['label'] as String,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.6,
+                child: Semantics(
+                  label: '${stage.label}: $count',
+                  excludeSemantics: true,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: stage.color.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '$count',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: stage.color,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          stage.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.6,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -395,85 +527,93 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildCICard(BuildContext context, dynamic insight) {
+    final theme = Theme.of(context);
     final score = insight.careerScore.round();
-    final color = score >= 75
-        ? AppColors.success
-        : score >= 50
-        ? AppColors.warning
-        : AppColors.error;
+    final color = AppColors.scoreColorFor(theme.brightness, score.toDouble());
+    void openInsights() => context.goNamed('careerInsights');
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: () => context.goNamed('careerInsights'),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 56,
-                height: 56,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 56,
-                      height: 56,
-                      child: CircularProgressIndicator(
-                        value: insight.careerScore / 100,
-                        strokeWidth: 5,
-                        backgroundColor: Theme.of(context).dividerColor,
-                        valueColor: AlwaysStoppedAnimation(color),
-                        strokeCap: StrokeCap.round,
+    return Semantics(
+      button: true,
+      label: 'Career Insights. Career health score $score out of 100.',
+      excludeSemantics: true,
+      onTap: openInsights,
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          onTap: openInsights,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 56,
+                        height: 56,
+                        child: CircularProgressIndicator(
+                          value: insight.careerScore / 100,
+                          strokeWidth: 5,
+                          backgroundColor: theme.dividerColor,
+                          valueColor: AlwaysStoppedAnimation(color),
+                          strokeCap: StrokeCap.round,
+                        ),
                       ),
-                    ),
-                    Text(
-                      '$score',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                        color: color,
+                      Text(
+                        '$score',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: color,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Career Insights',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Career Insights',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Your overall career health score',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.6),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Your overall career health score',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              TextButton(
-                onPressed: () => context.goNamed('careerInsights'),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('View'),
-                    SizedBox(width: 2),
-                    Icon(Icons.arrow_forward, size: 16),
-                  ],
+                TextButton(
+                  onPressed: openInsights,
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('View'),
+                      SizedBox(width: 2),
+                      Icon(Icons.arrow_forward, size: 16),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -481,22 +621,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildCIShimmer() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Shimmer.fromColors(
-      baseColor: isDark ? AppColors.shimmerBaseDark : AppColors.shimmerBase,
-      highlightColor: isDark
-          ? AppColors.shimmerHighlightDark
-          : AppColors.shimmerHighlight,
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Container(
-          height: 88,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
+    return Semantics(
+      label: 'Loading career insights',
+      liveRegion: true,
+      child: ShimmerPlaceholder.card(height: 88),
     );
   }
 

@@ -150,10 +150,14 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.background,
         selectedColor: AppColors.primaryLight.withValues(alpha: 0.2),
+        disabledColor: AppColors.disabled.withValues(alpha: 0.24),
+        deleteIconColor: AppColors.textSecondary,
         labelStyle: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
         secondaryLabelStyle: const TextStyle(color: AppColors.textSecondary),
+        elevation: 0,
+        pressElevation: 2,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(radiusSmall),
         ),
         side: const BorderSide(color: AppColors.divider),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -161,7 +165,7 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(radiusMedium),
         ),
         backgroundColor: AppColors.textPrimary,
         contentTextStyle: const TextStyle(
@@ -169,13 +173,19 @@ class AppTheme {
           fontWeight: FontWeight.w500,
         ),
         actionTextColor: AppColors.primaryLight,
+        elevation: 6,
+        insetPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        dismissDirection: DismissDirection.down,
       ),
       dialogTheme: DialogThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(radiusLarge),
         ),
         elevation: 8,
         backgroundColor: AppColors.surface,
+        barrierColor: AppColors.scrimLight,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        clipBehavior: Clip.antiAlias,
         titleTextStyle: const TextStyle(
           color: AppColors.textPrimary,
           fontSize: 20,
@@ -191,6 +201,9 @@ class AppTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.primary,
         linearTrackColor: AppColors.divider,
+        circularTrackColor: AppColors.divider,
+        linearMinHeight: 4,
+        refreshBackgroundColor: AppColors.surface,
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
@@ -207,6 +220,11 @@ class AppTheme {
               ? AppColors.primary
               : null,
         ),
+        checkColor: const WidgetStatePropertyAll(Colors.white),
+        overlayColor: WidgetStatePropertyAll(
+          AppColors.primary.withValues(alpha: 0.12),
+        ),
+        side: const BorderSide(color: AppColors.textSecondary, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
       switchTheme: SwitchThemeData(
@@ -219,6 +237,14 @@ class AppTheme {
           (states) => states.contains(WidgetState.selected)
               ? AppColors.primary.withValues(alpha: 0.4)
               : AppColors.divider,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : AppColors.neutral400,
+        ),
+        overlayColor: WidgetStatePropertyAll(
+          AppColors.primary.withValues(alpha: 0.12),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -292,23 +318,57 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
+        elevation: 0,
         indicatorColor: AppColors.primary.withValues(alpha: 0.12),
-        labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 24,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.primary
+                : AppColors.textSecondary,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.primary
+                : AppColors.textSecondary,
+          ),
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
+        modalBackgroundColor: AppColors.surface,
+        elevation: 8,
+        modalElevation: 8,
+        dragHandleColor: AppColors.divider,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         showDragHandle: true,
       ),
-      listTileTheme: const ListTileThemeData(
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      listTileTheme: ListTileThemeData(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         iconColor: AppColors.textSecondary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
+        textColor: AppColors.textPrimary,
+        titleTextStyle: const TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+        ),
+        subtitleTextStyle: const TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 13,
+        ),
+        selectedColor: AppColors.primary,
+        selectedTileColor: AppColors.primary.withValues(alpha: 0.08),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(radiusMedium)),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
@@ -422,7 +482,7 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(radiusMedium),
         ),
         backgroundColor: AppColors.darkCardBackground,
         contentTextStyle: const TextStyle(
@@ -430,6 +490,9 @@ class AppTheme {
           fontWeight: FontWeight.w500,
         ),
         actionTextColor: AppColors.infoLight,
+        elevation: 6,
+        insetPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        dismissDirection: DismissDirection.down,
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
@@ -477,10 +540,13 @@ class AppTheme {
       ),
       dialogTheme: DialogThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(radiusLarge),
         ),
         elevation: 8,
         backgroundColor: AppColors.darkCardBackground,
+        barrierColor: AppColors.scrimDark,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        clipBehavior: Clip.antiAlias,
         titleTextStyle: const TextStyle(
           color: AppColors.darkTextPrimary,
           fontSize: 20,
@@ -490,6 +556,8 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.darkSurface,
         selectedColor: AppColors.primaryLight.withValues(alpha: 0.25),
+        disabledColor: AppColors.darkDivider.withValues(alpha: 0.6),
+        deleteIconColor: AppColors.darkTextSecondary,
         labelStyle: const TextStyle(
           color: AppColors.darkTextPrimary,
           fontSize: 13,
@@ -497,8 +565,10 @@ class AppTheme {
         secondaryLabelStyle: const TextStyle(
           color: AppColors.darkTextSecondary,
         ),
+        elevation: 0,
+        pressElevation: 2,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(radiusSmall),
         ),
         side: const BorderSide(color: AppColors.darkDivider),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -512,9 +582,16 @@ class AppTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.primaryLight,
         linearTrackColor: AppColors.darkDivider,
+        circularTrackColor: AppColors.darkDivider,
+        linearMinHeight: 4,
+        refreshBackgroundColor: AppColors.darkSurface,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.darkSurface,
+        modalBackgroundColor: AppColors.darkSurface,
+        elevation: 8,
+        modalElevation: 8,
+        dragHandleColor: AppColors.darkDivider,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
@@ -526,13 +603,30 @@ class AppTheme {
               ? AppColors.primaryLight
               : null,
         ),
+        checkColor: const WidgetStatePropertyAll(Colors.white),
+        overlayColor: WidgetStatePropertyAll(
+          AppColors.primaryLight.withValues(alpha: 0.16),
+        ),
+        side: const BorderSide(color: AppColors.darkTextSecondary, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
-      listTileTheme: const ListTileThemeData(
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      listTileTheme: ListTileThemeData(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         iconColor: AppColors.darkTextSecondary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
+        textColor: AppColors.darkTextPrimary,
+        titleTextStyle: const TextStyle(
+          color: AppColors.darkTextPrimary,
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+        ),
+        subtitleTextStyle: const TextStyle(
+          color: AppColors.darkTextSecondary,
+          fontSize: 13,
+        ),
+        selectedColor: AppColors.primaryLight,
+        selectedTileColor: AppColors.primaryLight.withValues(alpha: 0.12),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(radiusMedium)),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
@@ -591,6 +685,14 @@ class AppTheme {
           (states) => states.contains(WidgetState.selected)
               ? AppColors.primaryLight.withValues(alpha: 0.4)
               : AppColors.darkDivider,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : AppColors.darkTextSecondary,
+        ),
+        overlayColor: WidgetStatePropertyAll(
+          AppColors.primaryLight.withValues(alpha: 0.16),
         ),
       ),
       tooltipTheme: TooltipThemeData(

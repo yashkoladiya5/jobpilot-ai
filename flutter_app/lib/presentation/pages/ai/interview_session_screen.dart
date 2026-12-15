@@ -19,7 +19,11 @@ class InterviewSessionScreen extends StatefulWidget {
   State<InterviewSessionScreen> createState() => _InterviewSessionScreenState();
 }
 
-class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
+class _InterviewSessionScreenState extends State<InterviewSessionScreen>
+    with WidgetsBindingObserver {
+  static const int _maxAnswerLength = 2000;
+  static const int _minAnswerLength = 20;
+
   final _answerController = TextEditingController();
   int _currentQuestionIndex = 0;
   InterviewSession? _session;
@@ -29,24 +33,46 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
   int _elapsedSeconds = 0;
   bool _isVoiceRecording = false;
   bool _showStarGuide = false;
+  bool _isSubmitting = false;
+  bool _isCompleting = false;
+  bool _openedResult = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     context.read<InterviewBloc>().add(LoadInterviewSession(widget.sessionId));
     _startTimer();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _timer = null;
     _answerController.dispose();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (_timer == null || !_timer!.isActive) _resumeTimer();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
   void _startTimer() {
-    _timer?.cancel();
     _elapsedSeconds = 0;
+    _resumeTimer();
+  }
+
+  void _resumeTimer() {
+    _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
       setState(() => _elapsedSeconds++);
@@ -61,12 +87,17 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
 
   void _submitAnswer() {
     final session = _session;
-    if (session == null || _currentQuestionIndex >= session.questions.length) {
+    if (_isSubmitting ||
+        session == null ||
+        _currentQuestionIndex >= session.questions.length) {
       return;
     }
     final question = session.questions[_currentQuestionIndex];
     final answer = _answerController.text.trim();
-    if (answer.isEmpty) return;
+    if (answer.length < _minAnswerLength) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() => _isSubmitting = true);
 
     // The bloc reloads the session after the server accepts the answer. Do not
     // optimistically advance here: a failed request must leave the user on the
@@ -77,6 +108,8 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
   }
 
   void _completeInterview() {
+    if (_isCompleting) return;
+    setState(() => _isCompleting = true);
     context.read<InterviewBloc>().add(CompleteInterview(widget.sessionId));
   }
 
@@ -94,6 +127,8 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
       body: BlocConsumer<InterviewBloc, InterviewState>(
         listener: (context, state) {
           if (state is InterviewSessionLoaded) {
+            _isSubmitting = false;
+            _isCompleting = false;
             final wasLoaded = _session != null;
             _session = state.session;
             final questions = state.session.questions;
@@ -118,8 +153,14 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
               );
             }
           }
-          if (state is InterviewResultLoaded) {
+          if (state is InterviewResultLoaded && !_openedResult) {
+            _openedResult = true;
+            _isCompleting = false;
             context.pushReplacement('/ai/interview/result/${widget.sessionId}');
+          }
+          if (state is InterviewError) {
+            _isSubmitting = false;
+            _isCompleting = false;
           }
         },
         builder: (context, state) {
@@ -128,6 +169,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
             InterviewLoading() => const _SessionShimmer(),
             InterviewSessionLoaded(:final session) => _buildSessionContent(
               session,
+              isSubmitting: _isSubmitting,
             ),
             InterviewAnswerSubmitting() =>
               _session != null
@@ -153,16 +195,34 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
     bool isSubmitting = false,
   }) {
     _session = session;
+    final theme = Theme.of(context);
     final questions = session.questions;
 
-    if (_currentQuestionIndex >= questions.length) {
+    if (questions.isEmpty || _currentQuestionIndex >= questions.length) {
       return _buildCompleteView();
     }
 
     final question = questions[_currentQuestionIndex];
     final progress = (_currentQuestionIndex + 1) / questions.length;
-    final hasAnswer = question.answer != null && question.answer!.isNotEmpty;
+    final hasAnswer =
+        question.answer != null && question.answer!.trim().isNotEmpty;
     final isLastQuestion = _currentQuestionIndex == questions.length - 1;
+    final answerText = _answerController.text.trim();
+    final answerLength = answerText.length;
+    final words = answerText.isEmpty
+        ? 0
+        : answerText.split(RegExp(r'\s+')).where((s) => s.isNotEmpty).length;
+    final isAnswerTooShort =
+        answerLength > 0 && answerLength < _minAnswerLength;
+    final successColor = theme.brightness == Brightness.dark
+        ? AppColors.darkSuccess
+        : AppColors.success;
+    final accentColor = theme.brightness == Brightness.dark
+        ? AppColors.secondaryLight
+        : AppColors.secondary;
+    final accentTextColor = theme.brightness == Brightness.dark
+        ? AppColors.secondaryLight
+        : AppColors.secondaryDark;
 
     return Column(
       children: [
@@ -177,46 +237,65 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                     header: true,
                     child: Text(
                       'Question ${_currentQuestionIndex + 1} of ${questions.length}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.65),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.65,
+                        ),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
                   const Spacer(),
                   if (hasAnswer)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.success.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'Reviewed',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.success,
+                    Semantics(
+                      label: 'This question has been answered',
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: successColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'Reviewed',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: successColor,
+                          ),
                         ),
                       ),
                     ),
                 ],
               ),
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 6,
-                  backgroundColor: Theme.of(context).dividerColor,
-                  valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+              Semantics(
+                label: 'Interview progress',
+                value:
+                    '${(progress * 100).round()} percent, question ${_currentQuestionIndex + 1} of ${questions.length}',
+                child: ExcludeSemantics(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 6,
+                      backgroundColor: theme.dividerColor,
+                      valueColor: AlwaysStoppedAnimation(
+                        theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
                 ),
               ),
+              if (isSubmitting) ...[
+                const SizedBox(height: 8),
+                const ClipRRect(
+                  borderRadius: BorderRadius.all(Radius.circular(4)),
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+              ],
             ],
           ),
         ),
@@ -247,43 +326,59 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                 children: [
                   Row(
                     children: [
-                      _buildCategoryBadge(question.category),
-                      const SizedBox(width: 8),
-                      _buildDifficultyBadge(question.difficulty),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _elapsedSeconds > 120
-                              ? AppColors.error.withValues(alpha: 0.1)
-                              : AppColors.primary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                      Expanded(
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.timer_outlined,
-                              size: 14,
-                              color: _elapsedSeconds > 120
-                                  ? AppColors.error
-                                  : AppColors.primary,
+                            Flexible(
+                              child: _buildCategoryBadge(question.category),
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              _formatElapsedTime(_elapsedSeconds),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: _elapsedSeconds > 120
-                                    ? AppColors.error
-                                    : AppColors.primary,
-                              ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: _buildDifficultyBadge(question.difficulty),
                             ),
                           ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Semantics(
+                        label: 'Elapsed time',
+                        value: _formatElapsedTime(_elapsedSeconds),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _elapsedSeconds > 120
+                                ? theme.colorScheme.error.withValues(alpha: 0.1)
+                                : theme.colorScheme.primary.withValues(
+                                    alpha: 0.1,
+                                  ),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.timer_outlined,
+                                size: 14,
+                                color: _elapsedSeconds > 120
+                                    ? theme.colorScheme.error
+                                    : theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                _formatElapsedTime(_elapsedSeconds),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: _elapsedSeconds > 120
+                                      ? theme.colorScheme.error
+                                      : theme.colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -306,9 +401,6 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                   const SizedBox(height: 20),
                   if (hasAnswer && question.answer != null) ...[
                     _buildReadOnlyAnswer(question.answer!),
-                    const SizedBox(height: 16),
-                    if (question.feedback != null)
-                      _buildFeedbackCard(question.feedback!),
                   ] else ...[
                     // Framework hint / STAR Method prompt
                     InkWell(
@@ -325,27 +417,27 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.secondary.withValues(alpha: 0.08),
+                            color: accentColor.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: AppColors.secondary.withValues(alpha: 0.2),
+                              color: accentColor.withValues(alpha: 0.2),
                             ),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.lightbulb_outline,
                                 size: 16,
-                                color: AppColors.secondary,
+                                color: accentColor,
                               ),
                               const SizedBox(width: 8),
-                              const Expanded(
+                              Expanded(
                                 child: Text(
                                   'Interview Framework: Use STAR Method (Situation, Task, Action, Result)',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.secondaryDark,
+                                    color: accentTextColor,
                                   ),
                                 ),
                               ),
@@ -354,7 +446,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                                     ? Icons.expand_less
                                     : Icons.expand_more,
                                 size: 16,
-                                color: AppColors.secondary,
+                                color: accentColor,
                               ),
                             ],
                           ),
@@ -414,8 +506,10 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: _answerController,
+                      enabled: !isSubmitting,
                       maxLines: 5,
-                      maxLength: 2000,
+                      maxLength: _maxAnswerLength,
+                      textCapitalization: TextCapitalization.sentences,
                       buildCounter:
                           (
                             context, {
@@ -423,6 +517,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                             required isFocused,
                             maxLength,
                           }) => null,
+                      onTapOutside: (_) => FocusScope.of(context).unfocus(),
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
                         hintText:
@@ -432,22 +527,24 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                           icon: Icon(
                             _isVoiceRecording ? Icons.mic : Icons.mic_none,
                             color: _isVoiceRecording
-                                ? AppColors.error
-                                : AppColors.primary,
+                                ? theme.colorScheme.error
+                                : theme.colorScheme.primary,
                           ),
                           tooltip: _isVoiceRecording
                               ? 'Stop recording'
                               : 'Voice simulation mode',
-                          onPressed: () {
-                            setState(() {
-                              _isVoiceRecording = !_isVoiceRecording;
-                              if (_isVoiceRecording &&
-                                  _answerController.text.isEmpty) {
-                                _answerController.text =
-                                    'In my previous position, I led a cross-functional team to ';
-                              }
-                            });
-                          },
+                          onPressed: isSubmitting
+                              ? null
+                              : () {
+                                  setState(() {
+                                    _isVoiceRecording = !_isVoiceRecording;
+                                    if (_isVoiceRecording &&
+                                        _answerController.text.isEmpty) {
+                                      _answerController.text =
+                                          'In my previous position, I led a cross-functional team to ';
+                                    }
+                                  });
+                                },
                         ),
                       ),
                     ),
@@ -456,9 +553,9 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                         padding: const EdgeInsets.only(top: 8),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.fiber_manual_record,
-                              color: AppColors.error,
+                              color: theme.colorScheme.error,
                               size: 12,
                             ),
                             const SizedBox(width: 6),
@@ -478,31 +575,43 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 6, right: 4),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          Builder(
-                            builder: (context) {
-                              final words = _answerController.text
-                                  .trim()
-                                  .split(RegExp(r'\s+'))
-                                  .where((s) => s.isNotEmpty)
-                                  .length;
-                              // Nudge toward a substantive answer: interview
-                              // feedback is noticeably better past ~40 words.
-                              final tooShort = words > 0 && words < 40;
-                              return Text(
-                                tooShort
-                                    ? '$words words · aim for 40+'
-                                    : '$words words',
+                          if (isAnswerTooShort)
+                            Expanded(
+                              child: Text(
+                                'Add at least $_minAnswerLength characters',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: tooShort ? 0.8 : 0.55),
+                                  color: theme.colorScheme.error,
                                 ),
-                              );
-                            },
+                              ),
+                            )
+                          else if (words > 0 && words < 40)
+                            // Nudge toward a substantive answer: interview
+                            // feedback is noticeably better past ~40 words.
+                            Expanded(
+                              child: Text(
+                                'Aim for 40+ words for stronger feedback',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.7,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            const Spacer(),
+                          Text(
+                            '$words words · $answerLength/$_maxAnswerLength',
+                            semanticsLabel:
+                                '$words words, $answerLength of $_maxAnswerLength characters',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: isAnswerTooShort ? 0.8 : 0.55,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -517,7 +626,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                   if (hasAnswer && isLastQuestion) ...[
                     const SizedBox(height: 20),
                     ElevatedButton.icon(
-                      onPressed: _completeInterview,
+                      onPressed: _isCompleting ? null : _completeInterview,
                       icon: const Icon(Icons.checklist),
                       label: const Text('Complete Interview'),
                     ),
@@ -533,10 +642,29 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: ElevatedButton(
-                onPressed: isSubmitting || _answerController.text.trim().isEmpty
+                onPressed:
+                    isSubmitting ||
+                        _isSubmitting ||
+                        answerLength < _minAnswerLength
                     ? null
                     : _submitAnswer,
-                child: Text(isSubmitting ? 'Submitting...' : 'Submit Answer'),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (isSubmitting) ...[
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: theme.colorScheme.onPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(isSubmitting ? 'Submitting...' : 'Submit Answer'),
+                  ],
+                ),
               ),
             ),
           ),
@@ -569,7 +697,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
                                 _answerController.clear();
                               });
                             }
-                          : _completeInterview,
+                          : (_isCompleting ? null : _completeInterview),
                       icon: Icon(
                         _currentQuestionIndex < questions.length - 1
                             ? Icons.arrow_forward
@@ -597,10 +725,12 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.check_circle_rounded,
               size: 96,
-              color: AppColors.success,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? AppColors.darkSuccess
+                  : AppColors.success,
             ),
             const SizedBox(height: 24),
             Text(
@@ -621,7 +751,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
             ),
             const SizedBox(height: 32),
             ElevatedButton.icon(
-              onPressed: _completeInterview,
+              onPressed: _isCompleting ? null : _completeInterview,
               icon: const Icon(Icons.analytics),
               label: const Text('Complete & View Results'),
             ),
@@ -642,12 +772,15 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
   }
 
   Widget _buildFeedbackCard(String feedback) {
+    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
+        color: theme.colorScheme.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+        border: Border.all(
+          color: theme.colorScheme.primary.withValues(alpha: 0.2),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -657,21 +790,21 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
+                  color: theme.colorScheme.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.auto_awesome,
                   size: 16,
-                  color: AppColors.primary,
+                  color: theme.colorScheme.primary,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 'Coach Feedback',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -721,7 +854,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
+          SelectableText(
             answer,
             style: Theme.of(
               context,
@@ -733,7 +866,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
   }
 
   Widget _buildCategoryBadge(String category) {
-    final config = _categoryConfig(category);
+    final config = _categoryConfig(category, Theme.of(context).brightness);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -745,12 +878,16 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
         children: [
           Icon(config.icon, size: 14, color: config.color),
           const SizedBox(width: 4),
-          Text(
-            category,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: config.color,
+          Flexible(
+            child: Text(
+              category,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: config.color,
+              ),
             ),
           ),
         ],
@@ -759,7 +896,7 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
   }
 
   Widget _buildDifficultyBadge(String difficulty) {
-    final color = _difficultyColor(difficulty);
+    final color = _difficultyColor(difficulty, Theme.of(context).brightness);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -768,6 +905,8 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
       ),
       child: Text(
         difficulty,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
@@ -777,29 +916,49 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen> {
     );
   }
 
-  ({Color color, IconData icon}) _categoryConfig(String category) {
+  ({Color color, IconData icon}) _categoryConfig(
+    String category,
+    Brightness brightness,
+  ) {
+    final dark = brightness == Brightness.dark;
     switch (category.toLowerCase()) {
       case 'hr':
-        return (color: const Color(0xFF1565C0), icon: Icons.people);
+        return (
+          color: dark ? AppColors.infoLight : const Color(0xFF1565C0),
+          icon: Icons.people
+        );
       case 'technical':
-        return (color: const Color(0xFF7B1FA2), icon: Icons.code);
+        return (
+          color: dark ? const Color(0xFFCE93D8) : const Color(0xFF7B1FA2),
+          icon: Icons.code
+        );
       case 'behavioral':
-        return (color: const Color(0xFF2E7D32), icon: Icons.psychology);
+        return (
+          color: dark ? AppColors.darkSuccess : const Color(0xFF2E7D32),
+          icon: Icons.psychology
+        );
       case 'follow-up':
-        return (color: const Color(0xFFE65100), icon: Icons.reply);
+        return (
+          color: dark ? AppColors.darkWarning : const Color(0xFFE65100),
+          icon: Icons.reply
+        );
       default:
-        return (color: AppColors.primary, icon: Icons.help_outline);
+        return (
+          color: dark ? AppColors.primaryLight : AppColors.primary,
+          icon: Icons.help_outline
+        );
     }
   }
 
-  Color _difficultyColor(String difficulty) {
+  Color _difficultyColor(String difficulty, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
     switch (difficulty.toLowerCase()) {
       case 'hard':
-        return AppColors.error;
+        return dark ? AppColors.errorLight : AppColors.error;
       case 'medium':
-        return AppColors.warning;
+        return dark ? AppColors.darkWarning : AppColors.warning;
       default:
-        return AppColors.success;
+        return dark ? AppColors.darkSuccess : AppColors.success;
     }
   }
 }

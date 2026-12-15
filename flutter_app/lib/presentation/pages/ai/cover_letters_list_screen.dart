@@ -120,13 +120,28 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
 
   Widget _buildList(List<CoverLetter> letters, {String? errorBanner}) {
     if (letters.isEmpty) {
-      return EmptyState(
-        icon: Icons.mark_email_unread_outlined,
-        message: 'No AI Cover Letters Found',
-        subtitle:
-            'Stand out from the crowd! Generate a highly personalized cover letter tailored specifically to your resume and target job.',
-        actionLabel: 'Generate New Letter',
-        onAction: () => context.push(AppConstants.aiCoverLetterRoute),
+      return Column(
+        children: [
+          if (errorBanner != null) _buildErrorBanner(errorBanner),
+          Expanded(
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.symmetric(
+                vertical: MediaQuery.sizeOf(context).height * 0.08,
+              ),
+              children: [
+                EmptyState(
+                  icon: Icons.mark_email_unread_outlined,
+                  message: 'No AI Cover Letters Found',
+                  subtitle:
+                      'Stand out from the crowd! Generate a highly personalized cover letter tailored specifically to your resume and target job.',
+                  actionLabel: 'Generate New Letter',
+                  onAction: () => context.push(AppConstants.aiCoverLetterRoute),
+                ),
+              ],
+            ),
+          ),
+        ],
       );
     }
 
@@ -134,12 +149,21 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
     // filter on the already-sorted list so the order stays stable.
     final ordered = [...letters]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final filtered = _selectedToneFilter == 'All'
+    // Build the filter from the tones actually present so every generated
+    // tone is reachable and stale selections fall back to "All".
+    final tones = <String>['All'];
+    for (final letter in ordered) {
+      final tone = _capitalize(letter.tone.trim());
+      if (tone.isNotEmpty && !tones.contains(tone)) tones.add(tone);
+    }
+    final activeFilter = tones.contains(_selectedToneFilter)
+        ? _selectedToneFilter
+        : 'All';
+    final filtered = activeFilter == 'All'
         ? ordered
         : ordered
               .where(
-                (l) =>
-                    l.tone.toLowerCase() == _selectedToneFilter.toLowerCase(),
+                (l) => l.tone.toLowerCase() == activeFilter.toLowerCase(),
               )
               .toList();
 
@@ -147,15 +171,16 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
       children: [
         if (errorBanner != null) _buildErrorBanner(errorBanner),
         _buildStatsHeader(letters),
-        _buildToneFilterChips(letters),
+        _buildToneFilterChips(tones, activeFilter),
         Expanded(
           child: filtered.isEmpty
-              ? _buildFilteredEmpty(letters.length)
+              ? _buildFilteredEmpty(activeFilter, letters.length)
               : ListView.builder(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(top: 4, bottom: 88),
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
+                  semanticChildCount: filtered.length,
                   itemCount: filtered.length,
                   itemBuilder: (context, index) =>
                       _buildLetterCard(filtered[index]),
@@ -165,7 +190,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
     );
   }
 
-  Widget _buildFilteredEmpty(int totalCount) {
+  Widget _buildFilteredEmpty(String toneFilter, int totalCount) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -183,7 +208,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
           Semantics(
             liveRegion: true,
             child: Text(
-              'No ${_selectedToneFilter.toLowerCase()} tone cover letters',
+              'No ${toneFilter.toLowerCase()} tone cover letters',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Theme.of(
@@ -312,15 +337,13 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
     );
   }
 
-  Widget _buildToneFilterChips(List<CoverLetter> letters) {
-    final tones = ['All', 'Professional', 'Enthusiastic', 'Formal', 'Casual'];
-
+  Widget _buildToneFilterChips(List<String> tones, String activeFilter) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Row(
         children: tones.map((tone) {
-          final isSelected = _selectedToneFilter == tone;
+          final isSelected = activeFilter == tone;
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
@@ -364,6 +387,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
         label:
             '${letter.resumeFileName.isNotEmpty ? letter.resumeFileName : 'Cover letter'}, '
             '${_capitalize(letter.tone)} tone, status: ${_statusLabel(letter.status)}',
+        hint: 'Double tap to open this cover letter',
         child: InkWell(
           onTap: () {
             context.read<CoverLetterBloc>().add(LoadCoverLetter(letter.id));
@@ -437,7 +461,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
                     _buildStatusBadge(letter.status),
                     const SizedBox(height: 4),
                     Text(
-                      DateFormat('MMM dd').format(letter.createdAt),
+                      DateFormat('MMM d, yyyy').format(letter.createdAt),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: Theme.of(
                           context,
