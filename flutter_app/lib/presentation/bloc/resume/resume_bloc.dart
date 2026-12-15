@@ -117,4 +117,10 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     );
   }
 
+
+  /// True while a resume request is in flight.
+  bool get isBusy => state is ResumeLoading;
+
+  /// Reloads the resume vault without constructing an event in the UI.
+  Future<void> refreshResumes() async => add(const LoadResumes());
 }

@@ -175,4 +175,10 @@ class JobBloc extends Bloc<JobEvent, JobState> {
       (results) => emit(SearchResultsLoaded(results)),
     );
   }
+
+  /// True while any job request is in flight.
+  bool get isBusy => state is JobLoading;
+
+  /// Reloads the job list without constructing an event in the UI.
+  Future<void> refreshJobs() async => add(const LoadJobs());
 }

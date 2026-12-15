@@ -64,4 +64,10 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       }
     }
   }
+
+  /// True while dashboard statistics are loading.
+  bool get isBusy => state is DashboardLoading;
+
+  /// Forces a fresh dashboard load, bypassing any repository cache.
+  Future<void> refresh() async => add(const RefreshDashboard());
 }

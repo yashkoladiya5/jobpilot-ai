@@ -108,4 +108,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       (_) => emit(const Unauthenticated()),
     );
   }
+
+  /// True when a user session is active.
+  bool get isAuthenticated => state is Authenticated;
+
+  /// True while an auth request is in flight.
+  bool get isBusy => state is AuthLoading;
+
+  /// Re-checks the persisted session, e.g. after returning to the app.
+  Future<void> refreshSession() async => add(const CheckAuthStatus());
 }

@@ -73,4 +73,10 @@ class CoverLetterBloc extends Bloc<CoverLetterEvent, CoverLetterState> {
       (coverLetter) => emit(CoverLetterLoaded(coverLetter)),
     );
   }
+
+  /// True while a letter is being generated.
+  bool get isBusy => state is CoverLetterGenerating;
+
+  /// True when a list of saved letters has been received.
+  bool get hasLetters => state is CoverLettersLoaded;
 }

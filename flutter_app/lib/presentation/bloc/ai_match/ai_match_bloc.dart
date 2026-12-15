@@ -53,4 +53,10 @@ class AiMatchBloc extends Bloc<AiMatchEvent, AiMatchState> {
       },
     );
   }
+
+  /// True while a match request is running.
+  bool get isBusy => state is AiMatchMatching;
+
+  /// True when a match result is available to render.
+  bool get hasResult => state is AiMatchLoaded;
 }
