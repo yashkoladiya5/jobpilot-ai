@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
-import 'package:shimmer/shimmer.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/dashboard_stats.dart';
 import 'package:jobpilot_ai/domain/entities/job_application.dart';

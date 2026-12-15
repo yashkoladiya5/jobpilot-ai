@@ -43,6 +43,11 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
     }
   }
 
+  String _clampScore(double score) {
+    if (!score.isFinite) return '0';
+    return score.clamp(0, 100).round().toString();
+  }
+
   void _copyInsights(CareerInsight insight) {
     final buffer = StringBuffer()
       ..writeln('Career Insights')
@@ -62,16 +67,18 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
       buffer
         ..writeln()
         ..writeln('Skill gaps:')
-        ..writelnAll(insight.skillGaps.map((gap) => '• $gap'));
+        ..write(insight.skillGaps.map((gap) => '• $gap\n').join());
     }
     if (insight.recommendations.isNotEmpty) {
       buffer
         ..writeln()
         ..writeln('Recommendations:')
-        ..writelnAll(
-          insight.recommendations.asMap().entries.map(
-            (entry) => '${entry.key + 1}. ${entry.value}',
-          ),
+        ..write(
+          insight.recommendations
+              .asMap()
+              .entries
+              .map((entry) => '${entry.key + 1}. ${entry.value}\n')
+              .join(),
         );
     }
     Clipboard.setData(ClipboardData(text: buffer.toString().trim()));

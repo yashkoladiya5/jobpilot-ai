@@ -503,12 +503,6 @@ class _ErrorInterceptor extends Interceptor {
             ),
           );
         }
-      default:
-        rejectWith(
-          const NetworkException(
-            message: 'Network error occurred. Please try again.',
-          ),
-        );
     }
   }
 }

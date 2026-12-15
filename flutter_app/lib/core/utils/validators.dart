@@ -39,7 +39,6 @@ class Validators {
   static final RegExp _phoneSeparators = RegExp(r'[\s\-()]');
   static final RegExp _whitespaceRegex = RegExp(r'\s');
   static final RegExp _controlCharsRegex = RegExp(r'[\u0000-\u001F\u007F]');
-  static final RegExp _isoDatePrefix = RegExp(r'^(\d{4})-(\d{2})-(\d{2})');
 
   static String? email(String? value) {
     if (value == null || value.trim().isEmpty) {
