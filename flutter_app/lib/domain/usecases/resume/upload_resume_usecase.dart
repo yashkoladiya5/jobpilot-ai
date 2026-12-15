@@ -17,6 +17,13 @@ class UploadResumeUseCase {
         const Left(Failure.validationFailure(message: 'Please choose a file to upload')),
       );
     }
+    if (path.length > 1024 || path.contains(RegExp(r'[\u0000-\u001F]'))) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'That file path looks invalid. Please choose the file again.',
+        )),
+      );
+    }
     final dot = path.lastIndexOf('.');
     final extension = dot > 0 ? path.substring(dot + 1).toLowerCase() : '';
     const allowedExtensions = ['pdf', 'doc', 'docx', 'txt'];

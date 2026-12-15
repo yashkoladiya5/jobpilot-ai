@@ -20,6 +20,13 @@ class AnalyzeJobUseCase {
         )),
       );
     }
+    if (description.length > 20000) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'Job description is too long (20,000 characters max)',
+        )),
+      );
+    }
     final cleanJobId = jobId?.trim();
     return repository.analyzeJobDescription(
       description,

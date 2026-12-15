@@ -8,7 +8,14 @@ class DeleteResumeUseCase {
   final ResumeRepository repository;
   DeleteResumeUseCase(this.repository);
 
+  /// Deletes a resume by id, rejecting blank ids before the network call.
   Future<Either<Failure, void>> call(String id) {
-    return repository.deleteResume(id);
+    final resumeId = id.trim();
+    if (resumeId.isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(message: 'Resume id is required')),
+      );
+    }
+    return repository.deleteResume(resumeId);
   }
 }

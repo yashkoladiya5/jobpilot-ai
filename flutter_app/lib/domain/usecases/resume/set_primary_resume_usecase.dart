@@ -9,7 +9,14 @@ class SetPrimaryResumeUseCase {
   final ResumeRepository _repository;
   SetPrimaryResumeUseCase(this._repository);
 
+  /// Marks a resume as primary, rejecting blank ids early.
   Future<Either<Failure, Resume>> call(String id) {
-    return _repository.setPrimaryResume(id);
+    final resumeId = id.trim();
+    if (resumeId.isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(message: 'Resume id is required')),
+      );
+    }
+    return _repository.setPrimaryResume(resumeId);
   }
 }

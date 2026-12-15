@@ -21,7 +21,11 @@ class GetResumesUseCase {
         if (aPrimary != bPrimary) return aPrimary ? -1 : 1;
         final aCreated = a.createdAt;
         final bCreated = b.createdAt;
-        if (aCreated == null || bCreated == null) return 0;
+        // Resumes without a timestamp sort after dated ones, keeping the
+        // primary-first guarantee stable across partially hydrated rows.
+        if (aCreated == null && bCreated == null) return 0;
+        if (aCreated == null) return 1;
+        if (bCreated == null) return -1;
         return bCreated.compareTo(aCreated);
       });
       return ordered;
