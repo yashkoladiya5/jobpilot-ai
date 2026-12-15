@@ -7,6 +7,12 @@ class EmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
   final IconData? actionIcon;
+
+  /// Optional lower-emphasis action shown next to the primary action, e.g.
+  /// "Not now" or "Learn more".
+  final String? secondaryActionLabel;
+  final VoidCallback? onSecondaryAction;
+  final IconData? secondaryActionIcon;
   final bool compact;
 
   const EmptyState({
@@ -17,6 +23,9 @@ class EmptyState extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionIcon,
+    this.secondaryActionLabel,
+    this.onSecondaryAction,
+    this.secondaryActionIcon,
     this.compact = false,
   });
 
@@ -141,6 +150,9 @@ class EmptyState extends StatelessWidget {
     final theme = Theme.of(context);
     final iconSize = compact ? 40.0 : 86.0;
     final contentPadding = compact ? 12.0 : 24.0;
+    final hasPrimaryAction = actionLabel != null && onAction != null;
+    final hasSecondaryAction =
+        secondaryActionLabel != null && onSecondaryAction != null;
     // Scroll instead of overflowing when the state is shown inside short
     // panels such as bottom sheets or split-screen layouts.
     return Center(
@@ -149,37 +161,46 @@ class EmptyState extends StatelessWidget {
         child: ConstrainedBox(
           // Keep copy at a comfortable reading measure on tablets and web
           // instead of stretching across the full viewport.
-          constraints: const BoxConstraints(maxWidth: 440),
+          constraints: BoxConstraints(maxWidth: compact ? 360 : 440),
           child: Semantics(
             container: true,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Semantics(
-                  label: 'Empty state illustration',
+                ExcludeSemantics(
                   child: Container(
                     padding: EdgeInsets.all(compact ? 12 : 20),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.55,
+                      ),
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: theme.colorScheme.primary.withValues(
+                          alpha: 0.15,
+                        ),
+                      ),
                     ),
                     child: Icon(
                       icon,
                       size: iconSize,
-                      color: theme.colorScheme.primary.withValues(alpha: 0.4),
+                      color: theme.colorScheme.onPrimaryContainer,
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: -0.2,
-                    fontSize: compact ? 15 : null,
+                SizedBox(height: compact ? 12 : 16),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.2,
+                      fontSize: compact ? 15 : null,
+                    ),
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -187,25 +208,75 @@ class EmptyState extends StatelessWidget {
                   Text(
                     subtitle!,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                      height: 1.4,
-                    ),
+                    style:
+                        (compact
+                                ? theme.textTheme.bodySmall
+                                : theme.textTheme.bodyMedium)
+                            ?.copyWith(
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.6,
+                              ),
+                              height: 1.4,
+                            ),
                   ),
                 ],
-                if (actionLabel != null && onAction != null) ...[
+                if (hasPrimaryAction || hasSecondaryAction) ...[
                   SizedBox(height: compact ? 12 : 24),
-                  ElevatedButton.icon(
-                    onPressed: onAction,
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                    ),
-                    icon: Icon(actionIcon ?? Icons.add, size: 20),
-                    label: Text(
-                      actionLabel!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (hasPrimaryAction)
+                        ElevatedButton.icon(
+                          onPressed: onAction,
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: compact ? 16 : 24,
+                            ),
+                          ),
+                          icon: Icon(actionIcon ?? Icons.add, size: 20),
+                          label: Text(
+                            actionLabel!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      if (hasSecondaryAction)
+                        if (secondaryActionIcon == null)
+                          TextButton(
+                            onPressed: onSecondaryAction,
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: compact ? 12 : 16,
+                              ),
+                            ),
+                            child: Text(
+                              secondaryActionLabel!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          )
+                        else
+                          TextButton.icon(
+                            onPressed: onSecondaryAction,
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: compact ? 12 : 16,
+                              ),
+                            ),
+                            icon: Icon(secondaryActionIcon, size: 20),
+                            label: Text(
+                              secondaryActionLabel!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                    ],
                   ),
                 ],
               ],

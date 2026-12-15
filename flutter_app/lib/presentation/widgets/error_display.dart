@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jobpilot_ai/core/theme/app_colors.dart';
 
 class ErrorDisplay extends StatelessWidget {
   final String message;
@@ -8,6 +9,7 @@ class ErrorDisplay extends StatelessWidget {
   final String? actionLabel;
   final String? secondaryActionLabel;
   final VoidCallback? onSecondaryAction;
+  final bool compact;
 
   const ErrorDisplay({
     super.key,
@@ -18,6 +20,7 @@ class ErrorDisplay extends StatelessWidget {
     this.actionLabel,
     this.secondaryActionLabel,
     this.onSecondaryAction,
+    this.compact = false,
   });
 
   factory ErrorDisplay.offline({VoidCallback? onRetry}) {
@@ -108,33 +111,46 @@ class ErrorDisplay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = isDark ? AppColors.errorLight : theme.colorScheme.error;
+    final containerColor = isDark
+        ? AppColors.darkErrorContainer.withValues(alpha: 0.7)
+        : AppColors.errorContainer.withValues(alpha: 0.6);
+    final iconSize = compact ? 40.0 : 64.0;
+    final padding = compact ? 16.0 : 24.0;
+    final hasSecondary =
+        secondaryActionLabel != null && onSecondaryAction != null;
     // Panels can render inside constrained spaces (sheets, split screen), so
     // allow the card to scroll rather than clipping the retry action.
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(compact ? 16 : 24),
         child: Container(
           constraints: const BoxConstraints(maxWidth: 420),
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(padding),
           decoration: BoxDecoration(
-            color: theme.colorScheme.error.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(16),
+            color: containerColor,
+            borderRadius: BorderRadius.circular(compact ? 12 : 16),
             border: Border.all(
-              color: theme.colorScheme.error.withValues(alpha: 0.2),
+              color: accent.withValues(alpha: isDark ? 0.4 : 0.25),
             ),
           ),
           child: Column(
-            mainAxisSize: MainAxisSize
-                .min, // Keep column size minimal inside the container
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               ExcludeSemantics(
-                child: Icon(icon, size: 68, color: theme.colorScheme.error),
+                child: Icon(icon, size: iconSize, color: accent),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: compact ? 10 : 16),
               Semantics(
                 container: true,
                 liveRegion: true,
+                label: [
+                  if (title != null) title!,
+                  message,
+                ].join('. '),
+                excludeSemantics: true,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -142,43 +158,65 @@ class ErrorDisplay extends StatelessWidget {
                       Text(
                         title!,
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.error,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style:
+                            (compact
+                                    ? theme.textTheme.titleSmall
+                                    : theme.textTheme.titleMedium)
+                                ?.copyWith(
+                                  color: accent,
+                                  fontWeight: FontWeight.w600,
+                                ),
                       ),
-                    if (title != null) const SizedBox(height: 8),
+                    if (title != null) SizedBox(height: compact ? 6 : 8),
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.75,
-                        ),
-                        height: 1.4,
-                      ),
+                      style:
+                          (compact
+                                  ? theme.textTheme.bodySmall
+                                  : theme.textTheme.bodyMedium)
+                              ?.copyWith(
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: isDark ? 0.85 : 0.75,
+                                ),
+                                height: 1.4,
+                              ),
                     ),
                   ],
                 ),
               ),
-              if (onRetry != null) ...[
-                const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: onRetry,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.colorScheme.error,
-                    foregroundColor: theme.colorScheme.onError,
-                  ),
-                  icon: const Icon(Icons.refresh),
-                  label: Text(actionLabel ?? 'Try Again'),
-                ),
-              ],
-              if (secondaryActionLabel != null &&
-                  onSecondaryAction != null) ...[
-                SizedBox(height: onRetry != null ? 8 : 12),
-                TextButton(
-                  onPressed: onSecondaryAction,
-                  child: Text(secondaryActionLabel!),
+              if (onRetry != null || hasSecondary) ...[
+                SizedBox(height: compact ? 16 : 24),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    if (onRetry != null)
+                      ElevatedButton.icon(
+                        onPressed: onRetry,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: isDark
+                              ? AppColors.darkBackground
+                              : theme.colorScheme.onError,
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                        ),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: Text(actionLabel ?? 'Try Again'),
+                      ),
+                    if (hasSecondary)
+                      TextButton(
+                        onPressed: onSecondaryAction,
+                        style: TextButton.styleFrom(
+                          foregroundColor: accent,
+                          minimumSize: const Size(0, 48),
+                        ),
+                        child: Text(secondaryActionLabel!),
+                      ),
+                  ],
                 ),
               ],
             ],

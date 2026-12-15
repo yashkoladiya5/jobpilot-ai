@@ -11,19 +11,31 @@ class StatusChip extends StatelessWidget {
   /// Uses the compact padding/typography for filter chips and table cells.
   final bool dense;
 
+  /// Short alternative label used only when [dense] is true, for table cells
+  /// where the full status label does not fit. Accessibility labels still use
+  /// the full status name.
+  final String? compactLabel;
+
   const StatusChip({
     super.key,
     required this.status,
     this.showIcon = true,
     this.dense = false,
+    this.compactLabel,
   });
+
+  /// Warning ink dark enough to keep AA contrast on the light warning
+  /// container while [AppColors.warningStrong] is tuned for larger surfaces.
+  static const Color _warningInk = Color(0xFFB23B00);
 
   @override
   Widget build(BuildContext context) {
     final config = _getStatusConfig(status, Theme.of(context).brightness);
+    final label = dense ? compactLabel ?? status.label : status.label;
     return Semantics(
       container: true,
-      label: 'Application status: ${status.label}',
+      excludeSemantics: true,
+      label: 'Application status: ${status.label}. ${status.description}',
       child: Tooltip(
         message: status.description,
         child: Container(
@@ -34,7 +46,7 @@ class StatusChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: config.backgroundColor,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: config.textColor.withValues(alpha: 0.25)),
+            border: Border.all(color: config.textColor.withValues(alpha: 0.3)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -48,7 +60,10 @@ class StatusChip extends StatelessWidget {
                 SizedBox(width: dense ? 3 : 4),
               ],
               Text(
-                status.label,
+                label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: config.textColor,
                   fontSize: dense ? 11 : 12,
@@ -85,7 +100,7 @@ class StatusChip extends StatelessWidget {
           backgroundColor: dark
               ? AppColors.darkWarningContainer
               : AppColors.warningContainer,
-          textColor: dark ? AppColors.warningLight : AppColors.warningStrong,
+          textColor: dark ? AppColors.warningLight : _warningInk,
         );
       case ApplicationStatus.offer:
         return _StatusConfig(

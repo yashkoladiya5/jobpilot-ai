@@ -14,6 +14,9 @@ class StatsCard extends StatelessWidget {
   final String? delta;
   final bool deltaPositive;
 
+  /// Optional supporting copy shown under [label], e.g. "vs. last week".
+  final String? subtitle;
+
   /// Optional skeleton state that hides the values and shows placeholders
   /// while stats are loading, keeping the card's footprint stable.
   final bool isLoading;
@@ -30,6 +33,7 @@ class StatsCard extends StatelessWidget {
     this.expand = false,
     this.delta,
     this.deltaPositive = true,
+    this.subtitle,
     this.isLoading = false,
   });
 
@@ -37,47 +41,83 @@ class StatsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final onSurface = theme.colorScheme.onSurface;
-    final isDark = theme.brightness == Brightness.dark;
-    final deltaColor = deltaPositive
-        ? (isDark ? AppColors.darkSuccess : AppColors.success)
-        : (isDark ? AppColors.errorLight : AppColors.error);
+    final secondaryText = theme.colorScheme.onSurfaceVariant;
+    final deltaColor = AppColors.deltaColorFor(
+      theme.brightness,
+      positive: deltaPositive,
+    );
     if (isLoading) {
-      return Card(
-        margin: EdgeInsets.zero,
-        elevation: 1,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: SizedBox(
-          width: expand ? double.infinity : 156,
-          child: const Padding(
-            padding: EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ShimmerPlaceholder(
-                  width: 40,
-                  height: 40,
-                  borderRadius: 10,
+      return Semantics(
+        container: true,
+        label: 'Loading $label',
+        child: ExcludeSemantics(
+          child: Card(
+            margin: EdgeInsets.zero,
+            elevation: 1,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: SizedBox(
+              width: expand ? double.infinity : 156,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const ShimmerPlaceholder(
+                      width: 40,
+                      height: 40,
+                      borderRadius: 10,
+                    ),
+                    const SizedBox(height: 12),
+                    const ShimmerPlaceholder(
+                      width: 64,
+                      height: 22,
+                      borderRadius: 6,
+                    ),
+                    const SizedBox(height: 8),
+                    const ShimmerPlaceholder(
+                      width: 100,
+                      height: 12,
+                      borderRadius: 6,
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 6),
+                      const ShimmerPlaceholder(
+                        width: 72,
+                        height: 10,
+                        borderRadius: 5,
+                      ),
+                    ],
+                    if (delta != null) ...[
+                      const SizedBox(height: 6),
+                      const ShimmerPlaceholder(
+                        width: 56,
+                        height: 10,
+                        borderRadius: 5,
+                      ),
+                    ],
+                  ],
                 ),
-                SizedBox(height: 12),
-                ShimmerPlaceholder(width: 64, height: 22, borderRadius: 6),
-                SizedBox(height: 8),
-                ShimmerPlaceholder(width: 100, height: 12, borderRadius: 6),
-              ],
+              ),
             ),
           ),
         ),
       );
     }
+    final semanticLabel = [
+      '$label: $number',
+      if (subtitle != null && subtitle!.trim().isNotEmpty) subtitle!.trim(),
+      if (delta != null) '${deltaPositive ? 'up' : 'down'} $delta',
+    ].join(', ');
     return Tooltip(
       message: tooltipMessage ?? label,
       waitDuration: const Duration(milliseconds: 500),
       child: Semantics(
-        label: delta == null
-            ? '$label: $number'
-            : '$label: $number, ${deltaPositive ? 'up' : 'down'} $delta',
+        container: true,
+        label: semanticLabel,
+        hint: onTap != null ? 'Tap for details' : null,
         button: onTap != null,
         // The composed label above is more useful than the raw child text,
         // which would otherwise be announced twice by screen readers.
@@ -91,6 +131,10 @@ class StatsCard extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(12),
+            hoverColor: theme.colorScheme.primary.withValues(alpha: 0.04),
+            focusColor: theme.colorScheme.primary.withValues(alpha: 0.08),
+            mouseCursor:
+                onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
             child: Container(
               width: expand ? double.infinity : 156,
               padding: const EdgeInsets.all(16),
@@ -114,6 +158,7 @@ class StatsCard extends StatelessWidget {
                   const SizedBox(height: 12),
                   FittedBox(
                     fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       number,
                       style: theme.textTheme.headlineMedium?.copyWith(
@@ -126,12 +171,24 @@ class StatsCard extends StatelessWidget {
                   Text(
                     label,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: onSurface.withValues(alpha: 0.7),
+                      color: secondaryText,
                       fontWeight: FontWeight.w500,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: secondaryText,
+                        height: 1.3,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                   if (delta != null) ...[
                     const SizedBox(height: 6),
                     Row(
