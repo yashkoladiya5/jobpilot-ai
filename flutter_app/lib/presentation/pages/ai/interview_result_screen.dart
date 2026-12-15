@@ -432,14 +432,8 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
     );
   }
 
-  Color _scoreColor(double score) {
-    if (score >= 80) return AppColors.success;
-    if (score >= 50) return AppColors.warning;
-    return AppColors.error;
-  }
-
   Widget _buildOverallScore(double score) {
-    final color = _scoreColor(score);
+    final color = AppColors.scoreColorFor(Theme.of(context).brightness, score);
     final rating = score >= 80
         ? 'Excellent!'
         : score >= 50
@@ -526,7 +520,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
   }
 
   Widget _buildCategoryBar(String category, double score) {
-    final color = _scoreColor(score);
+    final color = AppColors.scoreColorFor(Theme.of(context).brightness, score);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

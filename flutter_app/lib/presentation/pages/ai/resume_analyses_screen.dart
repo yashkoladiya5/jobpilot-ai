@@ -113,11 +113,10 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
 
   Widget _buildAnalysisCard(ResumeAnalysis analysis) {
     final clampedScore = analysis.atsScore.clamp(0, 100);
-    final scoreColor = clampedScore >= 80
-        ? AppColors.success
-        : clampedScore >= 50
-        ? AppColors.warning
-        : AppColors.error;
+    final scoreColor = AppColors.scoreColorFor(
+      Theme.of(context).brightness,
+      clampedScore.toDouble(),
+    );
 
     return Semantics(
       button: true,

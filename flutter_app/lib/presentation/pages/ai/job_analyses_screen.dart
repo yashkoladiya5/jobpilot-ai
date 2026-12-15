@@ -113,11 +113,10 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
   }
 
   Widget _buildAnalysisCard(JobAnalysis analysis) {
-    final scoreColor = analysis.matchScore >= 80
-        ? AppColors.success
-        : analysis.matchScore >= 50
-        ? AppColors.warning
-        : AppColors.error;
+    final scoreColor = AppColors.scoreColorFor(
+      Theme.of(context).brightness,
+      analysis.matchScore,
+    );
 
     final title = analysis.jobTitle ?? 'Job Analysis';
     return Semantics(

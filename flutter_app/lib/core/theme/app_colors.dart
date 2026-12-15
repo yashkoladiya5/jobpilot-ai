@@ -151,4 +151,29 @@ class AppColors {
   /// [brightness], used for helper copy and metadata rows.
   static Color textSecondaryFor(Brightness brightness) =>
       brightness == Brightness.dark ? darkTextSecondary : textSecondary;
+
+  /// Semantic color for a 0–100 AI score (match, ATS, interview readiness).
+  /// Dark surfaces use the lighter semantic variants so gauges and badges keep
+  /// AA contrast; non-finite values are treated as the lowest band.
+  static Color scoreColorFor(Brightness brightness, double score) {
+    final dark = brightness == Brightness.dark;
+    if (!score.isFinite || score < 50) {
+      return dark ? errorLight : error;
+    }
+    if (score < 80) return dark ? darkWarning : warning;
+    return dark ? darkSuccess : success;
+  }
+
+  /// Low-alpha container tint matching [scoreColorFor], used behind score
+  /// badges and pills so the background never drifts from the gauge color.
+  static Color scoreContainerFor(Brightness brightness, double score) =>
+      scoreColorFor(brightness, score).withValues(alpha: 0.12);
+
+  /// Semantic trend color for up/down deltas (e.g. weekly application counts).
+  static Color deltaColorFor(Brightness brightness, {required bool positive}) {
+    if (positive) {
+      return brightness == Brightness.dark ? darkSuccess : success;
+    }
+    return brightness == Brightness.dark ? errorLight : error;
+  }
 }

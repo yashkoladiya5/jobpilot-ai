@@ -107,18 +107,6 @@ class _AiHubScreenState extends State<AiHubScreen> {
   }
 }
 
-/// Maps a 0–100 score to an accessible semantic color for the active theme.
-/// Dark surfaces need the lighter variants, so this takes a brightness rather
-/// than returning a single hard-coded red/green that fails contrast in dark
-/// mode. Non-finite scores are treated as the lowest band.
-Color _scoreColor(Brightness brightness, double score) {
-  final dark = brightness == Brightness.dark;
-  if (!score.isFinite) return dark ? AppColors.errorLight : AppColors.error;
-  if (score >= 80) return dark ? AppColors.darkSuccess : AppColors.success;
-  if (score >= 50) return dark ? AppColors.darkWarning : AppColors.warning;
-  return dark ? AppColors.errorLight : AppColors.error;
-}
-
 List<_ScoreMetric> _buildMetrics(CareerInsight? insight) => [
       _ScoreMetric(
         icon: Icons.description,
@@ -187,7 +175,7 @@ class _Header extends StatelessWidget {
             Text(
               'Your overall career score: ${insight!.careerScore.round()}',
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: _scoreColor(theme.brightness, insight!.careerScore),
+                color: AppColors.scoreColorFor(theme.brightness, insight!.careerScore),
                 fontWeight: FontWeight.w500,
               ),
             )
@@ -296,7 +284,7 @@ class _ScoreCard extends StatelessWidget {
     final theme = Theme.of(context);
     final color =
         score != null
-            ? _scoreColor(theme.brightness, score!)
+            ? AppColors.scoreColorFor(theme.brightness, score!)
             : theme.colorScheme.onSurface.withValues(alpha: 0.4);
 
     return Semantics(
