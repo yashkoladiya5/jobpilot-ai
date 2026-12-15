@@ -26,6 +26,22 @@ class AuthLocalDataSource {
     await _storage.delete(key: AppConstants.authTokenKey);
   }
 
+  Future<void> saveRefreshToken(String token) async {
+    final value = token.trim();
+    if (value.isEmpty) return;
+    await _storage.write(key: AppConstants.refreshTokenKey, value: value);
+  }
+
+  Future<String?> getRefreshToken() async {
+    final token = await _storage.read(key: AppConstants.refreshTokenKey);
+    final trimmed = token?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
+
+  Future<void> deleteRefreshToken() async {
+    await _storage.delete(key: AppConstants.refreshTokenKey);
+  }
+
   Future<void> saveUserData(String userData) async {
     await _storage.write(key: AppConstants.userKey, value: userData);
   }

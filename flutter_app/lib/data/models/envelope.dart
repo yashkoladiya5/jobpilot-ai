@@ -138,3 +138,26 @@ Future<Either<Failure, T>> guardRepositoryCall<T>(
     return Left(Failure.unknownFailure(message: 'Unexpected error: $e'));
   }
 }
+
+/// Trims a required path identifier, throwing a [FormatException] when blank
+/// so [guardRepositoryCall] converts it into a typed validation failure.
+String requirePathId(String? id, {String field = 'id'}) {
+  final trimmed = id?.trim() ?? '';
+  if (trimmed.isEmpty) {
+    throw FormatException('$field is required');
+  }
+  return trimmed;
+}
+
+/// Cleans a list of optional user-provided strings, dropping blanks and
+/// duplicates while preserving the original order.
+List<String> cleanOptionalStrings(Iterable<String?> values) {
+  final seen = <String>{};
+  final result = <String>[];
+  for (final value in values) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) continue;
+    if (seen.add(trimmed.toLowerCase())) result.add(trimmed);
+  }
+  return result;
+}

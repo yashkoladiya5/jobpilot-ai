@@ -100,3 +100,11 @@ bool asBoolField(
   }
   return fallback;
 }
+
+/// Reads an ISO-8601 date field, falling back when the value is absent or
+/// unparseable so list rendering never throws on malformed timestamps.
+DateTime? asDateField(Map<String, dynamic> json, String key) {
+  final value = json[key];
+  if (value is! String) return null;
+  return DateTime.tryParse(value.trim());
+}

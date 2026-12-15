@@ -91,6 +91,16 @@ class ApiResponseModel<T> {
     return fallback;
   }
 
+  /// Reads an integer from [meta] defensively, falling back when absent.
+  int metaInt(String key, int fallback) => metaNumber(key, fallback).toInt();
+
+  /// Reads a trimmed string from [meta], falling back when absent.
+  String metaString(String key, String fallback) {
+    final value = meta?[key];
+    if (value is String && value.trim().isNotEmpty) return value.trim();
+    return fallback;
+  }
+
   ApiResponseModel<R> mapData<R>(R Function(T data) transform) {
     final payload = data;
     return ApiResponseModel<R>(

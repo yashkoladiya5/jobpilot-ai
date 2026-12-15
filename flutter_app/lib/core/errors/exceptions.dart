@@ -17,6 +17,12 @@ abstract class AppException implements Exception {
   /// transport or server problem.
   bool get isNotFound => this is NotFoundException;
 
+  /// True when the operation was rejected because of a write conflict.
+  bool get isConflict => this is ConflictException;
+
+  /// True when the caller exceeded a rate limit and should back off.
+  bool get isRateLimited => this is RateLimitException;
+
   /// Never-empty copy safe to show to end users.
   String get userMessage {
     final trimmed = message.trim();

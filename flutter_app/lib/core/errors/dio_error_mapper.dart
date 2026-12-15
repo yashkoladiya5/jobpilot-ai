@@ -128,3 +128,19 @@ String? _backendMessage(DioException e) {
   }
   return null;
 }
+
+/// True when a transport error is transient and the same request may succeed
+/// on retry: timeouts, connection failures, 429, and 5xx responses.
+bool isRetryableDioError(DioException error) {
+  switch (error.type) {
+    case DioExceptionType.connectionTimeout:
+    case DioExceptionType.sendTimeout:
+    case DioExceptionType.receiveTimeout:
+    case DioExceptionType.connectionError:
+      return true;
+    default:
+      final status = error.response?.statusCode;
+      if (status == null) return false;
+      return status == 429 || status >= 500;
+  }
+}
