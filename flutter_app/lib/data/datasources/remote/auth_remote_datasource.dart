@@ -13,27 +13,35 @@ class AuthRemoteDataSource {
   String _normalizeEmail(String email) => email.trim().toLowerCase();
 
   Future<Map<String, dynamic>> login(String email, String password) async {
-    final response = await _dioClient.post(ApiConstants.login, data: {
+    return _postMap(ApiConstants.login, {
       'email': _normalizeEmail(email),
       // Do not trim the password: spaces may be intentional characters.
       'password': password,
     });
-    return _asMap(response.data, ApiConstants.login);
   }
 
   Future<Map<String, dynamic>> register(
       String email, String password, String name) async {
-    final response = await _dioClient.post(ApiConstants.register, data: {
+    return _postMap(ApiConstants.register, {
       'email': _normalizeEmail(email),
       'password': password,
       'name': name.trim(),
     });
-    return _asMap(response.data, ApiConstants.register);
   }
 
   Future<Map<String, dynamic>> getMe() async {
     final response = await _dioClient.get(ApiConstants.me);
     return _asMap(response.data, ApiConstants.me);
+  }
+
+  /// Posts [payload] and normalizes the envelope, so every auth mutation
+  /// shares one error surface.
+  Future<Map<String, dynamic>> _postMap(
+    String endpoint,
+    Map<String, dynamic> payload,
+  ) async {
+    final response = await _dioClient.post(endpoint, data: payload);
+    return _asMap(response.data, endpoint);
   }
 
   /// Normalizes the response payload to a JSON map, throwing a descriptive

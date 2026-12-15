@@ -13,6 +13,7 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
   AnalyticsRepositoryImpl(this._remoteDataSource);
 
   Future<Either<Failure, PipelineAnalytics>>? _inFlightPipeline;
+  Future<Either<Failure, List<TimelineEntry>>>? _inFlightTimeline;
 
   @override
   Future<Either<Failure, PipelineAnalytics>> getPipelineAnalytics() {
@@ -36,7 +37,10 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
 
   @override
   Future<Either<Failure, List<TimelineEntry>>> getTimelineData() {
-    return guardRepositoryCall(() async {
+    // Share one timeline request across widgets that mount together.
+    final inFlight = _inFlightTimeline;
+    if (inFlight != null) return inFlight;
+    final request = guardRepositoryCall(() async {
       final response = await _remoteDataSource.getTimelineData();
       return wrapEnvelopeList(
         response,
@@ -44,6 +48,8 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
         fallbackMessage: 'Failed to load timeline data',
       );
     });
+    _inFlightTimeline = request;
+    return request.whenComplete(() => _inFlightTimeline = null);
   }
 
   @override

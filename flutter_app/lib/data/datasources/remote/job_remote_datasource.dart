@@ -1,5 +1,6 @@
 import 'package:injectable/injectable.dart';
 import 'package:jobpilot_ai/core/constants/api_constants.dart';
+import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/network/dio_client.dart';
 import 'package:jobpilot_ai/data/datasources/remote/response_parser.dart';
 
@@ -9,8 +10,12 @@ class JobRemoteDataSource {
   JobRemoteDataSource(this._dioClient);
 
   Future<Map<String, dynamic>> getJobs({int page = 1, int limit = 20}) async {
+    // Clamp before building the URL so callers cannot request page 0 or an
+    // unbounded page size even if they bypass the repository.
+    final safePage = AppConstants.clampPage(page);
+    final safeLimit = AppConstants.clampPageSize(limit);
     final response = await _dioClient.get(
-      ApiConstants.jobsPaged(page: page, limit: limit),
+      ApiConstants.jobsPaged(page: safePage, limit: safeLimit),
     );
     return asJsonMap(response.data, endpoint: ApiConstants.jobs);
   }
@@ -58,7 +63,11 @@ class JobRemoteDataSource {
       return getJobs(page: page, limit: limit);
     }
     final response = await _dioClient.get(
-      ApiConstants.jobsSearch(trimmed, page: page, limit: limit),
+      ApiConstants.jobsSearch(
+        trimmed,
+        page: AppConstants.clampPage(page),
+        limit: AppConstants.clampPageSize(limit),
+      ),
     );
     return asJsonMap(response.data, endpoint: ApiConstants.jobs);
   }

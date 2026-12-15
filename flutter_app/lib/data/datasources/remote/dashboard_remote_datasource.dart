@@ -61,3 +61,27 @@ class DashboardRemoteDataSource {
     return asJsonMap(response.data, endpoint: path);
   }
 }
+
+/// Additional analytics endpoints used by the insights tabs. Kept here so the
+/// repository layer never hand-builds URLs or forgets envelope normalization.
+extension DashboardAnalyticsEndpoints on DashboardRemoteDataSource {
+  Future<Map<String, dynamic>> getCustomRangeAnalytics({
+    required DateTime from,
+    required DateTime to,
+  }) {
+    final fromIso = Uri.encodeQueryComponent(from.toUtc().toIso8601String());
+    final toIso = Uri.encodeQueryComponent(to.toUtc().toIso8601String());
+    return _getMap(
+      '${ApiConstants.customRangeAnalytics}?from=$fromIso&to=$toIso',
+    );
+  }
+
+  Future<Map<String, dynamic>> getProductivityScore() =>
+      _getMap(ApiConstants.productivityScore);
+
+  Future<Map<String, dynamic>> getCareerGrowthAnalytics() =>
+      _getMap(ApiConstants.careerGrowthAnalytics);
+
+  Future<Map<String, dynamic>> getInterviewAnalytics() =>
+      _getMap(ApiConstants.interviewAnalytics);
+}

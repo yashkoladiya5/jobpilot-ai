@@ -50,3 +50,53 @@ int asIntField(Map<String, dynamic> json, String key, {int fallback = 0}) {
   }
   return fallback;
 }
+
+/// Reads a trimmed string field from a JSON map, returning [fallback] when the
+/// value is absent or not a string. Useful for optional metadata fields that
+/// the UI renders directly.
+String asStringField(
+  Map<String, dynamic> json,
+  String key, {
+  String fallback = '',
+}) {
+  final value = json[key];
+  if (value is String) {
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? fallback : trimmed;
+  }
+  return fallback;
+}
+
+/// Reads a finite double field, accepting numeric strings, and falls back to
+/// [fallback] for null/invalid values so gauges never receive NaN.
+double asDoubleField(
+  Map<String, dynamic> json,
+  String key, {
+  double fallback = 0,
+}) {
+  final value = json[key];
+  if (value is num && value.isFinite) return value.toDouble();
+  if (value is String) {
+    final parsed = double.tryParse(value.trim());
+    if (parsed != null && parsed.isFinite) return parsed;
+  }
+  return fallback;
+}
+
+/// Reads a boolean field, tolerating 0/1 and "true"/"false" strings that some
+/// serializers emit instead of native booleans.
+bool asBoolField(
+  Map<String, dynamic> json,
+  String key, {
+  bool fallback = false,
+}) {
+  final value = json[key];
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  if (value is String) {
+    final normalized = value.trim().toLowerCase();
+    if (normalized == 'true' || normalized == '1') return true;
+    if (normalized == 'false' || normalized == '0') return false;
+  }
+  return fallback;
+}

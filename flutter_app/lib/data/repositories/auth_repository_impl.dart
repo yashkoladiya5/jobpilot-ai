@@ -23,7 +23,10 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Either<Failure, User>> login(String email, String password) async {
     try {
-      final response = await _remoteDataSource.login(email, password);
+      final response = await _remoteDataSource.login(
+        email.trim(),
+        password,
+      );
       return await _persistSession(response);
     } on DioException catch (e) {
       return Left(mapDioError(e, fallbackMessage: 'An unexpected network error occurred'));
@@ -34,7 +37,11 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<Failure, User>> register(
       String email, String password, String name) async {
     try {
-      final response = await _remoteDataSource.register(email, password, name);
+      final response = await _remoteDataSource.register(
+        email.trim(),
+        password,
+        name.trim(),
+      );
       return await _persistSession(response);
     } on DioException catch (e) {
       return Left(mapDioError(e, fallbackMessage: 'An unexpected network error occurred'));
@@ -54,13 +61,14 @@ class AuthRepositoryImpl implements AuthRepository {
     }
     final userJson = data['user'];
     final token = data['token'];
-    if (userJson is! Map<String, dynamic> || token is! String || token.isEmpty) {
+    final trimmedToken = token is String ? token.trim() : '';
+    if (userJson is! Map<String, dynamic> || trimmedToken.isEmpty) {
       return const Left(Failure.serverFailure(
         message: 'Malformed authentication response',
       ));
     }
     final user = User.fromJson(userJson);
-    await _localDataSource.saveToken(token);
+    await _localDataSource.saveToken(trimmedToken);
     await _localDataSource.saveUserData(jsonEncode(user.toJson()));
     return Right(user);
   }
