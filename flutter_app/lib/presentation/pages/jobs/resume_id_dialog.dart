@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:jobpilot_ai/core/utils/validators.dart';
 
+const int _maxResumeIdLength = 64;
+
 /// Prompts for a resume identifier and returns the trimmed value, or null when
 /// the user cancels. The field validates inline so a malformed id is rejected
 /// before the dialog closes, instead of after a failed attach.
@@ -23,20 +25,40 @@ Future<String?> showResumeIdDialog(
       }
 
       return AlertDialog(
-        title: Text(title),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            controller: controller,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            onFieldSubmitted: (_) => submit(),
-            decoration: const InputDecoration(
-              labelText: 'Resume ID',
-              hintText: 'Paste resume ID',
-              border: OutlineInputBorder(),
+        title: Semantics(header: true, child: Text(title)),
+        content: Semantics(
+          container: true,
+          label: 'Resume ID entry',
+          child: Form(
+            key: formKey,
+            child: TextFormField(
+              controller: controller,
+              autofocus: true,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              keyboardType: TextInputType.text,
+              textInputAction: TextInputAction.done,
+              textCapitalization: TextCapitalization.none,
+              autocorrect: false,
+              enableSuggestions: false,
+              smartDashesType: SmartDashesType.disabled,
+              smartQuotesType: SmartQuotesType.disabled,
+              maxLength: _maxResumeIdLength,
+              onFieldSubmitted: (_) => submit(),
+              decoration: const InputDecoration(
+                labelText: 'Resume ID',
+                hintText: 'Paste resume ID',
+                border: OutlineInputBorder(),
+              ),
+              buildCounter:
+                  (
+                    context, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
+              validator: (value) =>
+                  Validators.identifier(value, maxLength: _maxResumeIdLength),
             ),
-            validator: Validators.identifier,
           ),
         ),
         actions: [

@@ -30,6 +30,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
   String _sortOrder = 'desc';
   bool _isKanbanMode = false;
   List<JobApplication>? _lastLoadedJobs;
+  String _appliedQuery = '';
   late final Debouncer _searchDebouncer;
 
   @override
@@ -46,22 +47,60 @@ class _JobsListScreenState extends State<JobsListScreen> {
     super.dispose();
   }
 
-  /// Rebuilds the filtered list shortly after the user stops typing instead of
-  /// re-sorting every application on each keystroke.
-  void _onSearchChanged(String _) {
-    setState(() {});
+  /// Applies the search term only after the user pauses, so typing does not
+  /// re-filter and re-sort the whole list on every keystroke.
+  void _onSearchChanged(String value) {
+    final query = value.trim();
+    if (query == _appliedQuery) return;
+    if (query.isEmpty) {
+      _searchDebouncer.cancel();
+      setState(() => _appliedQuery = '');
+      return;
+    }
     _searchDebouncer(() {
-      if (mounted) setState(() {});
+      if (!mounted || query == _appliedQuery) return;
+      setState(() => _appliedQuery = query);
     });
+  }
+
+  void _submitSearch() {
+    final query = _searchController.text.trim();
+    _searchDebouncer.cancel();
+    FocusScope.of(context).unfocus();
+    if (query != _appliedQuery) setState(() => _appliedQuery = query);
+  }
+
+  void _clearSearch() {
+    _searchDebouncer.cancel();
+    if (_searchController.text.isEmpty && _appliedQuery.isEmpty) return;
+    _searchController.clear();
+    setState(() => _appliedQuery = '');
   }
 
   void _clearFilters() {
     _searchDebouncer.cancel();
     setState(() {
       _searchController.clear();
+      _appliedQuery = '';
       _statusFilter = null;
       _advancedFilters = const JobFilterOptions();
     });
+  }
+
+  /// Requests one reload and resolves when the fetch finishes, so the refresh
+  /// spinner lasts exactly one cycle and never queues duplicate loads.
+  Future<void> _refresh() async {
+    final bloc = context.read<JobBloc>();
+    final nextState = bloc.stream.firstWhere(
+      (s) => s is JobsLoaded || s is JobError,
+    );
+    if (bloc.state is! JobLoading) {
+      bloc.add(const LoadJobs());
+    }
+    await nextState.timeout(
+      const Duration(seconds: 20),
+      onTimeout: () => bloc.state,
+    );
   }
 
   /// True when any chip, search term, or advanced filter is narrowing the
@@ -92,21 +131,23 @@ class _JobsListScreenState extends State<JobsListScreen> {
       ),
       body: BlocConsumer<JobBloc, JobState>(
         listener: (context, state) {
-          if (state is JobOperationSuccess) {
-            context.read<JobBloc>().add(const LoadJobs());
+          final routeIsCurrent = ModalRoute.of(context)?.isCurrent ?? false;
+          if (state is JobError &&
+              routeIsCurrent &&
+              (_lastLoadedJobs?.isNotEmpty ?? false)) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(state.message),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
           }
         },
         builder: (context, state) {
           return RefreshIndicator(
-            onRefresh: () async {
-              final bloc = context.read<JobBloc>();
-              // Request the reload first, then await the resulting state so
-              // the refresh spinner lasts exactly one fetch cycle.
-              bloc.add(const LoadJobs());
-              await bloc.stream.firstWhere(
-                (s) => s is JobsLoaded || s is JobError,
-              );
-            },
+            onRefresh: _refresh,
             child: _buildStateContent(state),
           );
         },
@@ -130,9 +171,22 @@ class _JobsListScreenState extends State<JobsListScreen> {
         _lastLoadedJobs = jobs;
         return _buildJobsList(context, jobs);
       case JobError(:final message):
-        return ErrorDisplay(
-          message: message,
-          onRetry: () => context.read<JobBloc>().add(const LoadJobs()),
+        if (_lastLoadedJobs?.isNotEmpty ?? false) {
+          return _buildJobsList(context, _lastLoadedJobs!);
+        }
+        return LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: ErrorDisplay(
+                icon: Icons.cloud_off_outlined,
+                title: 'Could not load applications',
+                message: message,
+                onRetry: () => context.read<JobBloc>().add(const LoadJobs()),
+              ),
+            ),
+          ),
         );
     }
   }
@@ -146,51 +200,66 @@ class _JobsListScreenState extends State<JobsListScreen> {
           child: Row(
             children: [
               Expanded(
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search company, role, location...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            tooltip: 'Clear search',
-                            onPressed: () {
-                              _searchDebouncer.cancel();
-                              _searchController.clear();
-                              setState(() {});
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    contentPadding: EdgeInsets.zero,
-                    filled: true,
-                    fillColor: Theme.of(context).colorScheme.surface,
+                child: Semantics(
+                  label: 'Search job applications',
+                  child: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _searchController,
+                    builder: (context, value, _) {
+                      return TextField(
+                        controller: _searchController,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (_) => _submitSearch(),
+                        onTapOutside: (_) =>
+                            FocusManager.instance.primaryFocus?.unfocus(),
+                        decoration: InputDecoration(
+                          hintText: 'Search company, role, location...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: value.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.clear),
+                                  tooltip: 'Clear search',
+                                  onPressed: _clearSearch,
+                                ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          contentPadding: EdgeInsets.zero,
+                          filled: true,
+                          fillColor: Theme.of(context).colorScheme.surface,
+                        ),
+                        maxLength: AppConstants.maxSearchQueryLength,
+                        buildCounter:
+                            (
+                              context, {
+                              required currentLength,
+                              required isFocused,
+                              maxLength,
+                            }) => null,
+                        onChanged: _onSearchChanged,
+                      );
+                    },
                   ),
-                  maxLength: AppConstants.maxSearchQueryLength,
-                  buildCounter:
-                      (
-                        context, {
-                        required currentLength,
-                        required isFocused,
-                        maxLength,
-                      }) => null,
-                  onChanged: _onSearchChanged,
                 ),
               ),
               const SizedBox(width: 8),
               Badge(
                 isLabelVisible: activeFiltersCount > 0,
-                label: Text(activeFiltersCount > 9 ? '9+' : '$activeFiltersCount'),
+                label: ExcludeSemantics(
+                  child: Text(
+                    activeFiltersCount > 9 ? '9+' : '$activeFiltersCount',
+                  ),
+                ),
                 child: IconButton.filledTonal(
                   icon: const Icon(Icons.tune),
-                  tooltip: 'Filter options',
+                  tooltip: activeFiltersCount > 0
+                      ? 'Filter options, $activeFiltersCount active'
+                      : 'Filter options',
                   onPressed: () {
                     showModalBottomSheet(
                       context: context,
                       isScrollControlled: true,
+                      useSafeArea: true,
                       shape: const RoundedRectangleBorder(
                         borderRadius: BorderRadius.vertical(
                           top: Radius.circular(24),
@@ -198,8 +267,10 @@ class _JobsListScreenState extends State<JobsListScreen> {
                       ),
                       builder: (context) => JobFilterBottomSheet(
                         initialFilters: _advancedFilters,
-                        onApply: (updated) =>
-                            setState(() => _advancedFilters = updated),
+                        onApply: (updated) {
+                          if (!mounted) return;
+                          setState(() => _advancedFilters = updated);
+                        },
                       ),
                     );
                   },
@@ -212,6 +283,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
           height: 44,
           child: ListView(
             scrollDirection: Axis.horizontal,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             children: [
               _buildFilterChip('All', null),
@@ -303,7 +375,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
     }
 
     // 2. Search Query (Company, Role, Location, Notes)
-    final query = _searchController.text.trim().toLowerCase();
+    final query = _appliedQuery.toLowerCase();
     if (query.isNotEmpty) {
       result = result
           .where(
@@ -357,26 +429,29 @@ class _JobsListScreenState extends State<JobsListScreen> {
     }
 
     if (filtered.isEmpty) {
-      final hasActiveSearch = _searchController.text.trim().isNotEmpty;
+      final hasActiveSearch = _appliedQuery.isNotEmpty;
       final hasActiveFilters =
           _statusFilter != null || _advancedFilters.hasActiveFilters;
       final emptyState = hasActiveSearch || hasActiveFilters
           ? EmptyState(
               icon: Icons.search_off,
               message: hasActiveSearch
-                  ? 'No jobs match your search'
-                  : 'No jobs match these filters',
+                  ? 'No applications match your search'
+                  : 'No applications match these filters',
               subtitle: hasActiveSearch
-                  ? 'Try a different company, role, or location.'
-                  : 'Try widening your filters or resetting them.',
-              actionLabel: 'Reset filters',
+                  ? 'Check the spelling or try a broader company, role, or location.'
+                  : 'Remove a filter or reset to see your full pipeline.',
+              actionLabel: hasActiveSearch && hasActiveFilters
+                  ? 'Clear search & filters'
+                  : 'Reset filters',
               actionIcon: Icons.filter_alt_off_outlined,
               onAction: _clearFilters,
             )
           : EmptyState(
               icon: Icons.work_outline,
               message: 'No job applications yet',
-              subtitle: 'Tap + or the button below to track your first role.',
+              subtitle:
+                  'Track your first role to see status, notes, and follow-ups here.',
               actionLabel: 'Add Job',
               actionIcon: Icons.add,
               onAction: () => context.push(AppConstants.jobCreateRoute),
@@ -386,6 +461,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
         // Allow pull-to-refresh even when the empty state is shorter than
         // the viewport.
         physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           SliverToBoxAdapter(child: _buildSearchAndFilterBar()),
           SliverFillRemaining(child: emptyState),
@@ -395,6 +471,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
 
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
         SliverToBoxAdapter(child: _buildSearchAndFilterBar()),
         SliverToBoxAdapter(child: _buildResultsCount(filtered.length)),
@@ -521,6 +598,7 @@ class _JobsShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: List.generate(
         6,
