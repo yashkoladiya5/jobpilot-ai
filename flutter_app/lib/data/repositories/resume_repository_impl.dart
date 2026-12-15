@@ -22,8 +22,19 @@ class ResumeRepositoryImpl implements ResumeRepository {
   /// instead of being rejected after a full multipart upload.
   static const _supportedExtensions = {'pdf', 'doc', 'docx', 'txt'};
 
+  Future<Either<Failure, List<Resume>>>? _inFlightResumes;
+
   @override
   Future<Either<Failure, List<Resume>>> getResumes() {
+    // The vault screen and AI pickers often mount together; share one call.
+    final inFlight = _inFlightResumes;
+    if (inFlight != null) return inFlight;
+    final request = _fetchResumes();
+    _inFlightResumes = request;
+    return request.whenComplete(() => _inFlightResumes = null);
+  }
+
+  Future<Either<Failure, List<Resume>>> _fetchResumes() {
     return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getResumes();
       return wrapEnvelopeList(

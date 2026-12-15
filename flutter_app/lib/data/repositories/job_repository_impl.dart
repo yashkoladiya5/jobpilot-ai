@@ -15,8 +15,19 @@ class JobRepositoryImpl implements JobRepository {
 
   JobRepositoryImpl(this._remoteDataSource);
 
+  Future<Either<Failure, List<JobApplication>>>? _inFlightJobs;
+
   @override
   Future<Either<Failure, List<JobApplication>>> getJobs() {
+    // Parallel widgets share one list request instead of stampeding the API.
+    final inFlight = _inFlightJobs;
+    if (inFlight != null) return inFlight;
+    final request = _fetchJobs();
+    _inFlightJobs = request;
+    return request.whenComplete(() => _inFlightJobs = null);
+  }
+
+  Future<Either<Failure, List<JobApplication>>> _fetchJobs() {
     return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getJobs();
       return wrapEnvelopeList(
