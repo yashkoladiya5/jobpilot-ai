@@ -122,3 +122,81 @@ export const formatDecimal = (value: number, decimals = 1): string => {
   const places = Number.isFinite(decimals) ? Math.min(20, Math.max(0, Math.floor(decimals))) : 1;
   return value.toFixed(places);
 };
+
+const CURRENCY_SYMBOLS = /[$€£¥₹₩₽]/g;
+
+/** Validates plain or grouped amounts ("1234.56", "1,234.56", "1.234,56"). */
+const CURRENCY_AMOUNT_PATTERN = /^(?:\d{1,3}(?:[.,]\d{3})*|\d+)(?:[.,]\d{1,2})?$/;
+
+/** Normalizes comma/dot separators into a plain `Number`-parsable string. */
+const normalizeDecimalSeparators = (raw: string): string => {
+  const decimalIndex = Math.max(raw.lastIndexOf(","), raw.lastIndexOf("."));
+  if (decimalIndex === -1) return raw;
+  const fractionLength = raw.length - decimalIndex - 1;
+  if (fractionLength === 0 || fractionLength > 2) return raw.replace(/[.,]/g, "");
+  const integerPart = raw.slice(0, decimalIndex).replace(/[.,]/g, "");
+  const fractionPart = raw.slice(decimalIndex + 1).replace(/[.,]/g, "");
+  return `${integerPart || "0"}.${fractionPart}`;
+};
+
+/**
+ * Parses a currency/locale amount ("$1,234.56", "1.234,56 €", "(42)") into a
+ * finite number. Parenthesized and signed negatives are preserved; malformed
+ * input returns `fallback` instead of NaN.
+ */
+export const parseCurrency = (value: unknown, fallback = 0): number => {
+  if (typeof value === "number") return Number.isFinite(value) ? value : fallback;
+  if (value === undefined || value === null) return fallback;
+  const raw = String(value).trim();
+  if (!raw) return fallback;
+  const negative = /^\(.*\)$/.test(raw) || raw.startsWith("-");
+  const cleaned = raw
+    .replace(CURRENCY_SYMBOLS, "")
+    .replace(/[\s()]/g, "")
+    .replace(/-/g, "");
+  if (!CURRENCY_AMOUNT_PATTERN.test(cleaned)) return fallback;
+  const parsed = Number(normalizeDecimalSeparators(cleaned));
+  if (!Number.isFinite(parsed)) return fallback;
+  return negative ? -Math.abs(parsed) : parsed;
+};
+
+/** Rounds to `decimals` places (clamped to [0, 20]); non-finite input yields 0. */
+export const roundNumber = (value: number, decimals = 0): number => {
+  if (!Number.isFinite(value)) return 0;
+  const places = Number.isFinite(decimals) ? Math.min(20, Math.max(0, Math.floor(decimals))) : 0;
+  const factor = 10 ** places;
+  const rounded = Math.round(value * factor) / factor;
+  return Object.is(rounded, -0) ? 0 : rounded;
+};
+
+/** Formats an integer with its English ordinal suffix (1st, 2nd, 11th). */
+export const toOrdinal = (value: number): string => {
+  if (!Number.isFinite(value)) return "";
+  const rounded = Math.trunc(value);
+  const abs = Math.abs(rounded) % 100;
+  if (abs >= 11 && abs <= 13) return `${rounded}th`;
+  switch (Math.abs(rounded) % 10) {
+    case 1:
+      return `${rounded}st`;
+    case 2:
+      return `${rounded}nd`;
+    case 3:
+      return `${rounded}rd`;
+    default:
+      return `${rounded}th`;
+  }
+};
+
+/**
+ * Parses a numeric range such as "10-20", "10 to 20", or "-5 – 5" into
+ * ordered bounds. Returns null when the text is not a complete range.
+ */
+export const parseRange = (value: unknown): { min: number; max: number } | null => {
+  if (typeof value !== "string") return null;
+  const match = value.trim().match(/^(-?\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(-?\d+(?:\.\d+)?)$/i);
+  if (!match) return null;
+  const first = Number(match[1]);
+  const second = Number(match[2]);
+  if (!Number.isFinite(first) || !Number.isFinite(second)) return null;
+  return { min: Math.min(first, second), max: Math.max(first, second) };
+};

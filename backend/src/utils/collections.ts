@@ -39,6 +39,20 @@ export const stringList = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 
 /**
+ * Returns a sorted copy using `compare`, breaking ties by original index so
+ * equal-scoring rows keep their input order on every engine. A non-finite
+ * comparator result is treated as a tie instead of producing unstable output.
+ */
+export const stableSort = <T>(items: readonly T[], compare: (a: T, b: T) => number): T[] =>
+  items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const order = compare(a.item, b.item);
+      return Number.isFinite(order) && order !== 0 ? order : a.index - b.index;
+    })
+    .map((entry) => entry.item);
+
+/**
  * Deduplicates items by `keyFn`, keeping the first occurrence of each key.
  * Order of first appearance is preserved.
  */
@@ -99,6 +113,20 @@ export const maxBy = <T>(items: readonly T[], valueFn: (item: T) => number): T |
   return best;
 };
 
+/** Returns the item with the lowest finite `valueFn` score, or undefined when empty. */
+export const minBy = <T>(items: readonly T[], valueFn: (item: T) => number): T | undefined => {
+  let best: T | undefined;
+  let bestScore = Infinity;
+  for (const item of items) {
+    const score = valueFn(item);
+    if (Number.isFinite(score) && score < bestScore) {
+      best = item;
+      bestScore = score;
+    }
+  }
+  return best;
+};
+
 /**
  * Returns the first item matching `predicate`, or undefined. A dedicated
  * helper keeps call sites readable when scanning analytics rows for a key.
@@ -124,6 +152,18 @@ export const chunk = <T>(items: readonly T[], size: number): T[][] => {
     result.push(items.slice(index, index + step));
   }
   return result;
+};
+
+/**
+ * Returns a 1-based page slice with guarded page/page-size values. Out-of-range
+ * or overflowed pages return an empty array instead of wrapping or throwing.
+ */
+export const paginate = <T>(items: readonly T[], page: number, pageSize: number): T[] => {
+  const safePage = Number.isFinite(page) ? Math.max(1, Math.floor(page)) : 1;
+  const safeSize = Number.isFinite(pageSize) ? Math.max(1, Math.floor(pageSize)) : 20;
+  const start = (safePage - 1) * safeSize;
+  if (!Number.isFinite(start) || start >= items.length) return [];
+  return items.slice(start, start + safeSize);
 };
 
 /** Splits items into two arrays based on `predicate`, preserving order. */

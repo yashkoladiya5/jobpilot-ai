@@ -12,6 +12,17 @@ export const clampNumber = (value: number, min: number, max: number): number => 
 /** Clamps `value` into [0, 100] — the range used by every score in the app. */
 export const clampPercent = (value: number): number => clampNumber(value, 0, 100);
 
+/** Clamps `value` into the unit interval [0, 1] used by ratios and weights. */
+export const clamp01 = (value: number): number => clampNumber(value, 0, 1);
+
+/** Clamps `value` into [min, max] and rounds to the nearest integer. */
+export const clampInt = (value: number, min: number, max: number): number => {
+  const low = Number.isFinite(min) ? Math.ceil(min) : 0;
+  const high = Number.isFinite(max) ? Math.floor(max) : low;
+  const [start, end] = low <= high ? [low, high] : [high, low];
+  return Math.round(clampNumber(value, start, end));
+};
+
 /**
  * Linear interpolation between `start` and `end` by `t` (clamped to [0, 1]).
  * Non-finite inputs return `start` rather than producing NaN, which keeps
@@ -94,6 +105,29 @@ export const mean = (values: readonly number[], fallback = 0): number => {
   const finite = values.filter((value) => Number.isFinite(value));
   if (finite.length === 0) return fallback;
   return finite.reduce((sum, value) => sum + value, 0) / finite.length;
+};
+
+/** Sums finite values only; empty or all-invalid input yields 0. */
+export const sum = (values: readonly number[]): number => {
+  let total = 0;
+  for (const value of values) {
+    if (Number.isFinite(value)) total += value;
+  }
+  return total;
+};
+
+/** Alias for [mean] with an explicit name for stats call sites. */
+export const average = (values: readonly number[], fallback = 0): number =>
+  mean(values, fallback);
+
+/**
+ * Percentage change from `from` to `to`. A zero or non-finite baseline returns
+ * `fallback` instead of dividing by zero.
+ */
+export const percentChange = (from: number, to: number, fallback = 0): number => {
+  if (!Number.isFinite(from) || !Number.isFinite(to) || from === 0) return fallback;
+  const change = ((to - from) / Math.abs(from)) * 100;
+  return Number.isFinite(change) ? change : fallback;
 };
 
 /**

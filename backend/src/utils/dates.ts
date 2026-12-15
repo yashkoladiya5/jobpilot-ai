@@ -6,6 +6,33 @@ export const MS_PER_MINUTE = 1000 * 60;
 export const isValidDate = (value: unknown): value is Date =>
   value instanceof Date && !Number.isNaN(value.getTime());
 
+/**
+ * Matches ISO-8601 calendar dates with an optional time and offset. Date-only
+ * values parse as UTC, and times without an offset are treated as UTC so the
+ * server's local timezone can never shift a stored timestamp.
+ */
+const ISO_DATE_PATTERN =
+  /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+
+/** True when the value is a syntactically valid ISO-8601 date string. */
+export const isValidIsoDateString = (value: unknown): value is string => {
+  if (typeof value !== "string") return false;
+  const raw = value.trim();
+  if (!ISO_DATE_PATTERN.test(raw)) return false;
+  const parsed = new Date(raw.includes(" ") ? raw.replace(" ", "T") : raw);
+  return !Number.isNaN(parsed.getTime());
+};
+
+/** Parses an ISO-8601 date string timezone-safely, returning null when invalid. */
+export const parseIsoDate = (value: unknown): Date | null => {
+  if (!isValidIsoDateString(value)) return null;
+  const raw = value.trim().replace(" ", "T");
+  const hasTime = raw.includes("T");
+  const hasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+  const parsed = new Date(hasTime && !hasOffset ? `${raw}Z` : raw);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
 /** Returns a fresh Date `hours` in the past; non-finite inputs collapse to now. */
 export const hoursAgo = (hours: number): Date =>
   new Date(Date.now() - (Number.isFinite(hours) ? Math.trunc(hours) : 0) * MS_PER_HOUR);
@@ -146,4 +173,35 @@ export const inclusiveDaySpan = (from: Date, to: Date): number => {
   if (!isValidDate(from) || !isValidDate(to)) return 1;
   const diff = Math.floor((to.getTime() - from.getTime()) / MS_PER_DAY);
   return Math.max(1, Number.isFinite(diff) ? diff + 1 : 1);
+};
+
+/** Clamps `date` into the optional [min, max] bounds without mutating inputs. */
+export const clampDate = (date: Date, min?: Date | null, max?: Date | null): Date => {
+  const time = date.getTime();
+  if (Number.isNaN(time)) return new Date(time);
+  let clamped = time;
+  if (isValidDate(min)) clamped = Math.max(clamped, min.getTime());
+  if (isValidDate(max)) clamped = Math.min(clamped, max.getTime());
+  return new Date(clamped);
+};
+
+/**
+ * True when two date ranges share at least one instant. Inverted ranges are
+ * normalized, and any invalid endpoint makes the ranges non-overlapping.
+ */
+export const rangesOverlap = (
+  first: { start: Date; end: Date },
+  second: { start: Date; end: Date }
+): boolean => {
+  if (
+    !isValidDate(first.start) || !isValidDate(first.end) ||
+    !isValidDate(second.start) || !isValidDate(second.end)
+  ) {
+    return false;
+  }
+  const firstStart = Math.min(first.start.getTime(), first.end.getTime());
+  const firstEnd = Math.max(first.start.getTime(), first.end.getTime());
+  const secondStart = Math.min(second.start.getTime(), second.end.getTime());
+  const secondEnd = Math.max(second.start.getTime(), second.end.getTime());
+  return firstStart <= secondEnd && secondStart <= firstEnd;
 };

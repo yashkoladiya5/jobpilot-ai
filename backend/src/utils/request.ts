@@ -1,4 +1,5 @@
 import { ApiError } from "./ApiError";
+import { parseBoolean } from "./numbers";
 
 /**
  * Ensures a request body value is an array of strings, throwing a 400 otherwise.
@@ -8,6 +9,16 @@ import { ApiError } from "./ApiError";
  */
 const normalizeMaxItems = (maxItems: number): number =>
   Number.isFinite(maxItems) ? Math.max(0, Math.floor(maxItems)) : 0;
+
+/** Parses a repeated query value (last wins) as a safe integer, or null. */
+const parseIntegerLike = (value: unknown): number | null => {
+  const raw = Array.isArray(value) ? value[value.length - 1] : value;
+  if (typeof raw !== "string" && typeof raw !== "number") return null;
+  const text = String(raw).trim();
+  if (!/^-?\d+$/.test(text) || text.length > 16) return null;
+  const parsed = Number(text);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+};
 
 export const requireStringArray = (
   value: unknown,
@@ -106,4 +117,79 @@ export const requireRecord = (value: unknown, message: string): Record<string, u
     throw ApiError.badRequest(message);
   }
   return value as Record<string, unknown>;
+};
+
+/**
+ * Reads a query integer with a fallback, clamped into the inclusive [min, max]
+ * bounds. Repeated params use the last value; malformed values use `fallback`.
+ */
+export const parseQueryInt = (
+  value: unknown,
+  fallback: number,
+  bounds: { min?: number; max?: number } = {}
+): number => {
+  const low = typeof bounds.min === "number" && Number.isFinite(bounds.min)
+    ? Math.trunc(bounds.min)
+    : Number.MIN_SAFE_INTEGER;
+  const high = typeof bounds.max === "number" && Number.isFinite(bounds.max)
+    ? Math.trunc(bounds.max)
+    : Number.MAX_SAFE_INTEGER;
+  const [min, max] = low <= high ? [low, high] : [high, low];
+  const parsed = parseIntegerLike(value) ?? (Number.isFinite(fallback) ? fallback : 0);
+  return Math.min(max, Math.max(min, parsed));
+};
+
+/** Reads a query boolean flag, accepting repeated params (last value wins). */
+export const parseQueryBoolean = (value: unknown, fallback = false): boolean => {
+  const raw = Array.isArray(value) ? value[value.length - 1] : value;
+  return parseBoolean(raw, fallback);
+};
+
+/**
+ * Normalizes a query value that may be a single string or repeated values into
+ * a deduplicated list of trimmed, non-empty strings capped at `maxItems`.
+ */
+export const normalizeQueryArray = (value: unknown, maxItems = 100): string[] => {
+  const limit = normalizeMaxItems(maxItems);
+  const values = Array.isArray(value) ? value : [value];
+  const cleaned = values
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+  return Array.from(new Set(cleaned)).slice(0, limit);
+};
+
+/**
+ * Reads an optional string query/body value, returning `undefined` for
+ * non-strings and blanks. `maxLength` is enforced in code points so surrogate
+ * pairs are never split.
+ */
+export const parseOptionalStringParam = (value: unknown, maxLength = 200): string | undefined => {
+  const raw = Array.isArray(value) ? value[value.length - 1] : value;
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const max = Number.isFinite(maxLength) && maxLength > 0 ? Math.floor(maxLength) : 200;
+  const chars = Array.from(trimmed);
+  return chars.length <= max ? trimmed : chars.slice(0, max).join("");
+};
+
+/** Strips CR/LF/NUL so untrusted values cannot inject extra HTTP headers. */
+export const sanitizeHeaderValue = (value: unknown, fallback = ""): string => {
+  if (typeof value !== "string") return fallback;
+  const cleaned = value.replace(/[\r\n\u0000]/g, "").trim();
+  return cleaned.length > 0 ? cleaned : fallback;
+};
+
+/** True for absolute http(s) URLs without control characters. */
+export const isSafeHttpUrl = (value: unknown): value is string => {
+  if (typeof value !== "string") return false;
+  const raw = value.trim();
+  if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) return false;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
 };

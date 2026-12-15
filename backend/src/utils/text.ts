@@ -20,7 +20,8 @@ const STOP_WORDS = new Set([
 
 export const countWords = (text: string): number => {
   if (!text) return 0;
-  return text.split(/\s+/).filter(Boolean).length;
+  const cleaned = text.replace(/[\u200b-\u200d\ufeff]/g, " ");
+  return cleaned.split(/\s+/).filter(Boolean).length;
 };
 
 export const splitSentences = (text: string): string[] => {
@@ -91,6 +92,71 @@ export const truncateWords = (text: string, maxWords: number, suffix = "…"): s
 /** Collapses all whitespace runs (including non-breaking spaces) into single spaces. */
 export const normalizeWhitespace = (text: string): string =>
   text.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+
+/** Removes C0/C1 control characters while keeping tabs and line breaks. */
+export const stripControlChars = (text: string): string =>
+  text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, "");
+
+/**
+ * Unicode-normalizes text and collapses zero-width characters plus whitespace
+ * so stored and compared copy uses one canonical form.
+ */
+export const normalizeText = (text: string): string =>
+  normalizeWhitespace(
+    stripControlChars(text.normalize("NFC").replace(/[\u200b-\u200d\ufeff]/g, ""))
+  );
+
+/**
+ * Truncates `text` to at most `maxLength` Unicode code points, so surrogate
+ * pairs (emoji, astral scripts) are never split in half. The suffix counts
+ * toward the limit; non-finite or zero lengths return an empty string.
+ */
+export const truncateText = (text: string, maxLength: number, suffix = "…"): string => {
+  if (!text) return "";
+  const max = Number.isFinite(maxLength) ? Math.max(0, Math.floor(maxLength)) : 0;
+  if (max === 0) return "";
+  const chars = Array.from(text);
+  if (chars.length <= max) return text;
+  const suffixChars = Array.from(suffix);
+  if (suffixChars.length >= max) return chars.slice(0, max).join("");
+  return `${chars.slice(0, max - suffixChars.length).join("")}${suffix}`;
+};
+
+/** Builds a lowercase URL-safe slug (ASCII letters/digits, single dashes). */
+export const slugify = (text: string, maxLength = 80): string => {
+  if (!text) return "";
+  const max = Number.isFinite(maxLength) && maxLength > 0 ? Math.floor(maxLength) : 80;
+  const slug = text
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (slug.length <= max) return slug;
+  return slug.slice(0, max).replace(/-+$/g, "");
+};
+
+const TITLE_MINOR_WORDS = new Set([
+  "a", "an", "and", "as", "at", "but", "by", "for", "in", "nor", "of", "on",
+  "or", "per", "the", "to", "via", "vs",
+]);
+
+/** Title-cases a phrase, keeping minor words lowercase unless first or last. */
+export const toTitleCase = (text: string): string => {
+  const words = normalizeWhitespace(text).split(" ").filter(Boolean);
+  return words
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      if (index > 0 && index < words.length - 1 && TITLE_MINOR_WORDS.has(lower)) {
+        return lower;
+      }
+      return lower.replace(
+        /(^|[-/])([a-z])/g,
+        (_match, separator: string, letter: string) => `${separator}${letter.toUpperCase()}`
+      );
+    })
+    .join(" ");
+};
 
 /** Removes HTML tags and common entities so AI prompts receive plain text. */
 export const stripHtml = (text: string): string =>
