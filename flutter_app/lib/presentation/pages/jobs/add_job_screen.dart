@@ -79,9 +79,9 @@ class _AddJobScreenState extends State<AddJobScreen> {
     if (id == null || !mounted) return;
     final error = Validators.identifier(id);
     if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
       return;
     }
     setState(() => _resumeId = id.trim());

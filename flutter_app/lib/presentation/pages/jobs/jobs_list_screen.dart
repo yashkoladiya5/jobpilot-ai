@@ -505,10 +505,10 @@ class _JobsListScreenState extends State<JobsListScreen> {
                           ElevatedButton(
                             onPressed: () => Navigator.of(ctx).pop(true),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                                  Theme.of(ctx).colorScheme.error,
-                              foregroundColor:
-                                  Theme.of(ctx).colorScheme.onError,
+                              backgroundColor: Theme.of(ctx).colorScheme.error,
+                              foregroundColor: Theme.of(
+                                ctx,
+                              ).colorScheme.onError,
                             ),
                             child: const Text('Delete'),
                           ),
@@ -579,10 +579,9 @@ class _JobsListScreenState extends State<JobsListScreen> {
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: Theme.of(context)
-                .colorScheme
-                .onSurface
-                .withValues(alpha: 0.5),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.5),
             letterSpacing: 0.3,
           ),
         ),

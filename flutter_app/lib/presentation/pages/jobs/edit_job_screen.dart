@@ -59,12 +59,17 @@ class _EditJobScreenState extends State<EditJobScreen> {
   @override
   void initState() {
     super.initState();
-    _companyNameController = TextEditingController(text: widget.job.companyName);
+    _companyNameController = TextEditingController(
+      text: widget.job.companyName,
+    );
     _roleController = TextEditingController(text: widget.job.role);
     _jobUrlController = TextEditingController(text: widget.job.jobUrl ?? '');
-    _salaryRangeController =
-        TextEditingController(text: widget.job.salaryRange ?? '');
-    _locationController = TextEditingController(text: widget.job.location ?? '');
+    _salaryRangeController = TextEditingController(
+      text: widget.job.salaryRange ?? '',
+    );
+    _locationController = TextEditingController(
+      text: widget.job.location ?? '',
+    );
     _notesController = TextEditingController(text: widget.job.notes ?? '');
     _status = widget.job.status;
     _resumeId = widget.job.resumeId;
@@ -100,9 +105,9 @@ class _EditJobScreenState extends State<EditJobScreen> {
     if (id == null || !mounted) return;
     final error = Validators.identifier(id);
     if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
       return;
     }
     setState(() => _resumeId = id.trim());
@@ -170,18 +175,16 @@ class _EditJobScreenState extends State<EditJobScreen> {
       canPop: false,
       onPopInvokedWithResult: _handlePop,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Edit Job Application'),
-        ),
+        appBar: AppBar(title: const Text('Edit Job Application')),
         body: BlocConsumer<JobBloc, JobState>(
           listener: (context, state) {
             if (!mounted) return;
             if (state is JobOperationSuccess) {
               _saved = true;
               _submitRequested = false;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(state.message)),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(state.message)));
               context.pop();
             } else if (state is JobError && _submitRequested) {
               setState(() => _submitRequested = false);

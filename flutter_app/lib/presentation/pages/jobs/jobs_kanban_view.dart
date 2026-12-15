@@ -61,10 +61,7 @@ class _JobsKanbanViewState extends State<JobsKanbanView> {
             child: ListView(
               controller: _boardController,
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               children: [
                 for (final status in _columns)
                   _buildKanbanColumn(
@@ -107,9 +104,7 @@ class _JobsKanbanViewState extends State<JobsKanbanView> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.dividerColor,
-        ),
+        border: Border.all(color: theme.dividerColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -316,8 +311,9 @@ class _JobsKanbanViewState extends State<JobsKanbanView> {
     final actions = <CustomSemanticsAction, VoidCallback>{};
     for (final status in _columns) {
       if (status == job.status) continue;
-      actions[CustomSemanticsAction(label: 'Move to ${_statusTitle(status)}')] =
-          () {
+      actions[CustomSemanticsAction(
+        label: 'Move to ${_statusTitle(status)}',
+      )] = () {
         context.read<JobBloc>().add(
           UpdateJob(job.id, UpdateJobParams(status: status)),
         );
@@ -388,10 +384,7 @@ class _JobsKanbanViewState extends State<JobsKanbanView> {
                     Expanded(
                       child: Text(
                         job.location!,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: muted,
-                        ),
+                        style: TextStyle(fontSize: 10, color: muted),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

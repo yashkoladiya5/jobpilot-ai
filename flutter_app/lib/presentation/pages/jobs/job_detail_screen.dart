@@ -650,11 +650,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           ),
         ),
         if (onTap != null)
-          Icon(
-            Icons.open_in_new,
-            size: 16,
-            color: theme.colorScheme.primary,
-          ),
+          Icon(Icons.open_in_new, size: 16, color: theme.colorScheme.primary),
       ],
     );
 

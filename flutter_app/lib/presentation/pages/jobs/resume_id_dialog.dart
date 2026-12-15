@@ -64,10 +64,7 @@ Future<String?> showResumeIdDialog(
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Cancel'),
           ),
-          ElevatedButton(
-            onPressed: submit,
-            child: const Text('Attach'),
-          ),
+          ElevatedButton(onPressed: submit, child: const Text('Attach')),
         ],
       );
     },
