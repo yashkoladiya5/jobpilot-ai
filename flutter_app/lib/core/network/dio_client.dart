@@ -1,10 +1,11 @@
 import 'dart:developer' as developer;
-import 'dart:io' show SocketException;
+import 'dart:io' show Platform, SocketException;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/core/constants/api_constants.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/errors/exceptions.dart';
 
@@ -13,41 +14,51 @@ class DioClient {
   late final Dio _dio;
   late final FlutterSecureStorage _storage;
 
-  /// Request timeout shared by every client call; surfaced as a constant so
-  /// timeouts in error copy stay in sync with actual behaviour.
+  /// Total budget for sending a request and receiving its response. Kept
+  /// public because timeout copy quotes the same value back to the user.
   static const requestTimeout = Duration(seconds: 30);
+
+  /// Handshakes get a shorter budget than the body so a dead network fails
+  /// fast instead of blocking the UI for the full request window.
+  static const connectTimeout = Duration(seconds: 15);
 
   DioClient() {
     _storage = const FlutterSecureStorage();
     _dio = Dio(
       BaseOptions(
         baseUrl: AppConstants.apiBaseUrl,
-        connectTimeout: requestTimeout,
+        connectTimeout: connectTimeout,
+        sendTimeout: requestTimeout,
         receiveTimeout: requestTimeout,
         headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
+          ApiHeaders.contentType: 'application/json',
+          ApiHeaders.accept: 'application/json',
+          ApiHeaders.acceptLanguage: AppConstants.defaultLanguageCode,
+          ApiHeaders.clientVersion: ApiHeaders.appVersion,
+          ApiHeaders.clientPlatform: _clientPlatform,
         },
       ),
     );
     _setupInterceptors();
   }
 
+  static String get _clientPlatform {
+    if (Platform.isAndroid) return 'android';
+    if (Platform.isIOS) return 'ios';
+    if (Platform.isMacOS) return 'macos';
+    if (Platform.isWindows) return 'windows';
+    if (Platform.isLinux) return 'linux';
+    if (Platform.isFuchsia) return 'fuchsia';
+    return 'unknown';
+  }
+
   void _setupInterceptors() {
     _dio.interceptors.addAll([
+      _RequestMetadataInterceptor(),
       _AuthInterceptor(_storage),
+      _RetryInterceptor(_dio),
       _LoggingInterceptor(),
       _ErrorInterceptor(),
-      // Ensure requests don't get cached inappropriately
-      InterceptorsWrapper(
-        onRequest: (options, handler) {
-          options.headers['Cache-Control'] =
-              'no-cache, no-store, must-revalidate';
-          options.headers['Pragma'] = 'no-cache';
-          options.headers['Expires'] = '0';
-          handler.next(options);
-        },
-      ),
     ]);
   }
 
@@ -151,21 +162,161 @@ class DioClient {
   }
 }
 
+/// Stamps every attempt with a traceable request id and disables response
+/// caching so list/detail screens always read fresh server state.
+class _RequestMetadataInterceptor extends Interceptor {
+  static const _requestIdHeader = 'X-Request-Id';
+  static const requestIdKey = 'requestId';
+  static int _sequence = 0;
+
+  String _nextRequestId() {
+    _sequence = (_sequence + 1) % 1000000;
+    final stamp = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    return 'jp-$stamp-${_sequence.toRadixString(36)}';
+  }
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final existing = options.extra[requestIdKey];
+    final requestId = existing is String && existing.isNotEmpty
+        ? existing
+        : _nextRequestId();
+    options.extra[requestIdKey] = requestId;
+    options.headers.putIfAbsent(_requestIdHeader, () => requestId);
+    options.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+    options.headers['Pragma'] = 'no-cache';
+    options.headers['Expires'] = '0';
+    handler.next(options);
+  }
+}
+
 class _AuthInterceptor extends Interceptor {
+  static const _authorization = 'Authorization';
+
+  /// Endpoints that establish or repair a session must never carry the current
+  /// (possibly expired) token, otherwise a refresh can recurse on itself.
+  static const _tokenFreePaths = {
+    '/auth/login',
+    '/auth/register',
+    '/auth/refresh',
+    '/auth/forgot-password',
+    '/auth/reset-password',
+  };
+
   final FlutterSecureStorage _storage;
 
   _AuthInterceptor(this._storage);
+
+  bool _hasAuthorization(Map<String, dynamic> headers) => headers.keys.any(
+        (key) => key.toLowerCase() == _authorization.toLowerCase(),
+      );
+
+  bool _isTokenFree(String path) {
+    final normalized =
+        (Uri.tryParse(path)?.path ?? path).toLowerCase();
+    return _tokenFreePaths.any(
+      (candidate) =>
+          normalized == candidate || normalized.endsWith(candidate),
+    );
+  }
 
   @override
   void onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    if (_isTokenFree(options.path) ||
+        _hasAuthorization(options.headers)) {
+      handler.next(options);
+      return;
+    }
     final token = await _storage.read(key: AppConstants.authTokenKey);
-    if (token != null && token.trim().isNotEmpty) {
-      options.headers['Authorization'] = 'Bearer ${token.trim()}';
+    final trimmed = token?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) {
+      options.headers[_authorization] = 'Bearer $trimmed';
     }
     handler.next(options);
+  }
+}
+
+/// Retries idempotent GETs with capped exponential backoff. Non-GET requests
+/// and 4xx responses other than 429 fail immediately so writes are never
+/// replayed by accident.
+class _RetryInterceptor extends Interceptor {
+  _RetryInterceptor(this._dio);
+
+  final Dio _dio;
+
+  static const _attemptKey = 'retryAttempt';
+  static const _maxRetryAfter = Duration(seconds: 10);
+
+  bool _isRetryable(DioException err) {
+    if (err.requestOptions.method.toUpperCase() != 'GET') return false;
+    if (err.requestOptions.cancelToken?.isCancelled ?? false) return false;
+    switch (err.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.connectionError:
+        return true;
+      case DioExceptionType.badResponse:
+        final status = err.response?.statusCode;
+        return status == 429 ||
+            status == 502 ||
+            status == 503 ||
+            status == 504;
+      case DioExceptionType.unknown:
+        return err.error is SocketException ||
+            err.message?.contains('SocketException') == true;
+      case DioExceptionType.cancel:
+      case DioExceptionType.badCertificate:
+        return false;
+    }
+  }
+
+  Duration _delayFor(DioException err, int attempt) {
+    if (err.response?.statusCode == 429) {
+      final retryAfter = RateLimitException.parseRetryAfter(
+        err.response?.headers.value('retry-after'),
+      );
+      if (retryAfter != null) {
+        final seconds = retryAfter > _maxRetryAfter.inSeconds
+            ? _maxRetryAfter.inSeconds
+            : retryAfter;
+        return Duration(seconds: seconds);
+      }
+    }
+    final backoff = AppRetryConstants.initialBackoff * (1 << attempt);
+    return backoff > AppRetryConstants.maxBackoff
+        ? AppRetryConstants.maxBackoff
+        : backoff;
+  }
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final attempt = err.requestOptions.extra[_attemptKey] is int
+        ? err.requestOptions.extra[_attemptKey] as int
+        : 0;
+    if (attempt >= AppRetryConstants.maxRetries || !_isRetryable(err)) {
+      handler.next(err);
+      return;
+    }
+    await Future<void>.delayed(_delayFor(err, attempt));
+    if (err.requestOptions.cancelToken?.isCancelled ?? false) {
+      handler.next(err);
+      return;
+    }
+    try {
+      final options = err.requestOptions;
+      options.extra[_attemptKey] = attempt + 1;
+      final response = await _dio.fetch<dynamic>(options);
+      handler.resolve(response);
+    } on DioException catch (retryError) {
+      handler.next(retryError);
+    }
   }
 }
 
@@ -196,10 +347,21 @@ class _LoggingInterceptor extends Interceptor {
     return data;
   }
 
+  String _requestId(RequestOptions options) {
+    final value = options.extra[_RequestMetadataInterceptor.requestIdKey];
+    return value is String && value.isNotEmpty ? value : '-';
+  }
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     if (kDebugMode) {
-      developer.log('[HTTP] --> ${options.method} ${options.path}');
+      developer.log(
+        '[HTTP] --> ${options.method} ${options.path} '
+        '(${_requestId(options)})',
+      );
+      if (options.queryParameters.isNotEmpty) {
+        developer.log('[HTTP] Query: ${_redact(options.queryParameters)}');
+      }
       if (options.data != null) {
         developer.log('[HTTP] Body: ${_redact(options.data)}');
       }
@@ -211,7 +373,8 @@ class _LoggingInterceptor extends Interceptor {
   void onResponse(Response response, ResponseInterceptorHandler handler) {
     if (kDebugMode) {
       developer.log(
-        '[HTTP] <-- ${response.statusCode} ${response.requestOptions.path}',
+        '[HTTP] <-- ${response.statusCode} ${response.requestOptions.path} '
+        '(${_requestId(response.requestOptions)})',
       );
     }
     handler.next(response);
@@ -220,7 +383,10 @@ class _LoggingInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (kDebugMode) {
-      developer.log('[HTTP] ERROR: ${err.type} - ${err.message}');
+      developer.log(
+        '[HTTP] ERROR: ${err.type} - ${err.message} '
+        '(${_requestId(err.requestOptions)})',
+      );
     }
     handler.next(err);
   }
@@ -230,26 +396,31 @@ class _ErrorInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     void rejectWith(Object error) {
-      handler.reject(
-        DioException(requestOptions: err.requestOptions, error: error),
-      );
+      handler.reject(err.copyWith(error: error));
     }
 
     switch (err.type) {
       case DioExceptionType.connectionTimeout:
+        rejectWith(
+          TimeoutException(
+            message:
+                'The connection timed out after ${DioClient.connectTimeout.inSeconds} seconds. Please check your network and try again.',
+            statusCode: 408,
+          ),
+        );
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
         rejectWith(
           TimeoutException(
             message:
-                'The connection timed out after ${DioClient.requestTimeout.inSeconds} seconds. Please check your network and try again.',
+                'The request timed out after ${DioClient.requestTimeout.inSeconds} seconds. Please check your network and try again.',
             statusCode: 408,
           ),
         );
       case DioExceptionType.badResponse:
         final statusCode = err.response?.statusCode ?? 0;
-        final message =
-            extractBackendMessage(err) ?? 'An unexpected error occurred';
+        final backendMessage = extractBackendMessage(err);
+        final message = backendMessage ?? 'An unexpected error occurred';
         switch (statusCode) {
           case 400:
             rejectWith(
@@ -293,9 +464,8 @@ class _ErrorInterceptor extends Interceptor {
           case 504:
             rejectWith(
               ServerException(
-                message: message == 'An unexpected error occurred'
-                    ? 'The server is having trouble right now. Please try again shortly.'
-                    : message,
+                message: backendMessage ??
+                    'The server is having trouble right now. Please try again shortly.',
                 statusCode: statusCode,
               ),
             );
@@ -308,6 +478,12 @@ class _ErrorInterceptor extends Interceptor {
         rejectWith(
           const NetworkException(
             message: 'The server certificate could not be verified.',
+          ),
+        );
+      case DioExceptionType.connectionError:
+        rejectWith(
+          const NetworkException(
+            message: 'No internet connection. Please check your network.',
           ),
         );
       case DioExceptionType.cancel:
@@ -338,20 +514,25 @@ class _ErrorInterceptor extends Interceptor {
 }
 
 /// Extracts the backend-provided `message` from a Dio error response when the
-/// payload is a JSON object, falling back to the first validation error in
-/// `errors[]` and finally to a plain-text body, null otherwise.
+/// payload is a JSON object, falling back to `error`, the first validation
+/// error in `errors[]`, and finally to a plain-text body, null otherwise.
 String? extractBackendMessage(DioException err) {
   final data = err.response?.data;
   if (data is Map) {
     final message = data['message'];
     if (message is String && message.trim().isNotEmpty) {
-      return message;
+      return message.trim();
+    }
+    final error = data['error'];
+    if (error is String && error.trim().isNotEmpty) {
+      return error.trim();
     }
     final errors = data['errors'];
     if (errors is List && errors.isNotEmpty) {
       final first = errors.first;
       if (first is Map && first['message'] is String) {
-        return first['message'] as String;
+        final firstMessage = (first['message'] as String).trim();
+        if (firstMessage.isNotEmpty) return firstMessage;
       }
     }
   }

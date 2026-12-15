@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -18,10 +19,65 @@ class CareerInsightsScreen extends StatefulWidget {
 }
 
 class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
+  bool _isRefreshing = false;
+
   @override
   void initState() {
     super.initState();
     context.read<CareerInsightsBloc>().add(const LoadCareerInsights());
+  }
+
+  Future<void> _refreshInsights() async {
+    if (_isRefreshing) return;
+    _isRefreshing = true;
+    final bloc = context.read<CareerInsightsBloc>();
+    // Subscribe before dispatching so a fast emission cannot be missed.
+    final terminal = bloc.stream.firstWhere(
+      (s) => s is CareerInsightsLoaded || s is CareerInsightsError,
+    );
+    bloc.add(const RefreshCareerInsights());
+    try {
+      await terminal;
+    } finally {
+      _isRefreshing = false;
+    }
+  }
+
+  void _copyInsights(CareerInsight insight) {
+    final buffer = StringBuffer()
+      ..writeln('Career Insights')
+      ..writeln('Career score: ${_clampScore(insight.careerScore)}/100')
+      ..writeln(
+        'Interview readiness: ${_clampScore(insight.interviewReadiness)}/100',
+      )
+      ..writeln('Resume strength: ${_clampScore(insight.resumeStrength)}/100')
+      ..writeln(
+        'Job match quality: ${_clampScore(insight.jobMatchQuality)}/100',
+      )
+      ..writeln(
+        'Application success rate: '
+        '${_clampScore(insight.applicationSuccessRate)}/100',
+      );
+    if (insight.skillGaps.isNotEmpty) {
+      buffer
+        ..writeln()
+        ..writeln('Skill gaps:')
+        ..writelnAll(insight.skillGaps.map((gap) => '• $gap'));
+    }
+    if (insight.recommendations.isNotEmpty) {
+      buffer
+        ..writeln()
+        ..writeln('Recommendations:')
+        ..writelnAll(
+          insight.recommendations.asMap().entries.map(
+            (entry) => '${entry.key + 1}. ${entry.value}',
+          ),
+        );
+    }
+    Clipboard.setData(ClipboardData(text: buffer.toString().trim()));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Insights copied to clipboard')),
+    );
   }
 
   @override
@@ -30,24 +86,24 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
       appBar: AppBar(
         title: const Text('Career Insights'),
         actions: [
+          BlocBuilder<CareerInsightsBloc, CareerInsightsState>(
+            builder: (context, state) => IconButton(
+              icon: const Icon(Icons.copy_all_outlined),
+              tooltip: 'Copy insights',
+              onPressed: state is CareerInsightsLoaded
+                  ? () => _copyInsights(state.insight)
+                  : null,
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh insights',
-            onPressed: () => context.read<CareerInsightsBloc>().add(
-              const RefreshCareerInsights(),
-            ),
+            onPressed: _refreshInsights,
           ),
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          final bloc = context.read<CareerInsightsBloc>();
-          // Fire the refresh first, then await its resulting state.
-          bloc.add(const RefreshCareerInsights());
-          await bloc.stream.firstWhere(
-            (s) => s is CareerInsightsLoaded || s is CareerInsightsError,
-          );
-        },
+        onRefresh: _refreshInsights,
         child: BlocBuilder<CareerInsightsBloc, CareerInsightsState>(
           builder: (context, state) {
             return switch (state) {

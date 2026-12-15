@@ -542,40 +542,46 @@ export const renameTrustedDevice = asyncHandler(async (req: Request, res: Respon
 
 export const requirePasswordReset = asyncHandler(async (req: Request, res: Response) => {
   const adminId = getUserId(req); // Assuming caller is admin
-  const { targetUserId } = req.params;
+  const targetUserId = requireTrimmedId(
+    req.params.targetUserId,
+    "A targetUserId path parameter is required"
+  );
   const { reason } = req.body;
 
-  if (!targetUserId) {
-    throw ApiError.badRequest("A targetUserId path parameter is required");
-  }
-
   const result = await authService.requirePasswordReset(adminId, targetUserId, reason);
-  res.status(200).json({ success: true, message: result.message, data: result });
+  ok(res, result.message, result);
 });
 
 export const requireTwoFactorSetup = asyncHandler(async (req: Request, res: Response) => {
   const adminId = getUserId(req);
-  const { targetUserId } = req.params;
+  const targetUserId = requireTrimmedId(
+    req.params.targetUserId,
+    "A targetUserId path parameter is required"
+  );
   const { reason } = req.body;
 
-  if (!targetUserId) {
-    throw ApiError.badRequest("A targetUserId path parameter is required");
-  }
-
   const result = await authService.requireTwoFactorSetup(adminId, targetUserId, reason);
-  res.status(200).json({ success: true, message: result.message, data: result });
+  ok(res, result.message, result);
 });
 
 export const checkPasswordStrength = asyncHandler(async (req: Request, res: Response) => {
   const { password } = req.body;
-  
+
+  if (typeof password !== "string" || password.length === 0 || password.length > 1024) {
+    throw ApiError.badRequest("Password is required");
+  }
+
   const result = await authService.checkPasswordStrength(password);
   ok(res, "Password strength evaluated", result);
 });
 
 export const checkPasswordBreach = asyncHandler(async (req: Request, res: Response) => {
   const { password } = req.body;
-  
+
+  if (typeof password !== "string" || password.length === 0 || password.length > 1024) {
+    throw ApiError.badRequest("Password is required");
+  }
+
   const result = await authService.checkPasswordBreach(password);
   ok(res, "Password breach check completed", result);
 });
@@ -603,11 +609,10 @@ export const checkPasswordResetFlag = asyncHandler(async (req: Request, res: Res
 
 export const triggerPasswordReset = asyncHandler(async (req: Request, res: Response) => {
   const adminId = getUserId(req); // assuming caller is an admin
-  const { targetUserId } = req.body;
-
-  if (!targetUserId) {
-    throw ApiError.badRequest("Target user ID is required");
-  }
+  const targetUserId = requireTrimmedId(
+    req.body?.targetUserId,
+    "Target user ID is required"
+  );
 
   const result = await authService.triggerPasswordReset(adminId, targetUserId);
   ok(res, "Password reset triggered", result);
@@ -615,11 +620,10 @@ export const triggerPasswordReset = asyncHandler(async (req: Request, res: Respo
 
 export const enforceSessionTimeout = asyncHandler(async (req: Request, res: Response) => {
   const adminId = getUserId(req); // assuming caller is an admin
-  const { targetUserId } = req.body;
-
-  if (!targetUserId) {
-    throw ApiError.badRequest("Target user ID is required");
-  }
+  const targetUserId = requireTrimmedId(
+    req.body?.targetUserId,
+    "Target user ID is required"
+  );
 
   const result = await authService.enforceSessionTimeout(adminId, targetUserId);
   ok(res, "Session timeout enforced", result);

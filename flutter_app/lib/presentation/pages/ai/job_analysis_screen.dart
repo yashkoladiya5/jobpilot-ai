@@ -166,28 +166,45 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
   Widget _buildBottomBar() {
     return BlocBuilder<AiJobBloc, AiJobState>(
       builder: (context, state) {
+        final theme = Theme.of(context);
         final isLoading = state is AiJobAnalyzing;
+        final length = _descriptionController.text.trim().length;
+        final canAnalyze = length >= _minDescriptionLength;
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: ElevatedButton.icon(
-              onPressed:
-                  _descriptionController.text.trim().length >=
-                          _minDescriptionLength &&
-                      !isLoading
-                  ? _analyze
-                  : null,
-              icon: isLoading
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Theme.of(context).colorScheme.onPrimary,
-                      ),
-                    )
-                  : const Icon(Icons.auto_awesome, size: 20),
-              label: Text(isLoading ? 'Analyzing...' : 'Analyze'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ElevatedButton.icon(
+                  onPressed: canAnalyze && !isLoading ? _analyze : null,
+                  icon: isLoading
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: theme.colorScheme.onPrimary,
+                          ),
+                        )
+                      : const Icon(Icons.auto_awesome, size: 20),
+                  label: Text(isLoading ? 'Analyzing...' : 'Analyze'),
+                ),
+                if (!isLoading && !canAnalyze) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    length == 0
+                        ? 'Paste a job description to analyze'
+                        : 'Add at least $_minDescriptionLength characters '
+                              'to analyze',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         );
@@ -256,6 +273,7 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
                     if (job != null) {
                       _descriptionController.text =
                           'Job Title: ${job.role}\nCompany: ${job.companyName}\n\n';
+                      setState(() => _inputError = null);
                     }
                   },
                 ),
@@ -274,11 +292,15 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
               ),
             ),
             if (_descriptionController.text.isNotEmpty)
-              Text(
-                '${_wordCount(_descriptionController.text)} words · '
-                '${_descriptionController.text.length}/$_maxDescriptionLength',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              Flexible(
+                child: Text(
+                  '${_wordCount(_descriptionController.text)} words · '
+                  '${_descriptionController.text.length}/$_maxDescriptionLength',
+                  textAlign: TextAlign.end,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                  ),
                 ),
               ),
           ],

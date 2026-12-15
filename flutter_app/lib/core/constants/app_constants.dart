@@ -39,6 +39,10 @@ class AppConstants {
   static const String themeModeKey = 'app_theme_mode';
   static const String languageKey = 'app_language_code';
 
+  /// Fallback language tag sent as `Accept-Language` until the user picks a
+  /// locale; keeps the header stable for backends that negotiate copy.
+  static const String defaultLanguageCode = 'en';
+
   /// Query parameter used to carry the original destination through the
   /// login screen after an auth redirect.
   static const String redirectFromKey = 'from';
