@@ -25,3 +25,12 @@ describe("Math Utilities Unit Tests", () => {
     assert.equal(percentOf(5, -10), 0);
   });
 });
+
+describe("Math variance helper", () => {
+  it("computes population variance and guards small samples", async () => {
+    const { variance } = await import("../src/utils/math");
+    assert.equal(variance([2, 4, 4, 4, 5, 5, 7, 9]), 4);
+    assert.equal(variance([]), 0);
+    assert.equal(variance([NaN, 3]), 0);
+  });
+});

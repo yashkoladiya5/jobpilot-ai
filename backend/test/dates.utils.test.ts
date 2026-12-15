@@ -39,3 +39,15 @@ describe("Date Utilities Unit Tests", () => {
     assert.equal(startOfMonthUtc(d).toISOString(), "2025-05-01T00:00:00.000Z");
   });
 });
+
+describe("Date leap-year helpers", () => {
+  it("detects leap years and year boundaries", async () => {
+    const { isLeapYearUtc, startOfYearUtc } = await import("../src/utils/dates");
+    assert.equal(isLeapYearUtc(2024), true);
+    assert.equal(isLeapYearUtc(2026), false);
+    assert.equal(isLeapYearUtc(2000), true);
+    assert.equal(isLeapYearUtc(1900), false);
+    const start = startOfYearUtc(new Date("2026-07-04T12:00:00Z"));
+    assert.equal(start.toISOString(), "2026-01-01T00:00:00.000Z");
+  });
+});

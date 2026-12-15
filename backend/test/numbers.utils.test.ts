@@ -47,3 +47,13 @@ describe("Numbers Utilities Unit Tests", () => {
     assert.equal(parseBoolean("maybe", false), false);
   });
 });
+
+describe("Number percentage helper", () => {
+  it("parses percent strings and clamps the range", async () => {
+    const { parsePercentage } = await import("../src/utils/numbers");
+    assert.equal(parsePercentage("82.5%"), 82.5);
+    assert.equal(parsePercentage(120), 100);
+    assert.equal(parsePercentage(-5), 0);
+    assert.equal(parsePercentage("nope", 10), 10);
+  });
+});

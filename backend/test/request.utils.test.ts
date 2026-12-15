@@ -33,3 +33,14 @@ describe("Request Utilities Unit Tests", () => {
     );
   });
 });
+
+describe("Request enum helper", () => {
+  it("accepts allowed values and falls back otherwise", async () => {
+    const { parseQueryEnum } = await import("../src/utils/request");
+    const allowed = ["asc", "desc"] as const;
+    assert.equal(parseQueryEnum("asc", allowed, "desc"), "asc");
+    assert.equal(parseQueryEnum(["desc", "asc"], allowed, "asc"), "asc");
+    assert.equal(parseQueryEnum("sideways", allowed, "desc"), "desc");
+    assert.equal(parseQueryEnum(undefined, allowed, "desc"), "desc");
+  });
+});

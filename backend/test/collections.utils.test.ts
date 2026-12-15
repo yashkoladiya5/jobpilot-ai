@@ -43,3 +43,19 @@ describe("Collections Utilities Unit Tests", () => {
     assert.deepEqual(result["b"].map((i) => i.id), [2]);
   });
 });
+
+describe("Collections indexBy helper", () => {
+  it("indexes by key and keeps the first duplicate", async () => {
+    const { indexBy } = await import("../src/utils/collections");
+    const indexed = indexBy(
+      [
+        { id: "a", value: 1 },
+        { id: "b", value: 2 },
+        { id: "a", value: 3 },
+      ],
+      (item) => item.id,
+    );
+    assert.equal(indexed.a.value, 1);
+    assert.equal(indexed.b.value, 2);
+  });
+});

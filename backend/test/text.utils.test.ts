@@ -33,3 +33,12 @@ describe("Text Utilities Unit Tests", () => {
     assert.equal(avg, 3);
   });
 });
+
+describe("Text pluralize helper", () => {
+  it("pluralizes based on count", async () => {
+    const { pluralize } = await import("../src/utils/text");
+    assert.equal(pluralize(1, "application"), "1 application");
+    assert.equal(pluralize(2, "application"), "2 applications");
+    assert.equal(pluralize(0, "entry", "entries"), "0 entries");
+  });
+});
