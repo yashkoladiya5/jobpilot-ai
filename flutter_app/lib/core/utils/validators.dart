@@ -37,6 +37,9 @@ class Validators {
   static final RegExp _specialRegex = RegExp(r'[^A-Za-z0-9\s]');
   static final RegExp _phoneRegex = RegExp(r'^\+?[0-9]{7,15}$');
   static final RegExp _phoneSeparators = RegExp(r'[\s\-()]');
+  static final RegExp _whitespaceRegex = RegExp(r'\s');
+  static final RegExp _controlCharsRegex = RegExp(r'[\u0000-\u001F\u007F]');
+  static final RegExp _isoDatePrefix = RegExp(r'^(\d{4})-(\d{2})-(\d{2})');
 
   static String? email(String? value) {
     if (value == null || value.trim().isEmpty) {
@@ -49,9 +52,25 @@ class Validators {
     if (email.contains('..')) {
       return 'Email address cannot contain consecutive dots';
     }
+    if (_whitespaceRegex.hasMatch(email)) {
+      return 'Email address cannot contain spaces';
+    }
     final atIndex = email.lastIndexOf('@');
     if (atIndex > 64) {
       return 'Email address is too long before the @ symbol';
+    }
+    if (atIndex > 0) {
+      final localPart = email.substring(0, atIndex);
+      if (localPart.startsWith('.') || localPart.endsWith('.')) {
+        return 'Email address cannot start or end with a dot';
+      }
+      final domain = email.substring(atIndex + 1);
+      if (domain.length > 253) {
+        return 'Email address is too long';
+      }
+      if (domain.split('.').any((label) => label.length > 63)) {
+        return 'Please enter a valid email address';
+      }
     }
     if (!_emailRegex.hasMatch(email)) {
       return 'Please enter a valid email address';
@@ -71,6 +90,9 @@ class Validators {
     }
     if (value.length > 128) {
       return 'Password must not exceed 128 characters';
+    }
+    if (_controlCharsRegex.hasMatch(value)) {
+      return 'Password must not contain control characters';
     }
     if (!_letterRegex.hasMatch(value)) {
       return 'Password must contain at least one letter';
@@ -116,10 +138,14 @@ class Validators {
       return 'Name is required';
     }
     final name = value.trim();
-    if (name.length < 2) {
+    if (_controlCharsRegex.hasMatch(name)) {
+      return 'Name contains unsupported characters';
+    }
+    final length = name.runes.length;
+    if (length < 2) {
       return 'Name must be at least 2 characters';
     }
-    if (name.length > 80) {
+    if (length > 80) {
       return 'Name must not exceed 80 characters';
     }
     return null;
@@ -142,8 +168,12 @@ class Validators {
     String fieldName = 'Value',
   }) {
     if (value == null || value.trim().isEmpty) return null;
-    final parsed = int.tryParse(value.trim());
+    final trimmed = value.trim();
+    final parsed = int.tryParse(trimmed);
     if (parsed == null) {
+      if (BigInt.tryParse(trimmed) != null) {
+        return '$fieldName is out of range';
+      }
       return '$fieldName must be a whole number';
     }
     if (min != null && parsed < min) {
@@ -163,6 +193,12 @@ class Validators {
     if (trimmed.length > 2048) {
       return 'URL is too long';
     }
+    if (_whitespaceRegex.hasMatch(trimmed)) {
+      return 'URL must not contain spaces';
+    }
+    if (trimmed.contains('\\')) {
+      return 'Please enter a valid URL';
+    }
     final uri = Uri.tryParse(trimmed);
     if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
       return 'Please enter a valid URL';
@@ -177,7 +213,15 @@ class Validators {
     if (uri.userInfo.isNotEmpty) {
       return 'URL must not contain credentials';
     }
-    if (uri.host.isEmpty || !uri.host.contains('.')) {
+    final host = uri.host;
+    if (host.isEmpty || !host.contains('.')) {
+      return 'Please enter a valid URL with a domain name';
+    }
+    if (host.startsWith('.') ||
+        host.endsWith('.') ||
+        host.startsWith('-') ||
+        host.endsWith('-') ||
+        host.contains('..')) {
       return 'Please enter a valid URL with a domain name';
     }
     return null;

@@ -1,72 +1,153 @@
 import { Request, Response, NextFunction } from "express";
-import { ZodSchema } from "zod";
+import { ZodError, ZodIssue, ZodObject, ZodSchema } from "zod";
+
+export type RequestSection = "body" | "params" | "query";
+
+export interface ValidationFieldError {
+  field: string;
+  message: string;
+  code: string;
+  location?: RequestSection;
+}
+
+export type ValidateMiddleware = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => void;
+
+const REQUEST_SECTIONS: readonly RequestSection[] = ["body", "params", "query"];
+const MAX_REPORTED_ERRORS = 25;
+
+const isRequestSection = (value: string): value is RequestSection =>
+  value === "body" || value === "params" || value === "query";
+
+const flattenIssues = (issues: readonly ZodIssue[]): ZodIssue[] => {
+  const flattened: ZodIssue[] = [];
+  for (const issue of issues) {
+    if (issue.code === "invalid_union") {
+      for (const nested of issue.unionErrors) {
+        flattened.push(...flattenIssues(nested.issues));
+      }
+    } else {
+      flattened.push(issue);
+    }
+  }
+  return flattened;
+};
+
+const formatPath = (
+  path: readonly (string | number)[],
+): { field: string; location?: RequestSection } => {
+  const parts = path.map(String);
+  const first = parts[0];
+  if (first !== undefined && isRequestSection(first)) {
+    const field = parts.slice(1).join(".");
+    return { field: field || "request", location: first };
+  }
+  return { field: parts.join(".") || "request" };
+};
+
+export const formatZodIssues = (
+  error: ZodError,
+  max = MAX_REPORTED_ERRORS,
+): { errors: ValidationFieldError[]; totalIssues: number } => {
+  const flattened = flattenIssues(error.issues);
+  const seen = new Set<string>();
+  const errors: ValidationFieldError[] = [];
+
+  for (const issue of flattened) {
+    if (errors.length >= max) break;
+    const { field, location } = formatPath(issue.path);
+    const key = `${location ?? ""}|${field}|${issue.message}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    errors.push({
+      field,
+      message: issue.message,
+      code: issue.code,
+      ...(location ? { location } : {}),
+    });
+  }
+
+  return { errors, totalIssues: flattened.length };
+};
+
+const declaredSections = (schema: ZodSchema): readonly RequestSection[] => {
+  if (schema instanceof ZodObject) {
+    const shape = schema.shape as Record<string, unknown>;
+    return REQUEST_SECTIONS.filter((section) => section in shape);
+  }
+  return REQUEST_SECTIONS;
+};
+
+const readSection = (req: Request, section: RequestSection): unknown => {
+  if (section === "body") return req.body;
+  if (section === "params") return req.params;
+  return req.query;
+};
+
+const writeSection = (
+  req: Request,
+  section: RequestSection,
+  value: unknown,
+): void => {
+  if (value === undefined) return;
+  if (section === "body") {
+    req.body = value;
+    return;
+  }
+  if (section === "params") {
+    req.params = value as Request["params"];
+    return;
+  }
+  req.query = value as Request["query"];
+};
 
 /**
  * Generic validation middleware using Zod schemas.
- * Intercepts requests, parses the body/query/params against a given schema,
- * and returns formatted errors if validation fails.
+ * Parses only the request sections the schema declares, writes the sanitized
+ * values back without touching the original payload objects, and reports
+ * flattened field paths for both simple and union validation failures.
  */
-export const validate = (schema: ZodSchema) => {
+export const validate = (schema: ZodSchema): ValidateMiddleware => {
   return (req: Request, res: Response, next: NextFunction): void => {
-    const parsed = schema.safeParse({
-      body: req.body,
-      params: req.params,
-      query: req.query,
-    });
+    const sections = declaredSections(schema);
+    const payload: Partial<Record<RequestSection, unknown>> = {};
+    for (const section of sections) {
+      payload[section] = readSection(req, section);
+    }
+
+    const parsed = schema.safeParse(payload);
 
     if (!parsed.success) {
-      // Cap the number of reported issues so pathological payloads cannot
-      // produce megabytes of JSON in the response.
-      const MAX_REPORTED_ERRORS = 25;
-      const issues = parsed.error.issues;
-      // Zod can report the same field twice (e.g. two refinements); collapse
-      // duplicates so clients can render one message per field. Cap the work
-      // before deduplicating as pathological payloads can yield thousands of
-      // issues.
-      const seen = new Set<string>();
-      const errors = issues
-        .slice(0, MAX_REPORTED_ERRORS * 4)
-        .filter((issue) => {
-          const key = `${issue.path.join(".")}|${issue.message}`;
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        })
-        .slice(0, MAX_REPORTED_ERRORS)
-        .map((issue) => ({
-          field: issue.path.join("."),
-          message: issue.message,
-          code: issue.code,
-        }));
-
-      const first = issues[0];
+      const { errors, totalIssues } = formatZodIssues(parsed.error);
+      const first = errors[0];
       const summary = first
-        ? `${first.path.join(".") || "request"}: ${first.message}`
+        ? `${first.location ? `${first.location}.` : ""}${first.field}: ${first.message}`
         : "Invalid request payload";
 
       res.status(400).json({
         success: false,
         message: `Validation failed — ${summary}`,
         errors,
-        meta: issues.length > MAX_REPORTED_ERRORS
-          ? { truncated: true, totalIssues: issues.length }
-          : null,
+        meta: totalIssues > errors.length ? { truncated: true, totalIssues } : null,
         data: null,
       });
       return;
     }
 
-    // Write the coerced/transformed values back onto the request so
-    // downstream handlers see normalized data (defaults applied, email
-    // lowercased, strings trimmed, etc.).
-    const { body, params, query } = parsed.data as {
-      body?: unknown;
-      params?: unknown;
-      query?: unknown;
-    };
-    if (body !== undefined) req.body = body;
-    if (params !== undefined) req.params = params as Request["params"];
-    if (query !== undefined) req.query = query as Request["query"];
+    if (
+      parsed.data !== null &&
+      typeof parsed.data === "object" &&
+      !Array.isArray(parsed.data)
+    ) {
+      const data = parsed.data as Record<string, unknown>;
+      for (const section of sections) {
+        writeSection(req, section, data[section]);
+      }
+    }
+
     next();
   };
 };
