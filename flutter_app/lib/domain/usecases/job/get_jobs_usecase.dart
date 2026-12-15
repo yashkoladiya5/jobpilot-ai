@@ -9,7 +9,14 @@ class GetJobsUseCase {
   final JobRepository repository;
   GetJobsUseCase(this.repository);
 
-  Future<Either<Failure, List<JobApplication>>> call() {
-    return repository.getJobs();
+  /// Loads applications newest-first so list screens render a stable order
+  /// even when the backend returns an unpaged map iteration order.
+  Future<Either<Failure, List<JobApplication>>> call() async {
+    final result = await repository.getJobs();
+    return result.map((jobs) {
+      final ordered = List<JobApplication>.of(jobs)
+        ..sort((a, b) => b.appliedDate.compareTo(a.appliedDate));
+      return ordered;
+    });
   }
 }

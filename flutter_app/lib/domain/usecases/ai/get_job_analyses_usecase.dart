@@ -10,7 +10,14 @@ class GetJobAnalysesUseCase {
 
   GetJobAnalysesUseCase(this.repository);
 
-  Future<Either<Failure, List<JobAnalysis>>> call() {
-    return repository.getJobAnalyses();
+  /// Returns analyses newest-first so freshly generated results surface at
+  /// the top of list screens regardless of API ordering.
+  Future<Either<Failure, List<JobAnalysis>>> call() async {
+    final result = await repository.getJobAnalyses();
+    return result.map((analyses) {
+      final ordered = List<JobAnalysis>.of(analyses)
+        ..sort((a, b) => b.analyzedAt.compareTo(a.analyzedAt));
+      return ordered;
+    });
   }
 }

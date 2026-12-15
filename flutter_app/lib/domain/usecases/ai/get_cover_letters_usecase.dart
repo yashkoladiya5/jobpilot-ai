@@ -10,8 +10,13 @@ class GetCoverLettersUseCase {
 
   GetCoverLettersUseCase(this.repository);
 
-  /// Delegates to the AI repository for the full collection.
-  Future<Either<Failure, List<CoverLetter>>> call() {
-    return repository.getCoverLetters();
+  /// Returns saved letters newest-first so the latest draft is easy to find.
+  Future<Either<Failure, List<CoverLetter>>> call() async {
+    final result = await repository.getCoverLetters();
+    return result.map((letters) {
+      final ordered = List<CoverLetter>.of(letters)
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return ordered;
+    });
   }
 }

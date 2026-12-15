@@ -10,8 +10,13 @@ class GetInterviewSessionsUseCase {
 
   GetInterviewSessionsUseCase(this.repository);
 
-  /// Delegates to the AI repository for the full collection.
-  Future<Either<Failure, List<InterviewSession>>> call() {
-    return repository.getInterviewSessions();
+  /// Returns sessions newest-first for consistent list ordering.
+  Future<Either<Failure, List<InterviewSession>>> call() async {
+    final result = await repository.getInterviewSessions();
+    return result.map((sessions) {
+      final ordered = List<InterviewSession>.of(sessions)
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return ordered;
+    });
   }
 }
