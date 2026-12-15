@@ -125,4 +125,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       },
     );
   }
+
+  /// True while analytics are loading for the first time.
+  bool get isBusy => state is AnalyticsLoading;
 }

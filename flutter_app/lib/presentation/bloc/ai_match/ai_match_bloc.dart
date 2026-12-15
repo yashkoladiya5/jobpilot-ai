@@ -59,4 +59,7 @@ class AiMatchBloc extends Bloc<AiMatchEvent, AiMatchState> {
 
   /// True when a match result is available to render.
   bool get hasResult => state is AiMatchLoaded;
+
+  /// True while a match request is running or a result is available.
+  MatchResult? get currentResult => state.resultOrNull;
 }

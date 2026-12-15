@@ -42,4 +42,7 @@ class CareerInsightsBloc
       (insight) => emit(CareerInsightsLoaded(insight)),
     );
   }
+
+  /// True while career insights are loading.
+  bool get isBusy => state is CareerInsightsLoading;
 }

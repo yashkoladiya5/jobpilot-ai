@@ -74,4 +74,7 @@ class AiResumeBloc extends Bloc<AiResumeEvent, AiResumeState> {
       (analysis) => emit(AiResumeLoaded(analysis)),
     );
   }
+
+  /// True while an AI resume analysis request is in flight.
+  bool get isBusy => state is AiResumeAnalyzing;
 }
