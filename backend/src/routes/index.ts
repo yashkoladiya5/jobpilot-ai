@@ -17,6 +17,9 @@ const router = Router();
 router.use((_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
+  // API payloads are per-user and must never be stored by shared caches.
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Vary", "Authorization");
   next();
 });
 

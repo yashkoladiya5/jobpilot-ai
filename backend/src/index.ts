@@ -31,6 +31,8 @@ app.use((_req, res, next) => {
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("Permissions-Policy", "geolocation=(), camera=(), microphone=()");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Vary", "Authorization");
   next();
 });
 
