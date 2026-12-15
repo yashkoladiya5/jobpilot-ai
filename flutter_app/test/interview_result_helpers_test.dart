@@ -1,0 +1,32 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jobpilot_ai/domain/entities/interview_result.dart';
+
+void main() {
+  InterviewResult build() => InterviewResult(
+        overallScore: 0.74,
+        categoryScores: const {
+          'communication': 0.9,
+          'technical': 0.6,
+          'problemSolving': 0.8,
+        },
+        strengths: const ['Clear structure'],
+        improvementAreas: const ['Add metrics'],
+        summary: 'Solid performance overall. Keep practicing.',
+      );
+
+  test('rankedCategories sorts best to worst', () {
+    final ranked = build().rankedCategories;
+    expect(ranked.first.key, 'communication');
+    expect(ranked.last.key, 'technical');
+  });
+
+  test('averageCategoryScore and categoryCount summarize scores', () {
+    final result = build();
+    expect(result.categoryCount, 3);
+    expect(result.averageCategoryScore, closeTo(0.7666, 0.001));
+  });
+
+  test('summaryPreview stops at the first sentence', () {
+    expect(build().summaryPreview, 'Solid performance overall.');
+  });
+}
