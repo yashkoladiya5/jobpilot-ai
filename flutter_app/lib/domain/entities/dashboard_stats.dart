@@ -65,6 +65,42 @@ class DashboardStats with _$DashboardStats {
 
   /// Whole-number offer conversion for badge copy.
   int get offerRatePercent => offerRate.round();
+
+  /// Count entry for a single status key, or null when the payload omits it.
+  StatusCount? statusEntry(String status) {
+    final normalized = status.toUpperCase();
+    for (final entry in byStatus) {
+      if (entry.status.toUpperCase() == normalized) return entry;
+    }
+    return null;
+  }
+
+  /// Statuses with at least one application, ordered by descending count so
+  /// the breakdown chart lists the largest segments first.
+  List<StatusCount> get nonZeroStatuses {
+    final entries = byStatus.where((s) => s.count > 0).toList();
+    entries.sort((a, b) => b.count.compareTo(a.count));
+    return entries;
+  }
+
+  /// Applications still awaiting a company response (applied + interview).
+  int get awaitingResponse => appliedCount + interviewCount;
+
+  /// Share of all applications that progressed to an interview or offer,
+  /// clamped to 100 to survive inconsistent upstream counts.
+  double get responseRate {
+    if (totalApplications <= 0) return 0;
+    final responded = interviewCount + offerCount;
+    return ((responded / totalApplications) * 100).clamp(0, 100).toDouble();
+  }
+
+  /// Most recently updated application, or null when none were returned.
+  RecentApplication? get latestApplication {
+    if (recentApplications.isEmpty) return null;
+    return recentApplications.reduce(
+      (a, b) => a.appliedDate.isAfter(b.appliedDate) ? a : b,
+    );
+  }
 }
 
 @freezed

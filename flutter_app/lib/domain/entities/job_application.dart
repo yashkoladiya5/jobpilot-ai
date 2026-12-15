@@ -105,6 +105,58 @@ class JobApplication with _$JobApplication {
     if (interviewRounds <= 0) return 'No rounds yet';
     return interviewRounds == 1 ? '1 round' : '$interviewRounds rounds';
   }
+
+  /// True when a resume was attached to this application.
+  bool get hasResume => resumeId != null && resumeId!.trim().isNotEmpty;
+
+  /// True when the application was submitted within the last week.
+  bool get isFresh => daysSinceApplied <= 7;
+
+  /// The next forward pipeline stage, or null once the application is closed.
+  ApplicationStatus? get nextStatus {
+    switch (status) {
+      case ApplicationStatus.saved:
+        return ApplicationStatus.applied;
+      case ApplicationStatus.applied:
+        return ApplicationStatus.interview;
+      case ApplicationStatus.interview:
+        return ApplicationStatus.offer;
+      case ApplicationStatus.offer:
+      case ApplicationStatus.rejected:
+      case ApplicationStatus.withdrawn:
+        return null;
+    }
+  }
+
+  /// The previous stage used by undo, or null for saved/terminal states.
+  ApplicationStatus? get previousStatus {
+    switch (status) {
+      case ApplicationStatus.applied:
+        return ApplicationStatus.saved;
+      case ApplicationStatus.interview:
+        return ApplicationStatus.applied;
+      case ApplicationStatus.offer:
+        return ApplicationStatus.interview;
+      case ApplicationStatus.saved:
+      case ApplicationStatus.rejected:
+      case ApplicationStatus.withdrawn:
+        return null;
+    }
+  }
+
+  /// Case-insensitive match across company, role, location, and notes for
+  /// local filtering. A blank query matches every application.
+  bool matchesQuery(String query) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return true;
+    final haystack = [
+      companyName,
+      role,
+      location ?? '',
+      notes ?? '',
+    ].join(' ').toLowerCase();
+    return haystack.contains(needle);
+  }
 }
 
 /// Standardized enum representing all possible stages of a job application.

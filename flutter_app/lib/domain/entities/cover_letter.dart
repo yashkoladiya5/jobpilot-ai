@@ -84,4 +84,48 @@ class CoverLetter {
     final minutes = (words / 200).ceil();
     return minutes < 1 ? 1 : minutes;
   }
+
+  /// True when generation failed and the user should be offered a retry.
+  bool get isFailed => status.toUpperCase() == 'FAILED';
+
+  /// True when a job description was captured for context.
+  bool get hasJobDescription => jobDescription.trim().isNotEmpty;
+
+  /// Resume name for display, falling back to a neutral label.
+  String get displayResumeName {
+    final name = resumeFileName.trim();
+    return name.isEmpty ? 'Resume' : name;
+  }
+
+  /// True when the body is long enough to be worth opening (>= 50 words).
+  bool get isSubstantial => wordCount >= 50;
+
+  /// Two-sentence preview used in dense list rows, trimmed to a sane length.
+  String get sentencePreview {
+    final text = coverLetterText.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (text.isEmpty) return '';
+    final match = RegExp(r'^(.+?[.!?])(\s+.+?[.!?])?').firstMatch(text);
+    final snippet = (match?.group(0) ?? text).trim();
+    return snippet.length > 120 ? '${snippet.substring(0, 120)}…' : snippet;
+  }
+
+  /// Returns a copy with selected fields replaced, used for local edits and
+  /// status transitions without mutating the immutable instance.
+  CoverLetter copyWith({
+    String? tone,
+    String? coverLetterText,
+    String? status,
+  }) {
+    return CoverLetter(
+      id: id,
+      resumeId: resumeId,
+      resumeFileName: resumeFileName,
+      jobId: jobId,
+      jobDescription: jobDescription,
+      tone: tone ?? this.tone,
+      coverLetterText: coverLetterText ?? this.coverLetterText,
+      status: status ?? this.status,
+      createdAt: createdAt,
+    );
+  }
 }

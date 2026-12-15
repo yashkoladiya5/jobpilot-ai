@@ -24,6 +24,19 @@ class InterviewQuestion {
         answer: json['answer'] as String?,
         feedback: json['feedback'] as String?,
       );
+
+  /// True when a non-blank answer has been recorded.
+  bool get isAnswered => answer != null && answer!.trim().isNotEmpty;
+
+  /// True when feedback has been generated for the answer.
+  bool get hasFeedback => feedback != null && feedback!.trim().isNotEmpty;
+
+  /// Human label for the category, e.g. "behavioral" -> "Behavioral".
+  String get displayCategory {
+    final value = category.trim();
+    if (value.isEmpty) return 'General';
+    return '${value[0].toUpperCase()}${value.substring(1).toLowerCase()}';
+  }
 }
 
 class InterviewSession {
@@ -76,8 +89,28 @@ class InterviewSession {
   /// Question currently awaiting an answer, or null when done.
   InterviewQuestion? get nextQuestion {
     for (final q in questions) {
-      if (q.answer == null || q.answer!.trim().isEmpty) return q;
+      if (!q.isAnswered) return q;
     }
     return null;
   }
+
+  /// Questions that already have a recorded answer.
+  List<InterviewQuestion> get answeredQuestionList =>
+      questions.where((q) => q.isAnswered).toList();
+
+  /// Answered fraction as a rounded percentage for progress badges.
+  int get progressPercent => (progress * 100).round();
+
+  /// True when the session has questions but none have been answered yet.
+  bool get notStarted => questions.isNotEmpty && answeredQuestions <= 0;
+
+  /// Display label for the status, e.g. "IN_PROGRESS" -> "In progress".
+  String get displayStatus {
+    final normalized = status.trim().replaceAll('_', ' ').toLowerCase();
+    if (normalized.isEmpty) return 'Unknown';
+    return '${normalized[0].toUpperCase()}${normalized.substring(1)}';
+  }
+
+  /// Score clamped to the 0–100 gauge range, or null when unscored.
+  double? get clampedScore => score?.clamp(0, 100).toDouble();
 }

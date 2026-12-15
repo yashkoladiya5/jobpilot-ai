@@ -60,4 +60,30 @@ class Resume with _$Resume {
     ];
     return parts.join(' · ');
   }
+
+  /// True when the file is a PDF.
+  bool get isPdf => fileExtension == 'pdf';
+
+  /// True when the file is a Word document (.doc or .docx).
+  bool get isWordDocument =>
+      fileExtension == 'doc' || fileExtension == 'docx';
+
+  /// File name without its extension, falling back to the full name when no
+  /// usable extension is present.
+  String get displayName {
+    final dot = fileName.lastIndexOf('.');
+    if (dot <= 0) return fileName;
+    return fileName.substring(0, dot);
+  }
+
+  /// Size in whole kilobytes (rounded up) for compact badges.
+  int get sizeInKb => hasKnownSize ? (fileSize! / 1024).ceil() : 0;
+
+  /// True when the upload fits under [maxBytes]. Unknown sizes are allowed so
+  /// legacy rows without metadata are not blocked from analysis.
+  bool isWithinSizeLimit([int maxBytes = 10 * 1024 * 1024]) =>
+      fileSize == null || fileSize! <= maxBytes;
+
+  /// Uppercase extension label for chips, empty when unknown.
+  String get extensionLabel => fileExtension.toUpperCase();
 }

@@ -33,10 +33,31 @@ class User with _$User {
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'))..removeWhere((p) => p.isEmpty);
     if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return (parts.first[0] + parts.last[0]).toUpperCase();
+    String firstChar(String value) => String.fromCharCodes(value.runes.take(1));
+    if (parts.length == 1) return firstChar(parts.first).toUpperCase();
+    return (firstChar(parts.first) + firstChar(parts.last)).toUpperCase();
   }
 
   /// True when the user has provided any profile enrichment details.
   bool get hasCompleteProfile => bio != null && bio!.trim().isNotEmpty;
+
+  /// True when an actual account is loaded rather than [empty].
+  bool get isAuthenticated => id.trim().isNotEmpty && email.trim().isNotEmpty;
+
+  /// Display name with a friendly fallback when the field is blank.
+  String get displayName => name.trim().isEmpty ? 'JobPilot user' : name.trim();
+
+  /// True when the account still needs email verification.
+  bool get needsEmailVerification => !isEmailVerified;
+
+  /// Masked email for low-sensitivity surfaces, e.g. "y***@example.com".
+  /// Falls back to the raw value when it is not a recognizable address.
+  String get maskedEmail {
+    final value = email.trim();
+    final at = value.lastIndexOf('@');
+    if (at <= 0 || at == value.length - 1) return value;
+    final local = value.substring(0, at);
+    final domain = value.substring(at);
+    return '${local.substring(0, 1)}***$domain';
+  }
 }
