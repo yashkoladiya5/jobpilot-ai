@@ -36,6 +36,20 @@ class AuthTextField extends StatelessWidget {
   /// When true, appends a trailing clear button while the field has text.
   final bool showClearButton;
 
+  /// Screen-reader label; when null the visible [label] is used by the
+  /// underlying decoration instead.
+  final String? semanticsLabel;
+
+  /// Extra screen-reader hint, e.g. password visibility instructions.
+  final String? semanticsHint;
+
+  /// When true and [maxLength] is set, shows Flutter's live character counter
+  /// (including its semantics) instead of hiding it.
+  final bool showCounter;
+
+  /// Optional enforcement policy for [maxLength]; platform default when null.
+  final MaxLengthEnforcement? maxLengthEnforcement;
+
   const AuthTextField({
     super.key,
     required this.controller,
@@ -69,6 +83,10 @@ class AuthTextField extends StatelessWidget {
     this.textDirection,
     this.errorText,
     this.showClearButton = false,
+    this.semanticsLabel,
+    this.semanticsHint,
+    this.showCounter = false,
+    this.maxLengthEnforcement,
   });
 
   /// Combines an explicit [suffixIcon] with an optional clear button so a
@@ -94,7 +112,9 @@ class AuthTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    final sensitiveInput =
+        obscureText || keyboardType == TextInputType.emailAddress;
+    final field = TextFormField(
       controller: controller,
       focusNode: focusNode,
       autofocus: autofocus,
@@ -106,6 +126,7 @@ class AuthTextField extends StatelessWidget {
       onChanged: onChanged,
       maxLines: maxLines,
       maxLength: maxLength,
+      maxLengthEnforcement: maxLengthEnforcement,
       enabled: enabled,
       readOnly: readOnly,
       onTap: onTap,
@@ -117,19 +138,25 @@ class AuthTextField extends StatelessWidget {
       inputFormatters: inputFormatters,
       enableSuggestions: enableSuggestions && !obscureText,
       autocorrect: autocorrect && !obscureText,
+      smartDashesType: sensitiveInput
+          ? SmartDashesType.disabled
+          : SmartDashesType.enabled,
+      smartQuotesType: sensitiveInput
+          ? SmartQuotesType.disabled
+          : SmartQuotesType.enabled,
       // Do not feed password/email keystrokes into the on-device learning
       // model; only enable personalization for non-sensitive fields.
-      enableIMEPersonalizedLearning: !obscureText,
+      enableIMEPersonalizedLearning: !sensitiveInput,
       // Tapping anywhere outside the field dismisses the keyboard, which is
       // what users expect on long auth forms.
       onTapOutside: readOnly ? null : (_) => FocusScope.of(context).unfocus(),
-      buildCounter: maxLength == null
+      buildCounter: maxLength == null || showCounter
           ? null
           : (
               context, {
               required currentLength,
               required isFocused,
-              maxLength,
+              required maxLength,
             }) => null,
       textDirection: textDirection,
       showCursor: showCursor,
@@ -144,6 +171,12 @@ class AuthTextField extends StatelessWidget {
         prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
         suffixIcon: _buildSuffixIcon(),
       ),
+    );
+    if (semanticsLabel == null && semanticsHint == null) return field;
+    return Semantics(
+      label: semanticsLabel,
+      hint: semanticsHint,
+      child: field,
     );
   }
 }

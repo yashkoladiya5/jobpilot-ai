@@ -5,16 +5,57 @@ import { z } from "zod";
  * prompt or an AI job payload is bounded so a single request cannot exhaust
  * tokens or memory.
  */
-const jobDescription = z
-  .string()
-  .trim()
-  .min(1, "Job description is required")
-  .max(20000, "Job description must not exceed 20000 characters");
+const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+const hasControlChars = (value: string): boolean => CONTROL_CHARS.test(value);
+
+const emptyToUndefined = (value: unknown): unknown =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
+const boundedText = (label: string, max: number, min = 1) =>
+  z
+    .string()
+    .trim()
+    .min(min, `${label} must be at least ${min} character${min === 1 ? "" : "s"}`)
+    .max(max, `${label} must not exceed ${max} characters`)
+    .refine((value) => !hasControlChars(value), `${label} contains invalid characters`);
+
+const optionalText = (label: string, max: number) =>
+  z.preprocess(emptyToUndefined, boundedText(label, max).optional());
+
+const requiredId = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `${label} is required`)
+    .max(64, `${label} is invalid`)
+    .regex(ID_PATTERN, `${label} is invalid`);
+
+const optionalId = (label: string) =>
+  z.preprocess(emptyToUndefined, requiredId(label).optional());
+
+const jobDescription = boundedText("Job description", 20000);
+const coverLetterText = boundedText("Cover letter", 50000, 50);
+
+const toneValue = z.preprocess(
+  (value) => (typeof value === "string" ? value.trim().toLowerCase() : value),
+  z.enum(["professional", "enthusiastic", "direct", "creative", "formal"]),
+);
+
+const resignationTone = z.preprocess(
+  emptyToUndefined,
+  z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z ]{2,40}$/, "Tone is invalid")
+    .optional(),
+);
 
 /** Validates the `:resumeId` / `:id` path parameter for AI endpoints. */
 export const aiIdParamSchema = z.object({
   params: z.object({
-    id: z.string().trim().min(1, "ID is required").max(64, "ID is invalid"),
+    id: requiredId("ID"),
   }),
 });
 
@@ -33,81 +74,64 @@ export const aiListQuerySchema = z.object({
 export const analyzeJobBodySchema = z.object({
   body: z.object({
     jobDescription,
-    jobId: z.string().trim().min(1).max(64).optional(),
+    jobId: optionalId("Job ID"),
   }),
 });
 
 export const matchResumeJobSchema = z.object({
   body: z.object({
-    resumeId: z.string().trim().min(1, "resumeId is required").max(64),
+    resumeId: requiredId("resumeId"),
     jobDescription,
   }),
 });
 
 export const submitAnswerSchema = z.object({
   body: z.object({
-    questionId: z.string().trim().min(1, "questionId is required").max(64),
-    answer: z
-      .string()
-      .trim()
-      .min(1, "answer is required")
-      .max(10000, "Answer must not exceed 10000 characters"),
+    questionId: requiredId("questionId"),
+    answer: boundedText("Answer", 10000),
   }),
 });
 
 export const rewriteToneSchema = z.object({
   body: z.object({
-    currentCoverLetter: z
-      .string()
-      .trim()
-      .min(1, "Cover letter is required")
-      .max(50000, "Cover letter must not exceed 50000 characters"),
-    targetTone: z
-      .string()
-      .trim()
-      .min(2, "Target tone is required")
-      .max(40, "Target tone must not exceed 40 characters"),
+    currentCoverLetter: coverLetterText,
+    targetTone: toneValue,
   }),
 });
 
 export const highlightKeywordsSchema = z.object({
   body: z.object({
-    coverLetter: z
-      .string()
-      .trim()
-      .min(1, "Cover letter is required")
-      .max(50000, "Cover letter must not exceed 50000 characters"),
+    coverLetter: coverLetterText,
     jobDescription,
   }),
 });
 
 export const resignationLetterSchema = z.object({
   body: z.object({
-    companyName: z
-      .string()
-      .trim()
-      .min(1, "companyName is required")
-      .max(200, "companyName must not exceed 200 characters"),
-    lastDay: z
-      .string()
-      .trim()
-      .min(1, "lastDay is required")
-      .max(40, "lastDay must not exceed 40 characters"),
-    reason: z.string().trim().max(500).optional(),
-    tone: z.string().trim().min(2).max(40).optional(),
+    companyName: boundedText("companyName", 200),
+    lastDay: boundedText("lastDay", 40)
+      .refine(
+        (value) => /^[A-Za-z0-9 ,.\/-]+$/.test(value),
+        "lastDay contains invalid characters",
+      )
+      .refine((value) => !Number.isNaN(Date.parse(value)), "lastDay must be a valid date"),
+    reason: optionalText("Reason", 500),
+    tone: resignationTone,
   }),
 });
 
+const salaryAmount = z.number().finite().min(0).max(1_000_000_000);
+
 export const salaryNegotiationSchema = z.object({
   body: z.object({
-    currentSalary: z.number().finite().min(0).max(1_000_000_000),
-    offeredSalary: z.number().finite().min(0).max(1_000_000_000),
+    currentSalary: salaryAmount,
+    offeredSalary: salaryAmount.positive("offeredSalary must be greater than 0"),
   }),
 });
 
 export const workStyleFitSchema = z.object({
   body: z.object({
-    companyValuesText: z.string().trim().max(5000).optional(),
+    companyValuesText: optionalText("Company values", 5000),
   }),
 });
 
@@ -119,10 +143,6 @@ export const jobDescriptionOnlySchema = z.object({
 /** Bounds the `:analysisId` parameter used by feedback endpoints. */
 export const analysisIdParamSchema = z.object({
   params: z.object({
-    analysisId: z
-      .string()
-      .trim()
-      .min(1, "Analysis ID is required.")
-      .max(64, "Analysis ID is invalid."),
+    analysisId: requiredId("Analysis ID"),
   }),
 });

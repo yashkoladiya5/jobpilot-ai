@@ -4,108 +4,164 @@ import { z } from "zod";
  * Zod validation schemas for authentication endpoints.
  * Ensures incoming requests conform to required data types and constraints.
  */
+const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\s.'’-]*$/u;
+const EMAIL_MAX = 254;
+const PASSWORD_MAX = 128;
+
+const hasControlChars = (value: string): boolean => CONTROL_CHARS.test(value);
+
+const emptyToUndefined = (value: unknown): unknown =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
+const isHttpUrl = (value: string): boolean => {
+  try {
+    const url = new URL(value);
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      url.hostname.length > 0 &&
+      url.username === "" &&
+      url.password === ""
+    );
+  } catch {
+    return false;
+  }
+};
+
+const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(EMAIL_MAX, `Email must not exceed ${EMAIL_MAX} characters`)
+  .email("A valid email is required")
+  .refine((value) => !hasControlChars(value), "Email contains invalid characters");
+
+const nameSchema = z
+  .string()
+  .trim()
+  .min(2, "Name must be at least 2 characters")
+  .max(80, "Name must not exceed 80 characters")
+  .refine((value) => NAME_PATTERN.test(value), "Name contains invalid characters");
 
 export const passwordSchema = z
   .string()
   .min(8, "Password must be at least 8 characters")
-  .max(128, "Password must not exceed 128 characters")
+  .max(PASSWORD_MAX, `Password must not exceed ${PASSWORD_MAX} characters`)
   .regex(/[A-Za-z]/, "Password must contain at least one letter")
   .regex(/[0-9]/, "Password must contain at least one number")
-  .regex(/[!@#$%^&*(),.?":{}|<>[\]\\\/~`_+\-=|;]/, "Password must contain at least one special character");
+  .regex(/[!@#$%^&*(),.?":{}|<>[\]\\\/~`_+\-=|;]/, "Password must contain at least one special character")
+  .refine((value) => !hasControlChars(value), "Password contains invalid characters");
 
 /** Schema for validating user registration payloads. */
 export const registerSchema = z.object({
   body: z.object({
-    email: z.string().trim().toLowerCase().email("A valid email is required"),
+    email: emailSchema,
     password: passwordSchema,
-    name: z
-      .string()
-      .trim()
-      .min(2, "Name must be at least 2 characters")
-      .max(80, "Name must not exceed 80 characters"),
+    name: nameSchema,
   }),
 });
 
 /** Schema for validating user login payloads. */
 export const loginSchema = z.object({
   body: z.object({
-    email: z.string().trim().toLowerCase().email("A valid email is required"),
-    password: z.string().min(1, "Password is required"),
+    email: emailSchema,
+    password: z
+      .string()
+      .min(1, "Password is required")
+      .max(PASSWORD_MAX, `Password must not exceed ${PASSWORD_MAX} characters`),
   }),
 });
 
 /** Schema for requesting a password-reset email. */
 export const forgotPasswordSchema = z.object({
   body: z.object({
-    email: z.string().trim().toLowerCase().email("A valid email is required"),
+    email: emailSchema,
   }),
 });
 
 /** Schema for completing a password reset with a token. */
 export const resetPasswordSchema = z.object({
   body: z.object({
-    token: z.string().trim().min(10, "Reset token is required"),
+    token: z
+      .string()
+      .trim()
+      .min(10, "Reset token is required")
+      .max(512, "Reset token is invalid")
+      .refine((value) => !hasControlChars(value), "Reset token contains invalid characters"),
     password: passwordSchema,
   }),
 });
 
 /** Schema for changing a password while authenticated. */
-export const changePasswordSchema = z.object({
-  body: z.object({
-    oldPassword: z.string().min(1, "Current password is required"),
-    newPassword: passwordSchema,
-  }),
-});
+export const changePasswordSchema = z
+  .object({
+    body: z.object({
+      oldPassword: z
+        .string()
+        .min(1, "Current password is required")
+        .max(PASSWORD_MAX, `Password must not exceed ${PASSWORD_MAX} characters`),
+      newPassword: passwordSchema,
+    }),
+  })
+  .refine((value) => value.body.newPassword !== value.body.oldPassword, {
+    message: "New password must be different from the current password",
+    path: ["body", "newPassword"],
+  });
 
 /** Schema for changing the account email; normalized like registration. */
 export const updateEmailSchema = z.object({
   body: z.object({
-    newEmail: z.string().trim().toLowerCase().email("A valid email is required"),
+    newEmail: emailSchema,
   }),
 });
 
 /** Schema for renaming the account owner. */
 export const updateNameSchema = z.object({
   body: z.object({
-    newName: z
-      .string()
-      .trim()
-      .min(2, "Name must be at least 2 characters")
-      .max(80, "Name must not exceed 80 characters"),
+    newName: nameSchema,
   }),
 });
 
 /** Schema for updating profile details. */
 export const updateProfileSchema = z.object({
-  body: z.object({
-    name: z
-      .string()
-      .trim()
-      .min(2, "Name must be at least 2 characters")
-      .max(80, "Name must not exceed 80 characters")
-      .optional(),
-    bio: z
-      .string()
-      .trim()
-      .max(500, "Bio must not exceed 500 characters")
-      .optional()
-      .transform((value) => (value === "" ? undefined : value)),
-    profilePictureUrl: z
-      .string()
-      .trim()
-      .url("Profile picture must be a valid URL")
-      .refine(
-        (value) => /^https?:\/\//i.test(value),
-        "Profile picture URL must start with http:// or https://",
-      )
-      .optional(),
-  }),
+  body: z
+    .object({
+      name: z.preprocess(emptyToUndefined, nameSchema.optional()),
+      bio: z.preprocess(
+        emptyToUndefined,
+        z
+          .string()
+          .trim()
+          .max(500, "Bio must not exceed 500 characters")
+          .refine((value) => !hasControlChars(value), "Bio contains invalid characters")
+          .optional(),
+      ),
+      profilePictureUrl: z.preprocess(
+        emptyToUndefined,
+        z
+          .string()
+          .trim()
+          .max(2048, "Profile picture URL must not exceed 2048 characters")
+          .refine((value) => !hasControlChars(value), "Profile picture URL contains invalid characters")
+          .refine(isHttpUrl, "Profile picture URL must be a valid http:// or https:// URL")
+          .optional(),
+      ),
+    })
+    .refine((body) => Object.values(body).some((value) => value !== undefined), {
+      message: "At least one profile field must be provided",
+    }),
 });
 
 /** Schema for exchanging a refresh token for a new access token. */
 export const refreshTokenSchema = z.object({
   body: z.object({
-    refreshToken: z.string().trim().min(10, "Refresh token is required"),
+    refreshToken: z
+      .string()
+      .trim()
+      .min(10, "Refresh token is required")
+      .max(4096, "Refresh token is invalid")
+      .refine((value) => !hasControlChars(value), "Refresh token contains invalid characters"),
   }),
 });
 
@@ -119,7 +175,8 @@ const routeId = (label: string) =>
     .string()
     .trim()
     .min(1, `${label} is required.`)
-    .max(64, `${label} is invalid.`);
+    .max(64, `${label} is invalid.`)
+    .regex(ID_PATTERN, `${label} is invalid.`);
 
 export const sessionIdParamSchema = z.object({
   params: z.object({ sessionId: routeId("Session ID") }),
@@ -140,18 +197,15 @@ export const adminReasonSchema = z.object({
       .string()
       .trim()
       .min(1, "A reason is required for this action.")
-      .max(500, "Reason must not exceed 500 characters"),
+      .max(500, "Reason must not exceed 500 characters")
+      .refine((value) => !hasControlChars(value), "Reason contains invalid characters"),
   }),
 });
 
 /** Body schema for admin actions that target another account. */
 export const adminTargetUserSchema = z.object({
   body: z.object({
-    targetUserId: z
-      .string()
-      .trim()
-      .min(1, "targetUserId is required")
-      .max(64, "targetUserId is invalid"),
+    targetUserId: routeId("targetUserId"),
   }),
 });
 
@@ -168,11 +222,6 @@ export const passwordCheckSchema = z.object({
 /** Body schema for adding or removing an email alias. */
 export const emailAliasSchema = z.object({
   body: z.object({
-    aliasEmail: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .email("A valid alias email is required")
-      .max(254, "Alias email is too long"),
+    aliasEmail: emailSchema,
   }),
 });
