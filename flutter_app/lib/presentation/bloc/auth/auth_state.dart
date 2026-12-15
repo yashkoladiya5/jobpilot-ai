@@ -26,3 +26,26 @@ class AuthState with _$AuthState {
 
   const factory AuthState.authError({required String message}) = AuthError;
 }
+
+/// Read-only helpers so screens avoid repeated `is` checks and casts.
+extension AuthStateX on AuthState {
+  bool get isAuthenticated => this is Authenticated;
+
+  bool get isBusy => this is AuthLoading;
+
+  User? get userOrNull {
+    final state = this;
+    if (state is Authenticated) return state.user;
+    if (state is PartiallyAuthenticated) return state.user;
+    return null;
+  }
+
+  String? get errorMessage {
+    final state = this;
+    if (state is AuthError) {
+      final trimmed = state.message.trim();
+      return trimmed.isEmpty ? 'Authentication failed.' : trimmed;
+    }
+    return null;
+  }
+}

@@ -14,3 +14,29 @@ sealed class JobState with _$JobState {
   const factory JobState.operationSuccess(String message) = JobOperationSuccess;
   const factory JobState.error(String message) = JobError;
 }
+
+/// Convenience predicates shared by job list and detail screens.
+extension JobStateX on JobState {
+  bool get isBusy => this is JobLoading;
+
+  List<JobApplication>? get jobsOrNull {
+    final state = this;
+    if (state is JobsLoaded) return state.jobs;
+    if (state is SearchResultsLoaded) return state.results;
+    return null;
+  }
+
+  JobApplication? get jobOrNull =>
+      this is JobDetailLoaded ? (this as JobDetailLoaded).job : null;
+
+  int? get jobCount => jobsOrNull?.length;
+
+  String? get errorMessage {
+    final state = this;
+    if (state is JobError) {
+      final trimmed = state.message.trim();
+      return trimmed.isEmpty ? 'Job request failed.' : trimmed;
+    }
+    return null;
+  }
+}
