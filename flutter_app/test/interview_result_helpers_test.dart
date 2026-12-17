@@ -30,6 +30,22 @@ void main() {
     expect(build().summaryPreview, 'Solid performance overall.');
   });
 
+  test('bestCategory and weakestCategory ignore non-finite scores', () {
+    final result = InterviewResult(
+      overallScore: 0.5,
+      categoryScores: const {
+        'broken': double.nan,
+        'strong': 0.9,
+        'weak': 0.3,
+      },
+      strengths: const [],
+      improvementAreas: const [],
+      summary: '',
+    );
+    expect(result.bestCategory?.key, 'strong');
+    expect(result.weakestCategory?.key, 'weak');
+  });
+
   test('summaryPreview clips by code point without splitting surrogate pairs', () {
     final result = InterviewResult(
       overallScore: 0.5,

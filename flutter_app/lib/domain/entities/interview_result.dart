@@ -54,20 +54,18 @@ class InterviewResult {
   /// True when the result lists at least one area to work on.
   bool get hasImprovements => improvementAreas.isNotEmpty;
 
-  /// The highest-scoring category, or null when no category scores exist.
+  /// The highest-scoring finite category, or null when none exist.
   MapEntry<String, double>? get bestCategory {
-    if (categoryScores.isEmpty) return null;
-    return categoryScores.entries.reduce(
-      (a, b) => a.value >= b.value ? a : b,
-    );
+    final entries = categoryScores.entries.where((e) => e.value.isFinite);
+    if (entries.isEmpty) return null;
+    return entries.reduce((a, b) => a.value >= b.value ? a : b);
   }
 
-  /// The weakest category, or null when no category scores exist.
+  /// The weakest finite category, or null when none exist.
   MapEntry<String, double>? get weakestCategory {
-    if (categoryScores.isEmpty) return null;
-    return categoryScores.entries.reduce(
-      (a, b) => a.value <= b.value ? a : b,
-    );
+    final entries = categoryScores.entries.where((e) => e.value.isFinite);
+    if (entries.isEmpty) return null;
+    return entries.reduce((a, b) => a.value <= b.value ? a : b);
   }
 
   /// True when the candidate has at least one clear strength to lean on.
