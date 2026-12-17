@@ -22,6 +22,12 @@ describe("Text extended helpers", () => {
     assert.ok(!preview.includes("four"));
   });
 
+  it("toSingleLinePreview never splits surrogate pairs", () => {
+    const preview = toSingleLinePreview("😀😀😀😀", 3);
+    assert.equal(preview, "😀😀…");
+    assert.equal(Array.from(preview).length, 3);
+  });
+
   it("toSingleLinePreview falls back to a 140-char default for bad lengths", () => {
     const long = "word ".repeat(100).trim();
     const preview = toSingleLinePreview(long, -5);

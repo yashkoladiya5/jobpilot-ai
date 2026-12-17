@@ -191,10 +191,20 @@ export const toSingleLinePreview = (text: string, maxLength = 140): string => {
   if (!text) return "";
   const max = Number.isFinite(maxLength) && maxLength > 0 ? Math.floor(maxLength) : 140;
   const normalized = normalizeWhitespace(text);
-  if (normalized.length <= max) return normalized;
-  const clipped = normalized.slice(0, max - 1);
-  const lastSpace = clipped.lastIndexOf(" ");
-  const body = lastSpace > max * 0.5 ? clipped.slice(0, lastSpace) : clipped;
+  const chars = Array.from(normalized);
+  if (chars.length <= max) return normalized;
+  const clipped = chars.slice(0, max - 1);
+  let lastSpace = -1;
+  for (let index = clipped.length - 1; index >= 0; index -= 1) {
+    if (clipped[index] === " ") {
+      lastSpace = index;
+      break;
+    }
+  }
+  const body =
+    lastSpace > clipped.length * 0.5
+      ? clipped.slice(0, lastSpace).join("")
+      : clipped.join("");
   return `${body.trimEnd()}…`;
 };
 
