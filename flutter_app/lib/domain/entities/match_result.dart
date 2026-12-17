@@ -56,11 +56,12 @@ class MatchResult {
     return matchedSkills.take(limit).toList(growable: false);
   }
 
-  /// Verdict label bucketing the raw score for quick scanning.
+  /// Verdict label bucketing the clamped score for quick scanning.
   String get verdictLabel {
-    if (matchScore >= 0.8) return 'Excellent match';
-    if (matchScore >= 0.6) return 'Strong match';
-    if (matchScore >= 0.4) return 'Moderate match';
+    final score = matchScore.isFinite ? matchScore.clamp(0.0, 1.0) : 0.0;
+    if (score >= 0.8) return 'Excellent match';
+    if (score >= 0.6) return 'Strong match';
+    if (score >= 0.4) return 'Moderate match';
     return 'Weak match';
   }
 

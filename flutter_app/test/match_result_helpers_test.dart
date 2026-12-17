@@ -2,9 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jobpilot_ai/domain/entities/match_result.dart';
 
 void main() {
-  MatchResult build({List<String> matched = const [], List<String> missing = const []}) =>
+  MatchResult build({
+    List<String> matched = const [],
+    List<String> missing = const [],
+    double score = 0.82,
+  }) =>
       MatchResult(
-        matchScore: 0.82,
+        matchScore: score,
         matchedSkills: matched,
         missingSkills: missing,
         priorityImprovements: const ['Add metrics', 'Quantify impact', 'Tailor summary'],
@@ -20,6 +24,13 @@ void main() {
 
   test('isStrongMatch uses the clamped display score', () {
     expect(build().isStrongMatch, isTrue);
+  });
+
+  test('verdictLabel clamps out-of-range and non-finite scores', () {
+    expect(build(score: double.nan).verdictLabel, 'Weak match');
+    expect(build(score: 2.0).verdictLabel, 'Excellent match');
+    expect(build(score: 0.8).verdictLabel, 'Excellent match');
+    expect(build(score: 0.6).verdictLabel, 'Strong match');
   });
 
   test('topMissingSkills and topImprovements respect the limit', () {
