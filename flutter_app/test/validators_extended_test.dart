@@ -22,6 +22,13 @@ void main() {
     expect(Validators.salaryRange('x' * 101), isNotNull);
   });
 
+  test('number rejects non-finite values', () {
+    expect(Validators.number('NaN'), isNotNull);
+    expect(Validators.number('Infinity'), isNotNull);
+    expect(Validators.number('-Infinity'), isNotNull);
+    expect(Validators.number('42.5'), isNull);
+  });
+
   test('multilineText rejects control characters and long notes', () {
     expect(Validators.multilineText('ok\u0001bad'), isNotNull);
     expect(Validators.multilineText('x' * 2001), isNotNull);

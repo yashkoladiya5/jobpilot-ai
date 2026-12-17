@@ -267,7 +267,7 @@ class Validators {
   }) {
     if (value == null || value.trim().isEmpty) return null;
     final parsed = double.tryParse(value.trim().replaceAll(',', ''));
-    if (parsed == null) {
+    if (parsed == null || !parsed.isFinite) {
       return '$fieldName must be a valid number';
     }
     if (min != null && parsed < min) {
