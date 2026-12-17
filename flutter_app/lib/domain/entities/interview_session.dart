@@ -127,6 +127,11 @@ class InterviewSession {
     return '${normalized[0].toUpperCase()}${normalized.substring(1)}';
   }
 
-  /// Score clamped to the 0–100 gauge range, or null when unscored.
-  double? get clampedScore => score?.clamp(0, 100).toDouble();
+  /// Score clamped to the 0–100 gauge range, or null when unscored or
+  /// non-finite.
+  double? get clampedScore {
+    final value = score;
+    if (value == null || !value.isFinite) return null;
+    return value.clamp(0, 100).toDouble();
+  }
 }

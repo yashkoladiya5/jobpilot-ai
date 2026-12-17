@@ -74,6 +74,8 @@ void main() {
     expect(_session(score: 140).clampedScore, 100);
     expect(_session(score: -5).clampedScore, 0);
     expect(_session().clampedScore, isNull);
+    expect(_session(score: double.nan).clampedScore, isNull);
+    expect(_session(score: double.infinity).clampedScore, isNull);
   });
 
   test('notStarted requires unanswered questions', () {
