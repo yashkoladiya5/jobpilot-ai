@@ -28,6 +28,14 @@ void main() {
       ApiHeaders.hasBearerToken(const {ApiHeaders.authorization: 'Token abc'}),
       isFalse,
     );
+    expect(
+      ApiHeaders.hasBearerToken(const {ApiHeaders.authorization: 'Bearer   '}),
+      isFalse,
+    );
+    expect(
+      ApiHeaders.hasBearerToken(const {ApiHeaders.authorization: 'Bearer \t'}),
+      isFalse,
+    );
   });
 
   test('paged job URLs clamp unsafe pagination values', () {
