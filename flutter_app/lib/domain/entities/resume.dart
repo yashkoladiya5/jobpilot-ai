@@ -25,9 +25,10 @@ class Resume with _$Resume {
   /// Returns the extension of the file name, in lowercase.
   /// Blank when the file name has no usable extension.
   String get fileExtension {
-    final dot = fileName.lastIndexOf('.');
-    if (dot <= 0 || dot == fileName.length - 1) return '';
-    return fileName.substring(dot + 1).toLowerCase();
+    final name = fileName.trim();
+    final dot = name.lastIndexOf('.');
+    if (dot <= 0 || dot == name.length - 1) return '';
+    return name.substring(dot + 1).toLowerCase();
   }
 
   /// True when the file is one of the formats the backend accepts.
@@ -71,9 +72,10 @@ class Resume with _$Resume {
   /// File name without its extension, falling back to the full name when no
   /// usable extension is present.
   String get displayName {
-    final dot = fileName.lastIndexOf('.');
-    if (dot <= 0) return fileName;
-    return fileName.substring(0, dot);
+    final name = fileName.trim();
+    final dot = name.lastIndexOf('.');
+    if (dot <= 0) return name;
+    return name.substring(0, dot);
   }
 
   /// Size in whole kilobytes (rounded up) for compact badges.

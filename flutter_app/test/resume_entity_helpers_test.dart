@@ -15,6 +15,13 @@ void main() {
     expect(_resume(fileName: 'noext').displayName, 'noext');
   });
 
+  test('fileName getters ignore surrounding whitespace', () {
+    final padded = _resume(fileName: '  Ada_Lovelace.PDF  ');
+    expect(padded.fileExtension, 'pdf');
+    expect(padded.displayName, 'Ada_Lovelace');
+    expect(padded.isSupportedType, isTrue);
+  });
+
   test('isPdf and isWordDocument classify by extension', () {
     expect(_resume().isPdf, isTrue);
     expect(_resume(fileName: 'cv.docx').isWordDocument, isTrue);
