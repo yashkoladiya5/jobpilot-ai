@@ -57,4 +57,27 @@ describe("envelope helpers", () => {
     assert.equal(env.data?.pagination.page, 2);
     assert.deepEqual(env.data?.items, ["a", "b"]);
   });
+  it("paginatedEnvelope normalizes invalid pagination metadata", () => {
+    const env = paginatedEnvelope([], {
+      page: Number.NaN,
+      limit: Number.POSITIVE_INFINITY,
+      total: -5,
+    });
+    assert.deepEqual(env.data?.pagination, {
+      page: 1,
+      limit: 1,
+      total: 0,
+      totalPages: 0,
+    });
+  });
+
+  it("paginatedEnvelope floors fractional pagination metadata", () => {
+    const env = paginatedEnvelope([1], { page: 2.9, limit: 2.7, total: 5.8 });
+    assert.deepEqual(env.data?.pagination, {
+      page: 2,
+      limit: 2,
+      total: 5,
+      totalPages: 3,
+    });
+  });
 });

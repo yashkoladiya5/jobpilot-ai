@@ -30,15 +30,17 @@ export const paginatedEnvelope = <T>(
   meta: { page: number; limit: number; total: number },
   message = "OK"
 ): ApiEnvelope<{ items: T[]; pagination: { page: number; limit: number; total: number; totalPages: number } }> => {
-  const limit = meta.limit > 0 ? meta.limit : 1;
+  const page = Number.isFinite(meta.page) && meta.page >= 1 ? Math.floor(meta.page) : 1;
+  const limit = Number.isFinite(meta.limit) && meta.limit >= 1 ? Math.floor(meta.limit) : 1;
+  const total = Number.isFinite(meta.total) && meta.total > 0 ? Math.floor(meta.total) : 0;
   return successEnvelope(
     {
       items: [...items],
       pagination: {
-        page: meta.page,
+        page,
         limit,
-        total: meta.total,
-        totalPages: Math.ceil(meta.total / limit),
+        total,
+        totalPages: Math.ceil(total / limit),
       },
     },
     message
