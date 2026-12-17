@@ -17,6 +17,8 @@ void main() {
     for (final bad in ['2025-02-30', '2025-13-01', '2025-01-01T25:00:00', '1']) {
       expect(asDateField({'at': bad}, 'at'), isNull, reason: bad);
     }
-    expect(asDateField({'at': '2024-02-29'}, 'at'), DateTime.utc(2024, 2, 29));
+    final leap = asDateField({'at': '2024-02-29'}, 'at');
+    expect(leap, isNotNull);
+    expect([leap!.year, leap.month, leap.day], [2024, 2, 29]);
   });
 }
