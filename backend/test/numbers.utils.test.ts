@@ -1,6 +1,6 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parsePositiveInt, parseIntWithDefault, parsePositiveIntOrThrow, parseBoolean } from "../src/utils/numbers";
+import { parsePositiveInt, parseIntWithDefault, parsePositiveIntOrThrow, parseBoolean, toFiniteNumber } from "../src/utils/numbers";
 import { ApiError } from "../src/utils/ApiError";
 
 describe("Numbers Utilities Unit Tests", () => {
@@ -55,5 +55,13 @@ describe("Number percentage helper", () => {
     assert.equal(parsePercentage(120), 100);
     assert.equal(parsePercentage(-5), 0);
     assert.equal(parsePercentage("nope", 10), 10);
+  });
+  it("toFiniteNumber treats blank strings and non-finite values as absent", () => {
+    assert.equal(toFiniteNumber("  ", 7), 7);
+    assert.equal(toFiniteNumber("", 7), 7);
+    assert.equal(toFiniteNumber("42.5", 0), 42.5);
+    assert.equal(toFiniteNumber(Number.NaN, 7), 7);
+    assert.equal(toFiniteNumber(Number.POSITIVE_INFINITY, 7), 7);
+    assert.equal(toFiniteNumber(null, 7), 7);
   });
 });

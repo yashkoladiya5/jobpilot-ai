@@ -82,7 +82,8 @@ export const parseBoolean = (value: unknown, fallback = false): boolean => {
  * absent, malformed, or non-finite inputs instead of propagating NaN.
  */
 export const toFiniteNumber = (value: unknown, fallback = 0): number => {
-  if (value === undefined || value === null || value === "") return fallback;
+  if (value === undefined || value === null) return fallback;
+  if (typeof value === "string" && value.trim() === "") return fallback;
   const parsed = typeof value === "number" ? value : Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
