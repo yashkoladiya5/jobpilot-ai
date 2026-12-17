@@ -1,3 +1,11 @@
+/// Clips [text] to [max] Unicode code points, appending an ellipsis when cut
+/// so previews never split surrogate pairs.
+String _clipPreview(String text, int max) {
+  final chars = text.runes.toList(growable: false);
+  if (chars.length <= max) return text;
+  return '${String.fromCharCodes(chars.take(max))}…';
+}
+
 class CoverLetter {
   final String id;
   final String resumeId;
@@ -74,7 +82,7 @@ class CoverLetter {
     final text = coverLetterText.trim();
     if (text.isEmpty) return '';
     final firstLine = text.split('\n').first.trim();
-    return firstLine.length > 80 ? '${firstLine.substring(0, 80)}…' : firstLine;
+    return _clipPreview(firstLine, 80);
   }
 
   /// Rough reading time in minutes at ~200 words per minute, minimum 1.
@@ -134,7 +142,7 @@ class CoverLetter {
     if (text.isEmpty) return '';
     final match = RegExp(r'^(.+?[.!?])(\s+.+?[.!?])?').firstMatch(text);
     final snippet = (match?.group(0) ?? text).trim();
-    return snippet.length > 120 ? '${snippet.substring(0, 120)}…' : snippet;
+    return _clipPreview(snippet, 120);
   }
 
   /// Returns a copy with selected fields replaced, used for local edits and

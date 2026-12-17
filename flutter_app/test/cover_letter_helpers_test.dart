@@ -28,6 +28,13 @@ void main() {
     expect(letter.sentencePreview, 'First sentence. Second sentence.');
   });
 
+  test('previews clip by code point without splitting surrogate pairs', () {
+    final longLine = '😀' * 90;
+    expect(_letter(body: longLine).preview, '${'😀' * 80}…');
+    final longText = '😀' * 130;
+    expect(_letter(body: longText).sentencePreview, '${'😀' * 120}…');
+  });
+
   test('copyWith replaces selected fields only', () {
     final updated = _letter().copyWith(status: 'FAILED', tone: 'friendly');
     expect(updated.status, 'FAILED');
