@@ -77,5 +77,28 @@ void main() {
       expect(failure, isA<ServerFailure>());
       expect((failure as ServerFailure).message, equals('User already registered with this email'));
     });
+
+    test('skips blank nested error messages in response envelope data', () {
+      final dioException = DioException(
+        requestOptions: dummyRequestOptions,
+        response: Response(
+          requestOptions: dummyRequestOptions,
+          statusCode: 400,
+          data: {
+            'success': false,
+            'message': '',
+            'errors': [
+              {'message': '   '},
+              {'message': 'Email is invalid'},
+            ],
+          },
+        ),
+      );
+
+      final failure = mapDioError(dioException);
+
+      expect(failure, isA<ServerFailure>());
+      expect((failure as ServerFailure).message, equals('Email is invalid'));
+    });
   });
 }

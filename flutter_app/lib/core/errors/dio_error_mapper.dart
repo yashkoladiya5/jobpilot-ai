@@ -114,10 +114,12 @@ String? _backendMessage(DioException e) {
       return message.trim();
     }
     final errors = data['errors'];
-    if (errors is List && errors.isNotEmpty) {
-      final first = errors.first;
-      if (first is Map && first['message'] is String) {
-        return (first['message'] as String).trim();
+    if (errors is List) {
+      for (final entry in errors) {
+        if (entry is Map && entry['message'] is String) {
+          final trimmed = (entry['message'] as String).trim();
+          if (trimmed.isNotEmpty) return trimmed;
+        }
       }
     }
   }
