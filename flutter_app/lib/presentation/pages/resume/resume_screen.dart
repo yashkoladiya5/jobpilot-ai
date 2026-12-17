@@ -565,7 +565,6 @@ class _ResumeShimmer extends StatelessWidget {
         padding: const EdgeInsets.only(top: 8, bottom: 88),
         children: [
           ShimmerPlaceholder.list(
-            count: 3,
             itemHeight: 76,
             spacing: 12,
             padding: const EdgeInsets.symmetric(horizontal: 16),
