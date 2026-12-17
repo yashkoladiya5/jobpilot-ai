@@ -13,18 +13,27 @@ class MatchResumeJobUseCase {
   /// either input is blank to avoid wasted AI processing quota.
   Future<Either<Failure, Map<String, dynamic>>> call(
       String resumeId, String jobDescription) {
-    if (resumeId.trim().isEmpty) {
+    final id = resumeId.trim();
+    final description = jobDescription.trim();
+    if (id.isEmpty) {
       return Future.value(
         const Left(Failure.validationFailure(message: 'Please select a resume')),
       );
     }
-    if (jobDescription.trim().isEmpty) {
+    if (description.isEmpty) {
       return Future.value(
         const Left(Failure.validationFailure(
           message: 'Job description cannot be empty',
         )),
       );
     }
-    return repository.matchResumeAndJob(resumeId, jobDescription.trim());
+    if (description.length > 20000) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'Job description is too long (20,000 characters max)',
+        )),
+      );
+    }
+    return repository.matchResumeAndJob(id, description);
   }
 }
