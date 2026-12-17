@@ -2,6 +2,7 @@ import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   isValidDate,
+  isValidIsoDateString,
   hoursAgo,
   relativeTimeLabel,
   inclusiveDaySpan,
@@ -14,6 +15,18 @@ describe("Dates extended helpers", () => {
     assert.equal(isValidDate(new Date(NaN)), false);
     assert.equal(isValidDate("2025-01-01"), false);
     assert.equal(isValidDate(null), false);
+  });
+
+  it("isValidIsoDateString rejects rolled-over and out-of-range parts", () => {
+    assert.equal(isValidIsoDateString("2024-02-29"), true);
+    assert.equal(isValidIsoDateString("2025-02-29"), false);
+    assert.equal(isValidIsoDateString("2025-02-30"), false);
+    assert.equal(isValidIsoDateString("2025-13-01"), false);
+    assert.equal(isValidIsoDateString("2025-01-01T25:00:00Z"), false);
+    assert.equal(isValidIsoDateString("2025-01-01T10:60:00Z"), false);
+    assert.equal(isValidIsoDateString("2025-01-01T10:00:00+25:00"), false);
+    assert.equal(isValidIsoDateString("2025-01-01T10:00:00+05:30"), true);
+    assert.equal(isValidIsoDateString("2025-01-01 10:00"), true);
   });
 
   it("hoursAgo returns a date the requested number of hours in the past", () => {

@@ -12,13 +12,36 @@ export const isValidDate = (value: unknown): value is Date =>
  * server's local timezone can never shift a stored timestamp.
  */
 const ISO_DATE_PATTERN =
-  /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(?:Z|([+-])(\d{2}):?(\d{2}))?)?$/;
+
+/** True when the year/month/day triple names a real calendar date. */
+const isValidCalendarDate = (year: number, month: number, day: number): boolean => {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+};
 
 /** True when the value is a syntactically valid ISO-8601 date string. */
 export const isValidIsoDateString = (value: unknown): value is string => {
   if (typeof value !== "string") return false;
   const raw = value.trim();
-  if (!ISO_DATE_PATTERN.test(raw)) return false;
+  const match = ISO_DATE_PATTERN.exec(raw);
+  if (!match) return false;
+  const [, year, month, day, hour, minute, second, , offsetHour, offsetMinute] = match;
+  if (!isValidCalendarDate(Number(year), Number(month), Number(day))) return false;
+  if (hour !== undefined) {
+    if (Number(hour) > 23 || Number(minute) > 59) return false;
+    if (second !== undefined && Number(second) > 59) return false;
+  }
+  if (offsetHour !== undefined) {
+    if (Number(offsetHour) > 23 || Number(offsetMinute) > 59) return false;
+  }
   const parsed = new Date(raw.includes(" ") ? raw.replace(" ", "T") : raw);
   return !Number.isNaN(parsed.getTime());
 };
