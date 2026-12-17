@@ -53,7 +53,9 @@ class ResumeRepositoryImpl implements ResumeRepository {
         Failure.validationFailure(message: 'Resume file path cannot be empty'),
       );
     }
-    final extension = path.toLowerCase().split('.').last;
+    final name = path.split(RegExp(r'[/\\]')).last;
+    final dot = name.lastIndexOf('.');
+    final extension = dot > 0 ? name.substring(dot + 1).toLowerCase() : '';
     if (!_supportedExtensions.contains(extension)) {
       return const Left(
         Failure.validationFailure(
