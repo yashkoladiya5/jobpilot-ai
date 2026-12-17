@@ -99,6 +99,26 @@ void main() {
       expect(res3.isLeft(), isTrue);
     });
 
+    test('rejects weak, over-long passwords and over-long names', () async {
+      final noSpecial =
+          await registerUseCase('user@test.com', 'Password123', 'Alex');
+      expect(noSpecial.isLeft(), isTrue);
+
+      final tooLongPassword = await registerUseCase(
+        'user@test.com',
+        'A1!${'x' * 126}',
+        'Alex',
+      );
+      expect(tooLongPassword.isLeft(), isTrue);
+
+      final tooLongName = await registerUseCase(
+        'user@test.com',
+        'ValidP@ss123',
+        'x' * 81,
+      );
+      expect(tooLongName.isLeft(), isTrue);
+    });
+
     test('returns User when input criteria are satisfied', () async {
       final result = await registerUseCase('newuser@domain.com', 'ValidP@ss123', 'Jordan');
       expect(result.isRight(), isTrue);

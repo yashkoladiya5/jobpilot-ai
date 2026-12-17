@@ -19,7 +19,7 @@ class RegisterUseCase {
     final trimmedName = name.trim();
 
     final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-    if (!emailPattern.hasMatch(normalizedEmail)) {
+    if (!emailPattern.hasMatch(normalizedEmail) || normalizedEmail.length > 254) {
       return const Left(Failure.validationFailure(
         message: 'Please provide a valid email address',
       ));
@@ -29,15 +29,31 @@ class RegisterUseCase {
         message: 'Password must be at least 8 characters long',
       ));
     }
+    if (password.length > 128) {
+      return const Left(Failure.validationFailure(
+        message: 'Password must not exceed 128 characters',
+      ));
+    }
     if (!RegExp(r'[A-Za-z]').hasMatch(password) ||
         !RegExp(r'[0-9]').hasMatch(password)) {
       return const Left(Failure.validationFailure(
         message: 'Password must contain at least one letter and one number',
       ));
     }
-    if (trimmedName.length < 2) {
+    if (!RegExp(r'[^A-Za-z0-9\s]').hasMatch(password)) {
+      return const Left(Failure.validationFailure(
+        message: 'Password must contain at least one special character',
+      ));
+    }
+    final nameLength = trimmedName.runes.length;
+    if (nameLength < 2) {
       return const Left(Failure.validationFailure(
         message: 'Name must be at least 2 characters',
+      ));
+    }
+    if (nameLength > 80) {
+      return const Left(Failure.validationFailure(
+        message: 'Name must not exceed 80 characters',
       ));
     }
 
