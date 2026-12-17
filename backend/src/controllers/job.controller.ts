@@ -49,7 +49,7 @@ export const updateJobStatus = asyncHandler(async (req: Request, res: Response) 
   const { id } = req.params;
   const { status } = req.body;
   
-if (!status) {
+  if (!status) {
     throw ApiError.badRequest("Status is required.");
   }
   
@@ -63,7 +63,7 @@ export const updateJobNote = asyncHandler(async (req: Request, res: Response) =>
   const { id } = req.params;
   const { notes } = req.body;
   
-if (notes === undefined) {
+  if (notes === undefined) {
     throw ApiError.badRequest("Notes content is required.");
   }
   
@@ -86,7 +86,7 @@ export const bulkUpdateStatus = asyncHandler(async (req: Request, res: Response)
   const userId = getUserId(req);
   const { jobIds, status } = req.body;
 
-if (!status) {
+  if (!status) {
     throw ApiError.badRequest("Status is required for bulk update.");
   }
 
@@ -135,11 +135,11 @@ export const createJob = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { companyName, role } = req.body;
   
-if (!companyName || companyName.trim() === "") {
+  if (!companyName || companyName.trim() === "") {
     throw ApiError.badRequest("Company name is required.");
   }
   
-if (!role || role.trim() === "") {
+  if (!role || role.trim() === "") {
     throw ApiError.badRequest("Role is required.");
   }
 
