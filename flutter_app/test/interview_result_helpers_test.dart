@@ -29,4 +29,15 @@ void main() {
   test('summaryPreview stops at the first sentence', () {
     expect(build().summaryPreview, 'Solid performance overall.');
   });
+
+  test('summaryPreview clips by code point without splitting surrogate pairs', () {
+    final result = InterviewResult(
+      overallScore: 0.5,
+      categoryScores: const {},
+      strengths: const [],
+      improvementAreas: const [],
+      summary: '😀' * 130,
+    );
+    expect(result.summaryPreview, '${'😀' * 120}…');
+  });
 }

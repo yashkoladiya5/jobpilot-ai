@@ -99,6 +99,8 @@ class InterviewResult {
     if (text.isEmpty) return '';
     final end = text.indexOf(RegExp(r'[.!?]'));
     final snippet = end >= 0 ? text.substring(0, end + 1) : text;
-    return snippet.length > 120 ? '${snippet.substring(0, 120)}…' : snippet;
+    final chars = snippet.runes.toList(growable: false);
+    if (chars.length <= 120) return snippet;
+    return '${String.fromCharCodes(chars.take(120))}…';
   }
 }
