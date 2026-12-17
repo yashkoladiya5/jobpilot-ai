@@ -43,5 +43,9 @@ describe("Utility Hardening Helpers", () => {
     assert.equal(formatCompactNumber(-1500), "-1.5k");
     assert.equal(formatCompactNumber(999), "999");
     assert.equal(formatCompactNumber(Infinity), "0");
+    assert.equal(formatCompactNumber(999_950), "1M");
+    assert.equal(formatCompactNumber(999_949), "999.9k");
+    assert.equal(formatCompactNumber(999_950_000), "1B");
+    assert.equal(formatCompactNumber(999_949_999), "999.9M");
   });
 });

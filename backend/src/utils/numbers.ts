@@ -207,10 +207,12 @@ export const formatCompactNumber = (value: number): string => {
   if (!Number.isFinite(value)) return '0';
   const sign = value < 0 ? '-' : '';
   const absolute = Math.abs(value);
-  if (absolute >= 1_000_000_000) {
+  // Promote at the rounding boundary so 999_950 renders as "1M" instead of
+  // "1000k" once one decimal place rounds up.
+  if (absolute >= 999_950_000) {
     return `${sign}${formatDecimal(absolute / 1_000_000_000, 1).replace(/\.0$/, '')}B`;
   }
-  if (absolute >= 1_000_000) {
+  if (absolute >= 999_950) {
     return `${sign}${formatDecimal(absolute / 1_000_000, 1).replace(/\.0$/, '')}M`;
   }
   if (absolute >= 1_000) {
