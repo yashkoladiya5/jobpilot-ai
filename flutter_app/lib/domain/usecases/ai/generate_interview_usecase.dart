@@ -11,6 +11,12 @@ class GenerateInterviewUseCase {
   GenerateInterviewUseCase(this.repository);
 
   Future<Either<Failure, InterviewSession>> call(String jobId) {
-    return repository.generateInterviewQuestions(jobId);
+    final id = jobId.trim();
+    if (id.isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(message: 'Job id is required')),
+      );
+    }
+    return repository.generateInterviewQuestions(id);
   }
 }
