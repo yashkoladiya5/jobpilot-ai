@@ -144,13 +144,24 @@ class JobFilterOptions {
 /// it in thousands (the unit used by the filter slider). Accepts forms like
 /// "$120k - $150k", "120,000-150,000", and "£90K". Returns null when no
 /// number can be read.
+double? _parseSalaryToken(String raw) {
+  if (!raw.contains(',')) return double.tryParse(raw);
+  final parts = raw.split(',');
+  // Three digits after the comma means a thousands separator ("90,000");
+  // one or two digits mean a decimal comma ("1,5k").
+  if (parts.length == 2 && parts[1].length == 3) {
+    return double.tryParse('${parts[0]}${parts[1]}');
+  }
+  return double.tryParse(raw.replaceAll(',', '.'));
+}
+
 double? salaryFloorInThousands(String? raw) {
   final text = raw?.trim();
   if (text == null || text.isEmpty) return null;
   final matches = RegExp(r'(\d+(?:[.,]\d+)?)\s*([kK])?')
       .allMatches(text)
       .map((match) {
-        final value = double.tryParse(match.group(1)!.replaceAll(',', ''));
+        final value = _parseSalaryToken(match.group(1)!);
         if (value == null) return null;
         final isK = match.group(2) != null;
         if (isK) return value;

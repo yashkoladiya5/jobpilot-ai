@@ -31,6 +31,10 @@ void main() {
       expect(salaryFloorInThousands('90,000 - 110,000 USD'), 90);
     });
 
+    test('treats comma decimals as fractions of a thousand', () {
+      expect(salaryFloorInThousands('1,5k - 2,5k'), 1.5);
+    });
+
     test('returns null for missing or unparseable values', () {
       expect(salaryFloorInThousands(null), isNull);
       expect(salaryFloorInThousands('Competitive'), isNull);
