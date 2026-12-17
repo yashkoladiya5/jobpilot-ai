@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidIsoDateString } from "../utils/dates";
 
 /**
  * Query schemas for analytics endpoints that accept parameters. Reads without
@@ -22,19 +23,22 @@ export const analyticsRangeQuerySchema = z
   .refine(
     (value) =>
       value.query.startDate === undefined ||
-      !Number.isNaN(Date.parse(value.query.startDate)),
+      isValidIsoDateString(value.query.startDate),
     { message: "startDate must be a valid date", path: ["query", "startDate"] }
   )
   .refine(
     (value) =>
       value.query.endDate === undefined ||
-      !Number.isNaN(Date.parse(value.query.endDate)),
+      isValidIsoDateString(value.query.endDate),
     { message: "endDate must be a valid date", path: ["query", "endDate"] }
   )
   .refine(
     (value) => {
       const { startDate, endDate } = value.query;
       if (!startDate || !endDate) return true;
+      if (!isValidIsoDateString(startDate) || !isValidIsoDateString(endDate)) {
+        return true;
+      }
       return Date.parse(startDate) <= Date.parse(endDate);
     },
     { message: "startDate must be on or before endDate", path: ["query", "endDate"] }
@@ -61,15 +65,20 @@ export const customRangeQuerySchema = z
     }),
   })
   .refine(
-    (value) => !Number.isNaN(Date.parse(value.query.startDate)),
+    (value) => isValidIsoDateString(value.query.startDate),
     { message: "startDate must be a valid date", path: ["query", "startDate"] }
   )
   .refine(
-    (value) => !Number.isNaN(Date.parse(value.query.endDate)),
+    (value) => isValidIsoDateString(value.query.endDate),
     { message: "endDate must be a valid date", path: ["query", "endDate"] }
   )
   .refine(
-    (value) =>
-      Date.parse(value.query.startDate) <= Date.parse(value.query.endDate),
+    (value) => {
+      const { startDate, endDate } = value.query;
+      if (!isValidIsoDateString(startDate) || !isValidIsoDateString(endDate)) {
+        return true;
+      }
+      return Date.parse(startDate) <= Date.parse(endDate);
+    },
     { message: "startDate must be on or before endDate", path: ["query", "endDate"] }
   );

@@ -48,5 +48,14 @@ describe("Analytics Validators Unit Tests", () => {
       }).success,
       false
     );
+    for (const bad of ["2026-02-30", "2026-13-01", "1"]) {
+      assert.equal(
+        customRangeQuerySchema.safeParse({
+          query: { startDate: bad, endDate: "2026-12-31" },
+        }).success,
+        false,
+        `startDate=${bad} should be rejected`
+      );
+    }
   });
 });
