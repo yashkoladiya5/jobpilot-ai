@@ -189,7 +189,12 @@ export const isSafeHttpUrl = (value: unknown): value is string => {
   if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) return false;
   try {
     const url = new URL(raw);
-    return url.protocol === "http:" || url.protocol === "https:";
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      url.hostname.length > 0 &&
+      url.username === "" &&
+      url.password === ""
+    );
   } catch {
     return false;
   }

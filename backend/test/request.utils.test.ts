@@ -1,6 +1,6 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { requireStringArray, sanitizeHeaderValue } from "../src/utils/request";
+import { isSafeHttpUrl, requireStringArray, sanitizeHeaderValue } from "../src/utils/request";
 import { ApiError } from "../src/utils/ApiError";
 
 describe("Request Utilities Unit Tests", () => {
@@ -48,5 +48,13 @@ describe("Request enum helper", () => {
     assert.equal(sanitizeHeaderValue("a\r\nb\u0000c\u0001d\u007fe"), "abcde");
     assert.equal(sanitizeHeaderValue("\u0000\r\n", "fallback"), "fallback");
     assert.equal(sanitizeHeaderValue(42, "fallback"), "fallback");
+  });
+  it("isSafeHttpUrl rejects credentials and control characters", () => {
+    assert.equal(isSafeHttpUrl("https://example.com/jobs"), true);
+    assert.equal(isSafeHttpUrl("http://example.com"), true);
+    assert.equal(isSafeHttpUrl("ftp://example.com"), false);
+    assert.equal(isSafeHttpUrl("https://user:pass@example.com"), false);
+    assert.equal(isSafeHttpUrl("https://example.com/\u0001"), false);
+    assert.equal(isSafeHttpUrl(42), false);
   });
 });
