@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidIsoDateString } from "../utils/dates";
 
 /**
  * Zod schemas for AI endpoints. Every field that becomes part of a model
@@ -114,7 +115,13 @@ export const resignationLetterSchema = z.object({
         (value) => /^[A-Za-z0-9 ,.\/-]+$/.test(value),
         "lastDay contains invalid characters",
       )
-      .refine((value) => !Number.isNaN(Date.parse(value)), "lastDay must be a valid date"),
+      .refine(
+        (value) =>
+          /^\d{4}-\d{2}-\d{2}$/.test(value)
+            ? isValidIsoDateString(value)
+            : !Number.isNaN(Date.parse(value)),
+        "lastDay must be a valid date",
+      ),
     reason: optionalText("Reason", 500),
     tone: resignationTone,
   }),

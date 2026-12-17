@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   analysisIdParamSchema,
   jobDescriptionOnlySchema,
+  resignationLetterSchema,
   rewriteToneSchema,
 } from "../src/validators/ai.validator";
 
@@ -69,5 +70,20 @@ describe("AI Request Validators Unit Tests", () => {
       }).success,
       false
     );
+  });
+  it("resignationLetterSchema rejects impossible ISO last-day dates", () => {
+    const base = { companyName: "Acme", lastDay: "2025-05-01" };
+    assert.equal(resignationLetterSchema.safeParse({ body: base }).success, true);
+    assert.equal(
+      resignationLetterSchema.safeParse({ body: { ...base, lastDay: "May 1, 2025" } }).success,
+      true
+    );
+    for (const bad of ["2025-02-30", "2025-13-01", "not a date"]) {
+      assert.equal(
+        resignationLetterSchema.safeParse({ body: { ...base, lastDay: bad } }).success,
+        false,
+        `lastDay=${bad} should be rejected`
+      );
+    }
   });
 });
