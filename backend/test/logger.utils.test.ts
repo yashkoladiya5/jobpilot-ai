@@ -11,6 +11,9 @@ describe("Logger Sanitization Unit Tests", () => {
       api_key: "sk-live-123",
       Authorization: "Bearer secret",
       cookie: "session=123",
+      passwd: "hunter2",
+      userCredentials: { user: "ada", password: "x" },
+      private_key: "-----BEGIN PRIVATE KEY-----",
     });
 
     assert.equal(sanitized.Password, "[redacted]");
@@ -19,6 +22,9 @@ describe("Logger Sanitization Unit Tests", () => {
     assert.equal(sanitized.api_key, "[redacted]");
     assert.equal(sanitized.Authorization, "[redacted]");
     assert.equal(sanitized.cookie, "[redacted]");
+    assert.equal(sanitized.passwd, "[redacted]");
+    assert.equal(sanitized.userCredentials, "[redacted]");
+    assert.equal(sanitized.private_key, "[redacted]");
   });
 
   it("keeps non-sensitive fields and recurses into nested objects", () => {

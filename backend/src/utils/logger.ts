@@ -13,7 +13,20 @@ const level = config.nodeEnv === "development" ? "debug" : "warn";
  * case-insensitive and substring-based so `accessToken`, `refresh_token`, and
  * `x-api-key` are all covered by their shorter stems.
  */
-const SENSITIVE_KEY_PATTERNS = ["password", "token", "secret", "api_key", "apikey", "authorization", "cookie"];
+const SENSITIVE_KEY_PATTERNS = [
+  "password",
+  "passwd",
+  "pwd",
+  "token",
+  "secret",
+  "api_key",
+  "apikey",
+  "authorization",
+  "cookie",
+  "credential",
+  "private_key",
+  "privatekey",
+];
 
 const isSensitiveKey = (key: string): boolean => {
   const normalized = key.toLowerCase();
