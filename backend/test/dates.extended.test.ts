@@ -61,6 +61,12 @@ describe("Dates extended helpers", () => {
     );
   });
 
+  it("relativeTimeLabel never renders zero years for 360-364 day gaps", () => {
+    const now = new Date("2025-06-15T12:00:00Z");
+    const earlier = new Date(now.getTime() - 360 * 24 * 60 * 60 * 1000);
+    assert.equal(relativeTimeLabel(earlier, now), "1 year ago");
+  });
+
   it("relativeTimeLabel never renders negative or invalid copy", () => {
     const now = new Date("2025-06-15T12:00:00Z");
     assert.equal(

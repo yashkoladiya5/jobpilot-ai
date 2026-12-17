@@ -82,7 +82,7 @@ export const relativeTimeLabel = (date: Date, now: Date = new Date()): string =>
   const months = Math.floor(days / 30);
   if (months < 12) return `${months} ${months === 1 ? "month" : "months"} ago`;
 
-  const years = Math.floor(days / 365);
+  const years = Math.max(1, Math.floor(days / 365));
   return `${years} ${years === 1 ? "year" : "years"} ago`;
 };
 
