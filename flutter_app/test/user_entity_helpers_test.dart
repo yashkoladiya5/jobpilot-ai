@@ -24,6 +24,10 @@ void main() {
       const User(id: 'u1', email: 'not-an-email', name: 'Ada').maskedEmail,
       'not-an-email',
     );
+    expect(
+      const User(id: 'u1', email: '😀ada@example.com', name: 'Ada').maskedEmail,
+      '😀***@example.com',
+    );
   });
 
   test('initials handle emoji names without splitting surrogate pairs', () {
