@@ -1,4 +1,5 @@
 import { ApiError } from "./ApiError";
+import { parseIsoDate } from "./dates";
 import { parseBoolean } from "./numbers";
 
 /**
@@ -96,8 +97,8 @@ export const parseOptionalDateParam = (value: unknown, fieldName: string): Date 
   if (typeof value !== "string") {
     throw ApiError.badRequest(`${fieldName} must be a date string`);
   }
-  const parsed = new Date(value.trim());
-  if (Number.isNaN(parsed.getTime())) {
+  const parsed = parseIsoDate(value);
+  if (!parsed) {
     throw ApiError.badRequest(`${fieldName} is not a valid date`);
   }
   return parsed;

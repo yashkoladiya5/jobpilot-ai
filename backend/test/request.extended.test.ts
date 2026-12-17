@@ -42,4 +42,15 @@ describe("Request extended helpers", () => {
       (err: unknown) => err instanceof ApiError && err.statusCode === 400,
     );
   });
+
+  it("parseOptionalDateParam rejects non-ISO and impossible dates", () => {
+    for (const value of ["2025", "May 1, 2025", "2025-02-30", "2025-13-01"]) {
+      assert.throws(
+        () => parseOptionalDateParam(value, "From"),
+        (err: unknown) => err instanceof ApiError && err.statusCode === 400,
+      );
+    }
+    const parsed = parseOptionalDateParam("2025-05-01", "From");
+    assert.equal(parsed?.toISOString(), "2025-05-01T00:00:00.000Z");
+  });
 });
