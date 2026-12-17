@@ -25,6 +25,13 @@ void main() {
     expect(asBoolField(json, 'e', fallback: true), isTrue);
   });
 
+  test('asJsonMap and asJsonList normalize non-string keys to FormatException', () {
+    expect(() => asJsonMap({1: 'x'}), throwsFormatException);
+    expect(() => asJsonList([{1: 'x'}]), throwsFormatException);
+    expect(asJsonMap({'a': 1}), {'a': 1});
+    expect(asJsonList([{'a': 1}]), [{'a': 1}]);
+  });
+
   test('asBoolField falls back for non-finite numbers', () {
     final json = {'nan': double.nan, 'inf': double.infinity};
     expect(asBoolField(json, 'nan', fallback: false), isFalse);

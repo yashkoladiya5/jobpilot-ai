@@ -6,7 +6,13 @@
 /// [FormatException] instead of an uncaught `TypeError`.
 Map<String, dynamic> asJsonMap(Object? data, {String? endpoint}) {
   if (data is Map<String, dynamic>) return data;
-  if (data is Map) return Map<String, dynamic>.from(data);
+  if (data is Map) {
+    try {
+      return Map<String, dynamic>.from(data);
+    } on TypeError {
+      // Non-string keys cannot be represented as a JSON object map.
+    }
+  }
   final suffix = endpoint == null ? '' : ' from $endpoint';
   throw FormatException(
     'Expected a JSON object response$suffix '
@@ -28,7 +34,14 @@ Map<String, dynamic> asJsonMapOrEmptySuccess(Object? data, {String? endpoint}) {
 /// never have to null-check before mapping.
 List<Map<String, dynamic>> asJsonList(Object? data, {String? endpoint}) {
   if (data is List) {
-    return data.whereType<Map>().map(Map<String, dynamic>.from).toList();
+    try {
+      return data.whereType<Map>().map(Map<String, dynamic>.from).toList();
+    } on TypeError {
+      final suffix = endpoint == null ? '' : ' from $endpoint';
+      throw FormatException(
+        'Expected JSON objects with string keys$suffix',
+      );
+    }
   }
   if (data == null) return const [];
   final suffix = endpoint == null ? '' : ' from $endpoint';
