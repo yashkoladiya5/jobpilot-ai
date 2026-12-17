@@ -147,7 +147,7 @@ class ErrorDisplay extends StatelessWidget {
                 container: true,
                 liveRegion: true,
                 label: [
-                  if (title != null) title!,
+                  ?title,
                   message,
                 ].join('. '),
                 excludeSemantics: true,
