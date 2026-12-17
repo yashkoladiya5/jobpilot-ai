@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   analysisIdParamSchema,
   jobDescriptionOnlySchema,
+  rewriteToneSchema,
 } from "../src/validators/ai.validator";
 
 describe("AI Request Validators Unit Tests", () => {
@@ -42,6 +43,29 @@ describe("AI Request Validators Unit Tests", () => {
     assert.equal(
       analysisIdParamSchema.safeParse({
         params: { analysisId: "x".repeat(65) },
+      }).success,
+      false
+    );
+  });
+  it("rewriteToneSchema accepts the same tones as cover letter generation", () => {
+    for (const tone of ["professional", "enthusiastic", "confident", "humorous", "formal"]) {
+      assert.equal(
+        rewriteToneSchema.safeParse({
+          body: {
+            currentCoverLetter: "Dear hiring manager, ".repeat(4),
+            targetTone: `  ${tone.toUpperCase()} `,
+          },
+        }).success,
+        true,
+        `tone=${tone} should be accepted`
+      );
+    }
+    assert.equal(
+      rewriteToneSchema.safeParse({
+        body: {
+          currentCoverLetter: "Dear hiring manager, ".repeat(4),
+          targetTone: "sarcastic",
+        },
       }).success,
       false
     );

@@ -40,7 +40,7 @@ const coverLetterText = boundedText("Cover letter", 50000, 50);
 
 const toneValue = z.preprocess(
   (value) => (typeof value === "string" ? value.trim().toLowerCase() : value),
-  z.enum(["professional", "enthusiastic", "direct", "creative", "formal"]),
+  z.enum(["professional", "enthusiastic", "confident", "humorous", "formal"]),
 );
 
 const resignationTone = z.preprocess(
