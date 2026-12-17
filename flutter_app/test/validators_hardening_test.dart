@@ -41,6 +41,14 @@ void main() {
     });
   });
 
+  group('identifier hardening', () {
+    test('rejects control characters and spaces', () {
+      expect(Validators.identifier('abc\u0001def'), isNotNull);
+      expect(Validators.identifier('abc def'), isNotNull);
+      expect(Validators.identifier('job-123'), isNull);
+    });
+  });
+
   group('bounded helpers', () {
     test('negative limits are treated as no-op', () {
       expect(Validators.maxLength('abc', -1), isNull);

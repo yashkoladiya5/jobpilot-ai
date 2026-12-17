@@ -369,6 +369,9 @@ class Validators {
     if (value.trim().runes.length > maxLength) {
       return 'ID must not exceed $maxLength characters';
     }
+    if (_controlCharsRegex.hasMatch(value.trim())) {
+      return 'ID contains unsupported characters';
+    }
     if (RegExp(r'\s').hasMatch(value.trim())) {
       return 'ID must not contain spaces';
     }
