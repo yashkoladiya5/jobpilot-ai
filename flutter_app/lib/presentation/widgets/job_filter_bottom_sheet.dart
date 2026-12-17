@@ -153,7 +153,11 @@ double? salaryFloorInThousands(String? raw) {
         final value = double.tryParse(match.group(1)!.replaceAll(',', ''));
         if (value == null) return null;
         final isK = match.group(2) != null;
-        return isK ? value : value / 1000;
+        if (isK) return value;
+        // Bare numbers under 1000 are usually counts or dates ("2 days"),
+        // not annual salaries; require thousands or a k suffix.
+        if (value < 1000) return null;
+        return value / 1000;
       })
       .whereType<double>()
       .where((value) => value.isFinite && value > 0)

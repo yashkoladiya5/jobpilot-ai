@@ -34,6 +34,12 @@ void main() {
     test('returns null for missing or unparseable values', () {
       expect(salaryFloorInThousands(null), isNull);
       expect(salaryFloorInThousands('Competitive'), isNull);
+      expect(salaryFloorInThousands('3 days a week'), isNull);
+    });
+
+    test('ignores bare numbers that are not annual salary figures', () {
+      expect(salaryFloorInThousands('Level 3 role, \$120k'), 120);
+      expect(salaryFloorInThousands('Level 3 role, 90,000 - 110,000'), 90);
     });
   });
 
