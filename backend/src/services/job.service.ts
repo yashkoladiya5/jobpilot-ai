@@ -7,11 +7,7 @@ import { requireUser } from "../utils/user";
 import { requireOwnedJob } from "../utils/job";
 import { daysAgo, elapsedDays, MS_PER_DAY } from "../utils/dates";
 import { randInt } from "../utils/math";
-
-/**
- * Converts salary shorthand like "110" (meaning 110k) to its full value.
- */
-const normalizeSalaryFigure = (value: number): number => (value < 1000 ? value * 1000 : value);
+import { parseSalaryBounds, parseSalaryFigures } from "../utils/salary";
 
 /**
  * Service handling all business logic and database interactions for Job Applications.
@@ -556,11 +552,10 @@ export class JobService {
     
     // Attempt basic parsing of salary range if it exists
     if (hasSalaryInfo && job.salaryRange) {
-      const numbers = job.salaryRange.match(/\d+/g);
-      if (numbers && numbers.length >= 2) {
-        // e.g. "$110k - $140k" -> [110, 140]
-        lowEnd = normalizeSalaryFigure(parseInt(numbers[0]));
-        highEnd = normalizeSalaryFigure(parseInt(numbers[1]));
+      const bounds = parseSalaryBounds(job.salaryRange);
+      if (bounds) {
+        lowEnd = bounds.min;
+        highEnd = bounds.max;
       }
     }
     
@@ -945,9 +940,9 @@ ${userName}`;
     // Attempt basic parsing of salary range if it exists
     let offerValue = 0;
     if (job.salaryRange) {
-      const numbers = job.salaryRange.match(/\d+/g);
-      if (numbers && numbers.length >= 1) {
-        offerValue = normalizeSalaryFigure(parseInt(numbers[numbers.length - 1]));
+      const figures = parseSalaryFigures(job.salaryRange);
+      if (figures.length > 0) {
+        offerValue = figures[figures.length - 1];
       }
     }
     
@@ -1014,13 +1009,10 @@ ${userName}`;
     
     // Attempt basic parsing of salary range if it exists
     if (hasSalaryInfo && job.salaryRange) {
-      const numbers = job.salaryRange.match(/\d+/g);
-      if (numbers && numbers.length >= 2) {
-        lowEnd = normalizeSalaryFigure(parseInt(numbers[0]));
-        highEnd = normalizeSalaryFigure(parseInt(numbers[1]));
-      } else if (numbers && numbers.length === 1) {
-        lowEnd = normalizeSalaryFigure(parseInt(numbers[0]));
-        highEnd = lowEnd;
+      const bounds = parseSalaryBounds(job.salaryRange);
+      if (bounds) {
+        lowEnd = bounds.min;
+        highEnd = bounds.max;
       }
     }
     
