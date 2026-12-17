@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/domain/entities/interview_session.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/complete_interview_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_interview_result_usecase.dart';
-import 'package:jobpilot_ai/domain/entities/interview_session.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_interview_session_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_interview_sessions_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/submit_answer_usecase.dart';
