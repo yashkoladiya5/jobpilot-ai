@@ -15,6 +15,14 @@ void main() {
       expect(Validators.passwordMissingRequirements('Abcdef12!'), isEmpty);
     });
 
+    test('flags leading or trailing spaces', () {
+      expect(
+        Validators.passwordMissingRequirements('Abcdef12! '),
+        equals(['no leading or trailing spaces']),
+      );
+      expect(Validators.password('Abcdef12! '), isNotNull);
+    });
+
     test('reports only the missing rules', () {
       expect(
         Validators.passwordMissingRequirements('abcdefgh'),

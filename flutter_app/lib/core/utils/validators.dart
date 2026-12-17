@@ -134,6 +134,7 @@ class Validators {
       if (!_letterRegex.hasMatch(password)) 'a letter',
       if (!_digitRegex.hasMatch(password)) 'a number',
       if (!_specialRegex.hasMatch(password)) 'a special character',
+      if (password != password.trim()) 'no leading or trailing spaces',
     ];
   }
 
