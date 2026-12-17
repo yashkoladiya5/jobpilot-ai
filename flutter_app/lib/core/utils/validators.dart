@@ -39,6 +39,11 @@ class Validators {
   static final RegExp _phoneSeparators = RegExp(r'[\s\-()]');
   static final RegExp _whitespaceRegex = RegExp(r'\s');
   static final RegExp _controlCharsRegex = RegExp(r'[\u0000-\u001F\u007F]');
+  static final RegExp _isoDateParts = RegExp(
+    r'^(\d{4})-(\d{2})-(\d{2})'
+    r'(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?'
+    r'(?:Z|[+-]\d{2}:?\d{2})?)?$',
+  );
 
   static String? email(String? value) {
     if (value == null || value.trim().isEmpty) {
@@ -287,6 +292,31 @@ class Validators {
     return null;
   }
 
+  /// Parses an ISO-8601 date string, rejecting rolled-over values such as
+  /// `2025-02-30` that [DateTime.tryParse] would normalize into March.
+  static DateTime? _parseIsoDate(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    final match = _isoDateParts.firstMatch(trimmed);
+    if (match == null) return null;
+    final year = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(match.group(3)!);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    final calendar = DateTime.utc(year, month, day);
+    if (calendar.year != year || calendar.month != month || calendar.day != day) {
+      return null;
+    }
+    final hour = match.group(4);
+    final minute = match.group(5);
+    final second = match.group(6);
+    if (hour != null && (int.parse(hour) > 23 || int.parse(minute!) > 59)) {
+      return null;
+    }
+    if (second != null && int.parse(second) > 59) return null;
+    return DateTime.tryParse(trimmed);
+  }
+
   /// Validates an optional date supplied as an ISO-8601 string.
   /// When [allowFuture] is false, dates after today are rejected.
   static String? date(
@@ -295,7 +325,7 @@ class Validators {
     bool allowFuture = true,
   }) {
     if (value == null || value.trim().isEmpty) return null;
-    final parsed = DateTime.tryParse(value.trim());
+    final parsed = _parseIsoDate(value);
     if (parsed == null) return '$fieldName must be a valid date';
     if (!allowFuture && parsed.isAfter(DateTime.now())) {
       return '$fieldName cannot be in the future';
@@ -305,8 +335,8 @@ class Validators {
 
   /// Ensures an end date is not earlier than the paired start date.
   static String? dateRange(String? start, String? end) {
-    final startDate = DateTime.tryParse(start?.trim() ?? '');
-    final endDate = DateTime.tryParse(end?.trim() ?? '');
+    final startDate = _parseIsoDate(start);
+    final endDate = _parseIsoDate(end);
     if (startDate == null || endDate == null) return null;
     if (endDate.isBefore(startDate)) {
       return 'End date must be on or after the start date';

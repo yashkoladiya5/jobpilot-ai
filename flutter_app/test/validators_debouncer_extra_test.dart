@@ -12,6 +12,10 @@ void main() {
 
     test('rejects malformed dates and future dates when disallowed', () {
       expect(Validators.date('not-a-date'), contains('valid date'));
+      expect(Validators.date('2025-02-30'), contains('valid date'));
+      expect(Validators.date('2025-13-01'), contains('valid date'));
+      expect(Validators.date('2025-01-01T25:00:00'), contains('valid date'));
+      expect(Validators.date('2024-02-29'), isNull);
 
       final future =
           DateTime.now().add(const Duration(days: 1)).toIso8601String();
