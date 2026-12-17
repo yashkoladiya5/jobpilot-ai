@@ -828,7 +828,7 @@ class _DashboardShimmer extends StatelessWidget {
           const SizedBox(height: 24),
           const ShimmerPlaceholder(width: 160, height: 20, borderRadius: 8),
           const SizedBox(height: 12),
-          ShimmerPlaceholder.list(count: 3, itemHeight: 72),
+          ShimmerPlaceholder.list(),
         ],
       ),
     );
