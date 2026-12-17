@@ -51,6 +51,31 @@ void main() {
     }
   });
 
+  test('isAnalyzable only accepts supported resume formats', () {
+    expect(ResumeCard.isAnalyzable(tResume), isTrue);
+    expect(
+      ResumeCard.isAnalyzable(tResume.copyWith(
+        fileName: 'photo.png',
+        mimeType: 'image/png',
+      )),
+      isFalse,
+    );
+    expect(
+      ResumeCard.isAnalyzable(tResume.copyWith(
+        fileName: 'resume.docx',
+        mimeType: 'application/octet-stream',
+      )),
+      isTrue,
+    );
+    expect(
+      ResumeCard.isAnalyzable(tResume.copyWith(
+        fileName: 'resume',
+        mimeType: null,
+      )),
+      isFalse,
+    );
+  });
+
   testWidgets('ResumeCard renders non-primary resume without PRIMARY badge',
       (tester) async {
     final nonPrimaryResume = tResume.copyWith(isPrimary: false);

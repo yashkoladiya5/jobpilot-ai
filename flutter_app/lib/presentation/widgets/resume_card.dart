@@ -105,13 +105,19 @@ class ResumeCard extends StatelessWidget {
     );
   }
 
+  static const Set<String> _analyzableMimeTypes = {
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'text/plain',
+  };
+
   /// True when the upload carries a recognizable document type. Analysis
   /// requires a parseable type, so screens can warn before the user starts.
   static bool isAnalyzable(Resume resume) {
-    final mimeType = resume.mimeType?.toLowerCase() ?? '';
-    if (mimeType.isNotEmpty) return true;
-    final name = resume.fileName.toLowerCase();
-    return name.contains('.');
+    final mimeType = resume.mimeType?.trim().toLowerCase() ?? '';
+    if (_analyzableMimeTypes.contains(mimeType)) return true;
+    return resume.isSupportedType;
   }
 
   /// Only renders actions that actually have a handler, so a read-only card
