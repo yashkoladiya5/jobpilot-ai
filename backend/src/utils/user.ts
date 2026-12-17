@@ -52,7 +52,7 @@ export const maskEmail = (email: string | null | undefined): string => {
   if (at <= 0) return normalized ? "***" : "";
   const local = normalized.slice(0, at);
   const domain = normalized.slice(at);
-  const visible = local.slice(0, Math.min(2, local.length));
+  const visible = Array.from(local).slice(0, 2).join("");
   return `${visible}***${domain}`;
 };
 
