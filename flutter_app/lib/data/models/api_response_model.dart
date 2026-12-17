@@ -27,9 +27,7 @@ class ApiResponseModel<T> {
         data: rawData != null && fromJsonT != null
             ? fromJsonT(rawData)
             : rawData as T?,
-        meta: json['meta'] is Map<String, dynamic>
-            ? json['meta'] as Map<String, dynamic>
-            : null,
+        meta: _parseMeta(json['meta']),
         errors: _parseErrors(json['errors']),
       );
     } on TypeError {
@@ -37,6 +35,17 @@ class ApiResponseModel<T> {
       // repository guard already understands, instead of an uncaught cast.
       throw const FormatException('Unexpected shape in response data');
     }
+  }
+
+  /// Normalizes a loosely typed `meta` map into a string-keyed map, dropping
+  /// non-string keys instead of failing the whole response.
+  static Map<String, dynamic>? _parseMeta(dynamic raw) {
+    if (raw is! Map) return null;
+    final result = <String, dynamic>{};
+    raw.forEach((key, value) {
+      if (key is String) result[key] = value;
+    });
+    return result;
   }
 
   /// Normalizes the backend `errors` payload (a list of strings or objects with

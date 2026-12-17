@@ -37,6 +37,20 @@ void main() {
       expect(mapped.message, 'ok');
     });
 
+    test('fromJson accepts loosely typed meta maps', () {
+      final response = ApiResponseModel<int>.fromJson(
+        <String, dynamic>{
+          'success': true,
+          'message': 'ok',
+          'data': 1,
+          'meta': <dynamic, dynamic>{'page': 2, 3: 'ignored'},
+        },
+        null,
+      );
+
+      expect(response.meta, {'page': 2});
+    });
+
     test('mapData keeps null payloads null', () {
       const response = ApiResponseModel<int>(success: true, message: '');
 
