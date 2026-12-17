@@ -36,10 +36,10 @@ class InterviewResult {
   /// Fraction (0.0–1.0) of tracked categories scoring at or above [threshold],
   /// used for a "readiness" summary line.
   double passedCategoryRatio([double threshold = 0.7]) {
-    if (categoryScores.isEmpty) return 0;
-    final passed =
-        categoryScores.values.where((value) => value >= threshold).length;
-    return passed / categoryScores.length;
+    final finite = categoryScores.values.where((value) => value.isFinite).toList();
+    if (finite.isEmpty) return 0;
+    final passed = finite.where((value) => value >= threshold).length;
+    return passed / finite.length;
   }
 
   /// Verdict label bucketing the overall score for result headers.

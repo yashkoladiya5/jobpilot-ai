@@ -30,6 +30,18 @@ void main() {
     expect(build().summaryPreview, 'Solid performance overall.');
   });
 
+  test('passedCategoryRatio ignores non-finite category scores', () {
+    final result = InterviewResult(
+      overallScore: 0.5,
+      categoryScores: const {'good': 0.9, 'broken': double.nan},
+      strengths: const [],
+      improvementAreas: const [],
+      summary: '',
+    );
+    expect(result.passedCategoryRatio(), 1.0);
+    expect(result.passedCategoryRatio(0.95), 0.0);
+  });
+
   test('bestCategory and weakestCategory ignore non-finite scores', () {
     final result = InterviewResult(
       overallScore: 0.5,
