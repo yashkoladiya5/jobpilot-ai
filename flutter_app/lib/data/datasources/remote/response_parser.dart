@@ -92,7 +92,7 @@ bool asBoolField(
 }) {
   final value = json[key];
   if (value is bool) return value;
-  if (value is num) return value != 0;
+  if (value is num && value.isFinite) return value != 0;
   if (value is String) {
     final normalized = value.trim().toLowerCase();
     if (normalized == 'true' || normalized == '1') return true;

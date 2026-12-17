@@ -24,4 +24,10 @@ void main() {
     expect(asBoolField(json, 'd', fallback: true), isFalse);
     expect(asBoolField(json, 'e', fallback: true), isTrue);
   });
+
+  test('asBoolField falls back for non-finite numbers', () {
+    final json = {'nan': double.nan, 'inf': double.infinity};
+    expect(asBoolField(json, 'nan', fallback: false), isFalse);
+    expect(asBoolField(json, 'inf', fallback: true), isTrue);
+  });
 }
