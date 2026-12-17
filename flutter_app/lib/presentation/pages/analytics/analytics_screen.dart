@@ -961,58 +961,66 @@ class _ConversionMetric {
 class _AnalyticsShimmer extends StatelessWidget {
   const _AnalyticsShimmer();
 
-  Widget _box(double height, [double? width, bool circle = false]) {
-    return Shimmer.fromColors(
-      baseColor: Colors.grey.shade300,
-      highlightColor: Colors.grey.shade100,
-      child: Container(
-        height: height,
-        width: width,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: circle ? BoxShape.circle : BoxShape.rectangle,
-          borderRadius: circle ? null : BorderRadius.circular(4),
-        ),
+  Widget _box(
+    BuildContext context,
+    double height, [
+    double? width,
+    bool circle = false,
+  ]) {
+    return Container(
+      height: height,
+      width: width,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        shape: circle ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: circle ? null : BorderRadius.circular(4),
       ),
     );
   }
 
-  Widget _row(double height) {
+  Widget _row(BuildContext context, double height) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: _box(height, double.infinity),
+      child: _box(context, height, double.infinity),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _box(24, 200),
-            _box(14, 80),
-          ],
-        ),
-        const SizedBox(height: 32),
-        Center(child: _box(160, 160, true)),
-        const SizedBox(height: 28),
-        _box(140, double.infinity),
-        const SizedBox(height: 28),
-        _box(20, 140),
-        const SizedBox(height: 12),
-        ...List.generate(4, (_) => _row(52)),
-        const SizedBox(height: 28),
-        _box(20, 140),
-        const SizedBox(height: 12),
-        ...List.generate(3, (_) => _row(68)),
-        const SizedBox(height: 28),
-        _box(20, 120),
-        const SizedBox(height: 12),
-        _box(200, double.infinity),
-      ],
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Shimmer.fromColors(
+      baseColor: isDark ? AppColors.shimmerBaseDark : AppColors.shimmerBase,
+      highlightColor: isDark
+          ? AppColors.shimmerHighlightDark
+          : AppColors.shimmerHighlight,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _box(context, 24, 200),
+              _box(context, 14, 80),
+            ],
+          ),
+          const SizedBox(height: 32),
+          Center(child: _box(context, 160, 160, true)),
+          const SizedBox(height: 28),
+          _box(context, 140, double.infinity),
+          const SizedBox(height: 28),
+          _box(context, 20, 140),
+          const SizedBox(height: 12),
+          ...List.generate(4, (_) => _row(context, 52)),
+          const SizedBox(height: 28),
+          _box(context, 20, 140),
+          const SizedBox(height: 12),
+          ...List.generate(3, (_) => _row(context, 68)),
+          const SizedBox(height: 28),
+          _box(context, 20, 120),
+          const SizedBox(height: 12),
+          _box(context, 200, double.infinity),
+        ],
+      ),
     );
   }
 }
