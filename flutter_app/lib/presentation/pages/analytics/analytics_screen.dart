@@ -80,9 +80,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           Container(
             padding: const EdgeInsets.all(28),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.divider),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
             child: Column(
               children: [
@@ -110,7 +110,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   'Track your applications, interview invites, and offers to unlock conversion funnels, response rate analytics, and weekly activity charts.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.6),
                         height: 1.4,
                       ),
                 ),
@@ -201,6 +204,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   Widget _buildHeader(PipelineAnalytics analytics) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -212,14 +216,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 'My Application Pipeline',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppColors.primaryDark,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
               ),
               const SizedBox(height: 6),
               Text(
                 'Tracking ${analytics.totalApplications} total applications across the board',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: onSurface.withValues(alpha: 0.6),
                     ),
               ),
             ],
@@ -228,7 +232,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         Text(
           '${analytics.averageDaysInPipeline.toStringAsFixed(1)} days avg',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.textSecondary,
+                color: onSurface.withValues(alpha: 0.6),
               ),
         ),
       ],
@@ -289,6 +293,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     Color? textColor,
   }) {
     final valueColor = textColor ?? color;
+    final theme = Theme.of(context);
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(12),
@@ -310,7 +315,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             const SizedBox(height: 6),
             Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: valueColor)),
             const SizedBox(height: 2),
-            Text(caption, style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+            Text(
+              caption,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              ),
+            ),
           ],
         ),
       ),
