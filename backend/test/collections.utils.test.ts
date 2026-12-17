@@ -58,4 +58,22 @@ describe("Collections indexBy helper", () => {
     assert.equal(indexed.a.value, 1);
     assert.equal(indexed.b.value, 2);
   });
+
+  it("treats prototype-like keys as own entries", async () => {
+    const { indexBy } = await import("../src/utils/collections");
+    const indexed = indexBy(
+      [
+        { id: "__proto__", value: 1 },
+        { id: "constructor", value: 2 },
+        { id: "toString", value: 3 },
+      ],
+      (item) => item.id,
+    );
+    assert.equal(Object.prototype.hasOwnProperty.call(indexed, "__proto__"), true);
+    const entries = indexed as Record<string, { value: number }>;
+    assert.equal(entries["__proto__"].value, 1);
+    assert.equal(entries["constructor"].value, 2);
+    assert.equal(entries["toString"].value, 3);
+    assert.equal(Object.getPrototypeOf(indexed), Object.prototype);
+  });
 });

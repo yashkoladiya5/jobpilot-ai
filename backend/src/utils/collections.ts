@@ -203,7 +203,9 @@ export const indexBy = <T>(
   const result: Record<string, T> = {};
   for (const item of items) {
     const key = keyFn(item);
-    if (!(key in result)) result[key] = item;
+    if (!Object.prototype.hasOwnProperty.call(result, key)) {
+      setOwn(result, key, item);
+    }
   }
   return result;
 };
