@@ -69,7 +69,9 @@ export const userCacheKey = (userId: string | null | undefined): string | null =
 /** Collapses a full name into a safe display value, falling back to email. */
 export const displayNameFor = (name: string | null, email: string): string => {
   const sanitize = (value: string | undefined): string =>
-    (value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 80);
+    Array.from((value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim())
+      .slice(0, 80)
+      .join("");
   const trimmed = sanitize(name ?? undefined);
   if (trimmed) return trimmed;
   const local = sanitize(email.split("@")[0]);

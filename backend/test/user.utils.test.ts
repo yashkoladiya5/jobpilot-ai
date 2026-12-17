@@ -23,6 +23,12 @@ describe("User utility helpers", () => {
     assert.equal(displayNameFor(null, "@"), "JobPilot user");
   });
 
+  it("displayNameFor truncates by code point without splitting surrogate pairs", () => {
+    const display = displayNameFor("😀".repeat(90), "ada@example.com");
+    assert.equal(Array.from(display).length, 80);
+    assert.equal(display, "😀".repeat(80));
+  });
+
   it("userCacheKey trims ids and ignores blanks", () => {
     assert.equal(userCacheKey("  user-1  "), "user:user-1");
     assert.equal(userCacheKey("   "), null);
