@@ -175,10 +175,10 @@ export const parseOptionalStringParam = (value: unknown, maxLength = 200): strin
   return chars.length <= max ? trimmed : chars.slice(0, max).join("");
 };
 
-/** Strips CR/LF/NUL so untrusted values cannot inject extra HTTP headers. */
+/** Strips control characters so untrusted values cannot inject HTTP headers. */
 export const sanitizeHeaderValue = (value: unknown, fallback = ""): string => {
   if (typeof value !== "string") return fallback;
-  const cleaned = value.replace(/[\r\n\u0000]/g, "").trim();
+  const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, "").trim();
   return cleaned.length > 0 ? cleaned : fallback;
 };
 

@@ -1,6 +1,6 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { requireStringArray } from "../src/utils/request";
+import { requireStringArray, sanitizeHeaderValue } from "../src/utils/request";
 import { ApiError } from "../src/utils/ApiError";
 
 describe("Request Utilities Unit Tests", () => {
@@ -42,5 +42,11 @@ describe("Request enum helper", () => {
     assert.equal(parseQueryEnum(["desc", "asc"], allowed, "asc"), "asc");
     assert.equal(parseQueryEnum("sideways", allowed, "desc"), "desc");
     assert.equal(parseQueryEnum(undefined, allowed, "desc"), "desc");
+  });
+  it("sanitizeHeaderValue strips all control characters", () => {
+    assert.equal(sanitizeHeaderValue("  hello  "), "hello");
+    assert.equal(sanitizeHeaderValue("a\r\nb\u0000c\u0001d\u007fe"), "abcde");
+    assert.equal(sanitizeHeaderValue("\u0000\r\n", "fallback"), "fallback");
+    assert.equal(sanitizeHeaderValue(42, "fallback"), "fallback");
   });
 });
