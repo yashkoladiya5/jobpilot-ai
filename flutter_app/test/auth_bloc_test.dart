@@ -99,7 +99,7 @@ void main() {
     },
     act: (bloc) => bloc.add(const RegisterSubmitted(
       email: 'alex@example.com',
-      password: 'password123',
+      password: 'Password123!',
       name: 'Alex',
     )),
     expect: () => [
