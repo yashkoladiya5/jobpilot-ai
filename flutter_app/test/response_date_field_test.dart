@@ -12,4 +12,11 @@ void main() {
     expect(asDateField(json, 'bad'), isNull);
     expect(asDateField(json, 'missing'), isNull);
   });
+
+  test('asDateField rejects rolled-over and non-ISO dates', () {
+    for (final bad in ['2025-02-30', '2025-13-01', '2025-01-01T25:00:00', '1']) {
+      expect(asDateField({'at': bad}, 'at'), isNull, reason: bad);
+    }
+    expect(asDateField({'at': '2024-02-29'}, 'at'), DateTime.utc(2024, 2, 29));
+  });
 }

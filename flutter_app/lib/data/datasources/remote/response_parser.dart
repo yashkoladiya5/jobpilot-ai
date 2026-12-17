@@ -114,10 +114,39 @@ bool asBoolField(
   return fallback;
 }
 
-/// Reads an ISO-8601 date field, falling back when the value is absent or
-/// unparseable so list rendering never throws on malformed timestamps.
+final RegExp _isoDateParts = RegExp(
+  r'^(\d{4})-(\d{2})-(\d{2})'
+  r'(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?'
+  r'(?:Z|[+-]\d{2}:?\d{2})?)?$',
+);
+
+/// Reads an ISO-8601 date field, falling back when the value is absent,
+/// unparseable, or names an impossible calendar date so list rendering never
+/// throws on malformed timestamps or silently rolls dates into another month.
 DateTime? asDateField(Map<String, dynamic> json, String key) {
   final value = json[key];
   if (value is! String) return null;
-  return DateTime.tryParse(value.trim());
+  final trimmed = value.trim();
+  final parsed = DateTime.tryParse(trimmed);
+  if (parsed == null) return null;
+  final match = _isoDateParts.firstMatch(trimmed);
+  if (match == null) return null;
+  final year = int.parse(match.group(1)!);
+  final month = int.parse(match.group(2)!);
+  final day = int.parse(match.group(3)!);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  final calendar = DateTime.utc(year, month, day);
+  if (calendar.year != year ||
+      calendar.month != month ||
+      calendar.day != day) {
+    return null;
+  }
+  final hour = match.group(4);
+  final minute = match.group(5);
+  final second = match.group(6);
+  if (hour != null && (int.parse(hour) > 23 || int.parse(minute!) > 59)) {
+    return null;
+  }
+  if (second != null && int.parse(second) > 59) return null;
+  return parsed;
 }
