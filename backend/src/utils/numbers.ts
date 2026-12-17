@@ -225,7 +225,9 @@ export const parsePercentage = (value: unknown, fallback = 0): number => {
     return Math.min(100, Math.max(0, value));
   }
   if (typeof value === "string") {
-    const parsed = Number.parseFloat(value.replace(/[%\s]/g, ""));
+    const trimmed = value.trim();
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*%?$/.test(trimmed)) return fallback;
+    const parsed = Number.parseFloat(trimmed);
     if (Number.isFinite(parsed)) return Math.min(100, Math.max(0, parsed));
   }
   return fallback;

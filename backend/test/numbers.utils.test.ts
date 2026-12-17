@@ -55,6 +55,10 @@ describe("Number percentage helper", () => {
     assert.equal(parsePercentage(120), 100);
     assert.equal(parsePercentage(-5), 0);
     assert.equal(parsePercentage("nope", 10), 10);
+    assert.equal(parsePercentage(" 82.5 % ", 0), 82.5);
+    assert.equal(parsePercentage("82%junk", 10), 10);
+    assert.equal(parsePercentage("82 5", 10), 10);
+    assert.equal(parsePercentage("82%%", 10), 10);
   });
   it("toFiniteNumber treats blank strings and non-finite values as absent", () => {
     assert.equal(toFiniteNumber("  ", 7), 7);
