@@ -46,5 +46,13 @@ void main() {
       expect(Validators.maxLength('abc', -1), isNull);
       expect(Validators.minLength('abc', -5), isNull);
     });
+
+    test('counts characters by Unicode code point', () {
+      expect(Validators.maxLength('😀😀', 2), isNull);
+      expect(Validators.maxLength('😀😀', 1), isNotNull);
+      expect(Validators.minLength('😀😀', 2), isNull);
+      expect(Validators.multilineText('😀' * 4, maxLength: 4), isNull);
+      expect(Validators.identifier('😀' * 4, maxLength: 4), isNull);
+    });
   });
 }

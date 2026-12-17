@@ -245,7 +245,7 @@ class Validators {
   static String? minLength(String? value, int min, [String fieldName = 'Field']) {
     if (value == null || value.trim().isEmpty) return null;
     if (min < 0) return null;
-    if (value.trim().length < min) {
+    if (value.trim().runes.length < min) {
       return '$fieldName must be at least $min characters';
     }
     return null;
@@ -253,7 +253,7 @@ class Validators {
 
   static String? maxLength(String? value, int max, [String fieldName = 'Field']) {
     if (value == null || max < 0) return null;
-    if (value.length > max) {
+    if (value.runes.length > max) {
       return '$fieldName must not exceed $max characters';
     }
     return null;
@@ -336,7 +336,7 @@ class Validators {
     if (value == null || value.trim().isEmpty) {
       return 'ID is required';
     }
-    if (value.trim().length > maxLength) {
+    if (value.trim().runes.length > maxLength) {
       return 'ID must not exceed $maxLength characters';
     }
     if (RegExp(r'\s').hasMatch(value.trim())) {
@@ -356,7 +356,7 @@ class Validators {
     if (RegExp(r'[\u0000-\u0008\u000B\u000C\u000E-\u001F]').hasMatch(value)) {
       return '$fieldName contains unsupported characters';
     }
-    if (value.length > maxLength) {
+    if (value.runes.length > maxLength) {
       return '$fieldName must not exceed $maxLength characters';
     }
     return null;
