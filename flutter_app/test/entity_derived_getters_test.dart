@@ -109,6 +109,24 @@ void main() {
       expect(analytics.averageDaysLabel, '4.3 days');
       expect(analytics.successRateLabel, '12.3%');
     });
+
+    test('PipelineAnalytics labels fall back for non-finite values', () {
+      final analytics = PipelineAnalytics(
+        totalApplications: 0,
+        byStatus: const [],
+        conversionRates: ConversionRates(
+          appliedToInterview: 0,
+          interviewToOffer: 0,
+          overallSuccessRate: double.nan,
+        ),
+        averageDaysInPipeline: double.infinity,
+        topCompanies: const [],
+        monthlyTrend: const [],
+      );
+
+      expect(analytics.averageDaysLabel, '0.0 days');
+      expect(analytics.successRateLabel, '0.0%');
+    });
   });
 
   group('CareerInsight and CoverLetter helpers', () {

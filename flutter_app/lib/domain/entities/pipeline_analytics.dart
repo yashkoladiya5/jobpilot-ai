@@ -58,13 +58,20 @@ class PipelineAnalytics {
   /// True when the pipeline has at least one tracked application.
   bool get hasData => totalApplications > 0;
 
-  /// Human-readable average time in pipeline, e.g. "12.4 days".
-  String get averageDaysLabel =>
-      '${averageDaysInPipeline.toStringAsFixed(1)} days';
+  /// Human-readable average time in pipeline, e.g. "12.4 days". Non-finite
+  /// values fall back to 0.0 so labels never render NaN.
+  String get averageDaysLabel {
+    final days = averageDaysInPipeline.isFinite ? averageDaysInPipeline : 0.0;
+    return '${days.toStringAsFixed(1)} days';
+  }
 
-  /// Overall success rate formatted as a percentage string.
-  String get successRateLabel =>
-      '${conversionRates.overallSuccessRate.toStringAsFixed(1)}%';
+  /// Overall success rate formatted as a percentage string. Non-finite values
+  /// fall back to 0.0 so labels never render NaN.
+  String get successRateLabel {
+    final rate = conversionRates.overallSuccessRate;
+    final safe = rate.isFinite ? rate : 0.0;
+    return '${safe.toStringAsFixed(1)}%';
+  }
 
   /// Applications still moving through the pipeline (saved/applied/
   /// interview), excluding terminal stages.
