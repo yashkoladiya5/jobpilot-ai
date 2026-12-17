@@ -1,6 +1,6 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parsePositiveInt, parseIntWithDefault, parsePositiveIntOrThrow, parseBoolean, toFiniteNumber } from "../src/utils/numbers";
+import { parsePositiveInt, parseIntWithDefault, parsePositiveIntOrThrow, parseBoolean, toFiniteNumber, parseCurrency } from "../src/utils/numbers";
 import { ApiError } from "../src/utils/ApiError";
 
 describe("Numbers Utilities Unit Tests", () => {
@@ -67,5 +67,14 @@ describe("Number percentage helper", () => {
     assert.equal(toFiniteNumber(Number.NaN, 7), 7);
     assert.equal(toFiniteNumber(Number.POSITIVE_INFINITY, 7), 7);
     assert.equal(toFiniteNumber(null, 7), 7);
+  });
+  it("parseCurrency handles symbols, signs, and locale separators", () => {
+    assert.equal(parseCurrency("$1,234.56"), 1234.56);
+    assert.equal(parseCurrency("€1.234,56"), 1234.56);
+    assert.equal(parseCurrency("-$1,234.56"), -1234.56);
+    assert.equal(parseCurrency("$-100"), -100);
+    assert.equal(parseCurrency("(42)"), -42);
+    assert.equal(parseCurrency("not money", 5), 5);
+    assert.equal(parseCurrency(Number.NaN, 5), 5);
   });
 });
