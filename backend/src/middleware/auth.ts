@@ -36,7 +36,7 @@ export const authenticate = (
     return next(ApiError.unauthorized("Authentication required: Missing or invalid authorization header format"));
   }
 
-  const token = authHeader.replace(/^bearer\s+/i, "").trim();
+  const token = extractBearerToken(authHeader);
   if (!token) {
     return next(ApiError.unauthorized("Authentication required: Token is missing"));
   }
@@ -66,11 +66,7 @@ export const authenticate = (
 
     // Check if token is nearing expiration (e.g. less than 1 hour left)
     const currentTimestamp = Math.floor(Date.now() / 1000);
-    if (
-      typeof payload.exp === "number" &&
-      Number.isFinite(payload.exp) &&
-      payload.exp - currentTimestamp < 3600
-    ) {
+    if (payload.exp - currentTimestamp < 3600) {
       res.setHeader("X-Token-Expiring-Soon", "true");
     }
 
