@@ -225,6 +225,12 @@ String? _validateUrl(String? value, {String fieldName = 'Job URL'}) {
   if (scheme != 'http' && scheme != 'https') {
     return '$fieldName must start with http:// or https://';
   }
+  if (uri.userInfo.isNotEmpty) {
+    return '$fieldName must not contain credentials';
+  }
+  if (uri.host.isEmpty) {
+    return '$fieldName must be a valid link (e.g. https://example.com/job)';
+  }
   return null;
 }
 
