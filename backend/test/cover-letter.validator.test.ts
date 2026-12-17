@@ -21,6 +21,20 @@ describe("Cover Letter Validators Unit Tests", () => {
     assert.equal(generateCoverLetterSchema.safeParse(validGenerate).success, true);
   });
 
+  it("treats a blank optional jobId as absent", () => {
+    const parsed = generateCoverLetterSchema.safeParse({
+      body: { ...validGenerate.body, jobId: "   " },
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.body.jobId, undefined);
+    }
+    const oversized = generateCoverLetterSchema.safeParse({
+      body: { ...validGenerate.body, jobId: "x".repeat(65) },
+    });
+    assert.equal(oversized.success, false);
+  });
+
   it("normalizes tone case and surrounding whitespace", () => {
     const parsed = generateCoverLetterSchema.safeParse({
       body: {

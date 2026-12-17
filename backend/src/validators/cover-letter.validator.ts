@@ -12,6 +12,9 @@ export const SUPPORTED_COVER_LETTER_TONES = [
   "formal",
 ] as const;
 
+const emptyToUndefined = (value: unknown): unknown =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
 const toneSchema = z
   .string()
   .trim()
@@ -27,7 +30,10 @@ export const generateCoverLetterSchema = z.object({
       .trim()
       .min(1, "jobDescription is required")
       .max(20000, "jobDescription must not exceed 20000 characters"),
-    jobId: z.string().trim().min(1).max(64).optional(),
+    jobId: z.preprocess(
+      emptyToUndefined,
+      z.string().trim().min(1, "jobId must not be empty").max(64, "jobId must not exceed 64 characters").optional(),
+    ),
     tone: toneSchema.optional(),
   }),
 });
