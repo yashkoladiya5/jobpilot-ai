@@ -16,11 +16,34 @@ class GenerateCoverLetterUseCase {
     String? jobId,
     String? tone,
   }) {
+    final id = resumeId.trim();
+    final description = jobDescription.trim();
+    if (id.isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(message: 'Resume id is required')),
+      );
+    }
+    if (description.isEmpty) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'Job description cannot be empty',
+        )),
+      );
+    }
+    if (description.length > 20000) {
+      return Future.value(
+        const Left(Failure.validationFailure(
+          message: 'Job description is too long (20,000 characters max)',
+        )),
+      );
+    }
+    final cleanJobId = jobId?.trim();
+    final cleanTone = tone?.trim();
     return repository.generateCoverLetter(
-      resumeId,
-      jobDescription,
-      jobId: jobId,
-      tone: tone,
+      id,
+      description,
+      jobId: (cleanJobId == null || cleanJobId.isEmpty) ? null : cleanJobId,
+      tone: (cleanTone == null || cleanTone.isEmpty) ? null : cleanTone,
     );
   }
 }
