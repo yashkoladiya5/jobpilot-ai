@@ -28,6 +28,14 @@ void main() {
     expect(analysis.requirementCoverage, closeTo(2 / 3, 0.001));
   });
 
+  test('requirementCoverage matches missing skills case-insensitively', () {
+    final analysis = _analysis(
+      required: ['Dart', 'Flutter', 'SQL'],
+      missing: [' sql '],
+    );
+    expect(analysis.requirementCoverage, closeTo(2 / 3, 0.001));
+  });
+
   test('requirementCoverage is null without required skills', () {
     expect(_analysis().requirementCoverage, isNull);
   });

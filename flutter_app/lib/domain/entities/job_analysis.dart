@@ -75,8 +75,11 @@ class JobAnalysis {
   /// when the posting lists no required skills.
   double? get requirementCoverage {
     if (requiredSkills.isEmpty) return null;
-    final missing = missingSkills.toSet();
-    final covered = requiredSkills.where((s) => !missing.contains(s)).length;
+    final missing =
+        missingSkills.map((skill) => skill.trim().toLowerCase()).toSet();
+    final covered = requiredSkills
+        .where((skill) => !missing.contains(skill.trim().toLowerCase()))
+        .length;
     return (covered / requiredSkills.length).clamp(0.0, 1.0);
   }
 
