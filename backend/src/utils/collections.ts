@@ -189,10 +189,14 @@ export const topBy = <T>(
 ): T[] => {
   const limit = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
   if (limit === 0) return [];
+  // Score each item once instead of re-invoking valueFn on every comparison
+  // (O(n) calls rather than O(n log n)).
   return items
-    .filter((item) => Number.isFinite(valueFn(item)))
-    .sort((a, b) => valueFn(b) - valueFn(a))
-    .slice(0, limit);
+    .map((item) => ({ item, score: valueFn(item) }))
+    .filter((entry) => Number.isFinite(entry.score))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((entry) => entry.item);
 };
 
 /** Indexes items by a string key, keeping the first item for duplicate keys. */
