@@ -39,6 +39,10 @@ class Validators {
   static final RegExp _phoneSeparators = RegExp(r'[\s\-()]');
   static final RegExp _whitespaceRegex = RegExp(r'\s');
   static final RegExp _controlCharsRegex = RegExp(r'[\u0000-\u001F\u007F]');
+  static final RegExp _multilineControlCharsRegex = RegExp(
+    r'[\u0000-\u0008\u000B\u000C\u000E-\u001F]',
+  );
+  static final RegExp _salaryNumberRegex = RegExp(r'\d[\d,]*');
   static final RegExp _isoDateParts = RegExp(
     r'^(\d{4})-(\d{2})-(\d{2})'
     r'(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?'
@@ -351,7 +355,7 @@ class Validators {
     if (value == null || value.trim().isEmpty) return null;
     final trimmed = value.trim();
     if (trimmed.length > 100) return 'Salary range is too long';
-    final numbers = RegExp(r'\d[\d,]*')
+    final numbers = _salaryNumberRegex
         .allMatches(trimmed)
         .map((m) => int.tryParse(m.group(0)!.replaceAll(',', '')) ?? 0)
         .toList();
@@ -373,7 +377,7 @@ class Validators {
     if (_controlCharsRegex.hasMatch(value.trim())) {
       return 'ID contains unsupported characters';
     }
-    if (RegExp(r'\s').hasMatch(value.trim())) {
+    if (_whitespaceRegex.hasMatch(value.trim())) {
       return 'ID must not contain spaces';
     }
     return null;
@@ -387,7 +391,7 @@ class Validators {
     String fieldName = 'Text',
   }) {
     if (value == null || value.trim().isEmpty) return null;
-    if (RegExp(r'[\u0000-\u0008\u000B\u000C\u000E-\u001F]').hasMatch(value)) {
+    if (_multilineControlCharsRegex.hasMatch(value)) {
       return '$fieldName contains unsupported characters';
     }
     if (value.runes.length > maxLength) {
