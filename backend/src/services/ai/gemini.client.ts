@@ -49,11 +49,16 @@ export const isTransientGeminiError = (message: string): boolean => {
 export const toRawResponseJson = (rawResponse?: string): { text: string } | undefined =>
   rawResponse ? { text: rawResponse } : undefined;
 
-/** Truncates oversized prompts so long free-text inputs stay economical. */
-const truncatePrompt = (prompt: string, maxChars = 120_000): string =>
-  prompt.length > maxChars
-    ? `${prompt.slice(0, maxChars)}\n\n[Input truncated due to length]`
-    : prompt;
+/**
+ * Truncates oversized prompts so long free-text inputs stay economical. The
+ * limit is applied in code points so an emoji or astral character at the cut
+ * point is never split into a lone surrogate.
+ */
+const truncatePrompt = (prompt: string, maxChars = 120_000): string => {
+  const chars = Array.from(prompt);
+  if (chars.length <= maxChars) return prompt;
+  return `${chars.slice(0, maxChars).join("")}\n\n[Input truncated due to length]`;
+};
 
 export async function generateStructuredResponse<T>(
   prompt: string,
