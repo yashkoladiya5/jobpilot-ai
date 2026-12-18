@@ -1256,7 +1256,7 @@ export class DashboardService {
     // It considers recent applications (velocity) and active interviews (progress).
 
     const now = new Date();
-    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * MS_PER_DAY);
 
     const activeInterviews = await prisma.jobApplication.count({
       where: {
@@ -1413,7 +1413,7 @@ export class DashboardService {
   async suggestUrgentAction(userId: string) {
     // Check if there are any upcoming interviews within the next 48 hours
     const now = new Date();
-    const twoDaysFromNow = new Date(now.getTime() + (48 * 60 * 60 * 1000));
+    const twoDaysFromNow = new Date(now.getTime() + 2 * MS_PER_DAY);
 
     const upcomingInterviews = await prisma.jobApplication.findMany({
       where: {
