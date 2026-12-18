@@ -2,6 +2,9 @@ import { Request, Response, NextFunction } from "express";
 import { logger } from "./logger";
 import { ApiError } from "./ApiError";
 
+/** Handler duration (ms) above which a request is logged as slow. */
+const SLOW_REQUEST_THRESHOLD_MS = 2000;
+
 /**
  * Wraps asynchronous Express middleware and route handlers to catch promise
  * rejections and forward them to the global error handler via next().
@@ -23,7 +26,7 @@ export const asyncHandler =
       .then(() => {
         // Surface slow handlers so latency regressions are visible in logs.
         const elapsedMs = Date.now() - startedAt;
-        if (elapsedMs > 2000) {
+        if (elapsedMs > SLOW_REQUEST_THRESHOLD_MS) {
           logger.warn(`[AsyncHandler] Slow request ${req.method} ${req.originalUrl} took ${elapsedMs}ms`);
         }
       })
