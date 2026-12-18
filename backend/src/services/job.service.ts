@@ -441,12 +441,12 @@ export class JobService {
     const now = new Date().getTime();
 
     for (const app of applications) {
-      const daysAgo = Math.floor((now - app.createdAt.getTime()) / MS_PER_DAY);
-      
-      if (daysAgo < 7) weeklyVelocity[3]++;
-      else if (daysAgo < 14) weeklyVelocity[2]++;
-      else if (daysAgo < 21) weeklyVelocity[1]++;
-      else if (daysAgo < 28) weeklyVelocity[0]++;
+      const applicationAgeInDays = Math.floor((now - app.createdAt.getTime()) / MS_PER_DAY);
+
+      if (applicationAgeInDays < 7) weeklyVelocity[3]++;
+      else if (applicationAgeInDays < 14) weeklyVelocity[2]++;
+      else if (applicationAgeInDays < 21) weeklyVelocity[1]++;
+      else if (applicationAgeInDays < 28) weeklyVelocity[0]++;
     }
 
     const currentPace = weeklyVelocity[3];
