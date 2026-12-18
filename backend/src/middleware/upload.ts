@@ -5,6 +5,7 @@ import { v4 as uuidv4 } from "uuid";
 import { config } from "../config";
 import { ApiError } from "../utils/ApiError";
 import { logger } from "../utils/logger";
+import { RESUME_MIME_EXTENSION_MAP } from "../utils/mime";
 
 // The upload destination must exist before multer writes the first file;
 // a missing directory would otherwise surface as an unhandled runtime error.
@@ -28,16 +29,13 @@ const storage = multer.diskStorage({
 });
 
 /**
- * Allowed MIME/extension pairs. Checking each list independently would let a
- * file named `malware.doc` with a spoofed `application/pdf` MIME type through;
- * downstream readers key off the extension, so the pair must agree.
+ * Allowed MIME/extension pairs, shared with the resume metadata validator.
+ * Checking each list independently would let a file named `malware.doc` with
+ * a spoofed `application/pdf` MIME type through; downstream readers key off
+ * the extension, so the pair must agree.
  */
-const ALLOWED_TYPES: Readonly<Record<string, readonly string[]>> = {
-  "application/pdf": [".pdf"],
-  "application/msword": [".doc"],
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
-  "text/plain": [".txt"],
-};
+const ALLOWED_TYPES: Readonly<Record<string, readonly string[]>> =
+  RESUME_MIME_EXTENSION_MAP;
 
 const fileFilter = (
   _req: Express.Request,

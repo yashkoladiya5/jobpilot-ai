@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { config } from "../config";
 import { ID_PATTERN, hasControlChars } from "./shared";
+import {
+  RESUME_MIME_ALLOWLIST,
+  RESUME_MIME_EXTENSION_MAP as MIME_EXTENSION_MAP,
+} from "../utils/mime";
 
 /**
  * Zod schemas for resume endpoints that mutate files, share links, or pass
@@ -25,22 +29,6 @@ const resumeName = z
     (value) => !hasControlChars(value) && !PATH_SEPARATORS.test(value),
     "Name must not contain path separators or control characters",
   );
-
-export const RESUME_MIME_ALLOWLIST = [
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "text/plain",
-] as const;
-
-const MIME_EXTENSION_MAP: Readonly<
-  Record<(typeof RESUME_MIME_ALLOWLIST)[number], readonly string[]>
-> = {
-  "application/pdf": [".pdf"],
-  "application/msword": [".doc"],
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
-  "text/plain": [".txt"],
-};
 
 const RESUME_EXTENSIONS = new Set(Object.values(MIME_EXTENSION_MAP).flat());
 
