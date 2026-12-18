@@ -37,9 +37,11 @@ export async function requireOwnedResume<T extends Prisma.ResumeInclude>(
  * the findFirst + null-check boilerplate. A blank id is absent.
  */
 export async function resumeExistsForUser(userId: string, resumeId: string): Promise<boolean> {
-  if (!userId?.trim() || !resumeId?.trim()) return false;
+  const cleanUserId = userId?.trim();
+  const cleanResumeId = resumeId?.trim();
+  if (!cleanUserId || !cleanResumeId) return false;
   const resume = await prisma.resume.findFirst({
-    where: { id: resumeId, userId },
+    where: { id: cleanResumeId, userId: cleanUserId },
     select: { id: true },
   });
   return resume !== null;
@@ -47,24 +49,27 @@ export async function resumeExistsForUser(userId: string, resumeId: string): Pro
 
 /** The user's primary resume, or null when none is marked primary. */
 export async function findPrimaryResumeForUser(userId: string): Promise<Resume | null> {
-  if (!userId?.trim()) return null;
+  const cleanUserId = userId?.trim();
+  if (!cleanUserId) return null;
   return prisma.resume.findFirst({
-    where: { userId, isPrimary: true },
+    where: { userId: cleanUserId, isPrimary: true },
     orderBy: { createdAt: "desc" },
   });
 }
 
 /** Counts the user's uploaded resumes, 0 for blank ids. */
 export async function countResumesForUser(userId: string): Promise<number> {
-  if (!userId?.trim()) return 0;
-  return prisma.resume.count({ where: { userId } });
+  const cleanUserId = userId?.trim();
+  if (!cleanUserId) return 0;
+  return prisma.resume.count({ where: { userId: cleanUserId } });
 }
 
 /** True when the user already has at least one resume uploaded. */
 export async function hasAnyResume(userId: string): Promise<boolean> {
-  if (!userId?.trim()) return false;
+  const cleanUserId = userId?.trim();
+  if (!cleanUserId) return false;
   const resume = await prisma.resume.findFirst({
-    where: { userId },
+    where: { userId: cleanUserId },
     select: { id: true },
   });
   return resume !== null;
@@ -76,9 +81,10 @@ export async function hasAnyResume(userId: string): Promise<boolean> {
  * to pick one every time.
  */
 export async function findLatestResumeForUser(userId: string): Promise<Resume | null> {
-  if (!userId?.trim()) return null;
+  const cleanUserId = userId?.trim();
+  if (!cleanUserId) return null;
   return prisma.resume.findFirst({
-    where: { userId },
+    where: { userId: cleanUserId },
     orderBy: { createdAt: "desc" },
   });
 }
