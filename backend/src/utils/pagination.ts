@@ -28,10 +28,14 @@ export const pageWindow = (
     Number.isFinite(limit) && limit >= 1
       ? Math.min(safeMax, Math.floor(limit))
       : Math.min(safeMax, 20);
+  // A huge page number overflows `(page - 1) * limit` to Infinity, which
+  // Prisma rejects; clamp to the largest safe offset so the query still
+  // returns an empty page instead of failing with a 500.
+  const skip = Math.min((safePage - 1) * safeLimit, Number.MAX_SAFE_INTEGER);
   return {
     page: safePage,
     limit: safeLimit,
-    skip: (safePage - 1) * safeLimit,
+    skip,
     take: safeLimit,
   };
 };
