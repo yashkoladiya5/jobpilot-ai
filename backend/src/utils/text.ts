@@ -85,7 +85,7 @@ export const truncateWords = (text: string, maxWords: number, suffix = "…"): s
   if (max === 0) return "";
 
   const words = text.split(/\s+/).filter(Boolean);
-  if (words.length <= max) return words.join(" ");
+  if (words.length <= max) return text;
   return `${words.slice(0, max).join(" ")}${suffix}`;
 };
 
