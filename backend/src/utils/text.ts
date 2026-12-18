@@ -158,6 +158,17 @@ export const toTitleCase = (text: string): string => {
     .join(" ");
 };
 
+/** Decodes a numeric character reference, leaving out-of-range codes intact. */
+const decodeNumericEntity = (match: string, decimal: string, hex?: string): string => {
+  const parsed = Number.parseInt(hex ?? decimal, hex ? 16 : 10);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 0x10ffff) return match;
+  try {
+    return String.fromCodePoint(parsed);
+  } catch {
+    return match;
+  }
+};
+
 /** Removes HTML tags and common entities so AI prompts receive plain text. */
 export const stripHtml = (text: string): string =>
   text
@@ -171,6 +182,12 @@ export const stripHtml = (text: string): string =>
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (match, hex: string) =>
+      decodeNumericEntity(match, "", hex)
+    )
+    .replace(/&#(\d+);/g, (match, decimal: string) =>
+      decodeNumericEntity(match, decimal)
+    )
     .replace(/\s+/g, " ")
     .trim();
 

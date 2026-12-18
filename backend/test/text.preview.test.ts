@@ -34,6 +34,13 @@ describe("Text preview and HTML helpers", () => {
     assert.equal(stripHtml("a&nbsp;&nbsp;b"), "a b");
   });
 
+  it("stripHtml decodes numeric character references", () => {
+    assert.equal(stripHtml("It&#8217;s a great role"), "It’s a great role");
+    assert.equal(stripHtml("&#x2014; dash"), "— dash");
+    assert.equal(stripHtml("&#xZZ;"), "&#xZZ;");
+    assert.equal(stripHtml("&#999999999;"), "&#999999999;");
+  });
+
   it("containsAnyTerm is case-insensitive and ignores blank terms", () => {
     assert.equal(containsAnyTerm("Senior TypeScript Developer", ["python", "typescript"]), true);
     assert.equal(containsAnyTerm("Senior TypeScript Developer", ["python", "go"]), false);
