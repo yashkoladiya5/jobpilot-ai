@@ -1128,7 +1128,7 @@ export class DashboardService {
 
     const recentRejections = jobs.filter(j => 
       j.status === ApplicationStatus.REJECTED && 
-      (new Date().getTime() - j.createdAt.getTime()) / MS_PER_DAY < 7
+      (Date.now() - j.createdAt.getTime()) / MS_PER_DAY < 7
     ).length;
 
     let healthStatus = "Good";

@@ -689,7 +689,7 @@ export class AnalyticsService {
       };
     }
 
-    const now = new Date().getTime();
+    const now = Date.now();
     const ghostedApplications = [];
 
     for (const app of applications) {
@@ -1228,7 +1228,7 @@ export class AnalyticsService {
 
     // Decay probability if no recent updates
     const recentActivity = applications.some(a => {
-      const daysSinceUpdate = (new Date().getTime() - a.updatedAt.getTime()) / MS_PER_DAY;
+      const daysSinceUpdate = (Date.now() - a.updatedAt.getTime()) / MS_PER_DAY;
       return daysSinceUpdate < 7;
     });
 

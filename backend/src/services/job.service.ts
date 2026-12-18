@@ -334,7 +334,7 @@ export class JobService {
       companyName: job.companyName,
       role: job.role,
       status: job.status,
-      daysSinceLastUpdate: Math.floor((new Date().getTime() - job.updatedAt.getTime()) / MS_PER_DAY),
+      daysSinceLastUpdate: Math.floor((Date.now() - job.updatedAt.getTime()) / MS_PER_DAY),
       suggestedAction: job.status === "APPLIED" 
         ? "Send a polite follow-up email to the recruiter."
         : "Check in on your interview feedback."
@@ -381,7 +381,7 @@ export class JobService {
       priority: string;
       message: string;
     }[] = [];
-    const now = new Date().getTime();
+    const now = Date.now();
 
     const pushItem = (
       job: (typeof jobs)[number],
@@ -441,7 +441,7 @@ export class JobService {
     });
 
     const weeklyVelocity = [0, 0, 0, 0]; // Week 1 (oldest), Week 2, Week 3, Week 4 (current)
-    const now = new Date().getTime();
+    const now = Date.now();
 
     for (const app of applications) {
       const applicationAgeInDays = Math.floor((now - app.createdAt.getTime()) / MS_PER_DAY);
@@ -1276,7 +1276,7 @@ ${userName}`;
     }
 
     const lastInteractionDate = job.updatedAt ?? job.createdAt;
-    const daysSinceLastInteraction = (new Date().getTime() - lastInteractionDate.getTime()) / MS_PER_DAY;
+    const daysSinceLastInteraction = (Date.now() - lastInteractionDate.getTime()) / MS_PER_DAY;
 
     let urgencyLevel = "Low";
     let recommendedAction = "Wait for a response.";
@@ -1445,7 +1445,7 @@ ${userName}`;
 
     if (hasDuplicate) {
       const recentApp = duplicateApplications[0];
-      const daysSince = Math.floor((new Date().getTime() - recentApp.createdAt.getTime()) / MS_PER_DAY);
+      const daysSince = Math.floor((Date.now() - recentApp.createdAt.getTime()) / MS_PER_DAY);
       
       message = `You already applied for ${role} at ${companyName} ${daysSince} days ago (Status: ${recentApp.status}).`;
       warningLevel = daysSince < 30 ? "High" : "Medium";
