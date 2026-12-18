@@ -3,7 +3,7 @@ import { startOfWeek } from "date-fns";
 import prisma from "../config/prisma";
 import { ApiError } from "../utils/ApiError";
 import { countBy } from "../utils/collections";
-import { MS_PER_DAY, dateKey, daysAgo, elapsedDays } from "../utils/dates";
+import { MS_PER_DAY, dateKey, daysAgo, elapsedDays, hoursAgo } from "../utils/dates";
 import { clampNumber, randInt } from "../utils/math";
 import { requireUser } from "../utils/user";
 
@@ -307,7 +307,7 @@ export class DashboardService {
         location: "Remote",
         matchScore: 92,
         salary: "$130k - $160k",
-        postedAt: new Date(Date.now() - 1000 * 60 * 60 * 2) // 2 hours ago
+        postedAt: hoursAgo(2) // 2 hours ago
       },
       {
         id: "rec_2",
@@ -325,7 +325,7 @@ export class DashboardService {
         location: "San Francisco, CA",
         matchScore: 85,
         salary: "$150k - $190k",
-        postedAt: new Date(Date.now() - 1000 * 60 * 60 * 48) // 2 days ago
+        postedAt: hoursAgo(48) // 2 days ago
       }
     ];
 
@@ -1230,7 +1230,7 @@ export class DashboardService {
     });
 
     if (recentApplications.length > 0) {
-      const daysSinceApplied = (new Date().getTime() - recentApplications[0].createdAt.getTime()) / (1000 * 3600 * 24);
+      const daysSinceApplied = (Date.now() - recentApplications[0].createdAt.getTime()) / MS_PER_DAY;
       if (daysSinceApplied >= 7) {
         return {
           userId,
@@ -1754,8 +1754,7 @@ export class DashboardService {
   }
 
   async getSearchVelocityBenchmark(userId: string) {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const thirtyDaysAgo = daysAgo(30);
 
     const recentApps = await prisma.jobApplication.findMany({
       where: {
