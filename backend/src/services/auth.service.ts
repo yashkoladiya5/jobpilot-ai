@@ -4,7 +4,7 @@ import { Prisma } from "@prisma/client";
 import prisma from "../config/prisma";
 import { ApiError } from "../utils/ApiError";
 import { clampNumber, randInt } from "../utils/math";
-import { MS_PER_DAY, daysAgo, elapsedDays } from "../utils/dates";
+import { MS_PER_DAY, MS_PER_MINUTE, daysAgo, elapsedDays } from "../utils/dates";
 
 const userSelect = {
   id: true,
@@ -721,7 +721,7 @@ export class AuthService {
 
     // In a real application, we would look up sessions that have a lastActive time
     // older than the threshold and revoke them.
-    const thresholdTime = new Date(Date.now() - idleThresholdMinutes * 60 * 1000);
+    const thresholdTime = new Date(Date.now() - idleThresholdMinutes * MS_PER_MINUTE);
     
     // Mocking the termination process
     const terminatedCount = randInt(0, 2); // 0-2 sessions terminated
@@ -1444,7 +1444,7 @@ export class AuthService {
       {
         id: "password_updated",
         label: "Password Rotated Recently",
-        completed: (Date.now() - user.updatedAt.getTime()) < 90 * 24 * 60 * 60 * 1000,
+        completed: (Date.now() - user.updatedAt.getTime()) < 90 * MS_PER_DAY,
         severity: "medium",
       },
     ];
