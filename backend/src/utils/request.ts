@@ -85,7 +85,10 @@ export const parsePagination = (
   };
   const page = parsePositive(query.page, 1);
   const limit = Math.min(safeMax, parsePositive(query.limit, safeDefault));
-  return { page, limit, offset: (page - 1) * limit };
+  // A huge page number overflows `(page - 1) * limit` to Infinity; clamp to
+  // the largest safe offset so downstream queries fail closed as empty pages.
+  const offset = Math.min((page - 1) * limit, Number.MAX_SAFE_INTEGER);
+  return { page, limit, offset };
 };
 
 /**
