@@ -1399,8 +1399,8 @@ export class AnalyticsService {
 
   async getApplicationVelocityTrend(userId: string) {
     const now = new Date();
-    const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
-    const twentyEightDaysAgo = new Date(now.getTime() - 28 * 24 * 60 * 60 * 1000);
+    const fourteenDaysAgo = new Date(now.getTime() - 14 * MS_PER_DAY);
+    const twentyEightDaysAgo = new Date(now.getTime() - 28 * MS_PER_DAY);
 
     const recentPeriodApps = await prisma.jobApplication.count({
       where: {
@@ -1446,8 +1446,8 @@ export class AnalyticsService {
 
   async getInterviewSuccessRateTrend(userId: string) {
     const now = new Date();
-    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * MS_PER_DAY);
+    const sixtyDaysAgo = new Date(now.getTime() - 60 * MS_PER_DAY);
 
     // Calculate for recent 30 days
     const recentInterviews = await prisma.jobApplication.count({
@@ -1565,8 +1565,8 @@ export class AnalyticsService {
 
   async getApplicationTrendDirection(userId: string) {
     const now = new Date();
-    const thirtyDaysAgo = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
-    const sixtyDaysAgo = new Date(now.getTime() - (60 * 24 * 60 * 60 * 1000));
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * MS_PER_DAY);
+    const sixtyDaysAgo = new Date(now.getTime() - 60 * MS_PER_DAY);
 
     // Count applications in the last 30 days vs the previous 30 days
     const currentPeriodCount = await prisma.jobApplication.count({
