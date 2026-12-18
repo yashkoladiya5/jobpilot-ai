@@ -838,7 +838,7 @@ export class JobService {
     const jobIds = oldJobs.map(job => job.id);
     
     await prisma.jobApplication.updateMany({
-      where: { id: { in: jobIds } },
+      where: { id: { in: jobIds }, userId },
       data: { status: "WITHDRAWN" } // Using withdrawn as archive status
     });
 
@@ -1414,8 +1414,7 @@ ${userName}`;
     }
 
     // Check for applications to the same company and role within the last 90 days
-    const ninetyDaysAgo = new Date();
-    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+    const ninetyDaysAgo = daysAgo(90);
 
     const duplicateApplications = await prisma.jobApplication.findMany({
       where: {
@@ -1465,8 +1464,7 @@ ${userName}`;
   }
 
   async checkApplicationActivity(userId: string) {
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+    const oneWeekAgo = daysAgo(7);
 
     const recentApplications = await prisma.jobApplication.count({
       where: {
