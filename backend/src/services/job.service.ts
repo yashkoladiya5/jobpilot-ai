@@ -331,7 +331,7 @@ export class JobService {
       companyName: job.companyName,
       role: job.role,
       status: job.status,
-      daysSinceLastUpdate: Math.floor((new Date().getTime() - job.updatedAt.getTime()) / (1000 * 60 * 60 * 24)),
+      daysSinceLastUpdate: Math.floor((new Date().getTime() - job.updatedAt.getTime()) / MS_PER_DAY),
       suggestedAction: job.status === "APPLIED" 
         ? "Send a polite follow-up email to the recruiter."
         : "Check in on your interview feedback."
@@ -397,7 +397,7 @@ export class JobService {
     };
 
     for (const job of jobs) {
-      const daysSinceUpdate = Math.floor((now - job.updatedAt.getTime()) / (1000 * 60 * 60 * 24));
+      const daysSinceUpdate = Math.floor((now - job.updatedAt.getTime()) / MS_PER_DAY);
       
       if (job.status === "APPLIED" && daysSinceUpdate >= 7) {
         pushItem(
@@ -441,7 +441,7 @@ export class JobService {
     const now = new Date().getTime();
 
     for (const app of applications) {
-      const daysAgo = Math.floor((now - app.createdAt.getTime()) / (1000 * 60 * 60 * 24));
+      const daysAgo = Math.floor((now - app.createdAt.getTime()) / MS_PER_DAY);
       
       if (daysAgo < 7) weeklyVelocity[3]++;
       else if (daysAgo < 14) weeklyVelocity[2]++;
@@ -1273,7 +1273,7 @@ ${userName}`;
     }
 
     const lastInteractionDate = job.updatedAt ?? job.createdAt;
-    const daysSinceLastInteraction = (new Date().getTime() - lastInteractionDate.getTime()) / (1000 * 3600 * 24);
+    const daysSinceLastInteraction = (new Date().getTime() - lastInteractionDate.getTime()) / MS_PER_DAY;
 
     let urgencyLevel = "Low";
     let recommendedAction = "Wait for a response.";
@@ -1443,7 +1443,7 @@ ${userName}`;
 
     if (hasDuplicate) {
       const recentApp = duplicateApplications[0];
-      const daysSince = Math.floor((new Date().getTime() - recentApp.createdAt.getTime()) / (1000 * 3600 * 24));
+      const daysSince = Math.floor((new Date().getTime() - recentApp.createdAt.getTime()) / MS_PER_DAY);
       
       message = `You already applied for ${role} at ${companyName} ${daysSince} days ago (Status: ${recentApp.status}).`;
       warningLevel = daysSince < 30 ? "High" : "Medium";
