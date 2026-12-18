@@ -45,11 +45,11 @@ export const passwordSchema = z
   .string()
   .min(8, "Password must be at least 8 characters")
   .max(PASSWORD_MAX, `Password must not exceed ${PASSWORD_MAX} characters`)
-  .refine((value) => value === value.trim(), "Password must not start or end with spaces")
   .regex(/[A-Za-z]/, "Password must contain at least one letter")
   .regex(/[0-9]/, "Password must contain at least one number")
   .regex(/[!@#$%^&*(),.?":{}|<>[\]\\\/~`_+\-=|;]/, "Password must contain at least one special character")
-  .refine((value) => !hasControlChars(value), "Password contains invalid characters");
+  .refine((value) => !hasControlChars(value), "Password contains invalid characters")
+  .refine((value) => value === value.trim(), "Password must not start or end with spaces");
 
 /** Schema for validating user registration payloads. */
 export const registerSchema = z.object({
