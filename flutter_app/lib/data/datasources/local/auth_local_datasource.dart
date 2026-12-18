@@ -62,7 +62,7 @@ class AuthLocalDataSource {
   /// logout cannot leave stale credentials behind.
   Future<void> clearSession() async {
     await deleteToken();
+    await deleteRefreshToken();
     await deleteUserData();
-    await _storage.delete(key: AppConstants.refreshTokenKey);
   }
 }
