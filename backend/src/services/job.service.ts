@@ -43,9 +43,12 @@ export class JobService {
       }
       where.appliedDate = {};
       where.appliedDate.gte = start;
-      // Include the whole end day, not just midnight of it.
+      // Include the whole end day, not just midnight of it. Filter dates parse
+      // as UTC (date-only strings carry no timezone), so the end of day must
+      // be extended in UTC as well — a local setHours would shrink the window
+      // by the server's offset from UTC on non-UTC hosts.
       const end = new Date(endExclusive);
-      end.setHours(23, 59, 59, 999);
+      end.setUTCHours(23, 59, 59, 999);
       where.appliedDate.lte = end;
     }
     if (query?.search) {
