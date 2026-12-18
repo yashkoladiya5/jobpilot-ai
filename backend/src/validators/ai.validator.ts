@@ -1,15 +1,12 @@
 import { z } from "zod";
 import { isValidIsoDateString } from "../utils/dates";
+import { ID_PATTERN, hasControlChars } from "./shared";
 
 /**
  * Zod schemas for AI endpoints. Every field that becomes part of a model
  * prompt or an AI job payload is bounded so a single request cannot exhaust
  * tokens or memory.
  */
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
-const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
-
-const hasControlChars = (value: string): boolean => CONTROL_CHARS.test(value);
 
 const emptyToUndefined = (value: unknown): unknown =>
   typeof value === "string" && value.trim() === "" ? undefined : value;

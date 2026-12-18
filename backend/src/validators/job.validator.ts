@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ApplicationStatus } from "@prisma/client";
+import { ID_PATTERN, hasControlChars } from "./shared";
 
 /**
  * Zod validation schemas for job application endpoints.
@@ -7,14 +8,10 @@ import { ApplicationStatus } from "@prisma/client";
  */
 const jobStatusEnum = z.nativeEnum(ApplicationStatus);
 
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
-const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 const SALARY_PATTERN = /^[\p{L}\p{N}\s$€£¥₹.,+\-/()%]+$/u;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_DATE_TIME_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?$/;
-
-const hasControlChars = (value: string): boolean => CONTROL_CHARS.test(value);
 
 const emptyToUndefined = (value: unknown): unknown =>
   typeof value === "string" && value.trim() === "" ? undefined : value;

@@ -1,16 +1,13 @@
 import { z } from "zod";
 import { config } from "../config";
+import { ID_PATTERN, hasControlChars } from "./shared";
 
 /**
  * Zod schemas for resume endpoints that mutate files, share links, or pass
  * free text into analysis services. Path-like values are whitelisted because
  * several resume operations derive on-disk filenames from user input.
  */
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const PATH_SEPARATORS = /[\\/]/;
-const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
-
-const hasControlChars = (value: string): boolean => CONTROL_CHARS.test(value);
 
 const resumeId = z
   .string()

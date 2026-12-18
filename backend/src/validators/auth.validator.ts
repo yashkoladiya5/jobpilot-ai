@@ -1,16 +1,13 @@
 import { z } from "zod";
+import { ID_PATTERN, hasControlChars } from "./shared";
 
 /**
  * Zod validation schemas for authentication endpoints.
  * Ensures incoming requests conform to required data types and constraints.
  */
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
-const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\s.'’-]*$/u;
 const EMAIL_MAX = 254;
 const PASSWORD_MAX = 128;
-
-const hasControlChars = (value: string): boolean => CONTROL_CHARS.test(value);
 
 const emptyToUndefined = (value: unknown): unknown =>
   typeof value === "string" && value.trim() === "" ? undefined : value;
