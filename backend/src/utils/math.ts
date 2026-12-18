@@ -91,13 +91,32 @@ export const safeDivide = (numerator: number, denominator: number, fallback = 0)
 };
 
 /**
+ * Shifts a number's decimal point by `places` positions using string exponent
+ * arithmetic, which stays exact where `value * 10 ** places` does not:
+ * `1.005 * 100` evaluates to 100.49999999999999, so the naive multiply rounds
+ * 1.005 down to 1 instead of up to 1.01.
+ */
+const shiftDecimal = (value: number, places: number): number => {
+  const [coefficient, exponent] = value.toExponential().split("e");
+  return Number(`${coefficient}e${Number(exponent) + places}`);
+};
+
+/**
  * Rounds to `decimals` decimal places (default 0). Non-finite values and
- * negative decimal counts pass through unchanged.
+ * negative decimal counts pass through unchanged. Negative zero is normalized
+ * to plain zero so rounded metrics never render as "-0".
  */
 export const roundTo = (value: number, decimals = 0): number => {
   if (!Number.isFinite(value) || !Number.isFinite(decimals) || decimals < 0) return value;
-  const factor = 10 ** Math.min(Math.floor(decimals), 20);
-  return Math.round(value * factor) / factor;
+  const places = Math.min(Math.floor(decimals), 20);
+  if (places === 0) {
+    const rounded = Math.round(value);
+    return Object.is(rounded, -0) ? 0 : rounded;
+  }
+  const shifted = shiftDecimal(value, places);
+  if (!Number.isFinite(shifted)) return value;
+  const rounded = shiftDecimal(Math.round(shifted), -places);
+  return Object.is(rounded, -0) ? 0 : rounded;
 };
 
 /** Arithmetic mean of finite values; returns `fallback` for empty input. */
