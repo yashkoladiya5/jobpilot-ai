@@ -53,11 +53,15 @@ export const formatZodIssues = (
   max = MAX_REPORTED_ERRORS,
 ): { errors: ValidationFieldError[]; totalIssues: number } => {
   const flattened = flattenIssues(error.issues);
+  // A NaN or negative cap would either disable the cap entirely (every
+  // comparison with NaN is false) or report no errors at all; fall back to the
+  // default budget instead.
+  const cap = Number.isFinite(max) && max >= 0 ? Math.floor(max) : MAX_REPORTED_ERRORS;
   const seen = new Set<string>();
   const errors: ValidationFieldError[] = [];
 
   for (const issue of flattened) {
-    if (errors.length >= max) break;
+    if (errors.length >= cap) break;
     const { field, location } = formatPath(issue.path);
     const key = `${location ?? ""}|${field}|${issue.message}`;
     if (seen.has(key)) continue;
