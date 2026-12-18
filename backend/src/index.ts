@@ -62,8 +62,8 @@ app.use(cors({
 }));
 
 // Parse incoming JSON payloads with size limits
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: `${config.jsonBodyLimitMb}mb` }));
+app.use(express.urlencoded({ extended: true, limit: `${config.jsonBodyLimitMb}mb` }));
 
 // Liveness probe for containers and load balancers; kept outside the API
 // prefix so it works even when routes fail to mount.
