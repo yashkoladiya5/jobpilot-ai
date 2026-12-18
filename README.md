@@ -34,3 +34,23 @@ npm run dev
 Tests use the Node test runner with `ts-node`; no database is required for the
 unit suites. The API expects a running Postgres instance (see
 `backend/docker-compose.yml`) for `npm run dev`.
+
+#### Backend environment variables
+
+All variables are optional in development; defaults live in
+`backend/src/config/index.ts`.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3000` | HTTP port the API listens on. |
+| `DATABASE_URL` | local Postgres URL | Prisma connection string. |
+| `JWT_SECRET` | built-in dev secret | Token signing key — must be set in production. |
+| `JWT_EXPIRES_IN` | `30d` | Token lifetime (any `jsonwebtoken` duration). |
+| `CORS_ORIGIN` | `*` | Comma-separated list of allowed origins. |
+| `API_PREFIX` | `/api` | Route prefix for all API endpoints. |
+| `UPLOAD_DIR` | `./uploads` | Directory for uploaded resumes. |
+| `MAX_FILE_SIZE` | `5242880` (5 MB) | Per-file upload cap in bytes. |
+| `RESUME_STORAGE_LIMIT_MB` | `50` | Per-user total resume storage cap. |
+| `JSON_BODY_LIMIT_MB` | `10` | JSON/urlencoded request body cap in MB. |
+| `ENABLE_RATE_LIMITING` | `true` | Set to `false` to disable rate limits (tests/benchmarks only). |
+| `ADMIN_USER_IDS` | empty | Comma-separated user ids allowed on `/auth/admin` routes. |
