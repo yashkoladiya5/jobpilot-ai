@@ -1090,12 +1090,13 @@ ${userName}`;
     }
 
     // Mock retrieving salary estimates based on role
+    const roleLower = role.toLowerCase();
     let baseSalary = 100000;
-    if (role.toLowerCase().includes("senior")) {
+    if (roleLower.includes("senior")) {
       baseSalary = 150000;
-    } else if (role.toLowerCase().includes("lead") || role.toLowerCase().includes("manager")) {
+    } else if (roleLower.includes("lead") || roleLower.includes("manager")) {
       baseSalary = 180000;
-    } else if (role.toLowerCase().includes("junior") || role.toLowerCase().includes("entry")) {
+    } else if (roleLower.includes("junior") || roleLower.includes("entry")) {
       baseSalary = 80000;
     }
 
