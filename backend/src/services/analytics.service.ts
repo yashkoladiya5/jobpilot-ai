@@ -1291,8 +1291,7 @@ export class AnalyticsService {
   }
 
   async getApplicationTimelineReport(userId: string) {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const thirtyDaysAgo = daysAgo(30);
 
     const applications = await prisma.jobApplication.findMany({
       where: { 
@@ -1351,8 +1350,7 @@ export class AnalyticsService {
   }
 
   async getWeeklyProductivityScore(userId: string) {
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const sevenDaysAgo = daysAgo(7);
 
     const applications = await prisma.jobApplication.findMany({
       where: {
