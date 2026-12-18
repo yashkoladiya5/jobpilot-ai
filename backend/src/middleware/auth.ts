@@ -7,6 +7,9 @@ export interface AuthenticatedRequest extends Request {
   user: { id: string };
 }
 
+/** Seconds of remaining token lifetime that trigger the expiring-soon header. */
+const TOKEN_EXPIRY_WARNING_SECONDS = 60 * 60;
+
 /**
  * Returns the authenticated user's id from an Express request.
  * Throws a 401 ApiError when the request has no authenticated user, so
@@ -66,7 +69,7 @@ export const authenticate = (
 
     // Check if token is nearing expiration (e.g. less than 1 hour left)
     const currentTimestamp = Math.floor(Date.now() / 1000);
-    if (payload.exp - currentTimestamp < 3600) {
+    if (payload.exp - currentTimestamp < TOKEN_EXPIRY_WARNING_SECONDS) {
       res.setHeader("X-Token-Expiring-Soon", "true");
     }
 
