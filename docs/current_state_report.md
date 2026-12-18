@@ -53,6 +53,20 @@ jobpilot-ai/
 │   │   ├── rateLimiter.ts
 │   │   ├── upload.ts                 # Multer config
 │   │   └── validate.ts               # Zod validation
+│   ├── validators/                   # Zod request schemas per feature
+│   │   ├── shared.ts                 # Shared id/control-char primitives
+│   │   ├── auth.validator.ts
+│   │   ├── job.validator.ts
+│   │   ├── resume.validator.ts
+│   │   ├── ai.validator.ts
+│   │   ├── analytics.validator.ts
+│   │   ├── dashboard.validator.ts
+│   │   └── cover-letter.validator.ts
+│   ├── utils/                        # Shared pure helpers
+│   │   ├── dates.ts / math.ts / numbers.ts / text.ts
+│   │   ├── collections.ts / salary.ts / pagination.ts / request.ts
+│   │   ├── envelope.ts / errorMapping.ts / ApiError.ts / logger.ts
+│   │   └── mime.ts                   # Shared resume MIME/extension allowlist
 │   ├── prisma/
 │   │   ├── schema.prisma             # 10 models + 2 enums
 │   │   ├── seed.ts
