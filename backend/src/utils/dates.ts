@@ -242,11 +242,14 @@ export const businessDaysBetween = (from: Date, to: Date): number => {
   const start = startOfDayUtc(from);
   const end = startOfDayUtc(to);
   if (end < start) return 0;
-  let days = 0;
-  const cursor = new Date(start);
-  while (cursor < end) {
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-    if (!isWeekendUtc(cursor)) days += 1;
+  // Every consecutive 7-day block contains exactly 5 weekdays, so only the
+  // final partial week (at most 6 days) needs to be walked individually.
+  const totalDays = Math.round((end.getTime() - start.getTime()) / MS_PER_DAY);
+  const fullWeeks = Math.floor(totalDays / 7);
+  let days = fullWeeks * 5;
+  for (let offset = fullWeeks * 7 + 1; offset <= totalDays; offset += 1) {
+    const day = new Date(start.getTime() + offset * MS_PER_DAY);
+    if (!isWeekendUtc(day)) days += 1;
   }
   return days;
 };
