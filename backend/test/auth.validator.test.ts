@@ -150,3 +150,21 @@ describe("Auth Utility Validators", () => {
     );
   });
 });
+
+describe("Password whitespace rule", () => {
+  it("registerSchema rejects passwords with leading or trailing spaces", () => {
+    const base = { email: "alex@example.com", name: "Alex Smith" };
+    assert.equal(
+      registerSchema.safeParse({ body: { ...base, password: " Password123!" } }).success,
+      false,
+    );
+    assert.equal(
+      registerSchema.safeParse({ body: { ...base, password: "Password123! " } }).success,
+      false,
+    );
+    assert.equal(
+      registerSchema.safeParse({ body: { ...base, password: "Password123!" } }).success,
+      true,
+    );
+  });
+});
