@@ -113,6 +113,12 @@ jobpilot-ai/
 
 ## 2. API ENDPOINTS COMPLETE LIST
 
+> **Note:** The tables below record the original Phase 1/2 endpoint inventory.
+> The router has since grown: `GET /health`, the `/analytics` group (~50
+> endpoints), the `/ai/cover-letter` group, and expanded auth (passwordless
+> login, email update, account deletion). Treat `backend/src/routes/*.routes.ts`
+> as the source of truth for the current surface.
+
 ### Phase 1 (14 endpoints)
 
 | Method | Path | Auth | Status |
