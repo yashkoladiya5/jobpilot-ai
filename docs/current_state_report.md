@@ -405,6 +405,7 @@ flutter analyze → No issues found! (0 errors, 0 warnings)
 - [x] 5 entity JSON field mismatch bugs fixed
 - [x] MatchingScreen setState() during build fixed
 - [x] build_runner: 22 outputs generated
+- [x] CI pipeline (.github/workflows/ci.yml: flutter analyze + test, backend tsc + test)
 - [x] flutter analyze: 0 errors, 0 warnings
 - [x] tsc --noEmit: 0 errors
 - [x] 16 API endpoint tests verified
@@ -416,7 +417,6 @@ flutter analyze → No issues found! (0 errors, 0 warnings)
 - [ ] PDF/DOCX text extraction (currently text-only resumes)
 - [ ] Offline caching with Hive/SQLite
 - [ ] Push notifications (FCM)
-- [ ] CI/CD pipeline (GitHub Actions)
 - [ ] Sentry error tracking
 - [ ] Dark mode
 
