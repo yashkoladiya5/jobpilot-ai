@@ -88,16 +88,16 @@ jobpilot-ai/
 │       │   ├── theme/                # AppColors + AppTheme (Material 3)
 │       │   └── utils/               # Validators, Debouncer
 │       ├── domain/
-│       │   ├── entities/             # 10 entities (4 Phase 1 + 6 Phase 2 🆕)
-│       │   ├── repositories/         # 5 repository interfaces
-│       │   └── usecases/             # 25 use cases (9 Phase 1 + 16 Phase 2 🆕)
+│       │   ├── entities/             # 12 entities (4 Phase 1 + 8 Phase 2 🆕)
+│       │   ├── repositories/         # 6 repository interfaces
+│       │   └── usecases/             # 33 use cases
 │       ├── data/
 │       │   ├── datasources/          # Remote + Local datasources
 │       │   ├── models/               # API response model
-│       │   └── repositories/         # 5 repository implementations
+│       │   └── repositories/         # 6 repository implementations
 │       ├── presentation/
 │       │   ├── bloc/                 # 11 BLoCs (4 Phase 1 + 7 Phase 2 🆕)
-│       │   ├── pages/                # 18 screens
+│       │   ├── pages/                # 24 screens
 │       │   └── widgets/              # 8 reusable widgets
 │       ├── router/                   # GoRouter + StatefulShellRoute (4 tabs 🆕)
 │       └── assets/
@@ -262,10 +262,10 @@ jobpilot-ai/
 ```
 flutter analyze → No issues found! (0 errors, 0 warnings)
 ```
-- 18 screens analyzed
+- 24 screens analyzed
 - 11 BLoCs analyzed  
-- 10 entities analyzed
-- 5 repository implementations analyzed
+- 12 entities analyzed
+- 6 repository implementations analyzed
 - Router with 4-tab StatefulShellRoute analyzed
 
 ---
