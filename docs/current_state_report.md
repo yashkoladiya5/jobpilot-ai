@@ -176,35 +176,39 @@ jobpilot-ai/
 
 ---
 
-## 4. FLUTTER SCREENS COMPLETE LIST (18 screens)
+## 4. FLUTTER SCREENS COMPLETE LIST (24 screens)
 
-### Phase 1 (7 screens)
+### Phase 1 (10 screens)
 | Screen | Route | Status |
 |--------|-------|--------|
 | SplashScreen | `/splash` | ✅ |
+| OnboardingScreen | `/onboarding` | ✅ |
 | LoginScreen | `/login` | ✅ |
 | RegisterScreen | `/register` | ✅ |
 | DashboardScreen | `/dashboard` | ✅ |
 | JobsListScreen | `/jobs` | ✅ |
 | AddJobScreen | `/jobs/create` | ✅ |
-| EditJobScreen | `/jobs/:id/edit` | ✅ |
 | JobDetailScreen | `/jobs/:id` | ✅ |
+| EditJobScreen | `/jobs/:id/edit` | ✅ |
 | ResumeScreen | `/resumes` | ✅ |
 
-### Phase 2 (11 screens) — 🆕
+### Phase 2 (14 screens) — 🆕
 | Screen | Route | Status |
 |--------|-------|--------|
 | AiHubScreen | `/ai` | ✅ |
-| ResumeAnalysisScreen | `/ai/resume/:id/analysis` | ✅ |
+| ResumeAnalysisScreen | `/ai/resume/:resumeId/analysis` | ✅ |
 | ResumeAnalysesScreen | `/ai/resume/analyses` | ✅ |
 | JobAnalysisScreen | `/ai/job/analyze` | ✅ |
-| JobAnalysisDetailScreen | `/ai/job/analysis/:id` | ✅ |
+| JobAnalysisDetailScreen | `/ai/job/analysis/:analysisId` | ✅ |
 | JobAnalysesScreen | `/ai/job/analyses` | ✅ |
 | MatchingScreen | `/ai/match` | ✅ |
 | InterviewSessionsScreen | `/ai/interview/sessions` | ✅ |
-| InterviewSessionScreen | `/ai/interview/session/:id` | ✅ |
-| InterviewResultScreen | `/ai/interview/result/:id` | ✅ |
+| InterviewSessionScreen | `/ai/interview/session/:sessionId` | ✅ |
+| InterviewResultScreen | `/ai/interview/result/:sessionId` | ✅ |
 | CareerInsightsScreen | `/ai/insights` | ✅ |
+| CoverLetterScreen | `/ai/cover-letter` | ✅ |
+| CoverLettersListScreen | `/ai/cover-letters` | ✅ |
+| AnalyticsScreen | `/ai/pipeline` | ✅ |
 
 ---
 
