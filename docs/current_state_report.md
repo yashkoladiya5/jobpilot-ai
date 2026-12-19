@@ -99,14 +99,11 @@ jobpilot-ai/
 │       ├── router/                   # GoRouter + StatefulShellRoute (4 tabs 🆕)
 │       └── assets/
 │
-├── docker-compose.yml
-├── docs/
-│   ├── phase_1_final_report.md
-│   ├── phase_2_architecture.md       # 🆕
-│   ├── current_state_report.md       # 🆕 (this file)
-│   ├── production_readiness.md
-│   └── gap_analysis.md
-└── README.md
+ ├── docker-compose.yml
+ ├── docs/
+ │   ├── phase_2_architecture.md
+ │   └── current_state_report.md       # 🆕 (this file)
+ └── README.md
 ```
 
 ---
