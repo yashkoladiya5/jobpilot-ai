@@ -237,6 +237,10 @@ jobpilot-ai/
 
 ## 6. TEST RESULTS
 
+### Backend Unit Tests (296/296 passed)
+
+59 test files (73 suites) on the Node test runner cover utils, validators, middleware config, and AI schemas; no database required (`npm test`, ~11s).
+
 ### Backend API Tests (16/16 passed)
 
 | # | Test | Result | Notes |
