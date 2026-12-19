@@ -79,7 +79,7 @@ jobpilot-ai/
 ├── flutter_app/                      # Flutter + Clean Architecture + BLoC
 │   └── lib/
 │       ├── main.dart
-│       ├── app.dart                  # MultiBlocProvider (9 BLoCs)
+│       ├── app.dart                  # MultiBlocProvider (11 BLoCs)
 │       ├── core/
 │       │   ├── constants/            # API endpoints, app constants
 │       │   ├── di/                   # Injectable DI + getIt
@@ -96,7 +96,7 @@ jobpilot-ai/
 │       │   ├── models/               # API response model
 │       │   └── repositories/         # 5 repository implementations
 │       ├── presentation/
-│       │   ├── bloc/                 # 9 BLoCs (4 Phase 1 + 5 Phase 2 🆕)
+│       │   ├── bloc/                 # 11 BLoCs (4 Phase 1 + 7 Phase 2 🆕)
 │       │   ├── pages/                # 18 screens
 │       │   └── widgets/              # 8 reusable widgets
 │       ├── router/                   # GoRouter + StatefulShellRoute (4 tabs 🆕)
@@ -208,7 +208,7 @@ jobpilot-ai/
 
 ---
 
-## 5. BLOCS COMPLETE LIST (9 BLoCs)
+## 5. BLOCS COMPLETE LIST (11 BLoCs)
 
 ### Phase 1 (4 BLoCs)
 | BLoC | Events | Status |
@@ -218,7 +218,7 @@ jobpilot-ai/
 | JobBloc | LoadJobs, LoadDetail, Create, Update, Delete | ✅ |
 | ResumeBloc | LoadResumes, Upload, Delete, SetPrimary | ✅ |
 
-### Phase 2 (5 BLoCs) — 🆕
+### Phase 2 (7 BLoCs) — 🆕
 | BLoC | Events | Status |
 |------|--------|--------|
 | AiResumeBloc | AnalyzeResume, LoadAnalysis, LoadAnalyses, Clear | ✅ |
@@ -226,6 +226,8 @@ jobpilot-ai/
 | AiMatchBloc | MatchResumeJob, LoadResult, Clear | ✅ |
 | InterviewBloc | GenerateQuestions, LoadSessions, LoadSession, SubmitAnswer, CompleteSession, LoadResult, Clear | ✅ |
 | CareerInsightsBloc | LoadInsights, LoadHistory, Refresh | ✅ |
+| AnalyticsBloc | LoadPipelineAnalytics, LoadTimelineData, RefreshAll | ✅ |
+| CoverLetterBloc | GenerateCoverLetter, LoadCoverLetters, LoadCoverLetter | ✅ |
 
 ---
 
@@ -257,7 +259,7 @@ jobpilot-ai/
 flutter analyze → No issues found! (0 errors, 0 warnings)
 ```
 - 18 screens analyzed
-- 9 BLoCs analyzed  
+- 11 BLoCs analyzed  
 - 10 entities analyzed
 - 5 repository implementations analyzed
 - Router with 4-tab StatefulShellRoute analyzed
@@ -391,10 +393,10 @@ flutter analyze → No issues found! (0 errors, 0 warnings)
 - [x] AiRepository interface + implementation
 - [x] AiRemoteDataSource (16 API calls)
 - [x] 16 use cases for all AI operations
-- [x] 5 AI BLoCs with events + states
+- [x] 7 Phase 2 BLoCs with events + states
 - [x] 11 AI screens (AI Hub, Resume Analysis, Job Analysis, Matching, Interview, Insights)
 - [x] GoRouter updated with 4-tab StatefulShellRoute
-- [x] MultiBlocProvider updated (9 BLoCs)
+- [x] MultiBlocProvider updated (11 BLoCs)
 - [x] AI Hub tab in bottom navigation
 - [x] 5 entity JSON field mismatch bugs fixed
 - [x] MatchingScreen setState() during build fixed
