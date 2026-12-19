@@ -328,10 +328,11 @@ flutter analyze → No issues found! (0 errors, 0 warnings)
 | winston | ^3.x | Logging |
 | morgan | ^1.10 | HTTP logging |
 | cors | ^2.8 | CORS |
-| express-rate-limit | ^7.x | Rate limiting |
-| uuid | ^9.x | Unique filenames |
-| @google/generative-ai | ^0.x | 🆕 Gemini AI SDK |
-| date-fns | ^3.x | 🆕 Date utilities |
+| express-rate-limit | ^8.5 | Rate limiting |
+| uuid | ^10 | Unique filenames |
+| dotenv | ^16.4 | Environment loading |
+| @google/generative-ai | ^0.24 | 🆕 Gemini AI SDK |
+| date-fns | ^4.4 | 🆕 Date utilities |
 
 ### Flutter (pubspec.yaml)
 
