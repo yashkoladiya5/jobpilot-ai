@@ -62,11 +62,14 @@ jobpilot-ai/
 │   │   ├── analytics.validator.ts
 │   │   ├── dashboard.validator.ts
 │   │   └── cover-letter.validator.ts
-│   ├── utils/                        # Shared pure helpers
-│   │   ├── dates.ts / math.ts / numbers.ts / text.ts
-│   │   ├── collections.ts / salary.ts / pagination.ts / request.ts
-│   │   ├── envelope.ts / errorMapping.ts / ApiError.ts / logger.ts
-│   │   └── mime.ts                   # Shared resume MIME/extension allowlist
+ │   ├── utils/                        # Shared pure helpers
+ │   │   ├── dates.ts / math.ts / numbers.ts / text.ts
+ │   │   ├── collections.ts / salary.ts / pagination.ts / request.ts
+ │   │   ├── envelope.ts / errorMapping.ts / ApiError.ts / logger.ts
+ │   │   ├── asyncHandler.ts / cache.ts / fs.ts
+ │   │   ├── job.ts / resume.ts / user.ts
+ │   │   └── mime.ts                   # Shared resume MIME/extension allowlist
+ │   ├── test/                         # Node test-runner unit suites (no DB needed)
 │   ├── prisma/
 │   │   ├── schema.prisma             # 10 models + 2 enums
 │   │   ├── seed.ts
