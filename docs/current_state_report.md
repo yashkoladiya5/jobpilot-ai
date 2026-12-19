@@ -427,7 +427,7 @@ flutter analyze → No issues found! (0 errors, 0 warnings)
 1. **GEMINI_API_KEY required for AI features** — Without it, endpoints return failure gracefully; career insights fall back to local computation
 2. **Text-only resume extraction** — PDF/DOCX parsing not implemented; resumes must be plain text for AI analysis to work
 3. **No offline caching** — All data loaded from network; no local fallback
-4. **No tests directory** — Backend has no Jest/Mocha test files; Flutter has no widget tests
+4. **Unit-level coverage only** — Backend ships 59 Node test-runner suites (utils, validators, middleware config) and Flutter ships 102 test files including widget tests; the controller/service layer still has no DB-backed integration tests
 5. **Interview answer scoring** — Uses basic heuristics; full Gemini evaluation would be more accurate
 6. **Docker unavailable on test machine** — PostgreSQL runs natively; Docker setup validated but not used in current dev workflow
 7. **No dark mode** — Only light theme implemented
