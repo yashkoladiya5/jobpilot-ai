@@ -218,7 +218,9 @@ export const formatCompactNumber = (value: number): string => {
   if (absolute >= 1_000) {
     return `${sign}${formatDecimal(absolute / 1_000, 1).replace(/\.0$/, '')}k`;
   }
-  return `${sign}${Math.round(absolute)}`;
+  // A sub-unit negative (e.g. -0.4) rounds to zero; never render "-0".
+  const rounded = Math.round(absolute);
+  return rounded === 0 ? "0" : `${sign}${rounded}`;
 };
 
 /** Parses a percentage string ("82.5%") into a clamped 0–100 number. */

@@ -48,4 +48,11 @@ describe("Utility Hardening Helpers", () => {
     assert.equal(formatCompactNumber(999_950_000), "1B");
     assert.equal(formatCompactNumber(999_949_999), "999.9M");
   });
+
+  it("formatCompactNumber never renders a signed zero for sub-unit negatives", () => {
+    assert.equal(formatCompactNumber(-0.4), "0");
+    assert.equal(formatCompactNumber(-0.6), "-1");
+    assert.equal(formatCompactNumber(-0), "0");
+    assert.equal(formatCompactNumber(0.4), "0");
+  });
 });
