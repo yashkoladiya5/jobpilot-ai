@@ -4,9 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class AppBlocObserver extends BlocObserver {
-  /// Timestamp of the last handled event per bloc, used to surface how long
-  /// each state transition took.
-  final Map<String, DateTime> _lastEventAt = {};
+  /// Timestamp of the last handled event per bloc instance, used to surface
+  /// how long each state transition took. Keyed by identity (Expando) rather
+  /// than runtime type so two instances of the same bloc cannot overwrite each
+  /// other's timings and closed instances are garbage-collected.
+  final Expando<DateTime> _lastEventAt = Expando<DateTime>('lastEventAt');
 
   @override
   void onCreate(BlocBase bloc) {
@@ -17,7 +19,7 @@ class AppBlocObserver extends BlocObserver {
   @override
   void onEvent(Bloc bloc, Object? event) {
     super.onEvent(bloc, event);
-    _lastEventAt[bloc.runtimeType.toString()] = DateTime.now();
+    _lastEventAt[bloc] = DateTime.now();
     // Log only the event type: `toString()` on auth events can include the
     // submitted email/password and must never reach developer logs.
     _log('[BlocObserver] Event: ${bloc.runtimeType} -> ${event.runtimeType}');
@@ -27,7 +29,8 @@ class AppBlocObserver extends BlocObserver {
   void onTransition(Bloc bloc, Transition transition) {
     super.onTransition(bloc, transition);
     final key = bloc.runtimeType.toString();
-    final startedAt = _lastEventAt.remove(key);
+    final startedAt = _lastEventAt[bloc];
+    _lastEventAt[bloc] = null;
     final elapsed = startedAt == null
         ? ''
         : ' (${DateTime.now().difference(startedAt).inMilliseconds}ms)';
@@ -54,6 +57,7 @@ class AppBlocObserver extends BlocObserver {
   @override
   void onClose(BlocBase bloc) {
     super.onClose(bloc);
+    _lastEventAt[bloc] = null;
     _log('[BlocObserver] Disposed: ${bloc.runtimeType}');
   }
 

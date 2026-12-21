@@ -48,6 +48,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  void _showAuthError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
   void _onSubmit() {
     if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
@@ -80,13 +93,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
             },
             authError: (message) {
               if (mounted) setState(() => _isSubmitting = false);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(message),
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
+              _showAuthError(message);
+            },
+            // A silent state reset must re-enable the submit button even
+            // though no error state was emitted.
+            unauthenticated: (_) {
+              if (mounted && _isSubmitting) {
+                setState(() => _isSubmitting = false);
+              }
             },
           );
         },

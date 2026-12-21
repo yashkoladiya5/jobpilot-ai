@@ -289,7 +289,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               HapticFeedback.selectionClick();
               _pageController.animateToPage(
                 index,
-                duration: const Duration(milliseconds: 300),
+                duration: AppTimingConstants.respectingMotion(
+                  context,
+                  const Duration(milliseconds: 300),
+                ),
                 curve: Curves.easeInOut,
               );
             }
@@ -301,7 +304,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               label: 'Go to page ${index + 1} of 3',
               selected: isActive,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
+                duration: AppTimingConstants.respectingMotion(
+                  context,
+                  const Duration(milliseconds: 300),
+                ),
                 margin: const EdgeInsets.symmetric(horizontal: 4),
                 width: isActive ? 24 : 8,
                 height: 8,

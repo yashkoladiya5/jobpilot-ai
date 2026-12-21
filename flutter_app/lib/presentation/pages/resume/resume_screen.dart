@@ -89,8 +89,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
   String? _validateFile(PlatformFile file) {
     final extension = _extensionOf(file.name);
     final mimeType = extension == null ? null : _mimeTypesByExtension[extension];
-    if (mimeType == null ||
-        !AppConstants.allowedResumeMimeTypes.contains(mimeType)) {
+    if (!AppConstants.isAllowedResumeMimeType(mimeType)) {
       final allowed = _mimeTypesByExtension.keys
           .map((value) => value.toUpperCase())
           .join(', ');
@@ -279,6 +278,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
         listener: (context, state) {
           state.maybeWhen(
             uploadSuccess: (resume) {
+              if (_isUploading) setState(() => _isUploading = false);
               _showSnackBar(
                 '${resume.fileName} uploaded successfully',
                 background: AppColors.success,

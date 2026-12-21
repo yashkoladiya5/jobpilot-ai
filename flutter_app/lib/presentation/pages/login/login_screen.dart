@@ -8,6 +8,7 @@ import 'package:jobpilot_ai/presentation/bloc/auth/auth_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/auth/auth_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/auth/auth_state.dart';
 import 'package:jobpilot_ai/presentation/widgets/auth_text_field.dart';
+import 'package:jobpilot_ai/router/auth_guard.dart';
 
 class LoginScreen extends StatefulWidget {
   /// Internal location to return to after a successful sign-in, populated by
@@ -52,19 +53,19 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// Only accept same-app absolute paths so a crafted `from` query cannot
-  /// redirect the user to an external scheme or protocol-relative URL.
-  String get _destination {
-    final target = widget.redirectTo?.trim();
-    if (target == null || target.isEmpty) return AppConstants.dashboardRoute;
-    if (!target.startsWith('/') || target.startsWith('//')) {
-      return AppConstants.dashboardRoute;
-    }
-    if (target == AppConstants.loginRoute ||
-        target.startsWith('${AppConstants.loginRoute}?')) {
-      return AppConstants.dashboardRoute;
-    }
-    return target;
+  String get _destination => AuthGuard.safeRedirect(widget.redirectTo);
+
+  void _showAuthError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   @override
@@ -86,13 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
             },
             authError: (message) {
               if (mounted) setState(() => _isSubmitting = false);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(message),
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
+              _showAuthError(message);
             },
             // A state reset (for example after a silent token failure) must
             // re-enable the button; otherwise the form stays disabled even

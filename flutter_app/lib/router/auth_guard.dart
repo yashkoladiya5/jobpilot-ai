@@ -31,6 +31,30 @@ class AuthGuard {
   /// Collapses duplicate slashes and strips trailing slashes so `/login//`
   /// and `/login/` both normalize to `/login`. Only the path is normalized;
   /// callers that need the query should pass `Uri.path`.
+  /// Sanitizes a post-login destination so a crafted `from` query cannot
+  /// redirect the user to an external scheme, protocol-relative URL, or back
+  /// into the auth/onboarding flow. Returns [fallback] when the target is not
+  /// a safe same-app absolute path.
+  static String safeRedirect(
+    String? target, {
+    String fallback = AppConstants.dashboardRoute,
+  }) {
+    final trimmed = target?.trim();
+    if (trimmed == null || trimmed.isEmpty) return fallback;
+    if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return fallback;
+    if (trimmed.contains('\\') || RegExp(r'[\u0000-\u001f\u007f]').hasMatch(trimmed)) {
+      return fallback;
+    }
+    final path = normalizePath(trimmed.split(RegExp(r'[?#]')).first);
+    if (path == AppConstants.loginRoute ||
+        path == AppConstants.registerRoute ||
+        path == AppConstants.splashRoute ||
+        path == AppConstants.onboardingRoute) {
+      return fallback;
+    }
+    return trimmed;
+  }
+
   static String normalizePath(String location) {
     final trimmed = location.trim();
     if (trimmed.isEmpty) return '/';
