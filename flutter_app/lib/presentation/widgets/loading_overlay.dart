@@ -72,23 +72,28 @@ class LoadingOverlay extends StatelessWidget {
                           onTap: onBarrierTap,
                           child: Container(
                             color: scrimColor,
+                            // Scroll instead of overflowing when the
+                            // overlay appears on a short viewport (landscape
+                            // phone, split screen, or large text scale).
                             child: Center(
-                              child: Card(
-                                elevation: 8,
-                                color: theme.colorScheme.surface,
-                                surfaceTintColor: Colors.transparent,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  side: BorderSide(color: theme.dividerColor),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 28,
-                                    vertical: 24,
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.all(24),
+                                child: Card(
+                                  elevation: 8,
+                                  color: theme.colorScheme.surface,
+                                  surfaceTintColor: Colors.transparent,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    side: BorderSide(color: theme.dividerColor),
                                   ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 28,
+                                      vertical: 24,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
                                       Semantics(
                                         label: 'Loading',
                                         liveRegion: true,
@@ -123,7 +128,8 @@ class LoadingOverlay extends StatelessWidget {
                                           ),
                                         ),
                                       ],
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),

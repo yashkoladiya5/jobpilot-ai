@@ -192,6 +192,7 @@ class EmptyState extends StatelessWidget {
                 SizedBox(height: compact ? 12 : 16),
                 Semantics(
                   header: true,
+                  liveRegion: true,
                   child: Text(
                     message,
                     textAlign: TextAlign.center,

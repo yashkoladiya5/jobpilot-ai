@@ -109,11 +109,16 @@ class StatsCard extends StatelessWidget {
     final semanticLabel = [
       '$label: $number',
       if (subtitle != null && subtitle!.trim().isNotEmpty) subtitle!.trim(),
+      if (tooltipMessage != null && tooltipMessage!.trim().isNotEmpty)
+        tooltipMessage!.trim(),
       if (delta != null) '${deltaPositive ? 'up' : 'down'} $delta',
     ].join(', ');
     return Tooltip(
       message: tooltipMessage ?? label,
       waitDuration: const Duration(milliseconds: 500),
+      // The composed Semantics label below already includes the tooltip copy,
+      // so the tooltip must not add a second announcement.
+      excludeFromSemantics: true,
       child: Semantics(
         container: true,
         label: semanticLabel,

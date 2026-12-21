@@ -7,6 +7,9 @@ class ErrorDisplay extends StatelessWidget {
   final IconData icon;
   final String? title;
   final String? actionLabel;
+
+  /// Icon shown on the primary action; defaults to a retry refresh icon.
+  final IconData? actionIcon;
   final String? secondaryActionLabel;
   final VoidCallback? onSecondaryAction;
   final bool compact;
@@ -18,6 +21,7 @@ class ErrorDisplay extends StatelessWidget {
     this.icon = Icons.error_outline,
     this.title,
     this.actionLabel,
+    this.actionIcon,
     this.secondaryActionLabel,
     this.onSecondaryAction,
     this.compact = false,
@@ -39,6 +43,7 @@ class ErrorDisplay extends StatelessWidget {
       title: 'Session expired',
       message: 'Please log in again to continue.',
       actionLabel: onLogin != null ? 'Log In' : null,
+      actionIcon: Icons.login,
       onRetry: onLogin,
     );
   }
@@ -58,6 +63,7 @@ class ErrorDisplay extends StatelessWidget {
       title: subject != null ? '$subject not found' : 'Not found',
       message: 'The item you are looking for may have been removed.',
       actionLabel: onBack != null ? 'Go Back' : null,
+      actionIcon: Icons.arrow_back,
       onRetry: onBack,
     );
   }
@@ -204,7 +210,7 @@ class ErrorDisplay extends StatelessWidget {
                           minimumSize: const Size(0, 48),
                           padding: const EdgeInsets.symmetric(horizontal: 20),
                         ),
-                        icon: const Icon(Icons.refresh, size: 18),
+                        icon: Icon(actionIcon ?? Icons.refresh, size: 18),
                         label: Text(actionLabel ?? 'Try Again'),
                       ),
                     if (hasSecondary)

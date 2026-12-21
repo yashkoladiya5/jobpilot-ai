@@ -491,9 +491,12 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       widget.onApply(_buildOptions());
                       Navigator.pop(context);
                     },
-                    child: Text(
-                      _applyLabel(activeCount),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _applyLabel(activeCount),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 ),

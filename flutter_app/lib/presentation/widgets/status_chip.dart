@@ -38,6 +38,7 @@ class StatusChip extends StatelessWidget {
       label: 'Application status: ${status.label}. ${status.description}',
       child: Tooltip(
         message: status.description,
+        excludeFromSemantics: true,
         child: Container(
           padding: EdgeInsets.symmetric(
             horizontal: dense ? 8 : 12,
