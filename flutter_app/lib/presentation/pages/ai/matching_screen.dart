@@ -76,20 +76,24 @@ class _MatchingScreenState extends State<MatchingScreen> {
         ClipboardData(text: summary.toString().trimRight()),
       );
       if (!mounted) return;
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Match summary copied to clipboard'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Match summary copied to clipboard'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
     } catch (_) {
       if (!mounted) return;
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Could not copy the match summary'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not copy the match summary'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
     }
   }
 
@@ -129,13 +133,15 @@ class _MatchingScreenState extends State<MatchingScreen> {
               }
               if (matchState is AiMatchError) {
                 // Keep the form on screen so the user's input is not lost.
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(matchState.message),
-                    backgroundColor: theme.colorScheme.error,
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(matchState.message),
+                      backgroundColor: theme.colorScheme.error,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
               }
             },
             builder: (context, matchState) {

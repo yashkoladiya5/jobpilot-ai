@@ -40,11 +40,13 @@ class _AiHubScreenState extends State<AiHubScreen> {
           .timeout(const Duration(seconds: 30));
     } on TimeoutException {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Refresh is taking too long. Please try again.'),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Refresh is taking too long. Please try again.'),
+            ),
+          );
       }
     }
   }

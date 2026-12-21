@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -43,11 +44,18 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       body: RefreshIndicator(
         onRefresh: () async {
           final bloc = context.read<AnalyticsBloc>();
-          // Fire the refresh first, then await its resulting state.
+          // Fire the refresh first, then await its resulting state with a
+          // timeout so the spinner cannot hang if the bloc never settles.
           bloc.add(const RefreshAllAnalytics());
-          await bloc.stream.firstWhere(
-            (s) => s is AnalyticsLoaded || s is AnalyticsError,
-          );
+          try {
+            await bloc.stream
+                .firstWhere(
+                  (s) => s is AnalyticsLoaded || s is AnalyticsError,
+                )
+                .timeout(const Duration(seconds: 30));
+          } on TimeoutException {
+            return;
+          }
         },
         child: BlocBuilder<AnalyticsBloc, AnalyticsState>(
           builder: (context, state) {

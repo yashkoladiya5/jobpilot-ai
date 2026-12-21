@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -40,12 +42,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     context.read<CareerInsightsBloc>().add(const RefreshCareerInsights());
     dashboardBloc.add(const RefreshDashboard());
     try {
-      await dashboardBloc.stream.firstWhere(
-        (state) =>
-            state is DashboardLoaded ||
-            state is DashboardExportSuccess ||
-            state is DashboardError,
-      );
+      await dashboardBloc.stream
+          .firstWhere(
+            (state) =>
+                state is DashboardLoaded ||
+                state is DashboardExportSuccess ||
+                state is DashboardError,
+          )
+          .timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      // Stop the refresh spinner instead of hanging forever if the bloc never
+      // reaches a terminal state.
+      return;
     } on StateError {
       return;
     }
@@ -63,6 +71,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Log Out'),
           ),

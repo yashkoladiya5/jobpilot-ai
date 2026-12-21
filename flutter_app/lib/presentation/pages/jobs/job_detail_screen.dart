@@ -75,7 +75,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           if (!context.mounted) return;
           final isDelete = state.message.toLowerCase().contains('deleted');
           final messenger = ScaffoldMessenger.of(context);
-          messenger.showSnackBar(SnackBar(content: Text(state.message)));
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(state.message)));
           if (isDelete) {
             context.pop();
           } else {
@@ -121,11 +123,23 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     final job = state is JobDetailLoaded ? state.job : _lastLoadedJob;
     if (job == null) return;
     final messenger = ScaffoldMessenger.of(context);
-    await Clipboard.setData(ClipboardData(text: job.headerLabel));
+    try {
+      await Clipboard.setData(ClipboardData(text: job.headerLabel));
+    } catch (_) {
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Could not copy application summary')),
+        );
+      return;
+    }
     if (!mounted) return;
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Copied application summary')),
-    );
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Copied application summary')),
+      );
   }
 
   Future<void> _copyNotes(BuildContext context, String notes) async {
