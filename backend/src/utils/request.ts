@@ -139,7 +139,10 @@ export const parseQueryInt = (
     ? Math.trunc(bounds.max)
     : Number.MAX_SAFE_INTEGER;
   const [min, max] = low <= high ? [low, high] : [high, low];
-  const parsed = parseIntegerLike(value) ?? (Number.isFinite(fallback) ? fallback : 0);
+  // Truncate a fractional fallback so callers never receive a non-integer
+  // result from a helper that promises an integer query value.
+  const parsedFallback = Number.isFinite(fallback) ? Math.trunc(fallback) : 0;
+  const parsed = parseIntegerLike(value) ?? parsedFallback;
   return Math.min(max, Math.max(min, parsed));
 };
 
@@ -178,11 +181,22 @@ export const parseOptionalStringParam = (value: unknown, maxLength = 200): strin
   return chars.length <= max ? trimmed : chars.slice(0, max).join("");
 };
 
-/** Strips control characters so untrusted values cannot inject HTTP headers. */
-export const sanitizeHeaderValue = (value: unknown, fallback = ""): string => {
+/**
+ * Strips control characters so untrusted values cannot inject HTTP headers
+ * and bounds the result to [maxLength] code points to keep oversized client
+ * strings out of downstream response headers.
+ */
+export const sanitizeHeaderValue = (
+  value: unknown,
+  fallback = "",
+  maxLength = 512
+): string => {
   if (typeof value !== "string") return fallback;
   const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, "").trim();
-  return cleaned.length > 0 ? cleaned : fallback;
+  if (cleaned.length === 0) return fallback;
+  const max = Number.isFinite(maxLength) && maxLength > 0 ? Math.floor(maxLength) : 512;
+  const chars = Array.from(cleaned);
+  return chars.length <= max ? cleaned : chars.slice(0, max).join("");
 };
 
 /** True for absolute http(s) URLs without control characters. */

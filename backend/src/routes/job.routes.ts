@@ -57,6 +57,8 @@ import {
 import { authenticate } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import {
+  archiveOldApplicationsSchema,
+  bulkJobIdsSchema,
   bulkUpdateJobStatusSchema,
   createJobSchema,
   updateJobSchema,
@@ -108,9 +110,13 @@ router.patch(
   validate(bulkUpdateJobStatusSchema),
   bulkUpdateStatus
 );
-router.patch("/bulk/archive", bulkArchiveJobs);
-router.patch("/archive/old", archiveOldApplications);
-router.post("/bulk/delete", bulkDeleteJobs);
+router.patch("/bulk/archive", validate(bulkJobIdsSchema), bulkArchiveJobs);
+router.patch(
+  "/archive/old",
+  validate(archiveOldApplicationsSchema),
+  archiveOldApplications
+);
+router.post("/bulk/delete", validate(bulkJobIdsSchema), bulkDeleteJobs);
 router.post("/auto-archive", runAutoArchiving);
 router.post("/check-duplication", checkApplicationDuplication);
 

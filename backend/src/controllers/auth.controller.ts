@@ -4,7 +4,10 @@ import { AuthService } from "../services/auth.service";
 import { generateToken, getUserId } from "../middleware/auth";
 import { ApiError } from "../utils/ApiError";
 import { parsePositiveIntOrThrow } from "../utils/numbers";
-import { applyNoStore } from "../utils/cache";
+import {
+  created as createdResponse,
+  ok as okResponse,
+} from "../utils/response";
 
 const authService = new AuthService();
 
@@ -42,17 +45,15 @@ const requireTrimmedId = (value: unknown, message: string): string => {
   return trimmed;
 };
 
-/** Uniform success envelope: 200 for successful operations. */
-const ok = (res: Response, message: string, data: unknown): void => {
-  applyNoStore(res);
-  res.status(200).json({ success: true, message, data });
-};
+/**
+ * Auth responses contain credentials/tokens and per-user profile data, so
+ * every success envelope opts into `no-store` caching.
+ */
+const ok = (res: Response, message: string, data: unknown): void =>
+  okResponse(res, message, data, { noStore: true });
 
-/** Uniform success envelope: 201 for successful operations. */
-const created = (res: Response, message: string, data: unknown): void => {
-  applyNoStore(res);
-  res.status(201).json({ success: true, message, data });
-};
+const created = (res: Response, message: string, data: unknown): void =>
+  createdResponse(res, message, data, { noStore: true });
 
 
 /**

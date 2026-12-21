@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { errorEnvelope } from "../utils/envelope";
 import authRoutes from "./auth.routes";
 import jobRoutes from "./job.routes";
 import resumeRoutes from "./resume.routes";
@@ -17,6 +18,10 @@ const router = Router();
 router.use((_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
+  // A JSON API never needs to be framed, sniffed, or granted device access.
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   // API payloads are per-user and must never be stored by shared caches.
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Vary", "Authorization");
@@ -50,12 +55,9 @@ router.use("/analytics", analyticsRoutes);
 // Unknown API paths must return a JSON 404 (not an HTML express default) so
 // mobile clients can parse the error envelope consistently.
 router.use((_req, res) => {
-  res.status(404).json({
-    success: false,
-    message: "The requested API endpoint does not exist.",
-    errors: null,
-    data: null,
-  });
+  res.status(404).json(
+    errorEnvelope("The requested API endpoint does not exist."),
+  );
 });
 
 export { router as routes };

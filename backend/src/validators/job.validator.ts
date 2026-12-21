@@ -207,21 +207,45 @@ export const jobListQuerySchema = z.object({
     ),
 });
 
+const jobIdList = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1, "Job ID is required")
+      .max(64, "Job ID is invalid")
+      .regex(ID_PATTERN, "Job ID is invalid"),
+  )
+  .min(1, "At least one job ID is required")
+  .max(200, "At most 200 jobs can be processed at once")
+  .transform((ids) => Array.from(new Set(ids)));
+
 /** Validates the payload of PATCH /jobs/bulk/status. */
 export const bulkUpdateJobStatusSchema = z.object({
   body: z.object({
-    jobIds: z
-      .array(
-        z
-          .string()
-          .trim()
-          .min(1, "Job ID is required")
-          .max(64, "Job ID is invalid")
-          .regex(ID_PATTERN, "Job ID is invalid"),
-      )
-      .min(1, "At least one job ID is required")
-      .max(200, "At most 200 jobs can be updated at once")
-      .transform((ids) => Array.from(new Set(ids))),
+    jobIds: jobIdList,
     status: jobStatusValue,
+  }),
+});
+
+/** Validates bulk archive/delete payloads that carry only a list of ids. */
+export const bulkJobIdsSchema = z.object({
+  body: z.object({
+    jobIds: jobIdList,
+  }),
+});
+
+/** Validates the archive-old-applications window (bounded to ten years). */
+export const archiveOldApplicationsSchema = z.object({
+  body: z.object({
+    olderThanDays: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number()
+        .int("olderThanDays must be a whole number")
+        .min(1, "olderThanDays must be at least 1")
+        .max(3650, "olderThanDays must not exceed 3650")
+        .optional(),
+    ),
   }),
 });

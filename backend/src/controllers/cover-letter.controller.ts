@@ -3,7 +3,10 @@ import { asyncHandler } from "../utils/asyncHandler";
 import { getUserId } from "../middleware/auth";
 import { ApiError } from "../utils/ApiError";
 import { CoverLetterService } from "../services/ai/cover-letter.service";
-import { applyNoStore } from "../utils/cache";
+import {
+  created as createdResponse,
+  ok as okResponse,
+} from "../utils/response";
 
 /**
  * Controller for Cover Letter operations.
@@ -12,19 +15,14 @@ import { applyNoStore } from "../utils/cache";
 const coverLetterService = new CoverLetterService();
 
 /**
- * Uniform success envelope: 200 for successful operations. Cover letters are
- * private per-user content, so every response is marked non-cacheable.
+ * Cover letters are private per-user content, so every success envelope opts
+ * into `no-store` caching.
  */
-const ok = (res: Response, message: string, data: unknown): void => {
-  applyNoStore(res);
-  res.status(200).json({ success: true, message, data });
-};
+const ok = (res: Response, message: string, data: unknown): void =>
+  okResponse(res, message, data, { noStore: true });
 
-/** Uniform success envelope: 201 for successful operations. */
-const created = (res: Response, message: string, data: unknown): void => {
-  applyNoStore(res);
-  res.status(201).json({ success: true, message, data });
-};
+const created = (res: Response, message: string, data: unknown): void =>
+  createdResponse(res, message, data, { noStore: true });
 
 
 /**
@@ -124,11 +122,7 @@ export const adjustTone = asyncHandler(async (req: Request, res: Response) => {
     tone.trim()
   );
 
-  res.status(200).json({
-    success: true,
-    message: `Cover letter tone adjusted to ${tone} successfully`,
-    data: result,
-  });
+  ok(res, `Cover letter tone adjusted to ${tone} successfully`, result);
 });
 
 export const scoreLetterSpecificity = asyncHandler(async (req: Request, res: Response) => {
