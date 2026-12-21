@@ -91,6 +91,20 @@ class AppConstants {
   /// Rounds a byte count up to whole megabytes for user-facing copy.
   static int megabytesFor(int bytes) =>
       bytes <= 0 ? 0 : ((bytes + (1024 * 1024) - 1) ~/ (1024 * 1024));
+
+  /// Human-readable file size used in upload and resume-list copy. Returns
+  /// "0 B" for non-positive counts so negative sizes never render as "-5 KB".
+  static String formatFileSize(int bytes) {
+    if (bytes <= 0) return '0 B';
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    }
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+  }
   static const List<String> allowedResumeMimeTypes = [
     'application/pdf',
     'application/msword',

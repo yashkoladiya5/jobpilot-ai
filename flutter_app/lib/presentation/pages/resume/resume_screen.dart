@@ -544,12 +544,7 @@ class _ResumeScreenState extends State<ResumeScreen> {
       ..showSnackBar(SnackBar(content: Text(message), backgroundColor: background));
   }
 
-  String _formatFileSize(int bytes) {
-    if (bytes <= 0) return '0 B';
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
+  String _formatFileSize(int bytes) => AppConstants.formatFileSize(bytes);
 }
 
 class _ResumeShimmer extends StatelessWidget {

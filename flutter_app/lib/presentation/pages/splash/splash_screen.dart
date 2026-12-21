@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -22,9 +24,14 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _fadeAnimation;
   DateTime? _startedAt;
   bool _navigated = false;
+  Timer? _authTimeout;
 
   /// Minimum time the branded splash stays visible so it does not flash.
   static const _minSplashDuration = Duration(milliseconds: 700);
+
+  /// Upper bound on the session check: a hanging secure-storage or token
+  /// refresh must not trap the user on the splash screen forever.
+  static const _authCheckTimeout = Duration(seconds: 10);
 
   @override
   void initState() {
@@ -40,10 +47,17 @@ class _SplashScreenState extends State<SplashScreen>
     );
     _animController.forward();
     context.read<AuthBloc>().add(const CheckAuthStatus());
+    _authTimeout = Timer(_authCheckTimeout, () {
+      if (_navigated || !mounted) return;
+      // The auth check never resolved; treat the session as unauthenticated
+      // and route onward instead of showing the splash indefinitely.
+      unawaited(_handleUnauthenticated());
+    });
   }
 
   @override
   void dispose() {
+    _authTimeout?.cancel();
     _animController.dispose();
     super.dispose();
   }
@@ -147,6 +161,7 @@ class _SplashScreenState extends State<SplashScreen>
     // splash is still visible); only the first navigation should win.
     if (_navigated) return;
     _navigated = true;
+    _authTimeout?.cancel();
     final startedAt = _startedAt;
     if (startedAt != null) {
       final elapsed = DateTime.now().difference(startedAt);
