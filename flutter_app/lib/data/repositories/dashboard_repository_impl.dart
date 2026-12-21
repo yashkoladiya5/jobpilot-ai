@@ -39,7 +39,11 @@ class DashboardRepositoryImpl implements DashboardRepository {
     }
     final request = _fetchStats();
     _inFlight = request;
-    return request.whenComplete(() => _inFlight = null);
+    return request.whenComplete(() {
+      // A forced refresh may have replaced this request; never clear a newer
+      // in-flight future when an older one settles.
+      if (identical(_inFlight, request)) _inFlight = null;
+    });
   }
 
   Future<Either<Failure, DashboardStats>> _fetchStats() async {
@@ -94,6 +98,9 @@ class DashboardRepositoryImpl implements DashboardRepository {
   void clearCache() {
     _cachedStats = null;
     _lastFetchTime = null;
+    // Drop any in-flight request so a forced refresh starts a fresh fetch
+    // instead of joining a pre-refresh call.
+    _inFlight = null;
   }
 
   /// Whether a cached snapshot is currently available for instant rendering.

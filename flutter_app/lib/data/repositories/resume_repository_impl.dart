@@ -31,7 +31,9 @@ class ResumeRepositoryImpl implements ResumeRepository {
     if (inFlight != null) return inFlight;
     final request = _fetchResumes();
     _inFlightResumes = request;
-    return request.whenComplete(() => _inFlightResumes = null);
+    return request.whenComplete(() {
+      if (identical(_inFlightResumes, request)) _inFlightResumes = null;
+    });
   }
 
   Future<Either<Failure, List<Resume>>> _fetchResumes() {

@@ -69,10 +69,13 @@ extension DashboardAnalyticsEndpoints on DashboardRemoteDataSource {
     required DateTime from,
     required DateTime to,
   }) {
-    final fromIso = Uri.encodeQueryComponent(from.toUtc().toIso8601String());
-    final toIso = Uri.encodeQueryComponent(to.toUtc().toIso8601String());
+    // The backend validator expects `startDate`/`endDate` (ISO-8601); sending
+    // `from`/`to` previously failed validation with a 400 on every call.
+    final startIso = Uri.encodeQueryComponent(from.toUtc().toIso8601String());
+    final endIso = Uri.encodeQueryComponent(to.toUtc().toIso8601String());
     return _getMap(
-      '${ApiConstants.customRangeAnalytics}?from=$fromIso&to=$toIso',
+      '${ApiConstants.customRangeAnalytics}'
+      '?startDate=$startIso&endDate=$endIso',
     );
   }
 

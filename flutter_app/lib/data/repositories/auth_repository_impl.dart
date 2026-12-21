@@ -8,6 +8,7 @@ import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/data/datasources/local/auth_local_datasource.dart';
 import 'package:jobpilot_ai/data/datasources/remote/auth_remote_datasource.dart';
 import 'package:jobpilot_ai/data/models/api_response_model.dart';
+import 'package:jobpilot_ai/data/models/envelope.dart';
 import 'package:jobpilot_ai/domain/entities/user.dart';
 import 'package:jobpilot_ai/domain/repositories/auth_repository.dart';
 
@@ -50,27 +51,50 @@ class AuthRepositoryImpl implements AuthRepository {
 
   /// Extracts the user and token from a login/register response envelope and
   /// persists the session locally before returning the user.
-  Future<Either<Failure, User>> _persistSession(Map<String, dynamic> response) async {
-    final apiResponse = ApiResponseModel<Map<String, dynamic>>.fromJson(
-      response,
-      (data) => data as Map<String, dynamic>,
-    );
-    final data = apiResponse.data;
-    if (data == null) {
-      return const Left(Failure.serverFailure(message: 'No data returned'));
+  Future<Either<Failure, User>> _persistSession(
+    Map<String, dynamic> response,
+  ) async {
+    try {
+      final apiResponse = ApiResponseModel<Map<String, dynamic>>.fromJson(
+        response,
+        parseJsonMap,
+      );
+      if (apiResponse.isFailure) {
+        return Left(
+          envelopeFailure(apiResponse, 'Authentication failed'),
+        );
+      }
+      final data = apiResponse.data;
+      if (data == null) {
+        return const Left(Failure.serverFailure(message: 'No data returned'));
+      }
+      final userJson = data['user'];
+      final token = data['token'];
+      final trimmedToken = token is String ? token.trim() : '';
+      if (userJson is! Map || trimmedToken.isEmpty) {
+        return const Left(Failure.serverFailure(
+          message: 'Malformed authentication response',
+        ));
+      }
+      final user = User.fromJson(Map<String, dynamic>.from(userJson));
+      await _localDataSource.saveToken(trimmedToken);
+      await _localDataSource.saveUserData(jsonEncode(user.toJson()));
+      return Right(user);
+    } on FormatException catch (e) {
+      return Left(
+        Failure.serverFailure(
+          message: 'Invalid authentication response: ${e.message}',
+        ),
+      );
+    } on TypeError {
+      return const Left(
+        Failure.serverFailure(message: 'Malformed authentication response'),
+      );
+    } catch (_) {
+      return const Left(
+        Failure.cacheFailure(message: 'Failed to save session data'),
+      );
     }
-    final userJson = data['user'];
-    final token = data['token'];
-    final trimmedToken = token is String ? token.trim() : '';
-    if (userJson is! Map<String, dynamic> || trimmedToken.isEmpty) {
-      return const Left(Failure.serverFailure(
-        message: 'Malformed authentication response',
-      ));
-    }
-    final user = User.fromJson(userJson);
-    await _localDataSource.saveToken(trimmedToken);
-    await _localDataSource.saveUserData(jsonEncode(user.toJson()));
-    return Right(user);
   }
 
   @override
@@ -79,8 +103,11 @@ class AuthRepositoryImpl implements AuthRepository {
       final response = await _remoteDataSource.getMe();
       final apiResponse = ApiResponseModel<User>.fromJson(
         response,
-        (data) => User.fromJson(data as Map<String, dynamic>),
+        (data) => User.fromJson(parseJsonMap(data)),
       );
+      if (apiResponse.isFailure) {
+        return Left(envelopeFailure(apiResponse, 'Failed to load profile'));
+      }
       final user = apiResponse.data;
       if (user == null) {
         return const Left(Failure.serverFailure(message: 'No user data returned'));
@@ -89,6 +116,16 @@ class AuthRepositoryImpl implements AuthRepository {
       return Right(user);
     } on DioException catch (e) {
       return Left(mapDioError(e, fallbackMessage: 'An unexpected network error occurred'));
+    } on FormatException catch (e) {
+      return Left(
+        Failure.serverFailure(
+          message: 'Invalid profile response: ${e.message}',
+        ),
+      );
+    } on TypeError {
+      return const Left(
+        Failure.serverFailure(message: 'Malformed profile response'),
+      );
     }
   }
 

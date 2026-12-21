@@ -24,7 +24,9 @@ class JobRepositoryImpl implements JobRepository {
     if (inFlight != null) return inFlight;
     final request = _fetchJobs();
     _inFlightJobs = request;
-    return request.whenComplete(() => _inFlightJobs = null);
+    return request.whenComplete(() {
+      if (identical(_inFlightJobs, request)) _inFlightJobs = null;
+    });
   }
 
   Future<Either<Failure, List<JobApplication>>> _fetchJobs() {
