@@ -85,6 +85,24 @@ class ShimmerPlaceholder extends StatelessWidget {
     );
   }
 
+  /// A wrapped grid of card skeletons for dashboards and analytics panels,
+  /// mirroring [card] so real content can swap in without layout jumps.
+  static Widget grid({
+    int count = 4,
+    double width = 160,
+    double height = 96,
+    double spacing = 12,
+  }) {
+    return Wrap(
+      spacing: spacing,
+      runSpacing: spacing,
+      children: [
+        for (var index = 0; index < count; index++)
+          card(width: width, height: height),
+      ],
+    );
+  }
+
   /// A stacked list of card skeletons with a leading avatar and two lines,
   /// used for resume, application, and notification lists.
   static Widget list({

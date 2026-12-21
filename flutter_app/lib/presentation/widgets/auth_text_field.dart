@@ -50,6 +50,10 @@ class AuthTextField extends StatelessWidget {
   /// Optional enforcement policy for [maxLength]; platform default when null.
   final MaxLengthEnforcement? maxLengthEnforcement;
 
+  /// Stable semantics identifier for automation/testing frameworks. When set,
+  /// it is attached to the field so UI drivers can target this exact input.
+  final String? identifier;
+
   const AuthTextField({
     super.key,
     required this.controller,
@@ -87,6 +91,7 @@ class AuthTextField extends StatelessWidget {
     this.semanticsHint,
     this.showCounter = false,
     this.maxLengthEnforcement,
+    this.identifier,
   });
 
   /// Combines an explicit [suffixIcon] with an optional clear button so a
@@ -120,10 +125,15 @@ class AuthTextField extends StatelessWidget {
             builder: (context, value, _) => _buildField(context, value.text.isNotEmpty),
           )
         : _buildField(context, controller.text.isNotEmpty);
-    if (semanticsLabel == null && semanticsHint == null) return field;
+    if (semanticsLabel == null &&
+        semanticsHint == null &&
+        identifier == null) {
+      return field;
+    }
     return Semantics(
       label: semanticsLabel,
       hint: semanticsHint,
+      identifier: identifier,
       child: field,
     );
   }

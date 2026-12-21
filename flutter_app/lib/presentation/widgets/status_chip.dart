@@ -32,6 +32,14 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final config = _getStatusConfig(status, Theme.of(context).brightness);
     final label = dense ? compactLabel ?? status.label : status.label;
+    // Dense chips sit in fixed-width table cells and filter rows; cap the
+    // text scaler so large accessibility settings cannot break the layout.
+    final textScaler = dense
+        ? MediaQuery.textScalerOf(context).clamp(
+            minScaleFactor: 0.9,
+            maxScaleFactor: 1.2,
+          )
+        : MediaQuery.textScalerOf(context);
     return Semantics(
       container: true,
       excludeSemantics: true,
@@ -65,6 +73,7 @@ class StatusChip extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.ellipsis,
+                textScaler: textScaler,
                 style: TextStyle(
                   color: config.textColor,
                   fontSize: dense ? 11 : 12,

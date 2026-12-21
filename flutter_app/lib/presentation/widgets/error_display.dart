@@ -11,6 +11,9 @@ class ErrorDisplay extends StatelessWidget {
   /// Icon shown on the primary action; defaults to a retry refresh icon.
   final IconData? actionIcon;
   final String? secondaryActionLabel;
+
+  /// Icon shown on the secondary action; text-only when null.
+  final IconData? secondaryActionIcon;
   final VoidCallback? onSecondaryAction;
   final bool compact;
 
@@ -23,6 +26,7 @@ class ErrorDisplay extends StatelessWidget {
     this.actionLabel,
     this.actionIcon,
     this.secondaryActionLabel,
+    this.secondaryActionIcon,
     this.onSecondaryAction,
     this.compact = false,
   });
@@ -214,14 +218,25 @@ class ErrorDisplay extends StatelessWidget {
                         label: Text(actionLabel ?? 'Try Again'),
                       ),
                     if (hasSecondary)
-                      TextButton(
-                        onPressed: onSecondaryAction,
-                        style: TextButton.styleFrom(
-                          foregroundColor: accent,
-                          minimumSize: const Size(0, 48),
+                      if (secondaryActionIcon == null)
+                        TextButton(
+                          onPressed: onSecondaryAction,
+                          style: TextButton.styleFrom(
+                            foregroundColor: accent,
+                            minimumSize: const Size(0, 48),
+                          ),
+                          child: Text(secondaryActionLabel!),
+                        )
+                      else
+                        TextButton.icon(
+                          onPressed: onSecondaryAction,
+                          style: TextButton.styleFrom(
+                            foregroundColor: accent,
+                            minimumSize: const Size(0, 48),
+                          ),
+                          icon: Icon(secondaryActionIcon!, size: 18),
+                          label: Text(secondaryActionLabel!),
                         ),
-                        child: Text(secondaryActionLabel!),
-                      ),
                   ],
                 ),
               ],

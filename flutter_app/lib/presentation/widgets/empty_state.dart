@@ -255,10 +255,14 @@ class EmptyState extends StatelessWidget {
                                 horizontal: compact ? 12 : 16,
                               ),
                             ),
-                            child: Text(
-                              secondaryActionLabel!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            child: Semantics(
+                              button: true,
+                              label: secondaryActionLabel!,
+                              child: Text(
+                                secondaryActionLabel!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           )
                         else
