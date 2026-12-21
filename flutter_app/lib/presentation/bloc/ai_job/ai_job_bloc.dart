@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/analyze_job_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_job_analyses_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_job_analysis_usecase.dart';
@@ -13,6 +14,7 @@ class AiJobBloc extends Bloc<AiJobEvent, AiJobState> {
   final GetJobAnalysesUseCase _getJobAnalysesUseCase;
 
   static const _minDescriptionLength = 30;
+  static const _maxDescriptionLength = 50000;
 
   AiJobBloc(
     this._analyzeJobUseCase,
@@ -36,7 +38,7 @@ class AiJobBloc extends Bloc<AiJobEvent, AiJobState> {
     final result = await _getJobAnalysesUseCase();
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(AiJobError(failure.message)),
+      (failure) => emit(AiJobError(failure.userMessage)),
       (analyses) => emit(AiJobAnalysesLoaded(analyses)),
     );
   }
@@ -57,11 +59,17 @@ class AiJobBloc extends Bloc<AiJobEvent, AiJobState> {
       ));
       return;
     }
+    if (description.length > _maxDescriptionLength) {
+      emit(AiJobError(
+        'Job description is too long. Trim it below 50,000 characters.',
+      ));
+      return;
+    }
     emit(AiJobAnalyzing());
     final result = await _analyzeJobUseCase(description);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(AiJobError(failure.message)),
+      (failure) => emit(AiJobError(failure.userMessage)),
       (analysis) => emit(AiJobLoaded(analysis)),
     );
   }
@@ -75,11 +83,12 @@ class AiJobBloc extends Bloc<AiJobEvent, AiJobState> {
       emit(AiJobError('Analysis id is required'));
       return;
     }
+    if (state is AiJobAnalyzing) return;
     emit(AiJobAnalyzing());
     final result = await _getJobAnalysisUseCase(id);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(AiJobError(failure.message)),
+      (failure) => emit(AiJobError(failure.userMessage)),
       (analysis) => emit(AiJobLoaded(analysis)),
     );
   }

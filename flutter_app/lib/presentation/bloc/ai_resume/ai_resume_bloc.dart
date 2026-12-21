@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/analyze_resume_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_resume_analyses_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_resume_analysis_usecase.dart';
@@ -32,7 +33,7 @@ class AiResumeBloc extends Bloc<AiResumeEvent, AiResumeState> {
     final result = await _getResumeAnalysesUseCase();
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(AiResumeError(failure.message)),
+      (failure) => emit(AiResumeError(failure.userMessage)),
       (analyses) => emit(AiResumeAnalysesLoaded(analyses)),
     );
   }
@@ -46,11 +47,12 @@ class AiResumeBloc extends Bloc<AiResumeEvent, AiResumeState> {
       emit(AiResumeError('Resume id is required'));
       return;
     }
+    if (state is AiResumeAnalyzing) return;
     emit(AiResumeAnalyzing());
     final result = await _getResumeAnalysisUseCase(id);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(AiResumeError(failure.message)),
+      (failure) => emit(AiResumeError(failure.userMessage)),
       (analysis) => emit(AiResumeLoaded(analysis)),
     );
   }
@@ -70,7 +72,7 @@ class AiResumeBloc extends Bloc<AiResumeEvent, AiResumeState> {
     final result = await _analyzeResumeUseCase(id);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(AiResumeError(failure.message)),
+      (failure) => emit(AiResumeError(failure.userMessage)),
       (analysis) => emit(AiResumeLoaded(analysis)),
     );
   }

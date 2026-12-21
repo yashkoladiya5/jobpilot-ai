@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/entities/match_result.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/match_resume_job_usecase.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_match/ai_match_event.dart';
@@ -38,10 +39,18 @@ class AiMatchBloc extends Bloc<AiMatchEvent, AiMatchState> {
       emit(AiMatchError('Paste a job description before matching'));
       return;
     }
+    if (description.length > 50000) {
+      emit(AiMatchError(
+        'Job description is too long. Trim it below 50,000 characters.',
+      ));
+      return;
+    }
     emit(AiMatchMatching());
     final result = await _matchResumeJobUseCase(resumeId, description);
+    // Guard against emitting after the bloc is closed while matching.
+    if (emit.isDone) return;
     result.fold(
-      (failure) => emit(AiMatchError(failure.message)),
+      (failure) => emit(AiMatchError(failure.userMessage)),
       (data) {
         try {
           emit(AiMatchLoaded(MatchResult.fromJson(data)));

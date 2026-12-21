@@ -56,14 +56,22 @@ class ApiResponseModel<T> {
     // the list so error UI stays readable and bounded.
     const maxErrors = 20;
     final messages = <String>[];
-    for (final entry in raw.take(maxErrors)) {
+    final seen = <String>{};
+    for (final entry in raw) {
+      if (messages.length >= maxErrors) break;
+      String? message;
       if (entry is String && entry.trim().isNotEmpty) {
-        messages.add(entry.trim());
+        message = entry.trim();
       } else if (entry is Map) {
-        final message = entry['message'];
-        if (message is String && message.trim().isNotEmpty) {
-          messages.add(message.trim());
+        final rawMessage = entry['message'];
+        if (rawMessage is String && rawMessage.trim().isNotEmpty) {
+          message = rawMessage.trim();
         }
+      }
+      // Drop duplicate field errors so a repeated validation message does not
+      // crowd out distinct errors within the cap.
+      if (message != null && seen.add(message.toLowerCase())) {
+        messages.add(message);
       }
     }
     return messages;

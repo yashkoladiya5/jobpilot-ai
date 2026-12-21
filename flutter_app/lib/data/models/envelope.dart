@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:jobpilot_ai/core/errors/dio_error_mapper.dart';
+import 'package:jobpilot_ai/core/errors/exceptions.dart';
 import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/data/models/api_response_model.dart';
 
@@ -130,6 +131,8 @@ Future<Either<Failure, T>> guardRepositoryCall<T>(
     return await action();
   } on DioException catch (e) {
     return Left(mapDioError(e));
+  } on ValidationException catch (e) {
+    return Left(Failure.validationFailure(message: e.userMessage));
   } on FormatException catch (e) {
     return Left(
       Failure.serverFailure(message: 'Invalid server response: ${e.message}'),
