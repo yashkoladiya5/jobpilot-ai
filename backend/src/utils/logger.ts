@@ -26,16 +26,30 @@ const SENSITIVE_KEY_PATTERNS = [
   "credential",
   "private_key",
   "privatekey",
+  "passcode",
+  "otp",
+  "session",
+  "jwt",
 ];
+
+/** Longest string value kept verbatim in a log line before truncation. */
+const MAX_LOG_STRING_LENGTH = 2000;
 
 const isSensitiveKey = (key: string): boolean => {
   const normalized = key.toLowerCase();
   return SENSITIVE_KEY_PATTERNS.some((pattern) => normalized.includes(pattern));
 };
 
+/** Truncates an oversized string so one payload cannot flood the log sink. */
+const truncateLogString = (value: string): string =>
+  value.length <= MAX_LOG_STRING_LENGTH
+    ? value
+    : `${value.slice(0, MAX_LOG_STRING_LENGTH)}…[truncated]`;
+
 /** Recursively replaces credential-bearing values with a fixed redaction marker. */
 const redactValue = (value: unknown, depth = 0): unknown => {
   if (depth > 6) return "[truncated]";
+  if (typeof value === "string") return truncateLogString(value);
   if (Array.isArray(value)) return value.map((item) => redactValue(item, depth + 1));
   if (value instanceof Date) return value.toISOString();
   if (value instanceof Error) return { name: value.name, message: value.message };

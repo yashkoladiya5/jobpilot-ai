@@ -30,9 +30,39 @@ export const retryHintsFor = (
 /**
  * Maps a thrown value to the HTTP status the error handler will send, without
  * mutating the error. Useful for metrics and logging before the response is
- * written.
+ * written. Framework errors (e.g. body-parser HttpError) expose a numeric
+ * `status`/`statusCode` and are mapped when it is a valid HTTP error range.
  */
 export const statusCodeFor = (error: unknown): number => {
   if (error instanceof ApiError) return error.statusCode;
+  if (error && typeof error === "object") {
+    const candidate = error as { status?: unknown; statusCode?: unknown };
+    for (const value of [candidate.statusCode, candidate.status]) {
+      if (
+        typeof value === "number" &&
+        Number.isInteger(value) &&
+        value >= 400 &&
+        value <= 599
+      ) {
+        return value;
+      }
+    }
+  }
   return 500;
+};
+
+/** True for statuses where retrying the same request could reasonably succeed. */
+export const isRetryableStatus = (statusCode: number): boolean =>
+  statusCode === 408 || statusCode === 429 || (statusCode >= 500 && statusCode < 600);
+
+/**
+ * Serializes retry hints as an HTTP `Retry-After` header value, or null when
+ * the error is not retryable or has no back-off hint.
+ */
+export const retryAfterHeaderValue = (
+  error: ApiError,
+  retryAfterSeconds?: number,
+): string | null => {
+  const hints = retryHintsFor(error, retryAfterSeconds);
+  return hints.retryAfterSeconds === null ? null : String(hints.retryAfterSeconds);
 };

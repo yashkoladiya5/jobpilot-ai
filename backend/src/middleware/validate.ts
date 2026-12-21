@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { ZodError, ZodIssue, ZodObject, ZodSchema } from "zod";
+import { applyNoStore } from "../utils/cache";
+import { errorEnvelope } from "../utils/envelope";
 
 export type RequestSection = "body" | "params" | "query";
 
@@ -131,13 +133,16 @@ export const validate = (schema: ZodSchema): ValidateMiddleware => {
         ? `${first.location ? `${first.location}.` : ""}${first.field}: ${first.message}`
         : "Invalid request payload";
 
-      res.status(400).json({
-        success: false,
-        message: `Validation failed — ${summary}`,
-        errors,
-        meta: totalIssues > errors.length ? { truncated: true, totalIssues } : null,
-        data: null,
-      });
+      // Validation failures echo request field names back to the caller and
+      // must never be cached by an intermediary.
+      applyNoStore(res);
+      res.status(400).json(
+        errorEnvelope(
+          `Validation failed — ${summary}`,
+          errors,
+          totalIssues > errors.length ? { truncated: true, totalIssues } : null,
+        ),
+      );
       return;
     }
 

@@ -9,10 +9,16 @@ interface RateLimitConfig {
   skipSuccessfulRequests?: boolean;
 }
 
-/** Prefer per-user quotas once authenticated, falling back to normalized IPs. */
+/**
+ * Prefer per-user quotas once authenticated, falling back to normalized IPs.
+ * Keys are namespaced so a user id can never collide with an IP bucket, and
+ * blank ids fall back to the IP instead of sharing a single empty-user quota.
+ */
 const quotaKey = (req: Request): string => {
-  const userId = (req as Request & { user?: { id?: string } }).user?.id;
-  return userId ?? ipKeyGenerator(req.ip ?? "unknown");
+  const rawUserId = (req as Request & { user?: { id?: unknown } }).user?.id;
+  const userId = typeof rawUserId === "string" ? rawUserId.trim() : "";
+  if (userId) return `user:${userId}`;
+  return `ip:${ipKeyGenerator(req.ip ?? "unknown")}`;
 };
 
 const createLimiter = ({
@@ -31,7 +37,13 @@ const createLimiter = ({
     // CORS preflight requests are browser-generated and must never consume a
     // user's quota or trigger a 429 that the real request then inherits.
     skip: (req) => req.method === "OPTIONS",
-    message: { success: false, message, errors: null, data: null },
+    message: { success: false, message, errors: null, meta: null, data: null },
+    // Keep a rejection response consistent with the rest of the error
+    // envelope, including no-store so a 429 is never cached.
+    handler: (req, res, next, options) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(options.statusCode).json(options.message);
+    },
   });
 
 const MINUTE = 60 * 1000;

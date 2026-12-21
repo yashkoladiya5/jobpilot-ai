@@ -10,6 +10,18 @@ export interface AuthenticatedRequest extends Request {
 /** Seconds of remaining token lifetime that trigger the expiring-soon header. */
 const TOKEN_EXPIRY_WARNING_SECONDS = 60 * 60;
 
+/** Upper bound for a bearer credential; anything larger is rejected unparsed. */
+const MAX_BEARER_TOKEN_LENGTH = 8192;
+
+/** True when a token expires within the client-warning window. */
+export const isTokenExpiringSoon = (
+  exp: number | undefined,
+  nowSeconds = Math.floor(Date.now() / 1000),
+): boolean => {
+  if (typeof exp !== "number" || !Number.isFinite(exp)) return false;
+  return exp - nowSeconds < TOKEN_EXPIRY_WARNING_SECONDS;
+};
+
 /**
  * Returns the authenticated user's id from an Express request.
  * Throws a 401 ApiError when the request has no authenticated user, so
@@ -56,7 +68,12 @@ export const authenticate = (
       return next(ApiError.unauthorized("Authentication required: Token payload is malformed"));
     }
 
-    const payload = decoded as { userId?: unknown; iat?: number; exp?: number };
+    const payload = decoded as { userId?: unknown; ver?: unknown; iat?: number; exp?: number };
+    // A token minted with a different contract version must not be trusted
+    // even if its signature verifies; legacy tokens without `ver` stay valid.
+    if (payload.ver !== undefined && payload.ver !== AUTH_TOKEN_VERSION) {
+      return next(ApiError.unauthorized("Authentication required: Unsupported token version"));
+    }
     const userId = typeof payload.userId === "string" ? payload.userId.trim() : "";
     if (!userId) {
       return next(ApiError.unauthorized("Authentication required: Token payload is missing the user id"));
@@ -68,8 +85,7 @@ export const authenticate = (
     }
 
     // Check if token is nearing expiration (e.g. less than 1 hour left)
-    const currentTimestamp = Math.floor(Date.now() / 1000);
-    if (payload.exp - currentTimestamp < TOKEN_EXPIRY_WARNING_SECONDS) {
+    if (isTokenExpiringSoon(payload.exp)) {
       res.setHeader("X-Token-Expiring-Soon", "true");
     }
 
@@ -90,9 +106,13 @@ export const AUTH_TOKEN_VERSION = 1;
  * upgrades) accept exactly the same header shape.
  */
 export const extractBearerToken = (header: string | undefined): string | null => {
-  if (!header || !/^bearer\s/i.test(header)) return null;
+  if (typeof header !== "string" || !/^bearer\s/i.test(header)) return null;
   const token = header.replace(/^bearer\s+/i, "").trim();
-  return token || null;
+  if (!token || token.length > MAX_BEARER_TOKEN_LENGTH) return null;
+  // Embedded whitespace means the header carried extra segments; a JWT never
+  // contains spaces, so reject rather than passing a malformed credential on.
+  if (/\s/.test(token)) return null;
+  return token;
 };
 
 /**

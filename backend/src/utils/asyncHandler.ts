@@ -6,6 +6,16 @@ import { ApiError } from "./ApiError";
 const SLOW_REQUEST_THRESHOLD_MS = 2000;
 
 /**
+ * Log-safe request path: strips the query string (which may carry tokens or
+ * search terms), removes control characters, and bounds the length.
+ */
+const safeRequestPath = (req: Request): string => {
+  const raw = `${req.method ?? "?"} ${req.originalUrl || req.url || ""}`;
+  const [path] = raw.split("?");
+  return path.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 200);
+};
+
+/**
  * Wraps asynchronous Express middleware and route handlers to catch promise
  * rejections and forward them to the global error handler via next().
  *
@@ -27,7 +37,7 @@ export const asyncHandler =
         // Surface slow handlers so latency regressions are visible in logs.
         const elapsedMs = Date.now() - startedAt;
         if (elapsedMs > SLOW_REQUEST_THRESHOLD_MS) {
-          logger.warn(`[AsyncHandler] Slow request ${req.method} ${req.originalUrl} took ${elapsedMs}ms`);
+          logger.warn(`[AsyncHandler] Slow request ${safeRequestPath(req)} took ${elapsedMs}ms`);
         }
       })
       .catch((err) => {
@@ -35,7 +45,7 @@ export const asyncHandler =
         if (logErrors || !isClientError) {
           const elapsedMs = Date.now() - startedAt;
           logger.error(
-            `[AsyncHandler] ${req.method} ${req.originalUrl} failed after ${elapsedMs}ms`,
+            `[AsyncHandler] ${safeRequestPath(req)} failed after ${elapsedMs}ms`,
             err,
           );
         }
