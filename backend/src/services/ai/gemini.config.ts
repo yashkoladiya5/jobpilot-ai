@@ -10,18 +10,34 @@ const envInt = (value: string | undefined, fallback: number): number => {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 
+/** Parses a finite float env value, falling back when out of [min, max]. */
+const envFloat = (
+  value: string | undefined,
+  fallback: number,
+  min: number,
+  max: number
+): number => {
+  const raw = (value ?? '').trim();
+  if (raw.length === 0) return fallback;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) return fallback;
+  return parsed;
+};
+
+const DEFAULT_MODEL = 'gemini-2.0-flash';
+
 export const geminiConfig = {
   // Trim once at the source so a key copy-pasted with a trailing newline does
   // not produce confusing 401s.
   apiKey: (process.env.GEMINI_API_KEY || '').trim(),
   // Model and token budget are env-tunable so deployments can switch models
-  // without a rebuild.
-  model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
+  // without a rebuild. A blank GEMINI_MODEL falls back to the default model.
+  model: (process.env.GEMINI_MODEL || '').trim() || DEFAULT_MODEL,
   maxInputWords: envInt(process.env.GEMINI_MAX_INPUT_WORDS, 4000),
   generationConfig: {
-    temperature: 0.2,
-    topP: 0.8,
-    topK: 40,
+    temperature: envFloat(process.env.GEMINI_TEMPERATURE, 0.2, 0, 2),
+    topP: envFloat(process.env.GEMINI_TOP_P, 0.8, 0, 1),
+    topK: envInt(process.env.GEMINI_TOP_K, 40),
     maxOutputTokens: envInt(process.env.GEMINI_MAX_OUTPUT_TOKENS, 8192),
   },
   safetySettings: [

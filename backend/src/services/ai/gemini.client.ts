@@ -70,15 +70,20 @@ export async function generateStructuredResponse<T>(
   }
 
   const effectivePrompt = truncatePrompt(prompt);
+  // Normalize the retry budget so a NaN/negative caller value still runs the
+  // first attempt, and cap it so one request cannot burn an unbounded budget.
+  const safeRetries = Number.isFinite(retries)
+    ? Math.min(5, Math.max(0, Math.floor(retries)))
+    : Math.min(5, Math.max(0, geminiConfig.maxRetries));
 
   let lastError: string = '';
 
-  for (let attempt = 0; attempt <= retries; attempt++) {
+  for (let attempt = 0; attempt <= safeRetries; attempt++) {
     try {
       const model = getModel();
 
       const startTime = Date.now();
-      logger.info(`[Gemini] Sending prompt (Attempt ${attempt + 1}/${retries + 1})...`);
+      logger.info(`[Gemini] Sending prompt (Attempt ${attempt + 1}/${safeRetries + 1})...`);
 
       const result = await withTimeout(
         model.generateContent(effectivePrompt),
@@ -97,7 +102,7 @@ export async function generateStructuredResponse<T>(
 
       if (!text || text.trim().length === 0) {
         lastError = 'Gemini returned an empty response';
-        if (attempt < retries) {
+        if (attempt < safeRetries) {
           await delay(geminiConfig.retryDelayMs * (attempt + 1));
           continue;
         }
@@ -111,7 +116,7 @@ export async function generateStructuredResponse<T>(
       const jsonStr = extractJson(text);
       if (!jsonStr) {
         lastError = 'No JSON found in Gemini response';
-        if (attempt < retries) {
+        if (attempt < safeRetries) {
           await delay(geminiConfig.retryDelayMs * (attempt + 1));
           continue;
         }
@@ -125,7 +130,7 @@ export async function generateStructuredResponse<T>(
         // A truncated or slightly malformed object is worth one more
         // generation attempt rather than a hard failure.
         lastError = 'Gemini returned malformed JSON';
-        if (attempt < retries) {
+        if (attempt < safeRetries) {
           await delay(geminiConfig.retryDelayMs * (attempt + 1));
           continue;
         }
@@ -148,7 +153,7 @@ export async function generateStructuredResponse<T>(
       const transient = isTransientGeminiError(lastError);
       // Only retry failures that a fresh attempt could plausibly resolve; a
       // permanent 4xx/auth error would just burn the retry budget.
-      if (transient && attempt < retries) {
+      if (transient && attempt < safeRetries) {
         logger.warn(
           `[Gemini] Transient error on attempt ${attempt + 1}: ${lastError}. Retrying...`
         );
