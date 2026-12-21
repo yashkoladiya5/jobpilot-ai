@@ -103,6 +103,30 @@ extension FailureX on Failure {
         orElse: () => false,
       );
 
+  /// True when the failure was a permission/forbidden response.
+  bool get isPermissionRelated => maybeMap(
+        permissionFailure: (_) => true,
+        orElse: () => false,
+      );
+
+  /// True when the request payload was rejected (validation or conflict).
+  bool get isValidationRelated => maybeMap(
+        validationFailure: (_) => true,
+        orElse: () => false,
+      );
+
+  /// True when the failure was a rate-limit response with optional wait copy.
+  bool get isRateLimited => maybeMap(
+        rateLimitFailure: (_) => true,
+        orElse: () => false,
+      );
+
+  /// True when the failure was explicitly unauthorized (401).
+  bool get isUnauthorized => maybeMap(
+        unauthorizedFailure: (_) => true,
+        orElse: () => false,
+      );
+
   /// HTTP-ish status associated with the failure, when available.
   int? get statusCode => maybeMap(
         serverFailure: (value) => value.code,

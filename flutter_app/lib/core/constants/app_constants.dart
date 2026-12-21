@@ -98,6 +98,39 @@ class AppConstants {
     'text/plain',
   ];
 
+  /// Normalizes a MIME type from pickers/uploaders (which may include
+  /// parameters such as `; charset=utf-8`) and reports whether it is allowed.
+  static bool isAllowedResumeMimeType(String? mimeType) {
+    final normalized = normalizeResumeMimeType(mimeType);
+    return normalized.isNotEmpty &&
+        allowedResumeMimeTypes.contains(normalized);
+  }
+
+  /// Lower-cased MIME type without parameters, or an empty string when absent.
+  static String normalizeResumeMimeType(String? mimeType) {
+    final raw = mimeType?.trim().toLowerCase() ?? '';
+    if (raw.isEmpty) return '';
+    final separator = raw.indexOf(';');
+    return (separator == -1 ? raw : raw.substring(0, separator)).trim();
+  }
+
+  /// Canonical file extension (including dot) for a supported resume MIME
+  /// type, or an empty string when the type is unknown.
+  static String resumeExtensionForMime(String? mimeType) {
+    switch (normalizeResumeMimeType(mimeType)) {
+      case 'application/pdf':
+        return '.pdf';
+      case 'application/msword':
+        return '.doc';
+      case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+        return '.docx';
+      case 'text/plain':
+        return '.txt';
+      default:
+        return '';
+    }
+  }
+
   // Pagination defaults shared by list repositories.
   static const int defaultPageSize = 20;
   static const int maxPageSize = 100;

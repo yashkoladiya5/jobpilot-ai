@@ -23,6 +23,17 @@ abstract class AppException implements Exception {
   /// True when the caller exceeded a rate limit and should back off.
   bool get isRateLimited => this is RateLimitException;
 
+  /// True when the user must sign in again to continue.
+  bool get isAuthRelated => this is AuthException || statusCode == 401;
+
+  /// True when the request payload was rejected by validation or a conflict.
+  bool get isValidationRelated =>
+      this is ValidationException || this is ConflictException;
+
+  /// True when the failure originated from the server or an upstream fault.
+  bool get isServerError =>
+      this is ServerException || (statusCode != null && statusCode! >= 500);
+
   /// Never-empty copy safe to show to end users.
   String get userMessage {
     final trimmed = message.trim();
@@ -122,6 +133,18 @@ class RateLimitException extends AppException {
     final date = DateTime.tryParse(raw);
     if (date == null) return null;
     return clamp(date.difference(DateTime.now()).inSeconds);
+  }
+
+  /// How long the caller should wait before retrying, or null when the
+  /// server did not provide a usable hint.
+  Duration? get retryAfter =>
+      retryAfterSeconds == null ? null : Duration(seconds: retryAfterSeconds!);
+
+  /// Short, user-facing wait copy, e.g. "Try again in 30s." or the fallback.
+  String get retryCopy {
+    final seconds = retryAfterSeconds;
+    if (seconds == null || seconds <= 0) return 'Please try again later.';
+    return 'Try again in ${seconds}s.';
   }
 
   @override

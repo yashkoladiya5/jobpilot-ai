@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
 import 'package:jobpilot_ai/domain/entities/resume.dart';
 
@@ -105,18 +106,10 @@ class ResumeCard extends StatelessWidget {
     );
   }
 
-  static const Set<String> _analyzableMimeTypes = {
-    'application/pdf',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'text/plain',
-  };
-
   /// True when the upload carries a recognizable document type. Analysis
   /// requires a parseable type, so screens can warn before the user starts.
   static bool isAnalyzable(Resume resume) {
-    final mimeType = resume.mimeType?.trim().toLowerCase() ?? '';
-    if (_analyzableMimeTypes.contains(mimeType)) return true;
+    if (AppConstants.isAllowedResumeMimeType(resume.mimeType)) return true;
     return resume.isSupportedType;
   }
 

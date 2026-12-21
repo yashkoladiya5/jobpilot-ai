@@ -43,10 +43,17 @@ Failure mapDioError(
   // Fall back to status-code classification for errors that were not already
   // converted into domain exceptions by the Dio interceptor.
   switch (code) {
+    case 401:
+      return Failure.authFailure(message: message, code: code);
     case 403:
       return Failure.permissionFailure(message: message, code: code);
     case 404:
       return Failure.notFoundFailure(message: message, code: code);
+    case 408:
+      return Failure.timeoutFailure(message: message, code: code);
+    case 409:
+    case 422:
+      return Failure.validationFailure(message: message, code: code);
     case 429:
       return Failure.rateLimitFailure(message: message, code: code);
     default:
@@ -129,6 +136,13 @@ String? _backendMessage(DioException e) {
     return data.trim();
   }
   return null;
+}
+
+/// True when an HTTP status represents a transient failure worth retrying.
+/// Shared with callers that only have a status code (e.g. cached failures).
+bool isRetryableStatusCode(int? status) {
+  if (status == null) return false;
+  return status == 408 || status == 429 || status >= 500;
 }
 
 /// True when a transport error is transient and the same request may succeed

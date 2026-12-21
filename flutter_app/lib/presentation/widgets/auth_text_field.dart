@@ -90,9 +90,11 @@ class AuthTextField extends StatelessWidget {
   });
 
   /// Combines an explicit [suffixIcon] with an optional clear button so a
-  /// password reveal toggle and a clear affordance can coexist.
-  Widget? _buildSuffixIcon() {
-    final clear = showClearButton && enabled && !readOnly
+  /// password reveal toggle and a clear affordance can coexist. The clear
+  /// button only renders while the field actually has text, avoiding a dead
+  /// control on empty forms.
+  Widget? _buildSuffixIcon(bool hasText) {
+    final clear = showClearButton && enabled && !readOnly && hasText
         ? IconButton(
             icon: const Icon(Icons.close, size: 18),
             tooltip: 'Clear',
@@ -112,9 +114,24 @@ class AuthTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final field = showClearButton && enabled && !readOnly
+        ? ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) => _buildField(context, value.text.isNotEmpty),
+          )
+        : _buildField(context, controller.text.isNotEmpty);
+    if (semanticsLabel == null && semanticsHint == null) return field;
+    return Semantics(
+      label: semanticsLabel,
+      hint: semanticsHint,
+      child: field,
+    );
+  }
+
+  Widget _buildField(BuildContext context, bool hasText) {
     final sensitiveInput =
         obscureText || keyboardType == TextInputType.emailAddress;
-    final field = TextFormField(
+    return TextFormField(
       controller: controller,
       focusNode: focusNode,
       autofocus: autofocus,
@@ -169,14 +186,8 @@ class AuthTextField extends StatelessWidget {
         // on narrow phones.
         errorMaxLines: 2,
         prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
-        suffixIcon: _buildSuffixIcon(),
+        suffixIcon: _buildSuffixIcon(hasText),
       ),
-    );
-    if (semanticsLabel == null && semanticsHint == null) return field;
-    return Semantics(
-      label: semanticsLabel,
-      hint: semanticsHint,
-      child: field,
     );
   }
 }
