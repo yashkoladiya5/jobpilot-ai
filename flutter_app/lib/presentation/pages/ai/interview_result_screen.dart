@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
@@ -32,6 +33,60 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
 
   void _reload() {
     context.read<InterviewBloc>().add(LoadInterviewResult(widget.sessionId));
+  }
+
+  Future<void> _copySummary() async {
+    final state = context.read<InterviewBloc>().state;
+    if (state is! InterviewResultLoaded) return;
+    final result = state.result;
+    final session = state.session;
+    final buffer = StringBuffer()
+      ..writeln('Interview results — ${session.companyName} · ${session.role}')
+      ..writeln('Overall score: ${result.overallScore.round()}/100');
+    if (result.categoryScores.isNotEmpty) {
+      buffer.writeln('Category scores:');
+      for (final entry in result.categoryScores.entries) {
+        buffer.writeln('- ${entry.key}: ${entry.value.round()}/100');
+      }
+    }
+    if (result.strengths.isNotEmpty) {
+      buffer
+        ..writeln('Strengths:')
+        ..write(result.strengths.map((s) => '• $s\n').join());
+    }
+    if (result.improvementAreas.isNotEmpty) {
+      buffer
+        ..writeln('Improvement areas:')
+        ..write(result.improvementAreas.map((i) => '• $i\n').join());
+    }
+    if (result.summary.trim().isNotEmpty) {
+      buffer
+        ..writeln()
+        ..writeln(result.summary.trim());
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await Clipboard.setData(ClipboardData(text: buffer.toString().trimRight()));
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Interview summary copied to clipboard'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not copy the interview summary'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
   }
 
   Widget _buildErrorBanner(String message) {
@@ -82,7 +137,19 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Interview Results')),
+      appBar: AppBar(
+        title: const Text('Interview Results'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.copy_all_outlined),
+            tooltip: 'Copy summary',
+            onPressed: () {
+              final state = context.read<InterviewBloc>().state;
+              if (state is InterviewResultLoaded) _copySummary();
+            },
+          ),
+        ],
+      ),
       body: BlocBuilder<InterviewBloc, InterviewState>(
         builder: (context, state) {
           return switch (state) {

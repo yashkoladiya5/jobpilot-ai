@@ -194,7 +194,9 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen>
     InterviewSession session, {
     bool isSubmitting = false,
   }) {
-    _session = session;
+    // No state mutation here: the BlocConsumer listener already caches
+    // `_session` when InterviewSessionLoaded arrives, and assigning during
+    // build would corrupt the widget tree if a stale state rebuilt.
     final theme = Theme.of(context);
     final questions = session.questions;
 

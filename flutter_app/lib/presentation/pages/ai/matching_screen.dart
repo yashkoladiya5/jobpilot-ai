@@ -20,6 +20,9 @@ class MatchingScreen extends StatefulWidget {
 }
 
 class _MatchingScreenState extends State<MatchingScreen> {
+  static const int _minDescriptionLength = 30;
+  static const int _maxDescriptionLength = 50000;
+
   final _descriptionController = TextEditingController();
   Resume? _selectedResume;
   MatchResult? _lastResult;
@@ -36,16 +39,42 @@ class _MatchingScreenState extends State<MatchingScreen> {
     super.dispose();
   }
 
-  void _match() {
-    if (_selectedResume != null &&
-        _descriptionController.text.trim().isNotEmpty) {
-      context.read<AiMatchBloc>().add(
-        MatchResumeToJob(
-          _selectedResume!.id,
-          _descriptionController.text.trim(),
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+          behavior: SnackBarBehavior.floating,
         ),
       );
+  }
+
+  void _match() {
+    FocusScope.of(context).unfocus();
+    if (_selectedResume == null) {
+      _showError('Please select a resume first.');
+      return;
     }
+    final description = _descriptionController.text.trim();
+    if (description.length < _minDescriptionLength) {
+      _showError(
+        'Add a little more detail (at least $_minDescriptionLength characters) '
+        'to match',
+      );
+      return;
+    }
+    if (description.length > _maxDescriptionLength) {
+      _showError(
+        'Keep the description under $_maxDescriptionLength characters',
+      );
+      return;
+    }
+    context.read<AiMatchBloc>().add(
+      MatchResumeToJob(_selectedResume!.id, description),
+    );
   }
 
   void _clearForm() {

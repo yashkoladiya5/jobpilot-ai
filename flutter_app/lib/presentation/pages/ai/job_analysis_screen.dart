@@ -169,7 +169,10 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
         final theme = Theme.of(context);
         final isLoading = state is AiJobAnalyzing;
         final length = _descriptionController.text.trim().length;
-        final canAnalyze = length >= _minDescriptionLength;
+        // Over-long descriptions are rejected server-side, so disable the
+        // button instead of letting the user burn a request that will fail.
+        final canAnalyze =
+            length >= _minDescriptionLength && length <= _maxDescriptionLength;
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -194,7 +197,10 @@ class _JobAnalysisScreenState extends State<JobAnalysisScreen> {
                 if (!isLoading && !canAnalyze) ...[
                   const SizedBox(height: 8),
                   Text(
-                    length == 0
+                    length > _maxDescriptionLength
+                        ? 'Keep the description under '
+                              '$_maxDescriptionLength characters'
+                        : length == 0
                         ? 'Paste a job description to analyze'
                         : 'Add at least $_minDescriptionLength characters '
                               'to analyze',

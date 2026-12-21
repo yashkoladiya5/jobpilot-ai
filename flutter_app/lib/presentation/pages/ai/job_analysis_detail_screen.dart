@@ -30,7 +30,14 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Analysis Details')),
-      body: BlocBuilder<AiJobBloc, AiJobState>(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          // Reload the same analysis so a stale or failed detail view can be
+          // retried without navigating away.
+          if (!context.mounted) return;
+          context.read<AiJobBloc>().add(LoadJobAnalysis(widget.analysisId));
+        },
+        child: BlocBuilder<AiJobBloc, AiJobState>(
         builder: (context, state) {
           return switch (state) {
             AiJobInitial() => const _DetailShimmer(),
@@ -47,6 +54,7 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
             ),
           };
         },
+        ),
       ),
     );
   }
