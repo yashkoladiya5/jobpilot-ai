@@ -4,20 +4,10 @@ import { ApiError } from "../utils/ApiError";
 import { getUserId } from "../middleware/auth";
 import { parsePositiveInt } from "../utils/numbers";
 import { requireStringArray } from "../utils/request";
+import { created, ok } from "../utils/response";
 import { ResumeService } from "../services/resume.service";
 
 const resumeService = new ResumeService();
-
-/** Uniform success envelope: 200 for successful operations. */
-const ok = (res: Response, message: string, data: unknown): void => {
-  res.status(200).json({ success: true, message, data });
-};
-
-/** Uniform success envelope: 201 for successful operations. */
-const created = (res: Response, message: string, data: unknown): void => {
-  res.status(201).json({ success: true, message, data });
-};
-
 
 export const uploadResume = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
@@ -54,15 +44,12 @@ export const getResumes = asyncHandler(async (req: Request, res: Response) => {
       ? allResumes.slice(start, start + parsedLimit)
       : allResumes.slice(start);
 
-  res.status(200).json({
-    success: true,
-    message: "Resumes fetched successfully",
-    data: resumes,
+  ok(res, "Resumes fetched successfully", resumes, {
     meta: {
-       totalCount: allResumes.length,
-       limit: parsedLimit ?? allResumes.length,
-       offset: start,
-    }
+      totalCount: allResumes.length,
+      limit: parsedLimit ?? allResumes.length,
+      offset: start,
+    },
   });
 });
 
@@ -180,12 +167,8 @@ export const translateResume = asyncHandler(async (req: Request, res: Response) 
   const { targetLanguage } = req.body;
   
   const translation = await resumeService.translateResume(userId, id, targetLanguage);
-  
-  res.status(200).json({
-    success: true,
-    message: `Resume translated to ${targetLanguage} successfully`,
-    data: translation,
-  });
+
+  ok(res, `Resume translated to ${targetLanguage} successfully`, translation);
 });
 
 export const trackResumeView = asyncHandler(async (req: Request, res: Response) => {
@@ -280,11 +263,7 @@ export const generateResumeVariations = asyncHandler(async (req: Request, res: R
     variationType,
   );
   
-  res.status(201).json({
-    success: true,
-    message: `Resume variation '${variationType}' generated successfully`,
-    data: variedResume,
-  });
+  created(res, `Resume variation '${variationType}' generated successfully`, variedResume);
 });
 
 export const bulkDeleteResumes = asyncHandler(async (req: Request, res: Response) => {
@@ -294,12 +273,8 @@ export const bulkDeleteResumes = asyncHandler(async (req: Request, res: Response
   const validatedResumeIds = requireStringArray(resumeIds, "A valid array of resume IDs is required.");
 
   const result = await resumeService.bulkDeleteResumes(userId, validatedResumeIds);
-  
-  res.status(200).json({
-    success: true,
-    message: result.message,
-    data: result,
-  });
+
+  ok(res, result.message, result);
 });
 
 export const generateResumeReadabilityScore = asyncHandler(async (req: Request, res: Response) => {

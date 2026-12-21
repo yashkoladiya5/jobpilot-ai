@@ -5,20 +5,10 @@ import { getUserId } from "../middleware/auth";
 import { parseBoolean, parsePositiveIntOrThrow } from "../utils/numbers";
 import { optionalTrimmedString, requireStringArray } from "../utils/request";
 import { ApiError } from "../utils/ApiError";
+import { created, ok } from "../utils/response";
 import { JobService } from "../services/job.service";
 
 const jobService = new JobService();
-
-/** Uniform success envelope: 200 for successful operations. */
-const ok = (res: Response, message: string, data: unknown): void => {
-  res.status(200).json({ success: true, message, data });
-};
-
-/** Uniform success envelope: 201 for successful operations. */
-const created = (res: Response, message: string, data: unknown): void => {
-  res.status(201).json({ success: true, message, data });
-};
-
 
 export const getJobs = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
@@ -94,11 +84,7 @@ export const bulkUpdateStatus = asyncHandler(async (req: Request, res: Response)
 
   const result = await jobService.bulkUpdateJobStatus(userId, validatedJobIds, status);
 
-  res.status(200).json({
-    success: true,
-    message: `${result.count} job(s) updated successfully to ${status}`,
-    data: result,
-  });
+  ok(res, `${result.count} job(s) updated successfully to ${status}`, result);
 });
 
 export const bulkDeleteJobs = asyncHandler(async (req: Request, res: Response) => {
@@ -109,11 +95,7 @@ export const bulkDeleteJobs = asyncHandler(async (req: Request, res: Response) =
 
   const result = await jobService.bulkDeleteJobs(userId, validatedJobIds);
 
-  res.status(200).json({
-    success: true,
-    message: `${result.count} job(s) permanently deleted`,
-    data: result,
-  });
+  ok(res, `${result.count} job(s) permanently deleted`, result);
 });
 
 export const bulkArchiveJobs = asyncHandler(async (req: Request, res: Response) => {
@@ -124,11 +106,7 @@ export const bulkArchiveJobs = asyncHandler(async (req: Request, res: Response) 
 
   const result = await jobService.bulkArchiveJobs(userId, validatedJobIds);
 
-  res.status(200).json({
-    success: true,
-    message: `${result.count} job(s) archived successfully`,
-    data: result,
-  });
+  ok(res, `${result.count} job(s) archived successfully`, result);
 });
 
 export const createJob = asyncHandler(async (req: Request, res: Response) => {
@@ -309,11 +287,7 @@ export const archiveOldApplications = asyncHandler(async (req: Request, res: Res
 
   const result = await jobService.archiveOldApplications(userId, parsedDays);
 
-  res.status(200).json({
-    success: true,
-    message: result.message,
-    data: result,
-  });
+  ok(res, result.message, result);
 });
 
 export const calculateJobMatchScore = asyncHandler(async (req: Request, res: Response) => {
@@ -399,12 +373,8 @@ export const generateInterviewQuestions = asyncHandler(async (req: Request, res:
   const { id } = req.params;
   
   const questions = await jobService.generateInterviewQuestions(userId, id);
-  
-  res.status(200).json({
-    success: true,
-    message: questions.message,
-    data: questions,
-  });
+
+  ok(res, questions.message, questions);
 });
 
 export const detectJobRedFlags = asyncHandler(async (req: Request, res: Response) => {
@@ -422,12 +392,8 @@ export const evaluateApplicationQuality = asyncHandler(async (req: Request, res:
   const { id } = req.params;
   
   const result = await jobService.evaluateApplicationQuality(userId, id);
-  
-  res.status(200).json({
-    success: true,
-    message: result.message,
-    data: result,
-  });
+
+  ok(res, result.message, result);
 });
 
 export const checkApplicationUrgency = asyncHandler(async (req: Request, res: Response) => {

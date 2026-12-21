@@ -4,22 +4,18 @@ import { getUserId } from "../middleware/auth";
 import { parsePositiveIntOrThrow } from "../utils/numbers";
 import { ApiError } from "../utils/ApiError";
 import { DashboardService } from "../services/dashboard.service";
-import { applyNoStore } from "../utils/cache";
+import { ok as okResponse } from "../utils/response";
 
 /**
  * Controller for Dashboard operations.
- * Fetches user statistics and recent activity for the home view.
+ * Fetches user statistics and recent activity for the home view. Dashboard
+ * responses are per-user and time-sensitive, so every helper call opts into
+ * `noStore` caching.
  */
 const dashboardService = new DashboardService();
 
-/**
- * Uniform success envelope: 200 for successful operations. Dashboard data is
- * per-user and time-sensitive, so it must never be served from a shared cache.
- */
-const ok = (res: Response, message: string, data: unknown): void => {
-  applyNoStore(res);
-  res.status(200).json({ success: true, message, data });
-};
+const ok = (res: Response, message: string, data: unknown): void =>
+  okResponse(res, message, data, { noStore: true });
 
 /**
  * Retrieves dashboard statistics for the currently authenticated user.
@@ -29,16 +25,8 @@ export const getStats = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
 
   const data = await dashboardService.getStats(userId);
-  
-  res.status(200).json({ 
-    success: true, 
-    message: "Dashboard statistics successfully fetched and aggregated", 
-    data: data,
-    meta: {
-      timestamp: new Date().toISOString(),
-      source: "dashboard_service"
-    }
-  });
+
+  ok(res, "Dashboard statistics successfully fetched and aggregated", data);
 });
 
 export const getRecentActivityLogs = asyncHandler(async (req: Request, res: Response) => {

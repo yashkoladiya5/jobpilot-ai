@@ -3,6 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler";
 import { getUserId } from "../middleware/auth";
 import { ApiError } from "../utils/ApiError";
 import { parsePositiveIntOrThrow } from "../utils/numbers";
+import { ok } from "../utils/response";
 import { AnalyticsService } from "../services/analytics.service";
 
 /**
@@ -12,11 +13,6 @@ import { AnalyticsService } from "../services/analytics.service";
  * as ApiError and formatted by the global error handler.
  */
 const analyticsService = new AnalyticsService();
-
-/** Uniform 200 success envelope for all analytics read endpoints. */
-const ok = (res: Response, message: string, data: unknown): void => {
-  res.status(200).json({ success: true, message, data });
-};
 
 export const getPipelineAnalytics = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);

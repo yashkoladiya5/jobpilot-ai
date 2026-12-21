@@ -4,6 +4,7 @@ import { logger } from "../utils/logger";
 import { getUserId } from "../middleware/auth";
 import { parsePositiveIntOrThrow } from "../utils/numbers";
 import { ApiError } from "../utils/ApiError";
+import { created, ok } from "../utils/response";
 import { ResumeAnalysisService } from "../services/ai/resume-analysis.service";
 import { JobAnalysisService } from "../services/ai/job-analysis.service";
 import { matchingService } from "../services/ai/matching.service";
@@ -15,17 +16,6 @@ import { careerInsightsService } from "../services/ai/career-insights.service";
  * Wraps service calls for Resume/Job analysis, matchmaking, and interview prep.
  */
 const resumeAnalysisService = new ResumeAnalysisService();
-
-/** Uniform success envelope: 200 for successful operations. */
-const ok = (res: Response, message: string, data: unknown): void => {
-  res.status(200).json({ success: true, message, data });
-};
-
-/** Uniform success envelope: 201 for successful operations. */
-const created = (res: Response, message: string, data: unknown): void => {
-  res.status(201).json({ success: true, message, data });
-};
-
 const jobAnalysisService = new JobAnalysisService();
 
 const ID_PARAM_LABELS = {
@@ -84,7 +74,7 @@ async function withIdParam<T>(
   const userId = getUserId(req);
   const id = requireIdParam(req, param);
   const result = await run(userId, id);
-  res.status(200).json({ success: true, message, data: result });
+  ok(res, message, result);
 }
 
 // Resume Analysis
