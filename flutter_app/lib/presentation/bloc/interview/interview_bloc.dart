@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/entities/interview_session.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/complete_interview_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_interview_result_usecase.dart';
@@ -40,7 +41,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     final result = await _getSessionsUseCase();
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(InterviewError(failure.message)),
+      (failure) => emit(InterviewError(failure.userMessage)),
       (sessions) => emit(InterviewSessionsLoaded(sessions)),
     );
   }
@@ -58,7 +59,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     final result = await _getSessionUseCase(id);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(InterviewError(failure.message)),
+      (failure) => emit(InterviewError(failure.userMessage)),
       (session) => emit(InterviewSessionLoaded(session)),
     );
   }
@@ -90,7 +91,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     final result = await _submitAnswerUseCase(questionId, answer);
     if (emit.isDone) return;
     await result.fold(
-      (failure) async => emit(InterviewError(failure.message)),
+      (failure) async => emit(InterviewError(failure.userMessage)),
       (_) async {
         // Reload the session so the UI reflects the updated question progress.
         final sessionResult = await _getSessionUseCase(sessionId);
@@ -98,7 +99,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
         sessionResult.fold(
           // Do not leave the UI stuck in the submitting state on a failed
           // reload; surface the failure so the answer can be retried.
-          (failure) => emit(InterviewError(failure.message)),
+          (failure) => emit(InterviewError(failure.userMessage)),
           (session) => emit(InterviewSessionLoaded(session)),
         );
       },
@@ -117,13 +118,15 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     emit(InterviewLoading());
     final result = await _completeUseCase(id);
     if (emit.isDone) return;
-    result.fold(
-      (failure) => emit(InterviewError(failure.message)),
+    // Await the fold so the handler does not finish before the session reload
+    // completes (an un-awaited async callback can emit after the bloc closes).
+    await result.fold(
+      (failure) async => emit(InterviewError(failure.userMessage)),
       (resultData) async {
         final sessionResult = await _getSessionUseCase(id);
         if (emit.isDone) return;
         sessionResult.fold(
-          (failure) => emit(InterviewError(failure.message)),
+          (failure) => emit(InterviewError(failure.userMessage)),
           (session) => emit(InterviewResultLoaded(resultData, session)),
         );
       },
@@ -145,9 +148,9 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     final sessionResult = await _getSessionUseCase(id);
     if (emit.isDone) return;
     resultResult.fold(
-      (failure) => emit(InterviewError(failure.message)),
+      (failure) => emit(InterviewError(failure.userMessage)),
       (resultData) => sessionResult.fold(
-        (failure) => emit(InterviewError(failure.message)),
+        (failure) => emit(InterviewError(failure.userMessage)),
         (session) => emit(InterviewResultLoaded(resultData, session)),
       ),
     );

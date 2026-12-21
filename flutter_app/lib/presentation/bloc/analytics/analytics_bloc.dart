@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/usecases/analytics/get_pipeline_analytics_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/analytics/get_timeline_data_usecase.dart';
 import 'package:jobpilot_ai/presentation/bloc/analytics/analytics_event.dart';
@@ -31,7 +32,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     result.fold(
       (failure) {
         if (!isAlreadyLoaded) {
-          emit(AnalyticsError(failure.message));
+          emit(AnalyticsError(failure.userMessage));
         } else if (state is AnalyticsLoaded) {
           // Clear the refresh spinner when a background refresh fails.
           emit((state as AnalyticsLoaded).copyWith(isRefreshing: false));
@@ -62,7 +63,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     timelineResult.fold(
       (failure) {
         if (currentState is! AnalyticsLoaded) {
-          emit(AnalyticsError(failure.message));
+          emit(AnalyticsError(failure.userMessage));
         } else {
           emit(currentState.copyWith(isRefreshing: false));
         }
@@ -104,7 +105,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     pipelineResult.fold(
       (failure) {
         if (!hadData) {
-          emit(AnalyticsError(failure.message));
+          emit(AnalyticsError(failure.userMessage));
           return;
         }
         // A stale dataset on screen beats a blank error page during refresh.

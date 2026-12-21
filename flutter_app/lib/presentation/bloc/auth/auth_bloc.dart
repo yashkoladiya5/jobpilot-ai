@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/usecases/auth/login_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/auth/logout_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/auth/register_usecase.dart';
@@ -10,6 +11,10 @@ import 'package:jobpilot_ai/presentation/bloc/auth/auth_state.dart';
 /// It orchestrates login, registration, logout, and checking current auth status.
 @injectable
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
+  static final RegExp _emailPattern = RegExp(
+    r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+  );
+
   final LoginUseCase _loginUseCase;
   final RegisterUseCase _registerUseCase;
   final LogoutUseCase _logoutUseCase;
@@ -35,7 +40,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(const AuthError(message: 'Email and password are required'));
       return;
     }
-    if (!email.contains('@') || !email.contains('.')) {
+    if (email.length > 254 || event.password.length > 128) {
+      emit(const AuthError(message: 'Email or password is too long'));
+      return;
+    }
+    if (!_emailPattern.hasMatch(email)) {
       emit(const AuthError(message: 'Please enter a valid email address'));
       return;
     }
@@ -43,7 +52,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final result = await _loginUseCase(email, event.password);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(AuthError(message: failure.message)),
+      (failure) => emit(AuthError(message: failure.userMessage)),
       (user) => emit(Authenticated(user: user)),
     );
   }
@@ -63,12 +72,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(const AuthError(message: 'Name must be at least 2 characters'));
       return;
     }
+    if (name.length > 100 || email.length > 254 || event.password.length > 128) {
+      emit(const AuthError(message: 'One or more fields are too long'));
+      return;
+    }
+    if (!_emailPattern.hasMatch(email)) {
+      emit(const AuthError(message: 'Please enter a valid email address'));
+      return;
+    }
     emit(const AuthLoading());
     final result =
         await _registerUseCase(email, event.password, name);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(AuthError(message: failure.message)),
+      (failure) => emit(AuthError(message: failure.userMessage)),
       (user) => emit(Authenticated(user: user)),
     );
   }
@@ -100,11 +117,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     LogoutRequested event,
     Emitter<AuthState> emit,
   ) async {
+    if (state is AuthLoading) return;
     emit(const AuthLoading());
     final result = await _logoutUseCase();
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(AuthError(message: failure.message)),
+      (failure) => emit(AuthError(message: failure.userMessage)),
       (_) => emit(const Unauthenticated()),
     );
   }

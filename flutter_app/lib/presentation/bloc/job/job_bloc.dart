@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/repositories/job_repository.dart';
 import 'package:jobpilot_ai/domain/usecases/job/create_job_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/job/delete_job_usecase.dart';
@@ -39,11 +40,13 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     LoadJobs event,
     Emitter<JobState> emit,
   ) async {
+    // Coalesce rapid reloads (e.g. pull-to-refresh while a load is running).
+    if (state is JobLoading) return;
     emit(const JobLoading());
     final result = await getJobsUseCase();
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(JobError(failure.message)),
+      (failure) => emit(JobError(failure.userMessage)),
       (jobs) => emit(JobsLoaded(jobs)),
     );
   }
@@ -57,11 +60,12 @@ class JobBloc extends Bloc<JobEvent, JobState> {
       emit(const JobError('Job id is required'));
       return;
     }
+    if (state is JobLoading) return;
     emit(const JobLoading());
     final result = await getJobUseCase(id);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(JobError(failure.message)),
+      (failure) => emit(JobError(failure.userMessage)),
       (job) => emit(JobDetailLoaded(job)),
     );
   }
@@ -81,7 +85,7 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     final result = await createJobUseCase(event.params);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(JobError(failure.message)),
+      (failure) => emit(JobError(failure.userMessage)),
       (_) {
         emit(const JobOperationSuccess('Job created successfully'));
         add(const LoadJobs()); // Auto reload the jobs list in background
@@ -110,7 +114,7 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     final result = await updateJobUseCase(id, params);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(JobError(failure.message)),
+      (failure) => emit(JobError(failure.userMessage)),
       (_) {
         emit(const JobOperationSuccess('Job updated successfully'));
         add(const LoadJobs());
@@ -132,7 +136,7 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     final result = await deleteJobUseCase(id);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(JobError(failure.message)),
+      (failure) => emit(JobError(failure.userMessage)),
       (_) {
         emit(const JobOperationSuccess('Job deleted successfully'));
         add(const LoadJobs());
@@ -144,11 +148,12 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     LoadJobsAnalytics event,
     Emitter<JobState> emit,
   ) async {
+    if (state is JobLoading) return;
     emit(const JobLoading());
     final result = await jobRepository.getJobsAnalytics();
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(JobError(failure.message)),
+      (failure) => emit(JobError(failure.userMessage)),
       (analytics) => emit(AnalyticsLoaded(analytics)),
     );
   }
@@ -167,11 +172,12 @@ class JobBloc extends Bloc<JobEvent, JobState> {
       return;
     }
 
+    if (state is JobLoading) return;
     emit(const JobLoading());
     final result = await jobRepository.searchJobs(query);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(JobError(failure.message)),
+      (failure) => emit(JobError(failure.userMessage)),
       (results) => emit(SearchResultsLoaded(results)),
     );
   }

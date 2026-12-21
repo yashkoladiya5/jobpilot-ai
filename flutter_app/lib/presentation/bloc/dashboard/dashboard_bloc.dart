@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/usecases/dashboard/get_stats_usecase.dart';
 import 'package:jobpilot_ai/presentation/bloc/dashboard/dashboard_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/dashboard/dashboard_state.dart';
@@ -29,7 +30,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     if (emit.isDone) return;
     result.fold(
       (failure) {
-        if (!hasData) emit(DashboardError(failure.message));
+        if (!hasData) emit(DashboardError(failure.userMessage));
       },
       (stats) => emit(DashboardLoaded(stats)),
     );
@@ -54,13 +55,16 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     } catch (e) {
       emit(DashboardError('Failed to export data: ${e.toString()}'));
     } finally {
-      // Restore the loaded state (with fresh stats) so the UI returns to normal
-      final result = await getStatsUseCase();
+      // Restore the loaded state (with fresh stats) so the UI returns to
+      // normal, unless the bloc was closed while the export was running.
       if (!emit.isDone) {
-        result.fold(
-          (failure) => emit(DashboardError(failure.message)),
-          (stats) => emit(DashboardLoaded(stats)),
-        );
+        final result = await getStatsUseCase();
+        if (!emit.isDone) {
+          result.fold(
+            (failure) => emit(DashboardError(failure.userMessage)),
+            (stats) => emit(DashboardLoaded(stats)),
+          );
+        }
       }
     }
   }

@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/generate_cover_letter_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_cover_letter_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_cover_letters_usecase.dart';
@@ -29,14 +30,27 @@ class CoverLetterBloc extends Bloc<CoverLetterEvent, CoverLetterState> {
   ) async {
     if (state is CoverLetterGenerating) return;
     emit(CoverLetterGenerating());
+    final resumeId = event.resumeId.trim();
+    final jobDescription = event.jobDescription.trim();
+    if (resumeId.isEmpty) {
+      emit(CoverLetterError('Select a resume before generating a cover letter'));
+      return;
+    }
+    if (jobDescription.isEmpty) {
+      emit(CoverLetterError('Paste a job description to generate a cover letter'));
+      return;
+    }
     final result = await _generateUseCase(
-      event.resumeId,
-      event.jobDescription,
+      resumeId,
+      jobDescription,
       jobId: event.jobId,
       tone: event.tone,
     );
+    // The bloc may be closed while the AI request is in flight; emitting after
+    // close throws a StateError, so bail out before touching the emitter.
+    if (emit.isDone) return;
     result.fold(
-      (failure) => emit(CoverLetterError(failure.message)),
+      (failure) => emit(CoverLetterError(failure.userMessage)),
       (coverLetter) => emit(CoverLetterLoaded(coverLetter)),
     );
   }
@@ -50,7 +64,7 @@ class CoverLetterBloc extends Bloc<CoverLetterEvent, CoverLetterState> {
     final result = await _getListUseCase();
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(CoverLetterError(failure.message)),
+      (failure) => emit(CoverLetterError(failure.userMessage)),
       (coverLetters) => emit(CoverLettersLoaded(coverLetters)),
     );
   }
@@ -69,7 +83,7 @@ class CoverLetterBloc extends Bloc<CoverLetterEvent, CoverLetterState> {
     final result = await _getUseCase(id);
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(CoverLetterError(failure.message)),
+      (failure) => emit(CoverLetterError(failure.userMessage)),
       (coverLetter) => emit(CoverLetterLoaded(coverLetter)),
     );
   }
