@@ -150,7 +150,10 @@ export const parseCurrency = (value: unknown, fallback = 0): number => {
   if (value === undefined || value === null) return fallback;
   const raw = String(value).trim();
   if (!raw) return fallback;
-  const negative = /^\(.*\)$/.test(raw) || /^[^0-9(]*-/.test(raw);
+  const negative =
+    /^\(.*\)$/.test(raw) ||
+    /^[^0-9(]*-/.test(raw) ||
+    /-\s*[$€£¥₹₩₽]?$/.test(raw);
   const cleaned = raw
     .replace(CURRENCY_SYMBOLS, "")
     .replace(/[\s()]/g, "")

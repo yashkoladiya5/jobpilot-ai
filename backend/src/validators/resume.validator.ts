@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { config } from "../config";
-import { ID_PATTERN, hasControlChars } from "./shared";
+import { emptyToUndefined, hasControlChars, idString } from "./shared";
 import {
   RESUME_MIME_ALLOWLIST,
   isAllowedResumeFile,
@@ -15,12 +15,7 @@ import {
  */
 const PATH_SEPARATORS = /[\\/]/;
 
-const resumeId = z
-  .string()
-  .trim()
-  .min(1, "Resume ID is required.")
-  .max(64, "Resume ID is invalid.")
-  .regex(ID_PATTERN, "Resume ID is invalid.");
+const resumeId = idString("Resume ID");
 
 const resumeName = z
   .string()
@@ -51,7 +46,7 @@ export const shareResumeSchema = z.object({
   body: z
     .object({
       expiresInDays: z.preprocess(
-        (value) => (value === "" || value === null ? undefined : value),
+        emptyToUndefined,
         z.coerce
           .number()
           .int("expiresInDays must be a whole number")

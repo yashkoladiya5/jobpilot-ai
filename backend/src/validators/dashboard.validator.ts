@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { idString } from "./shared";
 
 /**
  * Zod schemas for dashboard preference and notification mutations.
@@ -68,10 +69,6 @@ export const dashboardStatsQuerySchema = z.object({
  */
 export const alertIdParamSchema = z.object({
   params: z.object({
-    alertId: z
-      .string()
-      .trim()
-      .min(1, "Alert ID is required.")
-      .max(64, "Alert ID is invalid."),
+    alertId: idString("Alert ID"),
   }),
 });
