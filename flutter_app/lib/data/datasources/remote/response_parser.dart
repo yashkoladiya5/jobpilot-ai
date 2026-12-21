@@ -117,7 +117,7 @@ bool asBoolField(
 final RegExp _isoDateParts = RegExp(
   r'^(\d{4})-(\d{2})-(\d{2})'
   r'(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?'
-  r'(?:Z|[+-]\d{2}:?\d{2})?)?$',
+  r'(?:Z|([+-])(\d{2}):?(\d{2}))?)?$',
 );
 
 /// Reads an ISO-8601 date field, falling back when the value is absent,
@@ -148,5 +148,13 @@ DateTime? asDateField(Map<String, dynamic> json, String key) {
     return null;
   }
   if (second != null && int.parse(second) > 59) return null;
+  // Validate the numeric timezone offset too; Dart's parser accepts some
+  // impossible offsets (e.g. +99:99) that should be rejected as malformed.
+  final offsetHour = match.group(8);
+  final offsetMinute = match.group(9);
+  if (offsetHour != null &&
+      (int.parse(offsetHour) > 23 || int.parse(offsetMinute!) > 59)) {
+    return null;
+  }
   return parsed;
 }

@@ -321,29 +321,46 @@ class _RetryInterceptor extends Interceptor {
 }
 
 class _LoggingInterceptor extends Interceptor {
-  static const _sensitiveKeys = {
+  /// Substrings that mark a field as credential-bearing. Matching on
+  /// substrings also covers variants like `access_token`, `refreshToken`,
+  /// `x-api-key`, and `passwordConfirmation` that exact matching missed.
+  static const _sensitivePatterns = [
     'password',
+    'passwd',
+    'pwd',
     'token',
     'authorization',
     'secret',
     'cookie',
     'api_key',
     'apikey',
-  };
+    'api-key',
+    'credential',
+    'session',
+  ];
 
-  /// Redacts obvious credential fields so tokens/passwords never reach logs.
+  static const _maxLoggedStringLength = 500;
+
+  bool _isSensitiveKey(Object? key) {
+    final normalized = key.toString().toLowerCase();
+    return _sensitivePatterns.any(normalized.contains);
+  }
+
+  /// Redacts credential fields and truncates oversized strings so tokens,
+  /// passwords, and large bodies never reach logs.
   dynamic _redact(dynamic data) {
     if (data is Map) {
       return data.map(
         (key, value) => MapEntry(
           key,
-          _sensitiveKeys.contains(key.toString().toLowerCase())
-              ? '••••••'
-              : _redact(value),
+          _isSensitiveKey(key) ? '••••••' : _redact(value),
         ),
       );
     }
     if (data is List) return data.map(_redact).toList();
+    if (data is String && data.length > _maxLoggedStringLength) {
+      return '${data.substring(0, _maxLoggedStringLength)}…[truncated]';
+    }
     return data;
   }
 

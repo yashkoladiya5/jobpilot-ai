@@ -28,7 +28,10 @@ class AuthLocalDataSource {
 
   Future<void> saveRefreshToken(String token) async {
     final value = token.trim();
-    if (value.isEmpty) return;
+    if (value.isEmpty) {
+      // Mirror saveToken: never overwrite a valid refresh token with blank.
+      throw ArgumentError.value(token, 'token', 'Token cannot be blank');
+    }
     await _storage.write(key: AppConstants.refreshTokenKey, value: value);
   }
 
@@ -57,6 +60,11 @@ class AuthLocalDataSource {
   }
 
   Future<bool> isAuthenticated() async => (await getToken()) != null;
+
+  /// True when both an access token and a refresh token are present, used to
+  /// decide whether silent session renewal is possible.
+  Future<bool> hasRefreshSession() async =>
+      (await getToken()) != null && (await getRefreshToken()) != null;
 
   /// Clears every auth-related entry in one call so a failed or partial
   /// logout cannot leave stale credentials behind.

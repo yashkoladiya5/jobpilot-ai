@@ -135,9 +135,12 @@ class Validators {
     final password = value ?? '';
     return [
       if (password.length < 8) '8+ characters',
+      if (password.length > 128) 'at most 128 characters',
       if (!_letterRegex.hasMatch(password)) 'a letter',
       if (!_digitRegex.hasMatch(password)) 'a number',
       if (!_specialRegex.hasMatch(password)) 'a special character',
+      if (_controlCharsRegex.hasMatch(password))
+        'no control characters',
       if (password != password.trim()) 'no leading or trailing spaces',
     ];
   }

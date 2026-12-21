@@ -108,7 +108,14 @@ class Throttler {
       _isThrottling = false;
       _cooldownEndsAt = null;
     });
-    action();
+    try {
+      action();
+    } catch (_) {
+      // A failed action must not leave the throttle locked until the timer
+      // expires; release the cooldown so the user can retry immediately.
+      reset();
+      rethrow;
+    }
   }
 
   /// Ends the cooldown now and reports how much of it was still remaining,
