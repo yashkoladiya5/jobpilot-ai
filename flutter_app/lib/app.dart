@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -47,11 +49,13 @@ class _JobPilotAppState extends State<JobPilotApp> {
   Future<void> _loadThemeMode() async {
     String? mode;
     try {
-      mode = await const FlutterSecureStorage().read(
-        key: AppConstants.themeModeKey,
-      );
+      // Bound the secure-storage read so a hanging platform channel cannot
+      // delay the first frame; the system theme is a safe fallback.
+      mode = await const FlutterSecureStorage()
+          .read(key: AppConstants.themeModeKey)
+          .timeout(const Duration(seconds: 3));
     } catch (_) {
-      // A storage failure should never block startup; keep system default.
+      // A storage failure or timeout should never block startup.
       mode = null;
     }
     if (!mounted || mode == null) return;

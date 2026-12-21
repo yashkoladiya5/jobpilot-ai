@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
@@ -38,8 +39,10 @@ class AppRouter {
     initialLocation: AppConstants.splashRoute,
     redirect: (context, state) => authGuard.guard(context, state),
     // Friendly fallback instead of a blank screen for unmatched deep links.
+    // Raw error text can contain internal paths or stack details, so it is
+    // only surfaced in debug builds.
     errorBuilder: (context, state) => _RouteErrorPage(
-      detail: state.error?.toString(),
+      detail: kDebugMode ? state.error?.toString() : null,
     ),
     routes: [
       GoRoute(

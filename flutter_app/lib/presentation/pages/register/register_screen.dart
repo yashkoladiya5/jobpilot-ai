@@ -247,6 +247,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 value,
                                 _passwordController.text,
                               ),
+                              // Keyboard submit works from the last field too,
+                              // matching the email/password fields above.
+                              onSubmitted: (_) => _onSubmit(),
                             ),
                             const SizedBox(height: 24),
                             SizedBox(
