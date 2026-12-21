@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -53,11 +55,19 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
           return RefreshIndicator(
             onRefresh: () async {
               final bloc = context.read<InterviewBloc>();
-              // Fire the reload first, then await its resulting state.
+              // Fire the reload first, then await its resulting state with a
+              // timeout so the spinner cannot hang if the bloc never settles.
               bloc.add(const LoadInterviewSessions());
-              await bloc.stream.firstWhere(
-                (s) => s is InterviewSessionsLoaded || s is InterviewError,
-              );
+              try {
+                await bloc.stream
+                    .firstWhere(
+                      (s) =>
+                          s is InterviewSessionsLoaded || s is InterviewError,
+                    )
+                    .timeout(const Duration(seconds: 30));
+              } on TimeoutException {
+                return;
+              }
             },
             child: switch (state) {
               InterviewInitial() =>

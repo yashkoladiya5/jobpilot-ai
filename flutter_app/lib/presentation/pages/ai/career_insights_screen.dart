@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -32,12 +34,18 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
     _isRefreshing = true;
     final bloc = context.read<CareerInsightsBloc>();
     // Subscribe before dispatching so a fast emission cannot be missed.
-    final terminal = bloc.stream.firstWhere(
-      (s) => s is CareerInsightsLoaded || s is CareerInsightsError,
-    );
+    final terminal = bloc.stream
+        .firstWhere(
+          (s) => s is CareerInsightsLoaded || s is CareerInsightsError,
+        )
+        .timeout(const Duration(seconds: 30));
     bloc.add(const RefreshCareerInsights());
     try {
       await terminal;
+    } on TimeoutException {
+      // Stop the refresh spinner instead of hanging if the bloc never
+      // reaches a terminal state.
+      return;
     } finally {
       _isRefreshing = false;
     }

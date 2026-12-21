@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -30,11 +32,18 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
 
   Future<void> _refresh() async {
     final bloc = context.read<AiResumeBloc>();
-    // Fire the event first, then await the resulting terminal state.
+    // Fire the event first, then await the resulting terminal state with a
+    // timeout so the spinner cannot hang if the bloc never settles.
     bloc.add(LoadResumeAnalysis(widget.resumeId));
-    await bloc.stream.firstWhere(
-      (s) => s is AiResumeLoaded || s is AiResumeError,
-    );
+    try {
+      await bloc.stream
+          .firstWhere(
+            (s) => s is AiResumeLoaded || s is AiResumeError,
+          )
+          .timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      return;
+    }
   }
 
   void _reload() {

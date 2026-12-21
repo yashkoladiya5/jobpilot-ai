@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -28,13 +30,21 @@ class _ResumeAnalysesScreenState extends State<ResumeAnalysesScreen> {
     context.read<AiResumeBloc>().add(const LoadAllResumeAnalyses());
   }
 
-  Future<void> _onRefresh() {
+  Future<void> _onRefresh() async {
     final bloc = context.read<AiResumeBloc>();
     // Trigger the reload first so the awaited state is the fresh result.
     bloc.add(const LoadAllResumeAnalyses());
-    return bloc.stream.firstWhere(
-      (s) => s is AiResumeAnalysesLoaded || s is AiResumeError,
-    );
+    try {
+      await bloc.stream
+          .firstWhere(
+            (s) => s is AiResumeAnalysesLoaded || s is AiResumeError,
+          )
+          .timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      // Stop the refresh spinner instead of hanging if the bloc never
+      // reaches a terminal state.
+      return;
+    }
   }
 
   @override

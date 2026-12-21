@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -28,13 +30,21 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
     context.read<AiJobBloc>().add(const LoadAllJobAnalyses());
   }
 
-  Future<void> _onRefresh() {
+  Future<void> _onRefresh() async {
     final bloc = context.read<AiJobBloc>();
     // Trigger the reload first so the awaited state is the fresh result.
     bloc.add(const LoadAllJobAnalyses());
-    return bloc.stream.firstWhere(
-      (s) => s is AiJobAnalysesLoaded || s is AiJobError,
-    );
+    try {
+      await bloc.stream
+          .firstWhere(
+            (s) => s is AiJobAnalysesLoaded || s is AiJobError,
+          )
+          .timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      // Stop the refresh spinner instead of hanging if the bloc never
+      // reaches a terminal state.
+      return;
+    }
   }
 
   @override

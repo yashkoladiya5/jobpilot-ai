@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -47,11 +49,18 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
           return RefreshIndicator(
             onRefresh: () async {
               final bloc = context.read<CoverLetterBloc>();
-              // Fire the reload first, then await its resulting state.
+              // Fire the reload first, then await its resulting state with a
+              // timeout so the spinner cannot hang if the bloc never settles.
               bloc.add(const LoadCoverLetters());
-              await bloc.stream.firstWhere(
-                (s) => s is CoverLettersLoaded || s is CoverLetterError,
-              );
+              try {
+                await bloc.stream
+                    .firstWhere(
+                      (s) => s is CoverLettersLoaded || s is CoverLetterError,
+                    )
+                    .timeout(const Duration(seconds: 30));
+              } on TimeoutException {
+                return;
+              }
             },
             child: switch (state) {
               CoverLetterInitial() =>
