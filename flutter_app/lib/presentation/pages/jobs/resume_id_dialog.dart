@@ -15,6 +15,13 @@ Future<String?> showResumeIdDialog(
 }) {
   final controller = TextEditingController(text: initialValue ?? '');
   final formKey = GlobalKey<FormState>();
+  // Preselect an existing id so the user can paste a replacement immediately.
+  if (controller.text.isNotEmpty) {
+    controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: controller.text.length,
+    );
+  }
   return showDialog<String>(
     context: context,
     builder: (ctx) {

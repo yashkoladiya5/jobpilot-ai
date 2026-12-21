@@ -114,7 +114,8 @@ class _JobsKanbanViewState extends State<JobsKanbanView> {
             child: Semantics(
               header: true,
               excludeSemantics: true,
-              label: '$statusTitle column, ${columnJobs.length} jobs',
+              label: '$statusTitle column, ${columnJobs.length} '
+                  '${columnJobs.length == 1 ? 'job' : 'jobs'}',
               child: Row(
                 children: [
                   Container(

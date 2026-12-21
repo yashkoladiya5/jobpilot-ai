@@ -23,10 +23,10 @@ class _AddJobScreenState extends State<AddJobScreen> {
   static const int _maxJobUrlLength = 2048;
 
   static final List<TextInputFormatter> _singleLineFormatters = [
-    FilteringTextInputFormatter.deny(RegExp(r'[\r\n]')),
+    FilteringTextInputFormatter.deny(RegExp(r'[\r\n\u0000-\u001F\u007F]')),
   ];
   static final List<TextInputFormatter> _urlFormatters = [
-    FilteringTextInputFormatter.deny(RegExp(r'\s')),
+    FilteringTextInputFormatter.deny(RegExp(r'[\s\u0000-\u001F\u007F]')),
   ];
 
   final _formKey = GlobalKey<FormState>();
@@ -203,14 +203,11 @@ class _AddJobScreenState extends State<AddJobScreen> {
                   labelText: 'Company Name',
                   prefixIcon: Icon(Icons.business),
                 ),
-                validator: (v) => Validators.compose([
-                  () => Validators.requiredField(v, 'Company name'),
-                  () => Validators.maxLength(
-                    v,
-                    AppConstants.maxCompanyNameLength,
-                    'Company name',
-                  ),
-                ]),
+                validator: (v) => Validators.singleLineText(
+                  v,
+                  fieldName: 'Company name',
+                  required: true,
+                ),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -225,14 +222,11 @@ class _AddJobScreenState extends State<AddJobScreen> {
                   labelText: 'Role',
                   prefixIcon: Icon(Icons.work_outline),
                 ),
-                validator: (v) => Validators.compose([
-                  () => Validators.requiredField(v, 'Role'),
-                  () => Validators.maxLength(
-                    v,
-                    AppConstants.maxRoleLength,
-                    'Role',
-                  ),
-                ]),
+                validator: (v) => Validators.singleLineText(
+                  v,
+                  fieldName: 'Role',
+                  required: true,
+                ),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -290,10 +284,10 @@ class _AddJobScreenState extends State<AddJobScreen> {
                   labelText: 'Location',
                   prefixIcon: Icon(Icons.location_on_outlined),
                 ),
-                validator: (v) => Validators.maxLength(
+                validator: (v) => Validators.singleLineText(
                   v,
-                  AppConstants.maxLocationLength,
-                  'Location',
+                  fieldName: 'Location',
+                  maxLength: AppConstants.maxLocationLength,
                 ),
               ),
               const SizedBox(height: 16),

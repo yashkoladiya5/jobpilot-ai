@@ -127,6 +127,7 @@ class _JobsListScreenState extends State<JobsListScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push(AppConstants.jobCreateRoute),
+        tooltip: 'Add job application',
         child: const Icon(Icons.add),
       ),
       body: BlocConsumer<JobBloc, JobState>(
@@ -298,23 +299,26 @@ class _JobsListScreenState extends State<JobsListScreen> {
           child: Row(
             children: [
               const Text('Sort by: ', style: TextStyle(fontSize: 13)),
-              DropdownButton<String>(
-                value: _sortBy,
-                underline: const SizedBox(),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'appliedDate',
-                    child: Text('Date Applied'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'companyName',
-                    child: Text('Company'),
-                  ),
-                  DropdownMenuItem(value: 'status', child: Text('Status')),
-                ],
-                onChanged: (v) {
-                  if (v != null) setState(() => _sortBy = v);
-                },
+              Semantics(
+                label: 'Sort applications by',
+                child: DropdownButton<String>(
+                  value: _sortBy,
+                  underline: const SizedBox(),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'appliedDate',
+                      child: Text('Date Applied'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'companyName',
+                      child: Text('Company'),
+                    ),
+                    DropdownMenuItem(value: 'status', child: Text('Status')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => _sortBy = v);
+                  },
+                ),
               ),
               const SizedBox(width: 8),
               IconButton(
@@ -325,8 +329,8 @@ class _JobsListScreenState extends State<JobsListScreen> {
                   size: 18,
                 ),
                 tooltip: _sortOrder == 'desc'
-                    ? 'Currently newest first'
-                    : 'Currently oldest first',
+                    ? 'Sorted descending — tap for ascending'
+                    : 'Sorted ascending — tap for descending',
                 onPressed: () => setState(
                   () => _sortOrder = _sortOrder == 'desc' ? 'asc' : 'desc',
                 ),

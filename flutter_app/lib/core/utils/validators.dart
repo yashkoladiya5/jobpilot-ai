@@ -42,7 +42,7 @@ class Validators {
   static final RegExp _multilineControlCharsRegex = RegExp(
     r'[\u0000-\u0008\u000B\u000C\u000E-\u001F]',
   );
-  static final RegExp _salaryNumberRegex = RegExp(r'\d[\d,]*');
+  static final RegExp _salaryNumberRegex = RegExp(r'\d[\d,]*(?:\.\d+)?');
   static final RegExp _isoDateParts = RegExp(
     r'^(\d{4})-(\d{2})-(\d{2})'
     r'(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?'
@@ -205,6 +205,9 @@ class Validators {
     if (_whitespaceRegex.hasMatch(trimmed)) {
       return 'URL must not contain spaces';
     }
+    if (_controlCharsRegex.hasMatch(trimmed)) {
+      return 'Please enter a valid URL';
+    }
     if (trimmed.contains('\\')) {
       return 'Please enter a valid URL';
     }
@@ -357,10 +360,31 @@ class Validators {
     if (trimmed.length > 100) return 'Salary range is too long';
     final numbers = _salaryNumberRegex
         .allMatches(trimmed)
-        .map((m) => int.tryParse(m.group(0)!.replaceAll(',', '')) ?? 0)
+        .map((m) => num.tryParse(m.group(0)!.replaceAll(',', '')) ?? 0)
         .toList();
     if (numbers.length >= 2 && numbers.first > numbers[1]) {
       return 'Minimum salary should not exceed the maximum';
+    }
+    return null;
+  }
+
+  /// Validates an optional or required single-line text field: rejects control
+  /// characters (including newlines) and enforces a code-point length bound.
+  static String? singleLineText(
+    String? value, {
+    int maxLength = 120,
+    String fieldName = 'Text',
+    bool required = false,
+  }) {
+    if (value == null || value.trim().isEmpty) {
+      return required ? '$fieldName is required' : null;
+    }
+    final trimmed = value.trim();
+    if (_controlCharsRegex.hasMatch(trimmed)) {
+      return '$fieldName contains unsupported characters';
+    }
+    if (maxLength >= 0 && trimmed.runes.length > maxLength) {
+      return '$fieldName must not exceed $maxLength characters';
     }
     return null;
   }
