@@ -3,7 +3,9 @@ import { config } from "../config";
 import { ID_PATTERN, hasControlChars } from "./shared";
 import {
   RESUME_MIME_ALLOWLIST,
-  RESUME_MIME_EXTENSION_MAP as MIME_EXTENSION_MAP,
+  isAllowedResumeFile,
+  isResumeExtension,
+  resumeExtensionOf,
 } from "../utils/mime";
 
 /**
@@ -29,8 +31,6 @@ const resumeName = z
     (value) => !hasControlChars(value) && !PATH_SEPARATORS.test(value),
     "Name must not contain path separators or control characters",
   );
-
-const RESUME_EXTENSIONS = new Set(Object.values(MIME_EXTENSION_MAP).flat());
 
 export const resumeVariationSchema = z.object({
   body: z.object({
@@ -129,21 +129,25 @@ export const resumeFileMetadataSchema = z
         "File name must not contain path separators or control characters",
       )
       .refine(
-        (value) => RESUME_EXTENSIONS.has(value.slice(value.lastIndexOf(".")).toLowerCase()),
+        (value) => isResumeExtension(value),
         "Unsupported file extension",
       ),
-    mimeType: z.enum(RESUME_MIME_ALLOWLIST),
+    mimeType: z.preprocess(
+      (value) => (typeof value === "string" ? value.trim().toLowerCase() : value),
+      z.enum(RESUME_MIME_ALLOWLIST),
+    ),
     size: z.number().int().min(1).max(config.maxFileSize),
   })
   .superRefine((file, ctx) => {
-    const extension = file.originalName.slice(file.originalName.lastIndexOf(".")).toLowerCase();
-    if (!MIME_EXTENSION_MAP[file.mimeType].includes(extension)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["mimeType"],
-        message: "File extension does not match the declared MIME type",
-      });
-    }
+    if (isAllowedResumeFile(file.mimeType, file.originalName)) return;
+    const extension = resumeExtensionOf(file.originalName);
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["mimeType"],
+      message: extension
+        ? "File extension does not match the declared MIME type"
+        : "File must have a supported extension",
+    });
   });
 
 /**

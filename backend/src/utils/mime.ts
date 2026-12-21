@@ -20,3 +20,40 @@ export const RESUME_MIME_EXTENSION_MAP: Readonly<
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
   "text/plain": [".txt"],
 };
+
+/**
+ * Extracts the lower-cased extension (including the leading dot) from a file
+ * name. Hidden dotfiles such as `.pdf` and names without an extension yield an
+ * empty string so they can never match an allowlisted format.
+ */
+export const resumeExtensionOf = (fileName: string): string => {
+  if (typeof fileName !== "string") return "";
+  const trimmed = fileName.trim();
+  const lastDot = trimmed.lastIndexOf(".");
+  if (lastDot <= 0 || lastDot === trimmed.length - 1) return "";
+  return trimmed.slice(lastDot).toLowerCase();
+};
+
+/** True when the file name carries any extension in the resume allowlist. */
+export const isResumeExtension = (fileName: string): boolean => {
+  const extension = resumeExtensionOf(fileName);
+  if (!extension) return false;
+  return Object.values(RESUME_MIME_EXTENSION_MAP).some((extensions) =>
+    extensions.includes(extension)
+  );
+};
+
+/**
+ * Single source of truth for "does this MIME type + filename pair look like an
+ * acceptable resume upload?". Shared by multer and the metadata validator so
+ * both layers accept and reject exactly the same inputs.
+ */
+export const isAllowedResumeFile = (mimeType: string, fileName: string): boolean => {
+  if (typeof mimeType !== "string") return false;
+  const normalizedMime = mimeType.trim().toLowerCase();
+  const allowedExtensions =
+    RESUME_MIME_EXTENSION_MAP[normalizedMime as ResumeMimeType];
+  if (!allowedExtensions) return false;
+  const extension = resumeExtensionOf(fileName);
+  return extension.length > 0 && allowedExtensions.includes(extension);
+};

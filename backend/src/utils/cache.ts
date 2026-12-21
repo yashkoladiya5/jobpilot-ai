@@ -15,17 +15,58 @@ export const CachePresets = {
   reference: "public, max-age=300",
 } as const;
 
+export type CachePresetName = keyof typeof CachePresets;
+
+/**
+ * Adds a field to the `Vary` header without dropping existing tokens. Private
+ * responses vary by `Authorization` so a shared proxy can never serve one
+ * user's cached payload to another user with a different token.
+ */
+const appendVary = (res: Response, field: string): void => {
+  const raw = typeof res.getHeader === "function" ? res.getHeader("Vary") : undefined;
+  const existing = Array.isArray(raw)
+    ? raw.map(String).join(", ")
+    : typeof raw === "string"
+      ? raw
+      : "";
+  const tokens = existing
+    .split(",")
+    .map((token) => token.trim())
+    .filter((token) => token.length > 0);
+  const alreadyPresent = tokens.some(
+    (token) => token.toLowerCase() === field.toLowerCase()
+  );
+  if (!alreadyPresent) {
+    tokens.push(field);
+  }
+  res.setHeader("Vary", tokens.join(", "));
+};
+
+/**
+ * Applies a named cache preset and the matching companion headers. Every
+ * response helper funnels through here so a new preset cannot forget `Pragma`,
+ * `Expires`, or the `Vary: Authorization` protection for private payloads.
+ */
+export const applyCachePreset = (res: Response, preset: CachePresetName): void => {
+  res.setHeader("Cache-Control", CachePresets[preset]);
+  if (preset === "noStore") {
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+  }
+  if (preset !== "reference") {
+    appendVary(res, "Authorization");
+  }
+};
+
 /** Applies a cache preset (and the matching Pragma/Expires) to a response. */
 export const applyNoStore = (res: Response): void => {
-  res.setHeader("Cache-Control", CachePresets.noStore);
-  res.setHeader("Pragma", "no-cache");
-  res.setHeader("Expires", "0");
+  applyCachePreset(res, "noStore");
 };
 
 export const applyShortLivedCache = (res: Response): void => {
-  res.setHeader("Cache-Control", CachePresets.shortLived);
+  applyCachePreset(res, "shortLived");
 };
 
 export const applyReferenceCache = (res: Response): void => {
-  res.setHeader("Cache-Control", CachePresets.reference);
+  applyCachePreset(res, "reference");
 };

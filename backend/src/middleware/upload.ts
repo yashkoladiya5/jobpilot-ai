@@ -1,11 +1,10 @@
 import multer from "multer";
-import path from "path";
 import fs from "fs";
 import { v4 as uuidv4 } from "uuid";
 import { config } from "../config";
 import { ApiError } from "../utils/ApiError";
 import { logger } from "../utils/logger";
-import { RESUME_MIME_EXTENSION_MAP } from "../utils/mime";
+import { isAllowedResumeFile, resumeExtensionOf } from "../utils/mime";
 
 // The upload destination must exist before multer writes the first file;
 // a missing directory would otherwise surface as an unhandled runtime error.
@@ -22,39 +21,34 @@ const storage = multer.diskStorage({
   filename: (_req, file, cb) => {
     // Preserve only a short, sanitized extension: never trust the client
     // filename (it may contain path separators, unicode tricks, or extra dots).
-    const rawExt = path.extname(file.originalname).toLowerCase();
-    const ext = rawExt.replace(/[^.a-z0-9]/g, "").slice(0, 10);
+    const ext = resumeExtensionOf(file.originalname)
+      .replace(/[^.a-z0-9]/g, "")
+      .slice(0, 10);
     cb(null, `${uuidv4()}${ext}`);
   },
 });
-
-/**
- * Allowed MIME/extension pairs, shared with the resume metadata validator.
- * Checking each list independently would let a file named `malware.doc` with
- * a spoofed `application/pdf` MIME type through; downstream readers key off
- * the extension, so the pair must agree.
- */
-const ALLOWED_TYPES: Readonly<Record<string, readonly string[]>> =
-  RESUME_MIME_EXTENSION_MAP;
 
 const fileFilter = (
   _req: Express.Request,
   file: Express.Multer.File,
   cb: multer.FileFilterCallback
 ) => {
-  const ext = path.extname(file.originalname).toLowerCase();
-  const allowedExtensions = ALLOWED_TYPES[file.mimetype];
-  const typeOk = allowedExtensions?.includes(ext) ?? false;
-  if (typeOk) {
+  if (isAllowedResumeFile(file.mimetype, file.originalname)) {
     cb(null, true);
-  } else {
-    logger.warn(
-      `[Upload] Rejected file: ${file.originalname} (${file.mimetype}${ext ? `, ext ${ext}` : ""}) - Unauthorized format`
-    );
-    cb(ApiError.badRequest(
-      `Unsupported file format '${file.mimetype}'. Files must be PDF (.pdf), Word (.doc/.docx), or plain text (.txt) and the extension must match the content type`
-    ));
+    return;
   }
+  // Log only a bounded, printable form of the client-supplied name so a
+  // hostile upload cannot forge log lines or bloat the log file.
+  const safeName = String(file.originalname ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .slice(0, 120);
+  const ext = resumeExtensionOf(file.originalname);
+  logger.warn(
+    `[Upload] Rejected file: ${safeName} (${file.mimetype}${ext ? `, ext ${ext}` : ""}) - Unauthorized format`
+  );
+  cb(ApiError.badRequest(
+    `Unsupported file format '${file.mimetype}'. Files must be PDF (.pdf), Word (.doc/.docx), or plain text (.txt) and the extension must match the content type`
+  ));
 };
 
 /**

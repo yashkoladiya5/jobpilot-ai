@@ -6,6 +6,7 @@ import { ZodError } from "zod";
 import { ApiError } from "../utils/ApiError";
 import { config } from "../config";
 import { logger, sanitizeLogMeta } from "../utils/logger";
+import { errorEnvelope } from "../utils/envelope";
 import { formatZodIssues } from "./validate";
 
 const REQUEST_ID_HEADER = "x-request-id";
@@ -71,14 +72,11 @@ export const errorHandler = (
     errors: unknown = null,
     meta: unknown = null,
   ): void => {
-    res.status(statusCode).json({
-      success: false,
-      message: isProduction && statusCode >= 500 ? "Internal Server Error" : message,
-      errors,
-      meta,
-      data: null,
-      requestId,
-    });
+    const safeMessage =
+      isProduction && statusCode >= 500 ? "Internal Server Error" : message;
+    res.status(statusCode).json(
+      errorEnvelope(safeMessage, errors, meta, requestId),
+    );
   };
 
   const isApiError = err instanceof ApiError;

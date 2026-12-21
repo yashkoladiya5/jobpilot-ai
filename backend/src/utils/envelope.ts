@@ -10,6 +10,16 @@ export interface ApiEnvelope<T> {
   errors: unknown;
 }
 
+/** Error envelope shape returned by the global error handler. */
+export interface ErrorEnvelope {
+  success: false;
+  message: string;
+  errors: unknown;
+  meta: unknown;
+  data: null;
+  requestId?: string;
+}
+
 /** Wraps a payload in the standard success envelope. */
 export const successEnvelope = <T>(
   data: T,
@@ -19,6 +29,24 @@ export const successEnvelope = <T>(
   message,
   data,
   errors: null,
+});
+
+/**
+ * Wraps an error response in the standard failure envelope, matching the
+ * shape returned by the global error handler.
+ */
+export const errorEnvelope = (
+  message: string,
+  errors: unknown = null,
+  meta: unknown = null,
+  requestId?: string
+): ErrorEnvelope => ({
+  success: false,
+  message,
+  errors,
+  meta,
+  data: null,
+  ...(requestId ? { requestId } : {}),
 });
 
 /**
