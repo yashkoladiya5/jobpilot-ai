@@ -69,7 +69,7 @@ class AppTheme {
       cardTheme: CardThemeData(
         elevation: 2,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(radiusMedium),
         ),
         color: AppColors.cardBackground,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -85,7 +85,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          minimumSize: const Size(double.infinity, 52),
+          minimumSize: const Size(double.infinity, minTouchTarget),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -101,7 +101,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
-          minimumSize: const Size(double.infinity, 52),
+          minimumSize: const Size(double.infinity, minTouchTarget),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           side: const BorderSide(color: AppColors.primary, width: 2),
           shape: RoundedRectangleBorder(
@@ -402,7 +402,7 @@ class AppTheme {
         ),
       ),
       scrollbarTheme: ScrollbarThemeData(
-        radius: const Radius.circular(8),
+        radius: const Radius.circular(radiusSmall),
         thickness: const WidgetStatePropertyAll(6),
         thumbColor: WidgetStatePropertyAll(
           AppColors.neutral500.withValues(alpha: 0.5),
@@ -445,7 +445,7 @@ class AppTheme {
       cardTheme: CardThemeData(
         elevation: 1,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(radiusMedium),
         ),
         color: AppColors.darkCardBackground,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -462,7 +462,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primaryLight,
           foregroundColor: Colors.white,
-          minimumSize: const Size(double.infinity, 52),
+          minimumSize: const Size(double.infinity, minTouchTarget),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -497,7 +497,7 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primaryLight,
-          minimumSize: const Size(double.infinity, 52),
+          minimumSize: const Size(double.infinity, minTouchTarget),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           side: const BorderSide(color: AppColors.primaryLight, width: 2),
           shape: RoundedRectangleBorder(
@@ -669,7 +669,7 @@ class AppTheme {
         ),
       ),
       scrollbarTheme: ScrollbarThemeData(
-        radius: const Radius.circular(8),
+        radius: const Radius.circular(radiusSmall),
         thickness: const WidgetStatePropertyAll(6),
         thumbColor: WidgetStatePropertyAll(
           AppColors.darkTextSecondary.withValues(alpha: 0.5),
