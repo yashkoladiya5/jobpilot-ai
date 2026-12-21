@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:jobpilot_ai/core/theme/app_colors.dart';
@@ -26,10 +27,70 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
     context.read<AiJobBloc>().add(LoadJobAnalysis(widget.analysisId));
   }
 
+  Future<void> _copyAnalysis(JobAnalysis analysis) async {
+    final buffer = StringBuffer()
+      ..writeln(analysis.displayTitle)
+      ..writeln('Match score: ${analysis.displayScore}/100')
+      ..writeln('Experience: ${analysis.experienceRequired}');
+    if (analysis.requiredSkills.isNotEmpty) {
+      buffer
+        ..writeln('Required skills:')
+        ..write(analysis.requiredSkills.map((s) => '• $s\n').join());
+    }
+    if (analysis.missingSkills.isNotEmpty) {
+      buffer
+        ..writeln('Skill gaps:')
+        ..write(analysis.missingSkills.map((s) => '• $s\n').join());
+    }
+    if (analysis.recommendations.isNotEmpty) {
+      buffer
+        ..writeln('Recommendations:')
+        ..write(analysis.recommendations.map((r) => '• $r\n').join());
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await Clipboard.setData(ClipboardData(text: buffer.toString().trimRight()));
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Analysis copied to clipboard'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not copy the analysis'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Analysis Details')),
+      appBar: AppBar(
+        title: const Text('Analysis Details'),
+        actions: [
+          Builder(
+            builder: (context) {
+              final state = context.read<AiJobBloc>().state;
+              if (state is! AiJobLoaded) return const SizedBox.shrink();
+              return IconButton(
+                icon: const Icon(Icons.copy_all_outlined),
+                tooltip: 'Copy analysis',
+                onPressed: () => _copyAnalysis(state.analysis),
+              );
+            },
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           // Reload the same analysis so a stale or failed detail view can be

@@ -32,6 +32,9 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
   }
 
   void _reload() {
+    // Guard against duplicate loads while a previous request is in flight.
+    final state = context.read<InterviewBloc>().state;
+    if (state is InterviewLoading) return;
     context.read<InterviewBloc>().add(LoadInterviewResult(widget.sessionId));
   }
 

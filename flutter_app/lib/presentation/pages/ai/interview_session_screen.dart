@@ -167,9 +167,19 @@ class _InterviewSessionScreenState extends State<InterviewSessionScreen>
           return switch (state) {
             InterviewInitial() => const SizedBox.shrink(),
             InterviewLoading() => const _SessionShimmer(),
-            InterviewSessionLoaded(:final session) => _buildSessionContent(
-              session,
-              isSubmitting: _isSubmitting,
+            InterviewSessionLoaded(:final session) => RefreshIndicator(
+              onRefresh: () async {
+                // Pull-to-refresh reloads the session so a stale question
+                // list (e.g. after answering on another device) recovers.
+                if (!context.mounted) return;
+                context.read<InterviewBloc>().add(
+                  LoadInterviewSession(widget.sessionId),
+                );
+              },
+              child: _buildSessionContent(
+                session,
+                isSubmitting: _isSubmitting,
+              ),
             ),
             InterviewAnswerSubmitting() =>
               _session != null

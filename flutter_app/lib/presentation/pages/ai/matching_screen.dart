@@ -53,6 +53,7 @@ class _MatchingScreenState extends State<MatchingScreen> {
   }
 
   void _match() {
+    if (context.read<AiMatchBloc>().state is AiMatchMatching) return;
     FocusScope.of(context).unfocus();
     if (_selectedResume == null) {
       _showError('Please select a resume first.');
@@ -79,7 +80,12 @@ class _MatchingScreenState extends State<MatchingScreen> {
 
   void _clearForm() {
     _descriptionController.clear();
-    setState(() => _lastResult = null);
+    // Clearing the form must also drop the selected resume so the next match
+    // cannot silently reuse the previous selection.
+    setState(() {
+      _lastResult = null;
+      _selectedResume = null;
+    });
   }
 
   Future<void> _copySummary(MatchResult result) async {

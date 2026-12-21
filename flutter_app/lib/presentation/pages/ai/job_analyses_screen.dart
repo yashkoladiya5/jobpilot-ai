@@ -134,7 +134,10 @@ class _JobAnalysesScreenState extends State<JobAnalysesScreen> {
       label: analysis.matchScore > 0
           ? '$title, match score ${analysis.matchScore.round()} percent'
           : title,
-      hint: 'Double tap to open the analysis',
+      hint: analysis.gapCount > 0
+          ? 'Double tap to open the analysis with ${analysis.gapCount} skill '
+              '${analysis.gapCount == 1 ? 'gap' : 'gaps'}'
+          : 'Double tap to open the analysis',
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         child: InkWell(
