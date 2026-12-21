@@ -11,8 +11,28 @@ import 'package:jobpilot_ai/data/datasources/remote/response_parser.dart';
 /// `application/vnd.openxmlformats-officedocument.wordprocessingml.document`,
 /// `text/plain`). Returns null for unsupported extensions so dio falls back to
 /// `application/octet-stream`, which the backend correctly rejects.
+/// Extracts the lower-cased extension of the final path segment, ignoring
+/// hidden dotfiles such as `.pdf` that have no real base name.
+String _extensionOfPath(String filePath) {
+  final baseName = filePath.split(RegExp(r'[/\\]')).last;
+  final dot = baseName.lastIndexOf('.');
+  if (dot <= 0 || dot == baseName.length - 1) return '';
+  return baseName.substring(dot + 1).toLowerCase();
+}
+
+/// Strips directory components and control characters from an upload name so
+/// the server never receives a device path or header-injection bytes.
+String _safeUploadName(String filePath) {
+  final baseName = filePath
+      .split(RegExp(r'[/\\]'))
+      .last
+      .replaceAll(RegExp(r'[\u0000-\u001f\u007f]'), '')
+      .trim();
+  return baseName.isEmpty ? 'resume' : baseName;
+}
+
 DioMediaType? _contentTypeFor(String filePath) {
-  final extension = filePath.toLowerCase().split('.').last;
+  final extension = _extensionOfPath(filePath);
   switch (extension) {
     case 'pdf':
       return DioMediaType('application', 'pdf');
@@ -46,9 +66,9 @@ class ResumeRemoteDataSource {
     }
     final file = await MultipartFile.fromFile(
       filePath,
-      // Send only the base name so server-side storage does not inherit the
-      // device's absolute path or platform-specific separators.
-      filename: filePath.split(RegExp(r'[/\\]')).last,
+      // Send only the sanitized base name so server-side storage does not
+      // inherit the device's absolute path or platform-specific separators.
+      filename: _safeUploadName(filePath),
       contentType: contentType,
     );
     if (file.length > AppConstants.maxResumeFileSizeBytes) {

@@ -55,9 +55,9 @@ class ApiConstants {
       '$_baseUrl/ai/interview/session/${_segment(id)}';
   static String get interviewAnswer => '$_baseUrl/ai/interview/answer';
   static String interviewComplete(String id) =>
-      '$_baseUrl/ai/interview/complete/${_segment(id)}';
+      '$_baseUrl/ai/interview/session/${_segment(id)}/complete';
   static String interviewResult(String id) =>
-      '$_baseUrl/ai/interview/result/${_segment(id)}';
+      '$_baseUrl/ai/interview/session/${_segment(id)}/result';
   static String get careerInsights => '$_baseUrl/ai/career/insights';
   static String get careerInsightsHistory =>
       '$_baseUrl/ai/career/insights/history';

@@ -178,11 +178,20 @@ router.post(
 });
 
 // Interview prep
-router.post("/interview/generate", aiLimiter, generateInterview);
+// The job id may arrive either as a path segment (mobile client) or in the
+// request body (older clients); the controller accepts both.
+router.post("/interview/generate/:jobId?", aiLimiter, generateInterview);
 router.get("/interview/sessions", getInterviewSessions);
 router.get("/interview/session/:sessionId", getInterviewSession);
 router.post(
   "/interview/session/:sessionId/answer",
+  validate(submitAnswerSchema),
+  submitAnswer
+);
+// Compatibility alias used by clients that submit answers without a session
+// id in the path; the handler resolves the question's session from questionId.
+router.post(
+  "/interview/answer",
   validate(submitAnswerSchema),
   submitAnswer
 );

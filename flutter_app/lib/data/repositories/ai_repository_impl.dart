@@ -20,6 +20,7 @@ class AiRepositoryImpl implements AiRepository {
   /// AI requests are billed per call, so accidentally pasted snippets are
   /// rejected before reaching the backend.
   static const int _minDescriptionLength = 30;
+  static const int _maxDescriptionLength = 50000;
 
   // Resume Analysis
 
@@ -94,6 +95,14 @@ class AiRepositoryImpl implements AiRepository {
         ),
       );
     }
+    if (description.length > _maxDescriptionLength) {
+      return const Left(
+        Failure.validationFailure(
+          message: 'Job description is too long. Trim it below 50,000 '
+              'characters before analyzing.',
+        ),
+      );
+    }
     return guardRepositoryCall(() async {
       final response = await _remoteDataSource.analyzeJobDescription(
         description,
@@ -161,6 +170,14 @@ class AiRepositoryImpl implements AiRepository {
         Failure.validationFailure(
           message: 'Job description looks too short. Please paste the full '
               'description before matching.',
+        ),
+      );
+    }
+    if (description.length > _maxDescriptionLength) {
+      return const Left(
+        Failure.validationFailure(
+          message: 'Job description is too long. Trim it below 50,000 '
+              'characters before matching.',
         ),
       );
     }

@@ -33,7 +33,11 @@ type IdParam = keyof typeof ID_PARAM_LABELS;
  * so the global error handler emits the standard error envelope.
  */
 function requireIdParam(req: Request, param: IdParam): string {
-  const raw = req.params[param];
+  // Accept the id from the path first, then from the JSON body so callers
+  // using POST /interview/generate with `{ jobId }` work alongside the
+  // path-parameter route variant.
+  const bodyValue = req.body?.[param];
+  const raw = req.params[param] ?? (typeof bodyValue === "string" ? bodyValue : undefined);
   const value = typeof raw === "string" ? raw.trim() : "";
   if (!value) {
     throw ApiError.badRequest(`${ID_PARAM_LABELS[param]} is required.`);
