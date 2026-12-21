@@ -8,6 +8,17 @@ import { isValidIsoDateString } from "../utils/dates";
  * values it does not understand.
  */
 
+const DATE_PARAM_MAX = 40;
+
+/** True when both bounds parse and the window is ordered start <= end. */
+const isOrderedDateRange = (startDate?: string, endDate?: string): boolean => {
+  if (!startDate || !endDate) return true;
+  if (!isValidIsoDateString(startDate) || !isValidIsoDateString(endDate)) {
+    return true;
+  }
+  return Date.parse(startDate) <= Date.parse(endDate);
+};
+
 /**
  * Optional inclusive date window shared by time-series analytics endpoints.
  * Both bounds are optional; when present they must parse and be ordered so
@@ -16,8 +27,8 @@ import { isValidIsoDateString } from "../utils/dates";
 export const analyticsRangeQuerySchema = z
   .object({
     query: z.object({
-      startDate: z.string().trim().min(1).optional(),
-      endDate: z.string().trim().min(1).optional(),
+      startDate: z.string().trim().min(1).max(DATE_PARAM_MAX).optional(),
+      endDate: z.string().trim().min(1).max(DATE_PARAM_MAX).optional(),
     }),
   })
   .refine(
@@ -33,14 +44,7 @@ export const analyticsRangeQuerySchema = z
     { message: "endDate must be a valid date", path: ["query", "endDate"] }
   )
   .refine(
-    (value) => {
-      const { startDate, endDate } = value.query;
-      if (!startDate || !endDate) return true;
-      if (!isValidIsoDateString(startDate) || !isValidIsoDateString(endDate)) {
-        return true;
-      }
-      return Date.parse(startDate) <= Date.parse(endDate);
-    },
+    (value) => isOrderedDateRange(value.query.startDate, value.query.endDate),
     { message: "startDate must be on or before endDate", path: ["query", "endDate"] }
   );
 
@@ -60,8 +64,16 @@ export const monthlyFunnelQuerySchema = z.object({
 export const customRangeQuerySchema = z
   .object({
     query: z.object({
-      startDate: z.string().trim().min(1, "startDate is required"),
-      endDate: z.string().trim().min(1, "endDate is required"),
+      startDate: z
+        .string()
+        .trim()
+        .min(1, "startDate is required")
+        .max(DATE_PARAM_MAX, "startDate must not exceed 40 characters"),
+      endDate: z
+        .string()
+        .trim()
+        .min(1, "endDate is required")
+        .max(DATE_PARAM_MAX, "endDate must not exceed 40 characters"),
     }),
   })
   .refine(
@@ -73,12 +85,6 @@ export const customRangeQuerySchema = z
     { message: "endDate must be a valid date", path: ["query", "endDate"] }
   )
   .refine(
-    (value) => {
-      const { startDate, endDate } = value.query;
-      if (!isValidIsoDateString(startDate) || !isValidIsoDateString(endDate)) {
-        return true;
-      }
-      return Date.parse(startDate) <= Date.parse(endDate);
-    },
+    (value) => isOrderedDateRange(value.query.startDate, value.query.endDate),
     { message: "startDate must be on or before endDate", path: ["query", "endDate"] }
   );

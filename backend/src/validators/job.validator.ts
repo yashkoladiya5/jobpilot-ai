@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { ApplicationStatus } from "@prisma/client";
-import { ID_PATTERN, hasControlChars } from "./shared";
+import {
+  ID_PATTERN,
+  emptyToUndefined,
+  hasControlChars,
+  idString,
+  isHttpUrl,
+} from "./shared";
 
 /**
  * Zod validation schemas for job application endpoints.
@@ -13,25 +19,13 @@ const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_DATE_TIME_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?$/;
 
-const emptyToUndefined = (value: unknown): unknown =>
-  typeof value === "string" && value.trim() === "" ? undefined : value;
-
 const normalizeStatus = (value: unknown): unknown =>
   typeof value === "string" ? value.trim().toUpperCase() : value;
 
 const jobStatusValue = z.preprocess(normalizeStatus, jobStatusEnum);
 
 const optionalId = () =>
-  z.preprocess(
-    emptyToUndefined,
-    z
-      .string()
-      .trim()
-      .min(1, "ID is required")
-      .max(64, "ID is invalid")
-      .regex(ID_PATTERN, "ID is invalid")
-      .optional(),
-  );
+  z.preprocess(emptyToUndefined, idString("ID").optional());
 
 const optionalTrimmedText = (max: number, label: string) =>
   z.preprocess(
@@ -53,19 +47,7 @@ const optionalHttpUrl = () =>
       .trim()
       .max(2048, "URL must not exceed 2048 characters")
       .refine((value) => !hasControlChars(value), "URL contains invalid characters")
-      .refine((value) => {
-        try {
-          const url = new URL(value);
-          return (
-            (url.protocol === "http:" || url.protocol === "https:") &&
-            url.hostname.length > 0 &&
-            url.username === "" &&
-            url.password === ""
-          );
-        } catch {
-          return false;
-        }
-      }, "Job URL must be a valid http:// or https:// URL")
+      .refine(isHttpUrl, "Job URL must be a valid http:// or https:// URL")
       .optional(),
   );
 

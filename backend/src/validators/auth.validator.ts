@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { ID_PATTERN, hasControlChars } from "./shared";
+import {
+  ID_PATTERN,
+  emptyToUndefined,
+  hasControlChars,
+  isHttpUrl,
+} from "./shared";
 
 /**
  * Zod validation schemas for authentication endpoints.
@@ -8,23 +13,6 @@ import { ID_PATTERN, hasControlChars } from "./shared";
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\s.'’-]*$/u;
 const EMAIL_MAX = 254;
 const PASSWORD_MAX = 128;
-
-const emptyToUndefined = (value: unknown): unknown =>
-  typeof value === "string" && value.trim() === "" ? undefined : value;
-
-const isHttpUrl = (value: string): boolean => {
-  try {
-    const url = new URL(value);
-    return (
-      (url.protocol === "http:" || url.protocol === "https:") &&
-      url.hostname.length > 0 &&
-      url.username === "" &&
-      url.password === ""
-    );
-  } catch {
-    return false;
-  }
-};
 
 const emailSchema = z
   .string()

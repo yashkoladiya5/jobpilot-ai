@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { emptyToUndefined, hasControlChars, idString } from "./shared";
 
 /**
  * Zod schemas for cover letter endpoints. Keeping them here means the route
@@ -12,28 +13,26 @@ export const SUPPORTED_COVER_LETTER_TONES = [
   "formal",
 ] as const;
 
-const emptyToUndefined = (value: unknown): unknown =>
-  typeof value === "string" && value.trim() === "" ? undefined : value;
-
 const toneSchema = z
   .string()
   .trim()
   .toLowerCase()
   .pipe(z.enum(SUPPORTED_COVER_LETTER_TONES));
 
+const coverLetterBody = (label: string, max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1, `${label} is required`)
+    .max(max, `${label} must not exceed ${max} characters`)
+    .refine((value) => !hasControlChars(value), `${label} contains invalid characters`);
+
 /** Validates POST /ai/cover-letter/generate. */
 export const generateCoverLetterSchema = z.object({
   body: z.object({
-    resumeId: z.string().trim().min(1, "resumeId is required").max(64),
-    jobDescription: z
-      .string()
-      .trim()
-      .min(1, "jobDescription is required")
-      .max(20000, "jobDescription must not exceed 20000 characters"),
-    jobId: z.preprocess(
-      emptyToUndefined,
-      z.string().trim().min(1, "jobId must not be empty").max(64, "jobId must not exceed 64 characters").optional(),
-    ),
+    resumeId: idString("resumeId"),
+    jobDescription: coverLetterBody("jobDescription", 20000),
+    jobId: z.preprocess(emptyToUndefined, idString("jobId").optional()),
     tone: toneSchema.optional(),
   }),
 });
@@ -41,11 +40,7 @@ export const generateCoverLetterSchema = z.object({
 /** Validates PATCH /ai/cover-letter/:id. */
 export const updateCoverLetterSchema = z.object({
   body: z.object({
-    coverLetterText: z
-      .string()
-      .trim()
-      .min(1, "Cover letter text is required for update")
-      .max(50000, "Cover letter text must not exceed 50000 characters"),
+    coverLetterText: coverLetterBody("Cover letter text", 50000),
     tone: toneSchema.optional(),
   }),
 });
@@ -60,7 +55,7 @@ export const adjustToneSchema = z.object({
 /** Validates the :id parameter for per-letter endpoints. */
 export const coverLetterIdParamSchema = z.object({
   params: z.object({
-    id: z.string().trim().min(1, "Cover letter ID is required.").max(64),
+    id: idString("Cover letter ID"),
   }),
 });
 
