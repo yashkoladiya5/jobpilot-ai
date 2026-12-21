@@ -191,24 +191,30 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     if (uri == null ||
         !uri.hasAuthority ||
         (scheme != 'http' && scheme != 'https')) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not open URL')),
-      );
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Could not open URL')),
+        );
       return;
     }
     try {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!mounted) return;
       if (!opened) {
-        messenger.showSnackBar(
-          const SnackBar(content: Text('Could not open URL')),
-        );
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('Could not open URL')),
+          );
       }
     } catch (_) {
       if (!mounted) return;
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not open URL')),
-      );
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Could not open URL')),
+        );
     }
   }
 

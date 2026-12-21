@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -352,9 +354,15 @@ class _ResumeScreenState extends State<ResumeScreen> {
     final bloc = context.read<ResumeBloc>();
     bloc.add(const LoadResumes());
     try {
-      await bloc.stream.firstWhere(
-        (state) => state is ResumesLoaded || state is ResumeError,
-      );
+      await bloc.stream
+          .firstWhere(
+            (state) => state is ResumesLoaded || state is ResumeError,
+          )
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      // Stop the refresh spinner instead of hanging if the bloc never
+      // reaches a terminal state.
+      return;
     } on StateError {
       return;
     }

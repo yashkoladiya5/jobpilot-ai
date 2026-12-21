@@ -154,6 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 prefixIcon: Icons.email_outlined,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
+                                autofocus: true,
                                 autofillHints: const [AutofillHints.email],
                                 onSubmitted: (_) =>
                                     _passwordFocus.requestFocus(),

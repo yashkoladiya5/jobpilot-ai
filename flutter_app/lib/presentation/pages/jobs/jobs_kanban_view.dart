@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -164,6 +165,21 @@ class _JobsKanbanViewState extends State<JobsKanbanView> {
                   details.data.status != status,
               onAcceptWithDetails: (details) {
                 final job = details.data;
+                // Confirm the drop with haptics and a live announcement so
+                // the move is perceivable even when the board reloads.
+                HapticFeedback.selectionClick();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          '${job.companyName} — ${job.role} moved to $statusTitle',
+                        ),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                }
                 context.read<JobBloc>().add(
                   UpdateJob(job.id, UpdateJobParams(status: status)),
                 );

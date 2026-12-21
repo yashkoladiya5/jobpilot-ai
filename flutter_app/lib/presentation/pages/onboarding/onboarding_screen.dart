@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -30,9 +32,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() => _isCompleting = true);
     HapticFeedback.selectionClick();
     try {
-      await _storage.write(key: AppConstants.onboardingDoneKey, value: 'true');
+      // Bound the secure-storage write so a hanging platform channel cannot
+      // stall the finish button; navigation proceeds either way.
+      await _storage
+          .write(key: AppConstants.onboardingDoneKey, value: 'true')
+          .timeout(const Duration(seconds: 3));
     } catch (_) {
-      // Storage failures must not stop the user from entering the app.
+      // Storage failures or timeouts must not stop the user from entering.
     }
     if (mounted) {
       context.go(destination);
