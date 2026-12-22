@@ -145,4 +145,38 @@ void main() {
       isA<CoverLetterLoaded>().having((s) => s.coverLetter.tone, 'tone', 'professional'),
     ],
   );
+
+  blocTest<CoverLetterBloc, CoverLetterState>(
+    'emits only an error when GenerateCoverLetter has no resume selected',
+    build: () => coverLetterBloc,
+    act: (bloc) => bloc.add(const GenerateCoverLetter(
+      '   ',
+      'Senior Engineer role',
+    )),
+    // Validation runs before the generating state is entered, so invalid
+    // input never flashes a loading spinner before the error appears.
+    expect: () => [
+      isA<CoverLetterError>().having(
+        (s) => s.message,
+        'message',
+        'Select a resume before generating a cover letter',
+      ),
+    ],
+  );
+
+  blocTest<CoverLetterBloc, CoverLetterState>(
+    'emits only an error when GenerateCoverLetter has no job description',
+    build: () => coverLetterBloc,
+    act: (bloc) => bloc.add(const GenerateCoverLetter(
+      'res-1',
+      '   ',
+    )),
+    expect: () => [
+      isA<CoverLetterError>().having(
+        (s) => s.message,
+        'message',
+        'Paste a job description to generate a cover letter',
+      ),
+    ],
+  );
 }
