@@ -8,123 +8,109 @@ class AiRemoteDataSource {
   final DioClient _dioClient;
   AiRemoteDataSource(this._dioClient);
 
+  // -----------------------------------------------------------------------
+  // Shared request helpers
+  //
+  // Every AI call funnels through these so the envelope is normalized the
+  // same way everywhere, and a malformed payload reports the endpoint that
+  // produced it instead of a generic parse error.
+  // -----------------------------------------------------------------------
+
+  Future<Map<String, dynamic>> _get(String path) async {
+    final response = await _dioClient.get(path);
+    return asJsonMap(response.data, endpoint: path);
+  }
+
+  Future<Map<String, dynamic>> _post(
+    String path, {
+    Map<String, dynamic>? data,
+  }) async {
+    final response = await _dioClient.post(path, data: data);
+    return asJsonMap(response.data, endpoint: path);
+  }
+
   // Resume Analysis
-  Future<Map<String, dynamic>> analyzeResume(String resumeId) async {
-    final response = await _dioClient.post(
-      ApiConstants.resumeAnalyze(resumeId),
-    );
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> analyzeResume(String resumeId) =>
+      _post(ApiConstants.resumeAnalyze(resumeId.trim()));
 
-  Future<Map<String, dynamic>> getResumeAnalysis(String resumeId) async {
-    final response = await _dioClient.get(
-      ApiConstants.resumeAnalysis(resumeId),
-    );
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getResumeAnalysis(String resumeId) =>
+      _get(ApiConstants.resumeAnalysis(resumeId.trim()));
 
-  Future<Map<String, dynamic>> getResumeAnalyses() async {
-    final response = await _dioClient.get(ApiConstants.resumeAnalyses);
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getResumeAnalyses() =>
+      _get(ApiConstants.resumeAnalyses);
 
   // Job Analysis
   Future<Map<String, dynamic>> analyzeJobDescription(
     String jobDescription, {
     String? jobId,
-  }) async {
-    final response = await _dioClient.post(
-      ApiConstants.jobAnalyze,
-      data: {'jobDescription': jobDescription.trim(), 'jobId': ?_clean(jobId)},
-    );
-    return asJsonMap(response.data);
-  }
+  }) =>
+      _post(
+        ApiConstants.jobAnalyze,
+        data: {'jobDescription': jobDescription.trim(), 'jobId': ?_clean(jobId)},
+      );
 
-  Future<Map<String, dynamic>> getJobAnalysis(String analysisId) async {
-    final response = await _dioClient.get(ApiConstants.jobAnalysis(analysisId));
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getJobAnalysis(String analysisId) =>
+      _get(ApiConstants.jobAnalysis(analysisId.trim()));
 
-  Future<Map<String, dynamic>> getJobAnalyses() async {
-    final response = await _dioClient.get(ApiConstants.jobAnalyses);
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getJobAnalyses() => _get(ApiConstants.jobAnalyses);
 
   // Resume Matching
   Future<Map<String, dynamic>> matchResumeAndJob(
     String resumeId,
     String jobDescription,
-  ) async {
-    final response = await _dioClient.post(
-      ApiConstants.match,
-      data: {
-        'resumeId': resumeId.trim(),
-        'jobDescription': jobDescription.trim(),
-      },
-    );
-    return asJsonMap(response.data);
-  }
+  ) =>
+      _post(
+        ApiConstants.match,
+        data: {
+          'resumeId': resumeId.trim(),
+          'jobDescription': jobDescription.trim(),
+        },
+      );
 
-  Future<Map<String, dynamic>> getMatchResult(String matchId) async {
-    final response = await _dioClient.get(ApiConstants.matchResult(matchId));
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getMatchResult(String matchId) =>
+      _get(ApiConstants.matchResult(matchId.trim()));
 
   // Interview Prep
-  Future<Map<String, dynamic>> generateInterviewQuestions(String jobId) async {
-    final response = await _dioClient.post(
-      ApiConstants.interviewGenerate(jobId),
-    );
-    return asJsonMap(response.data);
+  Future<Map<String, dynamic>> generateInterviewQuestions(String jobId) {
+    // Fail before building the URL: a blank id would otherwise produce a
+    // doubled path segment ("/interview//generate") that the backend rejects
+    // with an opaque 404.
+    final cleanJobId = jobId.trim();
+    if (cleanJobId.isEmpty) {
+      throw const FormatException(
+        'A job id is required to generate interview questions',
+      );
+    }
+    return _post(ApiConstants.interviewGenerate(cleanJobId));
   }
 
-  Future<Map<String, dynamic>> getInterviewSessions() async {
-    final response = await _dioClient.get(ApiConstants.interviewSessions);
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getInterviewSessions() =>
+      _get(ApiConstants.interviewSessions);
 
-  Future<Map<String, dynamic>> getInterviewSession(String sessionId) async {
-    final response = await _dioClient.get(
-      ApiConstants.interviewSession(sessionId),
-    );
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getInterviewSession(String sessionId) =>
+      _get(ApiConstants.interviewSession(sessionId.trim()));
 
   Future<Map<String, dynamic>> submitAnswer(
     String questionId,
     String answer,
-  ) async {
-    final response = await _dioClient.post(
-      ApiConstants.interviewAnswer,
-      data: {'questionId': questionId.trim(), 'answer': answer.trim()},
-    );
-    return asJsonMap(response.data);
-  }
+  ) =>
+      _post(
+        ApiConstants.interviewAnswer,
+        data: {'questionId': questionId.trim(), 'answer': answer.trim()},
+      );
 
-  Future<Map<String, dynamic>> completeInterview(String sessionId) async {
-    final response = await _dioClient.post(
-      ApiConstants.interviewComplete(sessionId),
-    );
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> completeInterview(String sessionId) =>
+      _post(ApiConstants.interviewComplete(sessionId.trim()));
 
-  Future<Map<String, dynamic>> getInterviewResult(String sessionId) async {
-    final response = await _dioClient.get(
-      ApiConstants.interviewResult(sessionId),
-    );
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getInterviewResult(String sessionId) =>
+      _get(ApiConstants.interviewResult(sessionId.trim()));
 
   // Career Insights
-  Future<Map<String, dynamic>> getCareerInsights() async {
-    final response = await _dioClient.get(ApiConstants.careerInsights);
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getCareerInsights() =>
+      _get(ApiConstants.careerInsights);
 
-  Future<Map<String, dynamic>> getCareerInsightsHistory() async {
-    final response = await _dioClient.get(ApiConstants.careerInsightsHistory);
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getCareerInsightsHistory() =>
+      _get(ApiConstants.careerInsightsHistory);
 
   // Cover Letter
   Future<Map<String, dynamic>> generateCoverLetter(
@@ -132,7 +118,7 @@ class AiRemoteDataSource {
     String jobDescription, {
     String? jobId,
     String? tone,
-  }) async {
+  }) {
     final cleanResumeId = resumeId.trim();
     final cleanDescription = jobDescription.trim();
     if (cleanResumeId.isEmpty || cleanDescription.isEmpty) {
@@ -140,7 +126,7 @@ class AiRemoteDataSource {
         'A resume and job description are required to generate a cover letter',
       );
     }
-    final response = await _dioClient.post(
+    return _post(
       ApiConstants.coverLetterGenerate,
       data: {
         'resumeId': cleanResumeId,
@@ -149,18 +135,13 @@ class AiRemoteDataSource {
         'tone': ?_clean(tone),
       },
     );
-    return asJsonMap(response.data);
   }
 
-  Future<Map<String, dynamic>> getCoverLetter(String id) async {
-    final response = await _dioClient.get(ApiConstants.coverLetter(id));
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getCoverLetter(String id) =>
+      _get(ApiConstants.coverLetter(id.trim()));
 
-  Future<Map<String, dynamic>> getCoverLetters() async {
-    final response = await _dioClient.get(ApiConstants.coverLetterList);
-    return asJsonMap(response.data);
-  }
+  Future<Map<String, dynamic>> getCoverLetters() =>
+      _get(ApiConstants.coverLetterList);
 }
 
 /// Trims optional request fields and drops blanks so they are omitted.

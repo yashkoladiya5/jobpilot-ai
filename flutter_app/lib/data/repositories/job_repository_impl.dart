@@ -85,18 +85,22 @@ class JobRepositoryImpl implements JobRepository {
       return Left(Failure.validationFailure(message: urlError));
     }
     return guardRepositoryCall(() async {
+      // Compute each cleaned field once: the previous map literal called
+      // _clean twice per optional field (once for the guard, once for the
+      // value), which is wasted work and easy to drift out of sync.
+      final salaryRange = _clean(params.salaryRange);
+      final location = _clean(params.location);
+      final notes = _clean(params.notes);
+      final resumeId = _clean(params.resumeId);
       final data = {
         'companyName': companyName,
         'role': role,
         'jobUrl': ?jobUrl,
-        if (_clean(params.salaryRange) != null)
-          'salaryRange': _clean(params.salaryRange),
-        if (_clean(params.location) != null)
-          'location': _clean(params.location),
+        'salaryRange': ?salaryRange,
+        'location': ?location,
         if (params.status != null) 'status': params.status!.value,
-        if (_clean(params.notes) != null) 'notes': _clean(params.notes),
-        if (_clean(params.resumeId) != null)
-          'resumeId': _clean(params.resumeId),
+        'notes': ?notes,
+        'resumeId': ?resumeId,
         if (params.appliedDate != null)
           'appliedDate': params.appliedDate!.toIso8601String(),
       };
@@ -125,19 +129,21 @@ class JobRepositoryImpl implements JobRepository {
     if (urlError != null) {
       return Left(Failure.validationFailure(message: urlError));
     }
+    final companyName = _clean(params.companyName);
+    final role = _clean(params.role);
+    final salaryRange = _clean(params.salaryRange);
+    final location = _clean(params.location);
+    final notes = _clean(params.notes);
+    final resumeId = _clean(params.resumeId);
     final data = <String, dynamic>{
-      if (_clean(params.companyName) != null)
-        'companyName': _clean(params.companyName),
-      if (_clean(params.role) != null) 'role': _clean(params.role),
+      'companyName': ?companyName,
+      'role': ?role,
       'jobUrl': ?jobUrl,
-      if (_clean(params.salaryRange) != null)
-        'salaryRange': _clean(params.salaryRange),
-      if (_clean(params.location) != null)
-        'location': _clean(params.location),
+      'salaryRange': ?salaryRange,
+      'location': ?location,
       if (params.status != null) 'status': params.status!.value,
-      if (_clean(params.notes) != null) 'notes': _clean(params.notes),
-      if (_clean(params.resumeId) != null)
-        'resumeId': _clean(params.resumeId),
+      'notes': ?notes,
+      'resumeId': ?resumeId,
       if (params.appliedDate != null)
         'appliedDate': params.appliedDate!.toIso8601String(),
     };
@@ -207,7 +213,6 @@ class JobRepositoryImpl implements JobRepository {
     });
   }
 }
-
 
 /// Trims optional text fields, treating blank strings as absent so empty
 /// values are never sent to the backend.
