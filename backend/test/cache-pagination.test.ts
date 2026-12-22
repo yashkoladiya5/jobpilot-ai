@@ -39,6 +39,51 @@ describe("Cache header helpers", () => {
   });
 });
 
+const makeVaryRes = (existingVary?: string) => {
+  const headers: Record<string, string> = {};
+  if (existingVary !== undefined) headers["vary"] = existingVary;
+  return {
+    headers,
+    res: {
+      setHeader: (name: string, value: string) => {
+        headers[name.toLowerCase()] = value;
+      },
+      getHeader: (name: string) => headers[name.toLowerCase()],
+    } as unknown as Response,
+  };
+};
+
+describe("Cache Vary protection", () => {
+  it("marks private payloads as varying by Authorization", () => {
+    const a = makeVaryRes();
+    applyNoStore(a.res);
+    assert.equal(a.headers["vary"], "Authorization");
+
+    const b = makeVaryRes();
+    applyShortLivedCache(b.res);
+    assert.equal(b.headers["vary"], "Authorization");
+  });
+
+  it("does not add Authorization Vary to public reference data", () => {
+    const res = makeVaryRes();
+    applyReferenceCache(res.res);
+    assert.equal(res.headers["vary"], undefined);
+  });
+
+  it("appends to an existing Vary header without dropping tokens", () => {
+    const res = makeVaryRes("Accept-Encoding");
+    applyNoStore(res.res);
+    assert.equal(res.headers["vary"], "Accept-Encoding, Authorization");
+  });
+
+  it("never duplicates the Authorization token regardless of casing", () => {
+    const res = makeVaryRes("authorization");
+    applyNoStore(res.res);
+    applyNoStore(res.res);
+    assert.equal(res.headers["vary"], "authorization");
+  });
+});
+
 describe("Pagination window", () => {
   it("computes skip/take for a normal page", () => {
     assert.deepEqual(pageWindow(3, 20), { page: 3, limit: 20, skip: 40, take: 20 });
