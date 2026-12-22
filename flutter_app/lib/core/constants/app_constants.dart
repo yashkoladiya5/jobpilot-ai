@@ -37,7 +37,6 @@ class AppConstants {
   static const String userKey = 'user_data';
   static const String onboardingDoneKey = 'onboarding_done';
   static const String themeModeKey = 'app_theme_mode';
-  static const String languageKey = 'app_language_code';
 
   /// Fallback language tag sent as `Accept-Language` until the user picks a
   /// locale; keeps the header stable for backends that negotiate copy.
@@ -121,23 +120,6 @@ class AppConstants {
     return (separator == -1 ? raw : raw.substring(0, separator)).trim();
   }
 
-  /// Canonical file extension (including dot) for a supported resume MIME
-  /// type, or an empty string when the type is unknown.
-  static String resumeExtensionForMime(String? mimeType) {
-    switch (normalizeResumeMimeType(mimeType)) {
-      case 'application/pdf':
-        return '.pdf';
-      case 'application/msword':
-        return '.doc';
-      case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
-        return '.docx';
-      case 'text/plain':
-        return '.txt';
-      default:
-        return '';
-    }
-  }
-
   // Pagination defaults shared by list repositories.
   static const int defaultPageSize = 20;
   static const int maxPageSize = 100;
@@ -164,12 +146,6 @@ class AppConstants {
 class AppTimingConstants {
   AppTimingConstants._();
 
-  static const Duration animationShort = Duration(milliseconds: 150);
-  static const Duration animationMedium = Duration(milliseconds: 300);
-  static const Duration animationLong = Duration(milliseconds: 500);
-  static const Duration shimmerCycle = Duration(milliseconds: 1200);
-  static const Duration snackBarShort = Duration(seconds: 2);
-  static const Duration snackBarLong = Duration(seconds: 4);
   static const Duration errorBanner = Duration(seconds: 6);
 
   /// Returns [duration] or [Duration.zero] when the platform asks to reduce
@@ -187,22 +163,10 @@ class AppLayoutConstants {
   static const double paddingSmall = 8.0;
   static const double paddingMedium = 16.0;
   static const double paddingLarge = 24.0;
-  static const double paddingExtraLarge = 32.0;
-
-  static const double spacingXs = 4.0;
-  static const double spacingSm = 8.0;
-  static const double spacingMd = 16.0;
-  static const double spacingLg = 24.0;
-  static const double spacingXl = 32.0;
 
   static const double borderRadiusSmall = 4.0;
   static const double borderRadiusMedium = 8.0;
   static const double borderRadiusLarge = 12.0;
-  static const double borderRadiusExtraLarge = 16.0;
-
-  static const double iconSizeSmall = 16.0;
-  static const double iconSizeMedium = 24.0;
-  static const double iconSizeLarge = 32.0;
 }
 
 /// Responsive breakpoints shared by adaptive layouts across the app.
@@ -226,10 +190,6 @@ class AppBreakpoints {
 
   /// True when the viewport is narrow enough to use single-column layouts.
   static bool isCompact(double width) => width < compact;
-
-  /// True when the viewport is wide enough for side-by-side panes (e.g. list +
-  /// detail) rather than a stacked phone layout.
-  static bool isWide(double width) => width >= medium;
 
   /// Number of stat/metric tiles that fit comfortably in a responsive grid at
   /// the given width, kept between 2 and 4.

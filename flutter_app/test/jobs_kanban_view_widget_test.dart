@@ -12,7 +12,7 @@ JobApplication buildJob({
       companyName: companyName,
       role: 'Software Engineer',
       status: status,
-      appliedDate: DateTime.utc(2026, 12, 1),
+      appliedDate: DateTime.utc(2026, 12),
     );
 
 final savedJob = buildJob(

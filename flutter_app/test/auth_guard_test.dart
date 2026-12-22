@@ -46,22 +46,22 @@ void main() {
     const fallback = '/dashboard';
 
     test('falls back when the target is missing or blank', () {
-      expect(AuthGuard.safeRedirect(null, fallback: fallback), fallback);
-      expect(AuthGuard.safeRedirect('', fallback: fallback), fallback);
-      expect(AuthGuard.safeRedirect('   ', fallback: fallback), fallback);
+      expect(AuthGuard.safeRedirect(null), fallback);
+      expect(AuthGuard.safeRedirect(''), fallback);
+      expect(AuthGuard.safeRedirect('   '), fallback);
     });
 
     test('rejects external and protocol-relative targets', () {
       expect(
-        AuthGuard.safeRedirect('https://evil.example', fallback: fallback),
+        AuthGuard.safeRedirect('https://evil.example'),
         fallback,
       );
       expect(
-        AuthGuard.safeRedirect('//evil.example/path', fallback: fallback),
+        AuthGuard.safeRedirect('//evil.example/path'),
         fallback,
       );
       expect(
-        AuthGuard.safeRedirect('javascript:alert(1)', fallback: fallback),
+        AuthGuard.safeRedirect('javascript:alert(1)'),
         fallback,
       );
     });
@@ -69,7 +69,7 @@ void main() {
     test('rejects auth-loop targets so users cannot bounce back', () {
       for (final loop in ['/login', '/register', '/splash', '/onboarding']) {
         expect(
-          AuthGuard.safeRedirect(loop, fallback: fallback),
+          AuthGuard.safeRedirect(loop),
           fallback,
           reason: '$loop must not be a redirect target',
         );
@@ -78,26 +78,26 @@ void main() {
 
     test('rejects backslash and control-character smuggling', () {
       expect(
-        AuthGuard.safeRedirect('/jobs\\edit', fallback: fallback),
+        AuthGuard.safeRedirect('/jobs\\edit'),
         fallback,
       );
       expect(
-        AuthGuard.safeRedirect('/jobs/\u0000edit', fallback: fallback),
+        AuthGuard.safeRedirect('/jobs/\u0000edit'),
         fallback,
       );
     });
 
     test('passes safe same-app paths through, query and fragment intact', () {
       expect(
-        AuthGuard.safeRedirect('/jobs/123?tab=notes', fallback: fallback),
+        AuthGuard.safeRedirect('/jobs/123?tab=notes'),
         '/jobs/123?tab=notes',
       );
       expect(
-        AuthGuard.safeRedirect('/resumes#latest', fallback: fallback),
+        AuthGuard.safeRedirect('/resumes#latest'),
         '/resumes#latest',
       );
       expect(
-        AuthGuard.safeRedirect('  /dashboard  ', fallback: fallback),
+        AuthGuard.safeRedirect('  /dashboard  '),
         '/dashboard',
       );
     });
