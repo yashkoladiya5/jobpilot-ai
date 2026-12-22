@@ -31,6 +31,11 @@ npm test
 npm run dev
 ```
 
+For deployments against an existing database, apply pending migrations with
+`npm run prisma:deploy` (`prisma migrate deploy`) — the Docker image only
+generates the client and never migrates, so migrations must be run explicitly
+before the first request hits a fresh database.
+
 Tests use the Node test runner with `ts-node`; no database is required for the
 unit suites. The API expects a running Postgres instance (see
 `backend/docker-compose.yml`) for `npm run dev`.
