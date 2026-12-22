@@ -37,6 +37,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     LoadInterviewSessions event,
     Emitter<InterviewState> emit,
   ) async {
+    if (state is InterviewLoading) return;
     emit(InterviewLoading());
     final result = await _getSessionsUseCase();
     if (emit.isDone) return;
@@ -55,6 +56,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
       emit(InterviewError('Session id is required'));
       return;
     }
+    if (state is InterviewLoading) return;
     emit(InterviewLoading());
     final result = await _getSessionUseCase(id);
     if (emit.isDone) return;
@@ -115,6 +117,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
       emit(InterviewError('Session id is required'));
       return;
     }
+    if (state is InterviewLoading) return;
     emit(InterviewLoading());
     final result = await _completeUseCase(id);
     if (emit.isDone) return;
@@ -142,10 +145,15 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
       emit(InterviewError('Session id is required'));
       return;
     }
+    if (state is InterviewLoading) return;
     emit(InterviewLoading());
-    final resultResult = await _getResultUseCase(id);
+    // Start both requests before awaiting either: they are independent, so
+    // running them concurrently halves the wait on the result screen.
+    final resultFuture = _getResultUseCase(id);
+    final sessionFuture = _getSessionUseCase(id);
+    final resultResult = await resultFuture;
     if (emit.isDone) return;
-    final sessionResult = await _getSessionUseCase(id);
+    final sessionResult = await sessionFuture;
     if (emit.isDone) return;
     resultResult.fold(
       (failure) => emit(InterviewError(failure.userMessage)),
@@ -161,4 +169,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
 
   /// The session currently in focus, if any.
   InterviewSession? get activeSession => state.activeSession;
+
+  /// Reloads the session list without constructing an event in the UI.
+  Future<void> refreshSessions() async => add(const LoadInterviewSessions());
 }

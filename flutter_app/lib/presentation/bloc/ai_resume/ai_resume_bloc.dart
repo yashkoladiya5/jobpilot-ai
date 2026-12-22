@@ -57,7 +57,6 @@ class AiResumeBloc extends Bloc<AiResumeEvent, AiResumeState> {
     );
   }
 
-
   Future<void> _onAnalyze(
     AnalyzeResume event,
     Emitter<AiResumeState> emit,
@@ -79,4 +78,7 @@ class AiResumeBloc extends Bloc<AiResumeEvent, AiResumeState> {
 
   /// True while an AI resume analysis request is in flight.
   bool get isBusy => state is AiResumeAnalyzing;
+
+  /// Reloads the saved analyses without constructing an event in the UI.
+  Future<void> refresh() async => add(const LoadResumeAnalyses());
 }

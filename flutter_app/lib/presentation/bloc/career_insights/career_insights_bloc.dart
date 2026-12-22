@@ -34,4 +34,7 @@ class CareerInsightsBloc
 
   /// True while career insights are loading.
   bool get isBusy => state is CareerInsightsLoading;
+
+  /// Re-requests insights without constructing an event in the UI.
+  Future<void> refresh() async => add(const RefreshCareerInsights());
 }

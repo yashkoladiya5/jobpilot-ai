@@ -29,7 +29,8 @@ class CoverLetterBloc extends Bloc<CoverLetterEvent, CoverLetterState> {
     Emitter<CoverLetterState> emit,
   ) async {
     if (state is CoverLetterGenerating) return;
-    emit(CoverLetterGenerating());
+    // Validate before entering the generating state so invalid input never
+    // flashes a loading spinner before the error appears.
     final resumeId = event.resumeId.trim();
     final jobDescription = event.jobDescription.trim();
     if (resumeId.isEmpty) {
@@ -40,6 +41,7 @@ class CoverLetterBloc extends Bloc<CoverLetterEvent, CoverLetterState> {
       emit(CoverLetterError('Paste a job description to generate a cover letter'));
       return;
     }
+    emit(CoverLetterGenerating());
     final result = await _generateUseCase(
       resumeId,
       jobDescription,
@@ -93,4 +95,7 @@ class CoverLetterBloc extends Bloc<CoverLetterEvent, CoverLetterState> {
 
   /// True when a list of saved letters has been received.
   bool get hasLetters => state is CoverLettersLoaded;
+
+  /// Reloads the saved letters without constructing an event in the UI.
+  Future<void> refreshLetters() async => add(const LoadCoverLetters());
 }

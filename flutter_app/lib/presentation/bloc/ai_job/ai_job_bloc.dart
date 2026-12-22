@@ -93,7 +93,9 @@ class AiJobBloc extends Bloc<AiJobEvent, AiJobState> {
     );
   }
 
-
   /// True while an AI job analysis request is in flight.
   bool get isBusy => state is AiJobAnalyzing;
+
+  /// Reloads the saved analyses without constructing an event in the UI.
+  Future<void> refresh() async => add(const LoadJobAnalyses());
 }

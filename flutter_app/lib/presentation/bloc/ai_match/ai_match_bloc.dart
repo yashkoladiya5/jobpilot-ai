@@ -10,6 +10,8 @@ import 'package:jobpilot_ai/presentation/bloc/ai_match/ai_match_state.dart';
 class AiMatchBloc extends Bloc<AiMatchEvent, AiMatchState> {
   final MatchResumeJobUseCase _matchResumeJobUseCase;
 
+  static const _minDescriptionLength = 30;
+
   AiMatchBloc(this._matchResumeJobUseCase) : super(AiMatchInitial()) {
     on<LoadMatches>(_onLoadMatches);
     on<MatchResumeToJob>(_onMatch);
@@ -37,6 +39,14 @@ class AiMatchBloc extends Bloc<AiMatchEvent, AiMatchState> {
     }
     if (description.isEmpty) {
       emit(AiMatchError('Paste a job description before matching'));
+      return;
+    }
+    // Mirror the job-analysis guard so a one-word description never burns a
+    // paid AI call on input the matcher cannot score meaningfully.
+    if (description.length < _minDescriptionLength) {
+      emit(AiMatchError(
+        'Job description looks too short. Paste the full description first.',
+      ));
       return;
     }
     if (description.length > 50000) {
