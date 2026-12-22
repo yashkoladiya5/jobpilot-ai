@@ -122,6 +122,35 @@ void main() {
   );
 
   blocTest<AuthBloc, AuthState>(
+    'keeps the signed-in state when LogoutRequested fails',
+    seed: () => const Authenticated(user: tUser),
+    build: () {
+      repository.logoutResult =
+          const Left(Failure.cacheFailure(message: 'Storage unavailable'));
+      return authBloc;
+    },
+    act: (bloc) => bloc.add(const LogoutRequested()),
+    expect: () => [
+      const AuthLoading(),
+      const Authenticated(user: tUser),
+    ],
+  );
+
+  blocTest<AuthBloc, AuthState>(
+    'emits AuthError when LogoutRequested fails without a session',
+    build: () {
+      repository.logoutResult =
+          const Left(Failure.cacheFailure(message: 'Storage unavailable'));
+      return authBloc;
+    },
+    act: (bloc) => bloc.add(const LogoutRequested()),
+    expect: () => [
+      const AuthLoading(),
+      const AuthError(message: 'Storage unavailable'),
+    ],
+  );
+
+  blocTest<AuthBloc, AuthState>(
     'emits [AuthLoading, Authenticated] when CheckAuthStatus is authenticated',
     build: () {
       repository.authenticated = true;
