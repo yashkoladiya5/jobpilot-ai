@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dedupedStrings } from './shared';
 
 export const QUESTION_CATEGORIES = ['HR', 'TECHNICAL', 'BEHAVIORAL', 'SITUATIONAL', 'FOLLOW_UP'] as const;
 export const QUESTION_DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD'] as const;
@@ -12,23 +13,9 @@ const questionSchema = z.object({
   question: z.string().trim().min(10).max(300),
   category: z.preprocess(normalizeEnum, z.enum(QUESTION_CATEGORIES)),
   difficulty: z.preprocess(normalizeEnum, z.enum(QUESTION_DIFFICULTIES)),
-  expectedPoints: z
-    .array(z.string().trim().min(3).max(300))
-    .min(1)
-    .max(8)
-    // Deduplicate case-insensitively while keeping the first spelling and the
-    // model's original ordering.
-    .transform((points) => {
-      const seen = new Set<string>();
-      const result: string[] = [];
-      for (const point of points) {
-        const key = point.toLowerCase();
-        if (!point || seen.has(key)) continue;
-        seen.add(key);
-        result.push(point);
-      }
-      return result;
-    }),
+  // Shared helper: trims, bounds length, and deduplicates case-insensitively
+  // while keeping the first spelling and the model's original ordering.
+  expectedPoints: dedupedStrings(3, 300, 8),
 });
 
 export const interviewQuestionsSchema = z.object({

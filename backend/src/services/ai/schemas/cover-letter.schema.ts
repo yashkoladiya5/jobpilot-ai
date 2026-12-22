@@ -1,18 +1,12 @@
 import { z } from 'zod';
 import { dedupedStrings } from './shared';
+import { SUPPORTED_COVER_LETTER_TONES } from '../../../constants';
 
 /**
- * Tones the generation endpoint and UI support. Keep this list in sync with
- * SUPPORTED_COVER_LETTER_TONES in cover-letter.service.ts; a mismatch lets the
- * model return a tone the service itself rejects.
+ * Tones the generation endpoint and UI support. Read from the canonical
+ * constant so the model can never return a tone the service rejects.
  */
-export const coverLetterToneSchema = z.enum([
-  'professional',
-  'enthusiastic',
-  'confident',
-  'humorous',
-  'formal',
-]);
+export const coverLetterToneSchema = z.enum(SUPPORTED_COVER_LETTER_TONES);
 
 export const coverLetterSchema = z.object({
   // Trim before length checks so whitespace-padded letters cannot pass the

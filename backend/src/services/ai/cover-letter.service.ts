@@ -8,9 +8,7 @@ import { readTextFileSafely } from "../../utils/fs";
 import { requireOwnedResume } from "../../utils/resume";
 import { jobExistsForUser } from "../../utils/job";
 import { countWords, splitSentences } from "../../utils/text";
-
-/** Tones accepted when generating or adjusting a cover letter. */
-const SUPPORTED_COVER_LETTER_TONES: readonly string[] = ["professional", "enthusiastic", "confident", "humorous", "formal"];
+import { SUPPORTED_COVER_LETTER_TONES } from "../../constants";
 
 /**
  * Service for generating AI-powered cover letters using user resumes and job descriptions.
@@ -19,8 +17,11 @@ export class CoverLetterService {
   /** Normalizes a requested tone to lowercase and rejects unsupported values. */
   private assertSupportedTone(tone: string): string {
     const normalized = tone.toLowerCase();
-    if (!SUPPORTED_COVER_LETTER_TONES.includes(normalized)) {
-      throw ApiError.badRequest(`Unsupported tone. Supported tones: ${SUPPORTED_COVER_LETTER_TONES.join(', ')}`);
+    // Widen to readonly string[] so .includes accepts any runtime string;
+    // the constant itself stays a literal tuple for z.enum.
+    const supported: readonly string[] = SUPPORTED_COVER_LETTER_TONES;
+    if (!supported.includes(normalized)) {
+      throw ApiError.badRequest(`Unsupported tone. Supported tones: ${supported.join(', ')}`);
     }
     return normalized;
   }
@@ -53,7 +54,11 @@ export class CoverLetterService {
         ? cleanJobId
         : null;
 
-    const selectedTone = tone || "professional";
+    // Validate the tone here too, not only at the route layer: this service
+    // is the single gate before the tone reaches the prompt and the database,
+    // so a future caller cannot bypass the validator and inject arbitrary
+    // text into the prompt.
+    const selectedTone = tone ? this.assertSupportedTone(tone) : "professional";
 
     const coverLetterRecord = await prisma.coverLetter.create({
       data: {

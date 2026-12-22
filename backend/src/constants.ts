@@ -56,13 +56,25 @@ export const STATUS_LABELS: Record<ApplicationStatus, string> = {
   WITHDRAWN: "Withdrawn",
 };
 
-/**
- * Statuses that usually warrant a follow-up nudge. Derived from the active
+/** Statuses that usually warrant a follow-up nudge. Derived from the active
  * group so a future status move cannot leave the two lists out of sync.
  */
 export const FOLLOW_UP_APPLICATION_STATUSES: ApplicationStatus[] = [
   ...ACTIVE_APPLICATION_STATUSES,
 ];
+
+/**
+ * Canonical list of cover letter tones. The route validator, the AI output
+ * schema, and the cover-letter service all read from here so the three can
+ * never drift apart and reject a tone the others accept.
+ */
+export const SUPPORTED_COVER_LETTER_TONES = [
+  "professional",
+  "enthusiastic",
+  "confident",
+  "humorous",
+  "formal",
+] as const;
 
 /** True when a status no longer moves forward in the pipeline. */
 export const isTerminalStatus = (status: ApplicationStatus): boolean =>

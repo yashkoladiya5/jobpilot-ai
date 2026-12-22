@@ -1,18 +1,11 @@
 import { z } from "zod";
 import { emptyToUndefined, hasControlChars, idString } from "./shared";
+import { SUPPORTED_COVER_LETTER_TONES } from "../constants";
 
 /**
  * Zod schemas for cover letter endpoints. Keeping them here means the route
  * layer rejects malformed or oversized payloads before any AI call is made.
  */
-export const SUPPORTED_COVER_LETTER_TONES = [
-  "professional",
-  "enthusiastic",
-  "confident",
-  "humorous",
-  "formal",
-] as const;
-
 const toneSchema = z
   .string()
   .trim()
