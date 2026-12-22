@@ -104,9 +104,29 @@ class JobBloc extends Bloc<JobEvent, JobState> {
       return;
     }
     final params = event.params;
-    if ((params.companyName ?? '').trim().isEmpty ||
-        (params.role ?? '').trim().isEmpty) {
-      emit(const JobError('Company Name and Role cannot be empty'));
+    // Partial updates are legitimate: the kanban board and status chips
+    // change only `status`. Reject fields that were explicitly blanked, and
+    // treat an update carrying no fields as an error instead of firing a
+    // meaningless PATCH. (Creation still requires company and role.)
+    if (params.companyName != null && params.companyName!.trim().isEmpty) {
+      emit(const JobError('Company Name cannot be empty'));
+      return;
+    }
+    if (params.role != null && params.role!.trim().isEmpty) {
+      emit(const JobError('Role cannot be empty'));
+      return;
+    }
+    final hasChanges = params.companyName != null ||
+        params.role != null ||
+        params.jobUrl != null ||
+        params.salaryRange != null ||
+        params.location != null ||
+        params.status != null ||
+        params.notes != null ||
+        params.resumeId != null ||
+        params.appliedDate != null;
+    if (!hasChanges) {
+      emit(const JobError('No fields to update'));
       return;
     }
 

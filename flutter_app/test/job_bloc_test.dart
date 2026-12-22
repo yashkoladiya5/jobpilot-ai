@@ -238,4 +238,32 @@ void main() {
       JobsLoaded([tJob]),
     ],
   );
+
+  blocTest<JobBloc, JobState>(
+    'accepts a status-only partial update from the kanban board',
+    build: () {
+      repository.updateJobResult = Right(tJob);
+      repository.getJobsResult = Right([tJob]);
+      return jobBloc;
+    },
+    act: (bloc) => bloc.add(UpdateJob(
+      'job-1',
+      UpdateJobParams(status: ApplicationStatus.interview),
+    )),
+    expect: () => [
+      const JobLoading(),
+      const JobOperationSuccess('Job updated successfully'),
+      const JobLoading(),
+      JobsLoaded([tJob]),
+    ],
+  );
+
+  blocTest<JobBloc, JobState>(
+    'emits [JobError] when UpdateJob carries no fields at all',
+    build: () => jobBloc,
+    act: (bloc) => bloc.add(const UpdateJob('job-1', UpdateJobParams())),
+    expect: () => [
+      const JobError('No fields to update'),
+    ],
+  );
 }
