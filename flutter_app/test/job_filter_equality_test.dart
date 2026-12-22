@@ -9,7 +9,7 @@ void main() {
       locationType: 'remote',
       minSalary: 100,
     );
-    final b = JobFilterOptions(
+    const b = JobFilterOptions(
       statuses: {ApplicationStatus.interview, ApplicationStatus.applied},
       locationType: 'remote',
       minSalary: 100,

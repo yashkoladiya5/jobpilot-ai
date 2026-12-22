@@ -28,14 +28,14 @@ void main() {
   });
 
   test('isInitialLoad only matches the loading state', () {
-    final AnalyticsState loading = AnalyticsLoading();
-    final AnalyticsState initial = AnalyticsInitial();
+    const AnalyticsState loading = AnalyticsLoading();
+    const AnalyticsState initial = AnalyticsInitial();
     expect(loading.isInitialLoad, isTrue);
     expect(initial.isInitialLoad, isFalse);
   });
 
   test('error userMessage falls back for blank messages', () {
-    expect(AnalyticsError('   ').userMessage,
+    expect(const AnalyticsError('   ').userMessage,
         'Could not load analytics.');
   });
 }

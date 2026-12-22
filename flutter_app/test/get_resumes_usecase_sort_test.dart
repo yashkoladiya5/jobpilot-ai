@@ -30,9 +30,9 @@ void main() {
     final useCase = GetResumesUseCase(
       _StubRepository([
         _resume('undated'),
-        _resume('old', createdAt: DateTime.utc(2026, 1, 1)),
-        _resume('primary', primary: true, createdAt: DateTime.utc(2025, 1, 1)),
-        _resume('new', createdAt: DateTime.utc(2026, 2, 1)),
+        _resume('old', createdAt: DateTime.utc(2026)),
+        _resume('primary', primary: true, createdAt: DateTime.utc(2025)),
+        _resume('new', createdAt: DateTime.utc(2026, 2)),
       ]),
     );
     final result = await useCase();

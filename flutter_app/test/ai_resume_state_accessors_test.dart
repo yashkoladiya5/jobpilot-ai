@@ -14,7 +14,7 @@ ResumeAnalysis _analysis(String id) => ResumeAnalysis(
       experienceSummary: '',
       skillsSummary: '',
       recruiterFeedback: '',
-      createdAt: DateTime.utc(2026, 1, 1),
+      createdAt: DateTime.utc(2026),
     );
 
 void main() {

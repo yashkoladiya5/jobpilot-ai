@@ -31,7 +31,7 @@ void main() {
 
   test('nextStatus walks the pipeline and stops at terminals', () {
     expect(_job(status: ApplicationStatus.saved).nextStatus, ApplicationStatus.applied);
-    expect(_job(status: ApplicationStatus.applied).nextStatus, ApplicationStatus.interview);
+    expect(_job().nextStatus, ApplicationStatus.interview);
     expect(_job(status: ApplicationStatus.interview).nextStatus, ApplicationStatus.offer);
     expect(_job(status: ApplicationStatus.offer).nextStatus, isNull);
     expect(_job(status: ApplicationStatus.rejected).nextStatus, isNull);

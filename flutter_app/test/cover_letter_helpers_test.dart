@@ -9,13 +9,13 @@ CoverLetter _letter({String status = 'COMPLETED', String body = ''}) => CoverLet
       tone: 'professional',
       coverLetterText: body,
       status: status,
-      createdAt: DateTime.utc(2026, 1, 1),
+      createdAt: DateTime.utc(2026),
     );
 
 void main() {
   test('status helpers classify failure and readiness', () {
     expect(_letter(status: 'failed').isFailed, isTrue);
-    expect(_letter(status: 'COMPLETED').isReady, isTrue);
+    expect(_letter().isReady, isTrue);
     expect(_letter(status: 'PENDING').isPending, isTrue);
   });
 

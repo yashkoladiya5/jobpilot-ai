@@ -5,7 +5,7 @@ import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_state.dart';
 JobAnalysis _analysis(String id) => JobAnalysis(
       id: id,
       description: 'desc',
-      analyzedAt: DateTime.utc(2026, 1, 1),
+      analyzedAt: DateTime.utc(2026),
       requiredSkills: const [],
       preferredSkills: const [],
       experienceRequired: '',

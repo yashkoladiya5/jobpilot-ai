@@ -13,7 +13,7 @@ void main() {
     final json = {'score': '82.5', 'bad': 'nope', 'nan': double.nan};
     expect(asDoubleField(json, 'score'), 82.5);
     expect(asDoubleField(json, 'bad', fallback: -1), -1);
-    expect(asDoubleField(json, 'nan', fallback: 0), 0);
+    expect(asDoubleField(json, 'nan'), 0);
   });
 
   test('asBoolField tolerates 0/1 and true/false strings', () {
@@ -34,7 +34,7 @@ void main() {
 
   test('asBoolField falls back for non-finite numbers', () {
     final json = {'nan': double.nan, 'inf': double.infinity};
-    expect(asBoolField(json, 'nan', fallback: false), isFalse);
+    expect(asBoolField(json, 'nan'), isFalse);
     expect(asBoolField(json, 'inf', fallback: true), isTrue);
   });
 }

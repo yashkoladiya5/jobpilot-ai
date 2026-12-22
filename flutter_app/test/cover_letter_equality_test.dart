@@ -9,7 +9,7 @@ CoverLetter _letter({String id = 'c1', String body = 'hello'}) => CoverLetter(
       tone: 'professional',
       coverLetterText: body,
       status: 'COMPLETED',
-      createdAt: DateTime.utc(2026, 1, 1),
+      createdAt: DateTime.utc(2026),
     );
 
 void main() {

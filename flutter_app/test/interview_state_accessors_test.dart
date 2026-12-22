@@ -10,7 +10,7 @@ InterviewSession _session() => InterviewSession(
       totalQuestions: 2,
       answeredQuestions: 0,
       questions: const [],
-      createdAt: DateTime.utc(2026, 1, 1),
+      createdAt: DateTime.utc(2026),
     );
 
 void main() {

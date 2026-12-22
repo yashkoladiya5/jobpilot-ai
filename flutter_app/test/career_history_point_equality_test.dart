@@ -3,7 +3,7 @@ import 'package:jobpilot_ai/domain/entities/career_insight.dart';
 
 void main() {
   test('history points compare by date, score, and label', () {
-    final date = DateTime.utc(2026, 1, 1);
+    final date = DateTime.utc(2026);
     final a = CareerHistoryPoint(date: date, score: 70, label: 'Jan');
     final b = CareerHistoryPoint(date: date, score: 70, label: 'Jan');
     expect(a, b);

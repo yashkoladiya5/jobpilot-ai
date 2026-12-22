@@ -72,8 +72,8 @@ void main() {
   test('jobs are returned newest applied first', () async {
     final useCase = GetJobsUseCase(
       _FakeJobRepository([
-        _job('old', DateTime.utc(2026, 1, 1)),
-        _job('new', DateTime.utc(2026, 2, 1)),
+        _job('old', DateTime.utc(2026)),
+        _job('new', DateTime.utc(2026, 2)),
       ]),
     );
     final result = await useCase();
@@ -83,8 +83,8 @@ void main() {
   test('cover letters are returned newest first', () async {
     final useCase = GetCoverLettersUseCase(
       _FakeAiRepository(letters: [
-        _letter('old', DateTime.utc(2026, 1, 1)),
-        _letter('new', DateTime.utc(2026, 3, 1)),
+        _letter('old', DateTime.utc(2026)),
+        _letter('new', DateTime.utc(2026, 3)),
       ]),
     );
     final result = await useCase();
@@ -94,8 +94,8 @@ void main() {
   test('interview sessions are returned newest first', () async {
     final useCase = GetInterviewSessionsUseCase(
       _FakeAiRepository(sessions: [
-        _session('old', DateTime.utc(2026, 1, 1)),
-        _session('new', DateTime.utc(2026, 4, 1)),
+        _session('old', DateTime.utc(2026)),
+        _session('new', DateTime.utc(2026, 4)),
       ]),
     );
     final result = await useCase();

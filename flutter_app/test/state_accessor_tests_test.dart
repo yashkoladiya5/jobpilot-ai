@@ -26,7 +26,7 @@ void main() {
       companyName: 'Acme',
       role: 'Dev',
       status: ApplicationStatus.applied,
-      appliedDate: DateTime.utc(2026, 1, 1),
+      appliedDate: DateTime.utc(2026),
     );
     expect(JobsLoaded([job]).jobCount, 1);
     expect(JobDetailLoaded(job).jobOrNull, same(job));

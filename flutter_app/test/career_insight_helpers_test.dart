@@ -15,12 +15,12 @@ void main() {
 
   test('sortedHistory and latestPoint order points by date', () {
     final older = CareerHistoryPoint(
-      date: DateTime.utc(2026, 1, 1),
+      date: DateTime.utc(2026),
       score: 60,
       label: 'Jan',
     );
     final newer = CareerHistoryPoint(
-      date: DateTime.utc(2026, 2, 1),
+      date: DateTime.utc(2026, 2),
       score: 68,
       label: 'Feb',
     );

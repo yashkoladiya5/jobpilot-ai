@@ -10,7 +10,7 @@ JobAnalysis _analysis({
     JobAnalysis(
       id: 'a1',
       description: 'desc',
-      analyzedAt: DateTime.utc(2026, 1, 1),
+      analyzedAt: DateTime.utc(2026),
       requiredSkills: required,
       preferredSkills: preferred,
       experienceRequired: '3 years',

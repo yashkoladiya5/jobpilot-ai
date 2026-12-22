@@ -17,7 +17,7 @@ CoverLetter _letter() => CoverLetter(
       tone: 'formal',
       coverLetterText: 'Dear hiring manager,',
       status: 'COMPLETED',
-      createdAt: DateTime.utc(2026, 1, 1),
+      createdAt: DateTime.utc(2026),
     );
 
 void main() {
@@ -51,8 +51,6 @@ void main() {
       () => repository.generateCoverLetter(
         'r1',
         'Senior Flutter role description',
-        jobId: null,
-        tone: null,
       ),
     ).thenAnswer((_) async => Right(_letter()));
 

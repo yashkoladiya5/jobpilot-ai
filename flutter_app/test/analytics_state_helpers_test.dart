@@ -37,7 +37,7 @@ void main() {
   });
 
   test('AnalyticsError supplies a fallback user message', () {
-    expect(AnalyticsError('  ').userMessage, 'Could not load analytics.');
-    expect(AnalyticsError('Boom').userMessage, 'Boom');
+    expect(const AnalyticsError('  ').userMessage, 'Could not load analytics.');
+    expect(const AnalyticsError('Boom').userMessage, 'Boom');
   });
 }

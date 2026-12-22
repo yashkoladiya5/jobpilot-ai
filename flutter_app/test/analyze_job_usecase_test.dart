@@ -18,7 +18,7 @@ class _FakeAiRepository implements AiRepository {
     analyzeCalls++;
     lastDescription = jobDescription;
     lastJobId = jobId;
-    return Left(const Failure.serverFailure(message: 'not used'));
+    return const Left(Failure.serverFailure(message: 'not used'));
   }
 
   @override

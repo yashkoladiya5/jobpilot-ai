@@ -31,7 +31,7 @@ InterviewSession _session({
               difficulty: 'medium',
             ),
           ],
-      createdAt: DateTime.utc(2026, 1, 1),
+      createdAt: DateTime.utc(2026),
     );
 
 void main() {
@@ -80,6 +80,6 @@ void main() {
 
   test('notStarted requires unanswered questions', () {
     expect(_session(answered: 0).notStarted, isTrue);
-    expect(_session(answered: 1).notStarted, isFalse);
+    expect(_session().notStarted, isFalse);
   });
 }

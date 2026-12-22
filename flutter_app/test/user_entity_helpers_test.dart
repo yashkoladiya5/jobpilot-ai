@@ -31,7 +31,7 @@ void main() {
   });
 
   test('initials handle emoji names without splitting surrogate pairs', () {
-    final user = const User(id: 'u1', email: 'a@b.co', name: '🚀 Pilot');
+    const user = User(id: 'u1', email: 'a@b.co', name: '🚀 Pilot');
     expect(user.initials.isNotEmpty, isTrue);
     expect(user.initials.runes.length, lessThanOrEqualTo(2));
   });

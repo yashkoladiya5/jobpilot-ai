@@ -4,10 +4,10 @@ import 'package:jobpilot_ai/domain/entities/dashboard_stats.dart';
 DashboardStats _stats() => DashboardStats(
       totalApplications: 10,
       byStatus: [
-        StatusCount(status: 'APPLIED', count: 4),
-        StatusCount(status: 'INTERVIEW', count: 2),
-        StatusCount(status: 'OFFER', count: 1),
-        StatusCount(status: 'REJECTED', count: 0),
+        const StatusCount(status: 'APPLIED', count: 4),
+        const StatusCount(status: 'INTERVIEW', count: 2),
+        const StatusCount(status: 'OFFER', count: 1),
+        const StatusCount(status: 'REJECTED', count: 0),
       ],
       recentApplications: [
         RecentApplication(
@@ -15,14 +15,14 @@ DashboardStats _stats() => DashboardStats(
           companyName: 'Acme',
           role: 'Dev',
           status: 'APPLIED',
-          appliedDate: DateTime.utc(2026, 1, 1),
+          appliedDate: DateTime.utc(2026),
         ),
         RecentApplication(
           id: 'b',
           companyName: 'Globex',
           role: 'Dev',
           status: 'INTERVIEW',
-          appliedDate: DateTime.utc(2026, 2, 1),
+          appliedDate: DateTime.utc(2026, 2),
         ),
       ],
       recentActivity: 3,
