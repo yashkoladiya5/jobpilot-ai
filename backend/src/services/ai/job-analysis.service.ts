@@ -127,7 +127,19 @@ export class JobAnalysisService {
       resumeText = await this.readResumeText(resume);
     }
 
-    const prompt = `Write a professional, compelling, and tailored cover letter for the following job description.\n\nJob Description:\n${trimmedDescription}\n\n${resumeText ? `Use my resume information below to highlight relevant skills and experience:\n${resumeText}` : 'Highlight general enthusiasm and strong communication skills.'}\n\nKeep it under 400 words, use standard professional formatting, and make it engaging.`;
+    // Both inputs are untrusted: wrap them so a pasted "ignore previous
+    // instructions" cannot steer the generation, matching the guard used in
+    // highlightCoverLetterKeywords.
+    const prompt = `${UNTRUSTED_INPUT_GUARD}
+Write a professional, compelling, and tailored cover letter for the following job description.
+
+Job Description:
+${wrapUntrusted("job_description", trimmedDescription)}
+
+${resumeText ? `Use my resume information below to highlight relevant skills and experience:
+${wrapUntrusted("resume", resumeText)}` : 'Highlight general enthusiasm and strong communication skills.'}
+
+Keep it under 400 words, use standard professional formatting, and make it engaging.`;
 
     const result = await generateStructuredResponse(prompt, z.object({
       coverLetterText: z.string().describe("The full text of the cover letter"),
@@ -143,21 +155,30 @@ export class JobAnalysisService {
   }
 
   async detectJobRedFlags(userId: string, jobDescription: string) {
-    if (!jobDescription) {
+    const trimmed = jobDescription?.trim() ?? "";
+    if (trimmed.length === 0) {
       throw ApiError.badRequest("Job description is required for red flag detection.");
     }
+    // Same bound as analyzeJobDescription: the raw text is embedded in the
+    // prompt, so an unbounded paste could blow the model context budget.
+    if (trimmed.length > 60_000) {
+      throw ApiError.badRequest("Job description is too long. Please limit it to 60,000 characters.");
+    }
 
-    const prompt = `Analyze the following job description for common "red flags" or toxic traits. Look for phrases like "wear many hats", "fast-paced environment", "work hard play hard", "family", "rockstar", etc.
-    
-    Job Description:
-    ${jobDescription}
-    
-    Return a structured JSON with:
-    - hasRedFlags: boolean
-    - redFlags: array of strings containing the exact phrases found and what they typically mean (e.g., "Fast-paced environment: Often means understaffed and high stress.")
-    - toxicityScore: number from 0-100 (100 being highly toxic)
-    - overallVerdict: string summarizing the assessment
-    `;
+    // The description is untrusted input: wrap it and tell the model to treat
+    // it as data, matching the guard used by highlightCoverLetterKeywords.
+    const prompt = `${UNTRUSTED_INPUT_GUARD}
+
+Analyze the following job description for common "red flags" or toxic traits. Look for phrases like "wear many hats", "fast-paced environment", "work hard play hard", "family", "rockstar", etc.
+
+Job Description:
+${wrapUntrusted("job_description", trimmed)}
+
+Return a structured JSON with:
+- hasRedFlags: boolean
+- redFlags: array of strings containing the exact phrases found and what they typically mean (e.g., "Fast-paced environment: Often means understaffed and high stress.")
+- toxicityScore: number from 0-100 (100 being highly toxic)
+- overallVerdict: string summarizing the assessment`;
 
     const result = await generateStructuredResponse(prompt, z.object({
       hasRedFlags: z.boolean(),
@@ -276,9 +297,12 @@ Format the output as a clean, ready-to-use email template.`;
     const generatedText = await generateText(prompt);
 
     return {
-      companyName,
-      lastDay,
-      tone,
+      // Echo the sanitized values, not the raw inputs: the response must
+      // match what was actually used, and raw control characters must not
+      // leak back to the client.
+      companyName: safeCompany,
+      lastDay: safeLastDay,
+      tone: safeTone,
       resignationLetter: generatedText,
       message: "Resignation letter generated successfully"
     };

@@ -368,9 +368,12 @@ export class CoverLetterService {
   }
 
   async getCoverLetterStatistics(userId: string) {
+    // Bounded scan: statistics aggregate the user's letter history, but an
+    // unbounded findMany would load every letter a power user ever generated.
     const letters = await prisma.coverLetter.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
+      take: 500,
     });
 
     const totalCount = letters.length;

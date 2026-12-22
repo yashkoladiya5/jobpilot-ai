@@ -11,6 +11,7 @@ import { interviewQuestionsSchema, InterviewQuestionsOutput } from "./schemas/in
 import { ApiError } from "../../utils/ApiError";
 import { readTextFileSafely } from "../../utils/fs";
 import { requireOwnedJob } from "../../utils/job";
+import { countWords } from "../../utils/text";
 import { z } from "zod";
 
 /**
@@ -155,6 +156,9 @@ export class InterviewService {
         _count: { select: { questions: true } },
       },
       orderBy: { createdAt: "desc" },
+      // Bound the history load like the other list endpoints; the sessions
+      // screen shows the recent set, not the user's entire history.
+      take: 100,
     });
   }
 
@@ -671,8 +675,6 @@ export class InterviewService {
     if (answered.length === 0) {
       throw ApiError.badRequest("Answer at least one question before requesting length advice.");
     }
-
-    const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
     const perAnswer = answered.map((q) => {
       const words = countWords(q.answer as string);
