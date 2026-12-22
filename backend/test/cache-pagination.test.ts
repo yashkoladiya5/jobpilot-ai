@@ -1,7 +1,7 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { Response } from "express";
-import { applyNoStore, applyReferenceCache, applyShortLivedCache, CachePresets } from "../src/utils/cache";
+import { applyNoStore, applyReferenceCache, applyShortLivedCache, applyCachePreset, CachePresets } from "../src/utils/cache";
 import { pageWindow, totalPages } from "../src/utils/pagination";
 
 const makeRes = () => {
@@ -81,6 +81,34 @@ describe("Cache Vary protection", () => {
     applyNoStore(res.res);
     applyNoStore(res.res);
     assert.equal(res.headers["vary"], "authorization");
+  });
+});
+
+describe("applyCachePreset", () => {
+  it("applies the named preset with its companion headers", () => {
+    const { headers, res } = makeRes();
+    applyCachePreset(res, "noStore");
+    assert.equal(headers["cache-control"], CachePresets.noStore);
+    assert.equal(headers["pragma"], "no-cache");
+    assert.equal(headers["expires"], "0");
+    assert.equal(headers["vary"], "Authorization");
+  });
+
+  it("reference preset skips the Pragma/Expires/Vary companions", () => {
+    const { headers, res } = makeRes();
+    applyCachePreset(res, "reference");
+    assert.equal(headers["cache-control"], CachePresets.reference);
+    assert.equal(headers["pragma"], undefined);
+    assert.equal(headers["expires"], undefined);
+    assert.equal(headers["vary"], undefined);
+  });
+
+  it("short-lived preset keeps private caching without Pragma", () => {
+    const { headers, res } = makeRes();
+    applyCachePreset(res, "shortLived");
+    assert.equal(headers["cache-control"], CachePresets.shortLived);
+    assert.equal(headers["pragma"], undefined);
+    assert.equal(headers["vary"], "Authorization");
   });
 });
 

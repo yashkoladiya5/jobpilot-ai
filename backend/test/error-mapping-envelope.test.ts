@@ -1,8 +1,8 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { ApiError } from "../src/utils/ApiError";
-import { retryHintsFor, statusCodeFor } from "../src/utils/errorMapping";
-import { successEnvelope, paginatedEnvelope } from "../src/utils/envelope";
+import { retryHintsFor, statusCodeFor, isRetryableStatus, retryAfterHeaderValue } from "../src/utils/errorMapping";
+import { successEnvelope, paginatedEnvelope, errorEnvelope } from "../src/utils/envelope";
 
 describe("errorMapping helpers", () => {
   it("statusCodeFor returns ApiError status and 500 for unknown errors", () => {
@@ -27,6 +27,28 @@ describe("errorMapping helpers", () => {
     assert.equal(hints.retryAfterSeconds, 10);
   });
 
+  it("isRetryableStatus covers timeouts, rate limits, and 5xx only", () => {
+    assert.equal(isRetryableStatus(408), true);
+    assert.equal(isRetryableStatus(429), true);
+    assert.equal(isRetryableStatus(500), true);
+    assert.equal(isRetryableStatus(503), true);
+    assert.equal(isRetryableStatus(400), false);
+    assert.equal(isRetryableStatus(404), false);
+    assert.equal(isRetryableStatus(600), false);
+  });
+
+  it("retryAfterHeaderValue serializes hints or returns null", () => {
+    // 429s get the conservative status-derived back-off.
+    assert.equal(retryAfterHeaderValue(ApiError.tooManyRequests("slow")), "30");
+    // An explicit hint wins over the status-derived default.
+    assert.equal(
+      retryAfterHeaderValue(ApiError.tooManyRequests("slow"), 7),
+      "7",
+    );
+    // Non-retryable errors carry no header value at all.
+    assert.equal(retryAfterHeaderValue(ApiError.badRequest("nope")), null);
+  });
+
   it("retryHintsFor marks validation errors as not retryable", () => {
     const hints = retryHintsFor(ApiError.badRequest("bad"));
     assert.equal(hints.retryable, false);
@@ -35,6 +57,28 @@ describe("errorMapping helpers", () => {
 });
 
 describe("envelope helpers", () => {
+  it("errorEnvelope carries the failure shape and optional request id", () => {
+    const env = errorEnvelope("Something went wrong");
+    assert.deepEqual(env, {
+      success: false,
+      message: "Something went wrong",
+      errors: null,
+      meta: null,
+      data: null,
+    });
+
+    const withId = errorEnvelope(
+      "Nope",
+      [{ field: "name" }],
+      { truncated: true },
+      "req-1",
+    );
+    assert.equal(withId.success, false);
+    assert.equal(withId.requestId, "req-1");
+    assert.deepEqual(withId.errors, [{ field: "name" }]);
+    assert.deepEqual(withId.meta, { truncated: true });
+  });
+
   it("successEnvelope wraps data with the standard shape", () => {
     const env = successEnvelope({ id: 1 }, "Created");
     assert.deepEqual(env, {
