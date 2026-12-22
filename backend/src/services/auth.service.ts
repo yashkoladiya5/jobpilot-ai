@@ -138,18 +138,6 @@ export class AuthService {
     return user;
   }
 
-  async updateProfile(userId: string, data: { name?: string; bio?: string }) {
-    await this.requireUser(userId, "User not found in the system");
-
-    const updatedUser = await prisma.user.update({
-      where: { id: userId },
-      data,
-      select: userSelect,
-    });
-
-    return updatedUser;
-  }
-
   async deleteAccount(userId: string) {
     await this.requireUser(userId, "User not found in the system");
 

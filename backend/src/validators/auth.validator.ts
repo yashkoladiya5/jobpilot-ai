@@ -3,7 +3,6 @@ import {
   ID_PATTERN,
   emptyToUndefined,
   hasControlChars,
-  isHttpUrl,
 } from "./shared";
 
 /**
@@ -106,48 +105,6 @@ export const updateEmailSchema = z.object({
 export const updateNameSchema = z.object({
   body: z.object({
     newName: nameSchema,
-  }),
-});
-
-/** Schema for updating profile details. */
-export const updateProfileSchema = z.object({
-  body: z
-    .object({
-      name: z.preprocess(emptyToUndefined, nameSchema.optional()),
-      bio: z.preprocess(
-        emptyToUndefined,
-        z
-          .string()
-          .trim()
-          .max(500, "Bio must not exceed 500 characters")
-          .refine((value) => !hasControlChars(value), "Bio contains invalid characters")
-          .optional(),
-      ),
-      profilePictureUrl: z.preprocess(
-        emptyToUndefined,
-        z
-          .string()
-          .trim()
-          .max(2048, "Profile picture URL must not exceed 2048 characters")
-          .refine((value) => !hasControlChars(value), "Profile picture URL contains invalid characters")
-          .refine(isHttpUrl, "Profile picture URL must be a valid http:// or https:// URL")
-          .optional(),
-      ),
-    })
-    .refine((body) => Object.values(body).some((value) => value !== undefined), {
-      message: "At least one profile field must be provided",
-    }),
-});
-
-/** Schema for exchanging a refresh token for a new access token. */
-export const refreshTokenSchema = z.object({
-  body: z.object({
-    refreshToken: z
-      .string()
-      .trim()
-      .min(10, "Refresh token is required")
-      .max(4096, "Refresh token is invalid")
-      .refine((value) => !hasControlChars(value), "Refresh token contains invalid characters"),
   }),
 });
 
