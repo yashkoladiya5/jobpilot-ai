@@ -14,14 +14,18 @@ class MatchResult {
   });
 
   factory MatchResult.fromJson(Map<String, dynamic> json) => MatchResult(
-        matchScore: (json['matchScore'] as num).toDouble(),
-        matchedSkills: List<String>.from(json['matchedSkills'] as List),
-        missingSkills: List<String>.from(json['missingSkills'] as List),
-        priorityImprovements:
-            List<String>.from(json['priorityImprovements'] as List),
-        interviewRiskAreas:
-            List<String>.from(json['interviewRiskAreas'] as List),
+        matchScore: (json['matchScore'] as num?)?.toDouble() ?? 0,
+        matchedSkills: _stringList(json['matchedSkills']),
+        missingSkills: _stringList(json['missingSkills']),
+        priorityImprovements: _stringList(json['priorityImprovements']),
+        interviewRiskAreas: _stringList(json['interviewRiskAreas']),
       );
+
+  /// Normalizes a loosely-typed payload array to strings, dropping missing or
+  /// non-string entries so a partial AI payload degrades to an empty list
+  /// instead of throwing inside the bloc.
+  static List<String> _stringList(Object? raw) =>
+      raw is List ? raw.whereType<String>().toList(growable: false) : const <String>[];
 
   /// Whole-number score suitable for direct display (0-100). Clamped so an
   /// out-of-range AI payload cannot overflow progress bars or badges.

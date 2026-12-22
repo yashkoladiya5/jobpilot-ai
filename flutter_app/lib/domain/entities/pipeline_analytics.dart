@@ -18,26 +18,27 @@ class PipelineAnalytics {
   factory PipelineAnalytics.fromJson(Map<String, dynamic> json) =>
       PipelineAnalytics(
         totalApplications: json['totalApplications'] as int? ?? 0,
-        byStatus: (json['byStatus'] as List<dynamic>?)
-                ?.map((e) =>
-                    StatusCount.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
+        byStatus: _mapList(json['byStatus'], StatusCount.fromJson),
         conversionRates: ConversionRates.fromJson(
             json['conversionRates'] as Map<String, dynamic>? ?? {}),
         averageDaysInPipeline:
             (json['averageDaysInPipeline'] as num?)?.toDouble() ?? 0,
-        topCompanies: (json['topCompanies'] as List<dynamic>?)
-                ?.map((e) =>
-                    CompanyCount.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        monthlyTrend: (json['monthlyTrend'] as List<dynamic>?)
-                ?.map((e) =>
-                    MonthlyTrend.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
+        topCompanies: _mapList(json['topCompanies'], CompanyCount.fromJson),
+        monthlyTrend: _mapList(json['monthlyTrend'], MonthlyTrend.fromJson),
       );
+
+  /// Maps a loosely-typed JSON array through [fromJson], skipping entries
+  /// that are not objects so one malformed row cannot fail the whole payload.
+  static List<T> _mapList<T>(
+    Object? raw,
+    T Function(Map<String, dynamic>) fromJson,
+  ) {
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => fromJson(Map<String, dynamic>.from(e)))
+        .toList(growable: false);
+  }
 
   /// Count for one backend status key, 0 when absent.
   int countFor(String status) => byStatus
@@ -197,7 +198,7 @@ class TimelineEntry {
   });
 
   factory TimelineEntry.fromJson(Map<String, dynamic> json) => TimelineEntry(
-        week: json['week'] as String,
+        week: json['week'] as String? ?? '',
         count: json['count'] as int? ?? 0,
         statuses: (json['statuses'] as Map?)
                 ?.map((k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0)) ??

@@ -17,10 +17,10 @@ class InterviewQuestion {
 
   factory InterviewQuestion.fromJson(Map<String, dynamic> json) =>
       InterviewQuestion(
-        id: json['id'] as String,
-        question: json['question'] as String,
-        category: json['category'] as String,
-        difficulty: json['difficulty'] as String,
+        id: json['id'] as String? ?? '',
+        question: json['question'] as String? ?? '',
+        category: json['category'] as String? ?? '',
+        difficulty: json['difficulty'] as String? ?? '',
         answer: json['answer'] as String?,
         feedback: json['feedback'] as String?,
       );
@@ -78,21 +78,30 @@ class InterviewSession {
     required this.createdAt,
   });
 
-  factory InterviewSession.fromJson(Map<String, dynamic> json) =>
-      InterviewSession(
-        id: json['id'] as String,
-        companyName: json['companyName'] as String,
-        role: json['role'] as String,
-        status: json['status'] as String,
-        totalQuestions: json['totalQuestions'] as int,
-        answeredQuestions: json['answeredQuestions'] as int,
-        score: (json['score'] as num?)?.toDouble(),
-        questions: (json['questions'] as List)
+  factory InterviewSession.fromJson(Map<String, dynamic> json) {
+    final questions = (json['questions'] as List?)
+            ?.whereType<Map>()
             .map((e) =>
-                InterviewQuestion.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        createdAt: DateTime.parse(json['createdAt'] as String),
-      );
+                InterviewQuestion.fromJson(Map<String, dynamic>.from(e)))
+            .toList(growable: false) ??
+        const <InterviewQuestion>[];
+    return InterviewSession(
+      id: json['id'] as String? ?? '',
+      companyName: json['companyName'] as String? ?? '',
+      role: json['role'] as String? ?? '',
+      status: json['status'] as String? ?? '',
+      // Derive the counts from the questions themselves when the payload
+      // omits them, so progress never divides by a missing total.
+      totalQuestions:
+          (json['totalQuestions'] as num?)?.toInt() ?? questions.length,
+      answeredQuestions: (json['answeredQuestions'] as num?)?.toInt() ??
+          questions.where((q) => q.isAnswered).length,
+      score: (json['score'] as num?)?.toDouble(),
+      questions: questions,
+      createdAt:
+          DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+    );
+  }
 
   /// True when the session has been fully answered and scored.
   bool get isCompleted => status.toLowerCase() == 'completed';

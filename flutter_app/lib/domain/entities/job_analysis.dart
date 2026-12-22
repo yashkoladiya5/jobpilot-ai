@@ -28,20 +28,25 @@ class JobAnalysis {
   });
 
   factory JobAnalysis.fromJson(Map<String, dynamic> json) => JobAnalysis(
-        id: json['id'] as String,
+        id: json['id'] as String? ?? '',
         jobId: json['jobId'] as String?,
         jobTitle: json['jobTitle'] as String?,
-        description: json['jobDescription'] as String,
-        analyzedAt: DateTime.parse(json['analyzedAt'] as String),
-        requiredSkills: List<String>.from(json['requiredSkills'] as List),
-        preferredSkills: List<String>.from(json['preferredSkills'] as List),
-        experienceRequired: json['experienceRequired'] as String,
-        missingSkills: List<String>.from(json['missingSkills'] as List),
+        description: json['jobDescription'] as String? ?? '',
+        analyzedAt: DateTime.tryParse(json['analyzedAt'] as String? ?? '') ??
+            DateTime.now(),
+        requiredSkills: _stringList(json['requiredSkills']),
+        preferredSkills: _stringList(json['preferredSkills']),
+        experienceRequired: json['experienceRequired'] as String? ?? '',
+        missingSkills: _stringList(json['missingSkills']),
         matchScore: (json['resumeMatchScore'] as num?)?.toDouble() ?? 0,
-        recommendations: json['recommendedChanges'] != null
-            ? List<String>.from(json['recommendedChanges'] as List)
-            : [],
+        recommendations: _stringList(json['recommendedChanges']),
       );
+
+  /// Normalizes a loosely-typed payload array to strings, dropping missing or
+  /// non-string entries so a partial AI payload degrades to an empty list
+  /// instead of throwing.
+  static List<String> _stringList(Object? raw) =>
+      raw is List ? raw.whereType<String>().toList(growable: false) : const <String>[];
 
   /// Whole-number match score suitable for direct display (0-100). Clamped so
   /// an out-of-range AI value cannot overflow score rings or progress bars.

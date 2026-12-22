@@ -13,17 +13,28 @@ class InterviewResult {
     required this.summary,
   });
 
-  factory InterviewResult.fromJson(Map<String, dynamic> json) =>
-      InterviewResult(
-        overallScore: (json['overallScore'] as num).toDouble(),
-        categoryScores:
-            (json['categoryScores'] as Map<String, dynamic>)
-                .map((k, v) => MapEntry(k, (v as num).toDouble())),
-        strengths: List<String>.from(json['strengths'] as List),
-        improvementAreas:
-            List<String>.from(json['improvements'] as List),
-        summary: json['summary'] as String,
-      );
+  factory InterviewResult.fromJson(Map<String, dynamic> json) {
+    final rawCategories = json['categoryScores'];
+    return InterviewResult(
+      overallScore: (json['overallScore'] as num?)?.toDouble() ?? 0,
+      // Non-numeric category values are dropped rather than coerced to 0 so
+      // they cannot drag the average down with fake zeros.
+      categoryScores: rawCategories is Map
+          ? Map.fromEntries(rawCategories.entries
+              .where((entry) => entry.value is num)
+              .map((entry) =>
+                  MapEntry('${entry.key}', (entry.value as num).toDouble())))
+          : const <String, double>{},
+      strengths: _stringList(json['strengths']),
+      improvementAreas: _stringList(json['improvements']),
+      summary: json['summary'] as String? ?? '',
+    );
+  }
+
+  /// Normalizes a loosely-typed payload array to strings, dropping missing or
+  /// non-string entries instead of throwing inside the bloc.
+  static List<String> _stringList(Object? raw) =>
+      raw is List ? raw.whereType<String>().toList(growable: false) : const <String>[];
 
   /// Whole-number score suitable for direct display (0-100), clamped so a
   /// malformed AI payload cannot exceed the gauge's range.

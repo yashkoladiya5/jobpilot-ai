@@ -30,20 +30,27 @@ class ResumeAnalysis {
   });
 
   factory ResumeAnalysis.fromJson(Map<String, dynamic> json) => ResumeAnalysis(
-        id: json['id'] as String,
-        resumeId: json['resumeId'] as String,
+        id: json['id'] as String? ?? '',
+        resumeId: json['resumeId'] as String? ?? '',
         resumeFileName: json['resumeFileName'] as String? ??
             ((json['resume'] as Map<String, dynamic>?)?['fileName'] as String?) ?? '',
-        atsScore: json['atsScore'] as int,
-        strengths: List<String>.from(json['strengths'] as List),
-        weaknesses: List<String>.from(json['weaknesses'] as List),
-        missingKeywords: List<String>.from(json['missingKeywords'] as List),
-        suggestions: List<String>.from(json['suggestions'] as List),
-        experienceSummary: json['experienceSummary'] as String,
-        skillsSummary: json['skillsSummary'] as String,
-        recruiterFeedback: json['recruiterFeedback'] as String,
-        createdAt: DateTime.parse(json['createdAt'] as String),
+        atsScore: (json['atsScore'] as num?)?.toInt() ?? 0,
+        strengths: _stringList(json['strengths']),
+        weaknesses: _stringList(json['weaknesses']),
+        missingKeywords: _stringList(json['missingKeywords']),
+        suggestions: _stringList(json['suggestions']),
+        experienceSummary: json['experienceSummary'] as String? ?? '',
+        skillsSummary: json['skillsSummary'] as String? ?? '',
+        recruiterFeedback: json['recruiterFeedback'] as String? ?? '',
+        createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+            DateTime.now(),
       );
+
+  /// Normalizes a loosely-typed payload array to strings, dropping missing or
+  /// non-string entries so a partial AI payload degrades to an empty list
+  /// instead of throwing.
+  static List<String> _stringList(Object? raw) =>
+      raw is List ? raw.whereType<String>().toList(growable: false) : const <String>[];
 
   /// Returns whether the ATS score is considered excellent (>= 80).
   bool get isExcellentScore => atsScore >= 80;
