@@ -32,18 +32,12 @@ class JobRepositoryImpl implements JobRepository {
   Future<Either<Failure, List<JobApplication>>> _fetchJobs() {
     return guardRepositoryCall(() async {
       final response = await _remoteDataSource.getJobs();
+      // Newest-first ordering is guaranteed by GetJobsUseCase at the domain
+      // level; sorting here as well was redundant work on every fetch.
       return wrapEnvelopeList(
         response,
         JobApplication.fromJson,
         fallbackMessage: 'Failed to load jobs',
-      ).fold(
-        (failure) => Left<Failure, List<JobApplication>>(failure),
-        (jobs) {
-          // Fallback local sorting to ensure newest applications are shown
-          // first in case the backend doesn't sort them correctly.
-          jobs.sort((a, b) => b.appliedDate.compareTo(a.appliedDate));
-          return Right<Failure, List<JobApplication>>(jobs);
-        },
       );
     });
   }

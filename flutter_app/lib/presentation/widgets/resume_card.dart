@@ -32,7 +32,7 @@ class ResumeCard extends StatelessWidget {
       label: 'Resume ${resume.fileName}'
           '${isPrimary ? ', primary resume' : ''}'
           '${subtitle.isNotEmpty ? '. $subtitle' : ''}',
-      hint: onTap != null ? 'Double tap to set as the primary resume' : null,
+      hint: onTap != null ? 'Tap to set as the primary resume' : null,
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: InkWell(
@@ -197,7 +197,9 @@ class ResumeCard extends StatelessWidget {
     final parts = <String>[];
     final typeLabel = _fileTypeLabel();
     if (typeLabel != null) parts.add(typeLabel);
-    final size = _formatFileSize(resume.fileSize);
+    // Reuse the entity's shared formatter; unknown sizes are skipped so the
+    // subtitle never shows a placeholder.
+    final size = resume.hasKnownSize ? resume.formattedSize : '';
     if (size.isNotEmpty) parts.add(size);
     final uploaded = _relativeUploadDate(resume.createdAt);
     if (uploaded != null) parts.add(uploaded);
@@ -237,15 +239,5 @@ class ResumeCard extends StatelessWidget {
       return name.substring(dot + 1).toUpperCase();
     }
     return null;
-  }
-
-  String _formatFileSize(int? bytes) {
-    if (bytes == null || bytes <= 0) return '';
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    }
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
   }
 }
