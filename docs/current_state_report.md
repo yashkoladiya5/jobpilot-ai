@@ -431,14 +431,45 @@ flutter analyze → No issues found! (0 errors, 0 warnings)
 - [ ] Dark mode
 
 ---
-
 ## 11. KNOWN LIMITATIONS
 
 1. **GEMINI_API_KEY required for AI features** — Without it, endpoints return failure gracefully; career insights fall back to local computation
 2. **Text-only resume extraction** — PDF/DOCX parsing not implemented; resumes must be plain text for AI analysis to work
 3. **No offline caching** — All data loaded from network; no local fallback
-4. **Unit-level coverage only** — Backend ships 59 Node test-runner suites (utils, validators, middleware config) and Flutter ships 102 test files including widget tests; the controller/service layer still has no DB-backed integration tests
+4. **Unit-level coverage only** — Backend ships 63 Node test-runner suites (utils, validators, middleware config, rate-limiter behavior) and Flutter ships 109 test files including widget and bloc tests; the controller/service layer still has no DB-backed integration tests
 5. **Interview answer scoring** — Uses basic heuristics; full Gemini evaluation would be more accurate
 6. **Docker unavailable on test machine** — PostgreSQL runs natively; Docker setup validated but not used in current dev workflow
 7. **No dark mode** — Only light theme implemented
 8. **No push notifications** — No application deadline reminders
+
+---
+
+
+## 12. ADDENDUM — Hardening Pass (December 2026)
+
+Post-Phase-2 improvements applied across backend and Flutter client:
+
+- **Bloc layer**: duplicate-submit guards on auth/dashboard/interview flows;
+  failed logout restores the signed-in state instead of clobbering it;
+  analytics timeline cold start no longer discards fetched entries; AI blocs
+  gained `refresh()` helpers and a shared minimum description guard.
+- **Entity parsing**: AI entities (`MatchResult`, `InterviewResult`,
+  `ResumeAnalysis`, `JobAnalysis`, `InterviewSession`, `TimelineEntry`)
+  now tolerate missing/malformed payload fields instead of throwing.
+- **Backend**: shutdown is reentry-guarded; upload-dir failure exits with a
+  clear message; config limits are clamped and `MAX_FILE_SIZE` is parsed
+  once; cover-letter tones have a single canonical source; job/resume stats
+  aggregate in the database (`groupBy`/`aggregate`) instead of in memory;
+  resignation-letter responses echo sanitized values.
+- **Prompts & schemas**: career-insights payload is line-based (no truncated
+  JSON); interview `expectedPoints` reuse the shared `dedupedStrings`
+  helper; unused score aliases removed; the AI barrel exports the
+  cover-letter schema/prompt.
+- **Tests**: backend suite grown to 63 files (318 tests) including rate
+  limiter behavior and AI prompt/schema normalization; Flutter suite grown
+  to 109 files including bloc tests for analytics, auth, interview, job,
+  resume, dashboard, career insights, AI job/resume/match, and loading
+  overlay widget tests. Analyzer is at 0 issues across lib and test.
+- **Infra**: Docker base bumped to Node 20 (matching CI); broken `lint`
+  script removed (eslint was never installed); Gemini env vars documented
+  in the README and `.env.example`.
