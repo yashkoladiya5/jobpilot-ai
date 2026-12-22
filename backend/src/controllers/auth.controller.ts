@@ -130,17 +130,6 @@ export const getMe = asyncHandler(async (req: Request, res: Response) => {
   ok(res, "Current user fetched successfully", { user });
 });
 
-/**
- * Handles user logout requests.
- * Invalidates the current session token if possible, or lets the client clear it.
- */
-export const logout = asyncHandler(async (_req: Request, res: Response) => {
-  // Potential server-side logout logic here (e.g. invalidating refresh token or redis session)
-  // await authService.logout(userId);
-
-  ok(res, "Logged out successfully. Have a great day!", null);
-});
-
 export const deleteAccount = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   

@@ -36,6 +36,7 @@ import {
   getCareerMilestones,
   getUpcomingDeadlines,
   getApplicationSuggestions,
+  getApplicationFlowFunnel,
   getWeeklyPerformance,
   getInterviewPrepGuide,
   getDashboardMentalHealthCheck,
@@ -88,6 +89,7 @@ router.get("/summary", getDashboardSummary);
 router.get("/alerts", getDashboardAlerts);
 router.get("/upcoming-events", getUpcomingEvents);
 router.get("/upcoming-deadlines", getUpcomingDeadlines);
+router.get("/flow-funnel", getApplicationFlowFunnel);
 router.get("/daily-goals", getDailyGoals);
 router.get("/weekly-snapshot", getWeeklySnapshot);
 router.get("/weekly-performance", getWeeklyPerformance);
