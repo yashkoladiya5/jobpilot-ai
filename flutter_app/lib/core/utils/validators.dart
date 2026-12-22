@@ -164,10 +164,14 @@ class Validators {
   }
 
   static String? confirmPassword(String? value, String? original) {
-    if (value == null || value.isEmpty) {
+    // Trim the confirmation input so a whitespace-only field reports the
+    // clearer "required" message instead of a confusing mismatch. The
+    // original password is compared exactly — passwords are never trimmed.
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty) {
       return 'Password confirmation is required';
     }
-    if (value != original) {
+    if (trimmed != original) {
       return 'Passwords do not match';
     }
     return null;
