@@ -41,4 +41,65 @@ void main() {
       expect(guard.isPublicLocation('/loginhelp'), false);
     });
   });
+
+  group('AuthGuard.safeRedirect', () {
+    const fallback = '/dashboard';
+
+    test('falls back when the target is missing or blank', () {
+      expect(AuthGuard.safeRedirect(null, fallback: fallback), fallback);
+      expect(AuthGuard.safeRedirect('', fallback: fallback), fallback);
+      expect(AuthGuard.safeRedirect('   ', fallback: fallback), fallback);
+    });
+
+    test('rejects external and protocol-relative targets', () {
+      expect(
+        AuthGuard.safeRedirect('https://evil.example', fallback: fallback),
+        fallback,
+      );
+      expect(
+        AuthGuard.safeRedirect('//evil.example/path', fallback: fallback),
+        fallback,
+      );
+      expect(
+        AuthGuard.safeRedirect('javascript:alert(1)', fallback: fallback),
+        fallback,
+      );
+    });
+
+    test('rejects auth-loop targets so users cannot bounce back', () {
+      for (final loop in ['/login', '/register', '/splash', '/onboarding']) {
+        expect(
+          AuthGuard.safeRedirect(loop, fallback: fallback),
+          fallback,
+          reason: '$loop must not be a redirect target',
+        );
+      }
+    });
+
+    test('rejects backslash and control-character smuggling', () {
+      expect(
+        AuthGuard.safeRedirect('/jobs\\edit', fallback: fallback),
+        fallback,
+      );
+      expect(
+        AuthGuard.safeRedirect('/jobs/\u0000edit', fallback: fallback),
+        fallback,
+      );
+    });
+
+    test('passes safe same-app paths through, query and fragment intact', () {
+      expect(
+        AuthGuard.safeRedirect('/jobs/123?tab=notes', fallback: fallback),
+        '/jobs/123?tab=notes',
+      );
+      expect(
+        AuthGuard.safeRedirect('/resumes#latest', fallback: fallback),
+        '/resumes#latest',
+      );
+      expect(
+        AuthGuard.safeRedirect('  /dashboard  ', fallback: fallback),
+        '/dashboard',
+      );
+    });
+  });
 }
