@@ -12,12 +12,12 @@ class ApiConstants {
   static String get login => '$_baseUrl/auth/login';
   static String get register => '$_baseUrl/auth/register';
   static String get me => '$_baseUrl/auth/me';
-  static String get logout => '$_baseUrl/auth/logout';
-  static String get refresh => '$_baseUrl/auth/refresh';
-  static String get forgotPassword => '$_baseUrl/auth/forgot-password';
-  static String get resetPassword => '$_baseUrl/auth/reset-password';
-  static String get changePassword => '$_baseUrl/auth/change-password';
-  static String get updateProfile => '$_baseUrl/auth/update-profile';
+
+  // Note: logout is client-side only (the JWT is stateless and the client
+  // clears the cached session), and the backend exposes no refresh,
+  // forgot/reset-password, or change-password routes — so no constants
+  // exist for them. Profile edits use the dedicated auth update routes
+  // when the client grows those flows.
 
   /// Encodes dynamic path segments so ids can never inject extra path
   /// segments or query fragments into a request URL.

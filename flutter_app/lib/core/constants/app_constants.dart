@@ -47,6 +47,10 @@ class AppConstants {
   /// login screen after an auth redirect.
   static const String redirectFromKey = 'from';
 
+  // Route paths the router actually consumes. Routes not listed here are
+  // defined inline in app_router and navigated to by name; the AI/analytics
+  // subroutes use relative paths under '/ai', so full-path constants for
+  // them would only drift out of sync (several already had).
   static const String splashRoute = '/splash';
   static const String onboardingRoute = '/onboarding';
   static const String loginRoute = '/login';
@@ -54,18 +58,10 @@ class AppConstants {
   static const String dashboardRoute = '/dashboard';
   static const String jobsRoute = '/jobs';
   static const String jobCreateRoute = '/jobs/create';
-  static const String jobDetailRoute = '/jobs/:id';
-  static const String jobEditRoute = '/jobs/:id/edit';
   static const String resumesRoute = '/resumes';
-  static const String profileRoute = '/profile';
-  static const String settingsRoute = '/settings';
   static const String aiHubRoute = '/ai';
   static const String aiCoverLetterRoute = '/ai/cover-letter';
-  static const String aiMatchingRoute = '/ai/matching';
-  static const String aiJobAnalysisRoute = '/ai/job-analysis';
-  static const String aiResumeAnalysisRoute = '/ai/resume-analysis';
   static const String aiInterviewSessionsRoute = '/ai/interview/sessions';
-  static const String aiCareerInsightsRoute = '/ai/career-insights';
   static const String aiPipelineRoute = '$aiHubRoute/pipeline';
 
   /// Builds a deep link to a single interview session with the id encoded so
@@ -77,16 +73,13 @@ class AppConstants {
   static String aiInterviewResultRoute(String id) =>
       '$aiHubRoute/interview/result/${Uri.encodeComponent(id)}';
 
-  // Analytics and tracking
-  static const String analyticsDashboardRoute = '/analytics/dashboard';
-  static const String analyticsSkillsMatchRoute = '/analytics/skills-match';
-  static const String interviewPrepRoute = '/ai/interview-prep';
-
   // Resume upload constraints mirrored by the backend multer configuration.
-  static const int maxResumeFileSizeBytes = 10 * 1024 * 1024;
+  // The backend default MAX_FILE_SIZE is 5 MB; a larger client-side limit
+  // would let users pick files the server then rejects.
+  static const int maxResumeFileSizeBytes = 5 * 1024 * 1024;
 
   /// Human-readable version of [maxResumeFileSizeBytes] for error copy.
-  static const int maxResumeFileSizeMb = 10;
+  static const int maxResumeFileSizeMb = 5;
 
   /// Rounds a byte count up to whole megabytes for user-facing copy.
   static int megabytesFor(int bytes) =>

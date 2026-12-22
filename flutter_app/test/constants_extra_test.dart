@@ -17,8 +17,11 @@ void main() {
   });
 
   group('Upload constraints', () {
-    test('max resume size is 10MB and lists every supported mime type', () {
-      expect(AppConstants.maxResumeFileSizeBytes, 10 * 1024 * 1024);
+    test('max resume size mirrors the backend default and lists every supported mime type', () {
+      // Must match the backend MAX_FILE_SIZE default (5 MB) so the client
+      // never offers users a limit the server will reject.
+      expect(AppConstants.maxResumeFileSizeBytes, 5 * 1024 * 1024);
+      expect(AppConstants.maxResumeFileSizeMb, 5);
       expect(
         AppConstants.allowedResumeMimeTypes,
         containsAll(<String>[
