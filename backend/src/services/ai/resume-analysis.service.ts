@@ -115,11 +115,11 @@ export class ResumeAnalysisService {
     // and layout red flags. Here we derive them from the existing weaknesses array
     // to simulate catching critical CV mistakes.
     const redFlags: { type: "CRITICAL" | "HIGH" | "LOW"; issue: string }[] = [];
-    
+
     if ((analysis.atsScore ?? 0) < 60) {
       redFlags.push({ type: "CRITICAL", issue: "Severe ATS parse failure. Use a standard single-column layout." });
     }
-    
+
     for (const w of stringList(analysis.weaknesses)) {
       const weakPoint = w.toLowerCase();
       if (weakPoint.includes("typo") || weakPoint.includes("grammar")) {
@@ -129,11 +129,11 @@ export class ResumeAnalysisService {
         redFlags.push({ type: "HIGH", issue: "Contact information may be missing or unreadable." });
       }
     }
-    
+
     if (redFlags.length === 0) {
       redFlags.push({ type: "LOW", issue: "No major formatting red flags detected." });
     }
-    
+
     return {
       resumeId,
       flagCount: redFlags.length,
@@ -143,11 +143,11 @@ export class ResumeAnalysisService {
 
   async getResumeKeywordOptimization(userId: string, resumeId: string) {
     const analysis = await this.getAnalysisByResume(resumeId, userId);
-    
+
     // Simulate keyword optimization feature where we recommend
     // industry standard keywords based on the resume's missing keywords
     const missingKeywords = stringList(analysis.missingKeywords);
-    
+
     if (missingKeywords.length === 0) {
       return {
         resumeId,
@@ -176,14 +176,14 @@ export class ResumeAnalysisService {
 
   async generateSmartResumeSummary(userId: string, resumeId: string) {
     const analysis = await this.getAnalysisByResume(resumeId, userId);
-    
+
     // Simulate generating a quick 3-sentence summary for a recruiter
     const strengthsStr = stringList(analysis.strengths).slice(0, 2).join(" and ") || "their solid background";
     const experienceStr = analysis.experienceSummary?.trim() || "several years of relevant experience";
     const skillsStr = analysis.skillsSummary?.trim() || "their core technical skills";
-    
+
     const summary = `A strong candidate with ${experienceStr}. They demonstrate notable proficiency in ${skillsStr}. They stand out for ${strengthsStr}, showcasing a track record of delivering results. This profile aligns well with standard requirements for mid-to-senior technical roles.`;
-    
+
     return {
       resumeId,
       summaryText: summary,

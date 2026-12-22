@@ -18,7 +18,7 @@ import { startOfWeek } from "date-fns";
 export class CareerInsightsService {
   async computeInsights(userId: string, options?: { forceRefresh?: boolean }): Promise<CareerInsightsOutput> {
     const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
-    
+
     if (!options?.forceRefresh) {
       const existing = await prisma.careerInsight.findFirst({
         where: { userId, weekStart },
@@ -38,7 +38,10 @@ export class CareerInsightsService {
 
     const oneWeekAgo = daysAgo(7);
 
+    // Truncate to local midnight so "this month" counts start at the same
+    // instant on every call, not at the current time of day.
     const firstOfMonth = new Date();
+    firstOfMonth.setHours(0, 0, 0, 0);
     firstOfMonth.setDate(1);
 
     // Shared filters: count and aggregate pairs always query the same rows.

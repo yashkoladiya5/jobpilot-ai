@@ -8,6 +8,14 @@ import { requireOwnedResume } from "../../utils/resume";
 import { readTextFileOrThrow } from "../../utils/fs";
 
 /**
+ * Clamps a client-supplied page size into [1, 50] so an unvalidated query
+ * param cannot force an oversized scan. Shared by every list endpoint in
+ * this service so the bounds cannot drift apart.
+ */
+const clampMatchLimit = (limit: number): number =>
+  Math.min(Math.max(1, Math.floor(limit) || 5), 50);
+
+/**
  * Service that uses AI to score and match user resumes against specific job descriptions.
  */
 export class MatchingService {
@@ -76,9 +84,8 @@ export class MatchingService {
   async getTopMatchesForResume(resumeId: string, userId: string, limit: number = 5) {
     await requireOwnedResume(userId, resumeId);
 
-    // Clamp the page size so an unvalidated query param cannot force a
-    // very large scan; project only the fields the client renders.
-    const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 5), 50);
+    // Project only the fields the client renders.
+    const safeLimit = clampMatchLimit(limit);
 
     return prisma.jobAnalysis.findMany({
       where: { userId, resumeMatchScore: { not: null } },
@@ -121,9 +128,8 @@ export class MatchingService {
   }
 
   async getRecentMatches(userId: string, limit: number = 5) {
-    // Clamp the page size like getTopMatchesForResume so unvalidated query
-    // params cannot force oversized scans; select only rendered fields.
-    const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 5), 50);
+    // Shared clamp keeps the scan bound identical to getTopMatchesForResume.
+    const safeLimit = clampMatchLimit(limit);
 
     const recentMatches = await prisma.jobAnalysis.findMany({
       where: {
