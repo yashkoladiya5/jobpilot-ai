@@ -1,0 +1,222 @@
+import test, { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import jwt from "jsonwebtoken";
+import type { NextFunction, Request, Response } from "express";
+import {
+  AUTH_TOKEN_VERSION,
+  authenticate,
+  extractBearerToken,
+  generateToken,
+  getUserId,
+  inspectToken,
+  isTokenExpiringSoon,
+  tokenSecondsRemaining,
+} from "../src/middleware/auth";
+import { config } from "../src/config";
+import { ApiError } from "../src/utils/ApiError";
+
+const makeRequest = (headers: Record<string, string> = {}) =>
+  ({ headers }) as unknown as Request;
+
+class FakeResponse {
+  headers: Record<string, string> = {};
+
+  setHeader(name: string, value: string): void {
+    this.headers[name.toLowerCase()] = value;
+  }
+}
+
+/** Runs `authenticate` and reports the error passed to next(), if any. */
+const runAuthenticate = (
+  header: string | undefined,
+): { error: unknown; user?: { id: string }; response: FakeResponse } => {
+  const req = header === undefined ? makeRequest() : makeRequest({ authorization: header });
+  const res = new FakeResponse();
+  let error: unknown;
+  (authenticate as (req: Request, res: Response, next: NextFunction) => void)(
+    req,
+    res as unknown as Response,
+    (err?: unknown) => {
+      error = err;
+    },
+  );
+  return {
+    error,
+    user: (req as { user?: { id: string } }).user,
+    response: res,
+  };
+};
+
+describe("Bearer token extraction", () => {
+  it("reads a well-formed bearer credential", () => {
+    assert.equal(extractBearerToken("Bearer abc123"), "abc123");
+    assert.equal(extractBearerToken("bearer abc123"), "abc123");
+  });
+
+  it("rejects other schemes, blanks, spaces, and oversized credentials", () => {
+    assert.equal(extractBearerToken(undefined), null);
+    assert.equal(extractBearerToken("Basic abc123"), null);
+    assert.equal(extractBearerToken("Bearer    "), null);
+    assert.equal(extractBearerToken("Bearer abc 123"), null);
+    assert.equal(extractBearerToken(`Bearer ${"a".repeat(8193)}`), null);
+  });
+});
+
+describe("Token lifetime helpers", () => {
+  it("flags tokens inside the one-hour warning window", () => {
+    const now = 1_000_000;
+    assert.equal(isTokenExpiringSoon(now + 30 * 60, now), true);
+    assert.equal(isTokenExpiringSoon(now + 2 * 60 * 60, now), false);
+    assert.equal(isTokenExpiringSoon(undefined, now), false);
+  });
+
+  it("reports remaining seconds and null for expired or missing exp", () => {
+    const future = Math.floor(Date.now() / 1000) + 600;
+    assert.ok((tokenSecondsRemaining(future) ?? 0) > 0);
+    assert.equal(tokenSecondsRemaining(Math.floor(Date.now() / 1000) - 10), null);
+    assert.equal(tokenSecondsRemaining(undefined), null);
+  });
+});
+
+describe("Token generation and inspection", () => {
+  it("signs tokens carrying the user id and contract version", () => {
+    const token = generateToken(" user-1 ");
+    const decoded = jwt.verify(token, config.jwtSecret) as jwt.JwtPayload;
+    assert.equal(decoded.userId, "user-1");
+    assert.equal(decoded.ver, AUTH_TOKEN_VERSION);
+  });
+
+  it("refuses to sign a blank user id", () => {
+    assert.throws(() => generateToken("   "), (error: unknown) => {
+      assert.ok(error instanceof ApiError);
+      assert.equal((error as ApiError).statusCode, 500);
+      return true;
+    });
+  });
+
+  it("inspects valid, expired, and forged tokens without throwing", () => {
+    const valid = inspectToken(generateToken("user-1"));
+    assert.equal(valid.isValid, true);
+    assert.equal(valid.expired, false);
+
+    const expired = inspectToken(
+      jwt.sign({ userId: "user-1" }, config.jwtSecret, { expiresIn: -10 }),
+    );
+    assert.equal(expired.isValid, false);
+    assert.equal(expired.expired, true);
+
+    const forged = inspectToken(
+      jwt.sign({ userId: "user-1" }, "a-different-secret", { expiresIn: "1h" }),
+    );
+    assert.equal(forged.isValid, false);
+    assert.equal(forged.expired, false);
+  });
+});
+
+describe("authenticate middleware", () => {
+  it("rejects missing or malformed authorization headers", () => {
+    assert.match(
+      String((runAuthenticate(undefined).error as ApiError).message),
+      /Missing or invalid authorization header/,
+    );
+    assert.match(
+      String((runAuthenticate("Basic abc").error as ApiError).message),
+      /Missing or invalid authorization header/,
+    );
+    assert.match(
+      String((runAuthenticate("Bearer ").error as ApiError).message),
+      /Token is missing/,
+    );
+  });
+
+  it("attaches the user and calls next for a valid token", () => {
+    const result = runAuthenticate(`Bearer ${generateToken("user-1")}`);
+    assert.equal(result.error, undefined);
+    assert.deepEqual(result.user, { id: "user-1" });
+  });
+
+  it("rejects tokens signed with another secret", () => {
+    const forged = jwt.sign({ userId: "user-1" }, "wrong-secret", {
+      expiresIn: "1h",
+    });
+    const result = runAuthenticate(`Bearer ${forged}`);
+    assert.match(String((result.error as ApiError).message), /Invalid or expired token/);
+    assert.equal(result.user, undefined);
+  });
+
+  it("rejects a signed token without an expiry claim", () => {
+    const noExpiry = jwt.sign({ userId: "user-1" }, config.jwtSecret);
+    const result = runAuthenticate(`Bearer ${noExpiry}`);
+    assert.match(String((result.error as ApiError).message), /no expiry/);
+  });
+
+  it("rejects tokens from a future contract version but accepts legacy ones", () => {
+    const futureVersion = jwt.sign(
+      { userId: "user-1", ver: AUTH_TOKEN_VERSION + 1 },
+      config.jwtSecret,
+      { expiresIn: "1h" },
+    );
+    assert.match(
+      String((runAuthenticate(`Bearer ${futureVersion}`).error as ApiError).message),
+      /Unsupported token version/,
+    );
+
+    const legacy = jwt.sign({ userId: "user-1" }, config.jwtSecret, {
+      expiresIn: "1h",
+    });
+    const result = runAuthenticate(`Bearer ${legacy}`);
+    assert.equal(result.error, undefined);
+    assert.deepEqual(result.user, { id: "user-1" });
+  });
+
+  it("rejects string payloads and blank user ids", () => {
+    const stringPayload = jwt.sign("just-a-string", config.jwtSecret);
+    assert.match(
+      String((runAuthenticate(`Bearer ${stringPayload}`).error as ApiError).message),
+      /malformed/,
+    );
+
+    const blankId = jwt.sign({ userId: "   ", ver: AUTH_TOKEN_VERSION }, config.jwtSecret, {
+      expiresIn: "1h",
+    });
+    assert.match(
+      String((runAuthenticate(`Bearer ${blankId}`).error as ApiError).message),
+      /missing the user id/,
+    );
+  });
+
+  it("flags near-expiry tokens with the warning header", () => {
+    const soon = jwt.sign(
+      { userId: "user-1", ver: AUTH_TOKEN_VERSION },
+      config.jwtSecret,
+      { expiresIn: "30m" },
+    );
+    const soonResult = runAuthenticate(`Bearer ${soon}`);
+    assert.equal(soonResult.error, undefined);
+    assert.equal(soonResult.response.headers["x-token-expiring-soon"], "true");
+
+    const later = jwt.sign(
+      { userId: "user-1", ver: AUTH_TOKEN_VERSION },
+      config.jwtSecret,
+      { expiresIn: "2h" },
+    );
+    const laterResult = runAuthenticate(`Bearer ${later}`);
+    assert.equal(laterResult.error, undefined);
+    assert.equal(laterResult.response.headers["x-token-expiring-soon"], undefined);
+  });
+});
+
+describe("getUserId helper", () => {
+  it("returns the trimmed authenticated id", () => {
+    const req = { user: { id: " user-1 " } } as unknown as Request;
+    assert.equal(getUserId(req), "user-1");
+  });
+
+  it("throws a 401 when no user is attached", () => {
+    assert.throws(() => getUserId(makeRequest()), (error: unknown) => {
+      assert.ok(error instanceof ApiError);
+      assert.equal((error as ApiError).statusCode, 401);
+      return true;
+    });
+  });
+});
