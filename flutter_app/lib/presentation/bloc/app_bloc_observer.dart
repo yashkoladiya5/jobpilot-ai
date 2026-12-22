@@ -44,7 +44,13 @@ class AppBlocObserver extends BlocObserver {
   @override
   void onError(BlocBase bloc, Object error, StackTrace stackTrace) {
     super.onError(bloc, error, stackTrace);
-    _log('[BlocObserver] Error: ${bloc.runtimeType} -> $error');
+    // Error strings can carry request payloads or tokens; log only a short
+    // truncated preview so secrets never reach the developer log stream.
+    final preview = error.toString();
+    final clipped = preview.length <= 120
+        ? preview
+        : '${preview.substring(0, 120)}…';
+    _log('[BlocObserver] Error: ${bloc.runtimeType} -> $clipped');
     if (!kReleaseMode && stackTrace.toString().isNotEmpty) {
       developer.log(
         'Stack trace for ${bloc.runtimeType}',

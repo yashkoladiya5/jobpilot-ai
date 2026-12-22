@@ -39,21 +39,26 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     UploadResume event,
     Emitter<ResumeState> emit,
   ) async {
-    final filePath = event.filePath.trim().toLowerCase();
+    // Keep the original path casing: lowercasing the whole path would break
+    // files with uppercase characters on case-sensitive filesystems (Linux,
+    // Android). Only the extension check is case-insensitive.
+    final filePath = event.filePath.trim();
     if (filePath.isEmpty) {
       emit(const ResumeError('Select a resume file to upload'));
       return;
     }
-    if (!filePath.endsWith('.pdf') &&
-        !filePath.endsWith('.doc') &&
-        !filePath.endsWith('.docx') &&
-        !filePath.endsWith('.txt')) {
+    final lowerPath = filePath.toLowerCase();
+    if (!lowerPath.endsWith('.pdf') &&
+        !lowerPath.endsWith('.doc') &&
+        !lowerPath.endsWith('.docx') &&
+        !lowerPath.endsWith('.txt')) {
       emit(const ResumeError(
         'Invalid file format. Only PDF, DOC, DOCX, and TXT are allowed.',
       ));
       return;
     }
-    
+    // Ignore a second tap while an upload is already in flight.
+    if (state is ResumeLoading) return;
     emit(const ResumeLoading());
     final result = await _uploadResumeUseCase(filePath);
     if (emit.isDone) return;

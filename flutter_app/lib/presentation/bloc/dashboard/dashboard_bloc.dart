@@ -36,13 +36,19 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     );
   }
 
+  /// Guards against two export taps racing each other: the second tap would
+  /// otherwise emit a second DashboardLoading over an in-flight export.
+  bool _exportInFlight = false;
+
   Future<void> _onExportDashboard(
     ExportDashboardData event,
     Emitter<DashboardState> emit,
   ) async {
+    if (_exportInFlight) return;
     final currentState = state;
     if (currentState is! DashboardLoaded) return;
 
+    _exportInFlight = true;
     emit(const DashboardLoading());
     try {
       // Simulate an export processing delay
@@ -53,8 +59,11 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
         'Data exported successfully to ${event.format} format'
       ));
     } catch (e) {
-      emit(DashboardError('Failed to export data: ${e.toString()}'));
+      if (!emit.isDone) {
+        emit(DashboardError('Failed to export data: ${e.toString()}'));
+      }
     } finally {
+      _exportInFlight = false;
       // Restore the loaded state (with fresh stats) so the UI returns to
       // normal, unless the bloc was closed while the export was running.
       if (!emit.isDone) {

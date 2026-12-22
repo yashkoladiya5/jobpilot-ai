@@ -13,7 +13,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
   final GetTimelineDataUseCase _getTimeline;
 
   AnalyticsBloc(this._getPipeline, this._getTimeline)
-      : super(AnalyticsInitial()) {
+      : super(const AnalyticsInitial()) {
     on<LoadPipelineAnalytics>(_onLoadPipeline);
     on<LoadTimelineData>(_onLoadTimeline);
     on<RefreshAllAnalytics>(_onRefreshAll);
@@ -24,7 +24,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     Emitter<AnalyticsState> emit,
   ) async {
     final isAlreadyLoaded = state is AnalyticsLoaded;
-    if (!isAlreadyLoaded) emit(AnalyticsLoading());
+    if (!isAlreadyLoaded) emit(const AnalyticsLoading());
     
     final result = await _getPipeline();
     
@@ -55,24 +55,34 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     final currentState = state;
     if (currentState is AnalyticsLoaded) {
       emit(currentState.copyWith(isRefreshing: true));
+      final timelineResult = await _getTimeline();
+      if (emit.isDone) return;
+      timelineResult.fold(
+        (failure) => emit(currentState.copyWith(isRefreshing: false)),
+        (timeline) => emit(
+          currentState.copyWith(timeline: timeline, isRefreshing: false),
+        ),
+      );
+      return;
     }
 
-    final timelineResult = await _getTimeline();
-
+    // Cold start: the timeline cannot render without pipeline metrics, so
+    // load both and emit a complete state. Previously a timeline-only
+    // dispatch silently discarded the fetched entries when the state was
+    // not yet AnalyticsLoaded.
+    emit(const AnalyticsLoading());
+    final pipelineResult = await _getPipeline();
     if (emit.isDone) return;
-    timelineResult.fold(
-      (failure) {
-        if (currentState is! AnalyticsLoaded) {
-          emit(AnalyticsError(failure.userMessage));
-        } else {
-          emit(currentState.copyWith(isRefreshing: false));
-        }
-      },
-      (timeline) {
-        if (currentState is AnalyticsLoaded) {
-          emit(currentState.copyWith(timeline: timeline, isRefreshing: false));
-        }
-      },
+    final timelineResult = await _getTimeline();
+    if (emit.isDone) return;
+    pipelineResult.fold(
+      (failure) => emit(AnalyticsError(failure.userMessage)),
+      (analytics) => timelineResult.fold(
+        (_) => emit(AnalyticsLoaded(analytics: analytics)),
+        (timeline) => emit(
+          AnalyticsLoaded(analytics: analytics, timeline: timeline),
+        ),
+      ),
     );
   }
 
@@ -85,7 +95,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     if (current is AnalyticsLoaded && current.isRefreshing) return;
     final hadData = current is AnalyticsLoaded;
     if (!hadData) {
-      emit(AnalyticsLoading());
+      emit(const AnalyticsLoading());
     } else {
       emit(current.copyWith(isRefreshing: true));
     }

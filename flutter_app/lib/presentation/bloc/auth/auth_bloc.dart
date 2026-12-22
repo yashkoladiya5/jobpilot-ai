@@ -94,6 +94,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     CheckAuthStatus event,
     Emitter<AuthState> emit,
   ) async {
+    // A refresh dispatched while one is already running would interleave two
+    // AuthLoading cycles and race the persisted-session read.
+    if (state is AuthLoading) return;
     emit(const AuthLoading());
     try {
       final isAuth = await _loginUseCase.repository.isAuthenticated();
@@ -118,11 +121,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     if (state is AuthLoading) return;
+    final previous = state;
     emit(const AuthLoading());
     final result = await _logoutUseCase();
     if (emit.isDone) return;
     result.fold(
-      (failure) => emit(AuthError(message: failure.userMessage)),
+      // A failed logout leaves the session intact; restoring the previous
+      // signed-in state keeps the UI truthful instead of showing a signed-out
+      // screen the user never reached.
+      (failure) => emit(
+        previous is Authenticated
+            ? previous
+            : AuthError(message: failure.userMessage),
+      ),
       (_) => emit(const Unauthenticated()),
     );
   }

@@ -163,10 +163,8 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     Emitter<JobState> emit,
   ) async {
     final query = event.query.trim();
-    if (query.isEmpty) {
-      emit(const JobError('Enter a search term to look up applications'));
-      return;
-    }
+    // One message covers both blank and too-short queries; the two separate
+    // checks previously contradicted each other for a single character.
     if (query.length < 2) {
       emit(const JobError('Enter at least 2 characters to search'));
       return;
