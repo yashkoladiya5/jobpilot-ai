@@ -1,7 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/entities/match_result.dart';
 import 'package:jobpilot_ai/domain/repositories/ai_repository.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/match_resume_job_usecase.dart';
@@ -95,7 +94,7 @@ void main() {
       // A non-numeric matchScore makes MatchResult.fromJson throw, which the
       // bloc must convert into a friendly error instead of crashing.
       when(() => repository.matchResumeAndJob(any(), any())).thenAnswer(
-        (_) async => Right(<String, dynamic>{'matchScore': 'not-a-number'}),
+        (_) async => const Right(<String, dynamic>{'matchScore': 'not-a-number'}),
       );
     },
     build: () => bloc,

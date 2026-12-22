@@ -5,8 +5,8 @@ import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/entities/job_analysis.dart';
 import 'package:jobpilot_ai/domain/repositories/ai_repository.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/analyze_job_usecase.dart';
-import 'package:jobpilot_ai/domain/usecases/ai/get_job_analysis_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_job_analyses_usecase.dart';
+import 'package:jobpilot_ai/domain/usecases/ai/get_job_analysis_usecase.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_event.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_state.dart';
@@ -17,7 +17,7 @@ class _MockAiRepository extends Mock implements AiRepository {}
 JobAnalysis buildAnalysis({String id = 'ja-1'}) => JobAnalysis(
       id: id,
       description: 'We are hiring a senior Flutter engineer.',
-      analyzedAt: DateTime.utc(2026, 12, 1),
+      analyzedAt: DateTime.utc(2026, 12),
       requiredSkills: const ['Flutter'],
       preferredSkills: const [],
       experienceRequired: '5+ years',

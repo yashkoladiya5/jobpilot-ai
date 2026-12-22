@@ -17,7 +17,9 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: dart analyze lib
+      # Analyze the whole project (lib + test) so lint regressions in test
+      # files are caught too, not just library code.
+      - run: dart analyze
       - run: flutter test
 
   backend:

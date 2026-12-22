@@ -1,7 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/entities/interview_result.dart';
 import 'package:jobpilot_ai/domain/entities/interview_session.dart';
 import 'package:jobpilot_ai/domain/repositories/ai_repository.dart';
@@ -67,7 +66,7 @@ void main() {
   blocTest<InterviewBloc, InterviewState>(
     'LoadInterviewSessions sorts sessions newest-first',
     setUp: () {
-      final older = buildSession(id: 'old', createdAt: DateTime.utc(2026, 1));
+      final older = buildSession(id: 'old', createdAt: DateTime.utc(2026));
       final newer = buildSession(id: 'new', createdAt: DateTime.utc(2026, 6));
       when(() => repository.getInterviewSessions())
           .thenAnswer((_) async => Right([older, newer]));
