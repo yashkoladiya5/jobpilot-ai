@@ -29,6 +29,24 @@ class MockDashboardRepository implements DashboardRepository {
   }
 }
 
+/// Returns a different payload on every call so state deduplication cannot
+/// hide the emission under test: bloc skips consecutive equal states.
+class CountingDashboardRepository implements DashboardRepository {
+  int calls = 0;
+
+  @override
+  Future<Either<Failure, DashboardStats>> getStats() async {
+    calls++;
+    return Right(DashboardStats(
+      totalApplications: 12 + calls,
+      byStatus: const [],
+      recentApplications: const [],
+      recentActivity: 4,
+      resumeCount: 1,
+    ));
+  }
+}
+
 void main() {
   group('DashboardBloc Tests', () {
     const testStats = DashboardStats(
@@ -65,6 +83,35 @@ void main() {
         const DashboardLoading(),
         const DashboardError('Failed to fetch dashboard statistics'),
       ],
+    );
+
+    blocTest<DashboardBloc, DashboardState>(
+      'RefreshDashboard keeps loaded stats visible and emits updated stats',
+      seed: () => const DashboardLoaded(testStats),
+      build: () {
+        final repo = CountingDashboardRepository();
+        final useCase = GetStatsUseCase(repo);
+        return DashboardBloc(getStatsUseCase: useCase);
+      },
+      act: (bloc) => bloc.add(const RefreshDashboard()),
+      expect: () => [
+        // No DashboardLoading flash: the seeded stats stay on screen while
+        // the fetch runs, and only the updated payload is emitted.
+        isA<DashboardLoaded>()
+            .having((s) => s.stats.totalApplications, 'total', 13)
+            .having((s) => s.stats.recentActivity, 'activity', 4),
+      ],
+    );
+
+    blocTest<DashboardBloc, DashboardState>(
+      'ExportDashboardData is ignored before stats are loaded',
+      build: () {
+        final repo = MockDashboardRepository();
+        final useCase = GetStatsUseCase(repo);
+        return DashboardBloc(getStatsUseCase: useCase);
+      },
+      act: (bloc) => bloc.add(const ExportDashboardData()),
+      expect: () => <DashboardState>[],
     );
   });
 }

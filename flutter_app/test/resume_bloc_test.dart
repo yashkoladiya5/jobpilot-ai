@@ -133,4 +133,51 @@ void main() {
       const ResumesLoaded([]),
     ],
   );
+
+  blocTest<ResumeBloc, ResumeState>(
+    'emits [ResumeError] when UploadResume path is blank',
+    build: () => resumeBloc,
+    act: (bloc) => bloc.add(const UploadResume('   ')),
+    expect: () => [
+      const ResumeError('Select a resume file to upload'),
+    ],
+  );
+
+  blocTest<ResumeBloc, ResumeState>(
+    'accepts uppercase file extensions without lowercasing the path',
+    build: () {
+      repository.getResumesResult = const Right([]);
+      return resumeBloc;
+    },
+    act: (bloc) => bloc.add(const UploadResume('/tmp/My CV.PDF')),
+    expect: () => [
+      const ResumeLoading(),
+      isA<UploadSuccess>(),
+      const ResumesLoaded([]),
+    ],
+  );
+
+  blocTest<ResumeBloc, ResumeState>(
+    'emits [ResumeLoading, ResumeOperationSuccess, ResumesLoaded] when SetPrimaryResume succeeds',
+    build: () {
+      repository.setPrimaryResumeResult = Right(tResume);
+      repository.getResumesResult = Right([tResume]);
+      return resumeBloc;
+    },
+    act: (bloc) => bloc.add(const SetPrimaryResume('res-1')),
+    expect: () => [
+      const ResumeLoading(),
+      const ResumeOperationSuccess('Primary resume updated'),
+      ResumesLoaded([tResume]),
+    ],
+  );
+
+  blocTest<ResumeBloc, ResumeState>(
+    'emits [ResumeError] when SetPrimaryResume id is blank',
+    build: () => resumeBloc,
+    act: (bloc) => bloc.add(const SetPrimaryResume('  ')),
+    expect: () => [
+      const ResumeError('Resume id is required'),
+    ],
+  );
 }
