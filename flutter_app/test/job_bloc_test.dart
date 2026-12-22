@@ -179,4 +179,63 @@ void main() {
       const JobError('Company Name and Role cannot be empty'),
     ],
   );
+
+  blocTest<JobBloc, JobState>(
+    'emits [JobError] when SearchJobs query is too short',
+    build: () => jobBloc,
+    act: (bloc) => bloc.add(const SearchJobs('a')),
+    expect: () => [
+      const JobError('Enter at least 2 characters to search'),
+    ],
+  );
+
+  blocTest<JobBloc, JobState>(
+    'emits [JobError] when SearchJobs query is blank',
+    build: () => jobBloc,
+    act: (bloc) => bloc.add(const SearchJobs('   ')),
+    expect: () => [
+      const JobError('Enter at least 2 characters to search'),
+    ],
+  );
+
+  blocTest<JobBloc, JobState>(
+    'emits [JobLoading, SearchResultsLoaded] when SearchJobs succeeds',
+    build: () {
+      repository.searchResult = Right([tJob]);
+      return jobBloc;
+    },
+    act: (bloc) => bloc.add(const SearchJobs('flutter')),
+    expect: () => [
+      const JobLoading(),
+      SearchResultsLoaded([tJob]),
+    ],
+  );
+
+  blocTest<JobBloc, JobState>(
+    'emits [JobError] when DeleteJob id is blank',
+    build: () => jobBloc,
+    act: (bloc) => bloc.add(const DeleteJob('  ')),
+    expect: () => [
+      const JobError('Job id is required'),
+    ],
+  );
+
+  blocTest<JobBloc, JobState>(
+    'emits success and reloads when UpdateJob succeeds',
+    build: () {
+      repository.updateJobResult = Right(tJob);
+      repository.getJobsResult = Right([tJob]);
+      return jobBloc;
+    },
+    act: (bloc) => bloc.add(const UpdateJob(
+      'job-1',
+      UpdateJobParams(companyName: 'Google', role: 'Flutter Engineer'),
+    )),
+    expect: () => [
+      const JobLoading(),
+      const JobOperationSuccess('Job updated successfully'),
+      const JobLoading(),
+      JobsLoaded([tJob]),
+    ],
+  );
 }
