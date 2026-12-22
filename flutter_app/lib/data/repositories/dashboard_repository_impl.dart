@@ -93,23 +93,4 @@ class DashboardRepositoryImpl implements DashboardRepository {
         return false;
     }
   }
-
-  /// Manually clear the cache to force a fresh fetch on the next request.
-  void clearCache() {
-    _cachedStats = null;
-    _lastFetchTime = null;
-    // Drop any in-flight request so a forced refresh starts a fresh fetch
-    // instead of joining a pre-refresh call.
-    _inFlight = null;
-  }
-
-  /// Whether a cached snapshot is currently available for instant rendering.
-  bool get hasCachedStats => _cachedStats != null;
-
-  /// Drops the cache and immediately refetches stats.
-  /// Used by pull-to-refresh so stale data is never shown after a gesture.
-  Future<Either<Failure, DashboardStats>> forceRefresh() {
-    clearCache();
-    return getStats();
-  }
 }

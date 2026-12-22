@@ -46,10 +46,6 @@ class FakeAnalyticsRepository implements AnalyticsRepository {
     timelineCalls++;
     return timelineResult;
   }
-
-  @override
-  Future<Either<Failure, void>> refreshAnalyticsData() async =>
-      const Right(null);
 }
 
 void main() {

@@ -56,21 +56,4 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
       if (identical(_inFlightTimeline, request)) _inFlightTimeline = null;
     });
   }
-
-  @override
-  Future<Either<Failure, void>> refreshAnalyticsData() async {
-    // Refresh both datasets in parallel so a pull-to-refresh never leaves the
-    // timeline showing data from the previous session.
-    final pipelineFuture = getPipelineAnalytics();
-    final timelineFuture = getTimelineData();
-    final pipelineResult = await pipelineFuture;
-    final timelineResult = await timelineFuture;
-    return pipelineResult.fold(
-      (failure) => Left<Failure, void>(failure),
-      (_) => timelineResult.fold(
-        (failure) => Left<Failure, void>(failure),
-        (_) => const Right<Failure, void>(null),
-      ),
-    );
-  }
 }
