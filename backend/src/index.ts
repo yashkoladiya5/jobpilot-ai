@@ -13,8 +13,19 @@ import prisma, { checkDatabaseConnection } from "./config/prisma";
 // Load environment variables from the .env file
 dotenv.config();
 
-// Ensure the file upload directory exists before accepting any uploads
-fs.mkdirSync(config.uploadDir, { recursive: true });
+// Ensure the file upload directory exists before accepting any uploads.
+// A failure here means no upload can ever succeed, so fail fast with a clear
+// message instead of crashing later with a raw filesystem stack trace.
+try {
+  fs.mkdirSync(config.uploadDir, { recursive: true });
+} catch (error) {
+  logger.error(
+    `Failed to create upload directory "${config.uploadDir}": ${
+      error instanceof Error ? error.message : error
+    }`,
+  );
+  process.exit(1);
+}
 
 // Initialize the Express application instance
 const app = express();
@@ -133,7 +144,10 @@ server.on("error", (error: NodeJS.ErrnoException) => {
  * (bounded by SHUTDOWN_TIMEOUT_MS), then closes the Prisma connection pool.
  * Idempotent so double signals (SIGTERM then SIGINT) are safe.
  */
+let shuttingDown = false;
 const shutdown = (signal: string) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
   logger.info(`${signal} received; shutting down gracefully`);
 
   const forceExitTimer = setTimeout(() => {

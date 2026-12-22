@@ -53,7 +53,7 @@ export class ApiError extends Error {
   static badGateway(message: string = "Bad Gateway"): ApiError {
     return new ApiError(502, message);
   }
-  
+
   static serviceUnavailable(message: string = "Service Unavailable"): ApiError {
     return new ApiError(503, message);
   }

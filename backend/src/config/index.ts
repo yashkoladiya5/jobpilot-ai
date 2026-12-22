@@ -8,6 +8,13 @@ dotenv.config();
  * Centralized configuration object for the backend application.
  * Parses and exports all required environment variables with default fallbacks.
  */
+// MAX_FILE_SIZE is parsed once; both the byte limit and its megabyte view
+// derive from this value so the two can never disagree after a refactor.
+const maxFileSizeBytes = Math.max(
+  1,
+  parseIntWithDefault(process.env.MAX_FILE_SIZE, 5242880),
+);
+
 export const config = {
   port: (() => {
     const port = parseIntWithDefault(process.env.PORT, 3000);
@@ -17,10 +24,10 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || "your-super-secret-jwt-key-change-in-production",
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "30d",
   uploadDir: process.env.UPLOAD_DIR || "./uploads",
-  maxFileSize: parseIntWithDefault(process.env.MAX_FILE_SIZE, 5242880), // Default 5MB
+  maxFileSize: maxFileSizeBytes, // Default 5MB
   /** Request-body cap for JSON/urlencoded payloads, in megabytes. */
   jsonBodyLimitMb: Math.max(1, parseIntWithDefault(process.env.JSON_BODY_LIMIT_MB, 10)),
-  resumeStorageLimitMb: parseIntWithDefault(process.env.RESUME_STORAGE_LIMIT_MB, 50),
+  resumeStorageLimitMb: Math.max(1, parseIntWithDefault(process.env.RESUME_STORAGE_LIMIT_MB, 50)),
   nodeEnv: process.env.NODE_ENV || "development",
   corsOrigin: process.env.CORS_ORIGIN || "*",
   apiPrefix: process.env.API_PREFIX || "/api",
@@ -28,7 +35,7 @@ export const config = {
   isProduction: process.env.NODE_ENV === "production",
   isTest: process.env.NODE_ENV === "test",
   isDevelopment: process.env.NODE_ENV === "development" || !process.env.NODE_ENV,
-  maxFileSizeMb: Math.max(1, Math.round(parseIntWithDefault(process.env.MAX_FILE_SIZE, 5242880) / (1024 * 1024))),
+  maxFileSizeMb: Math.max(1, Math.round(maxFileSizeBytes / (1024 * 1024))),
   /** Comma-separated CORS_ORIGIN values expanded into an explicit list. */
   corsOrigins: (process.env.CORS_ORIGIN || "*")
     .split(",")

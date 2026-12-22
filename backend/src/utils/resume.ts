@@ -68,6 +68,8 @@ export async function countResumesForUser(userId: string): Promise<number> {
 export async function hasAnyResume(userId: string): Promise<boolean> {
   const cleanUserId = userId?.trim();
   if (!cleanUserId) return false;
+  // Distinct from resumeExistsForUser: no specific id is involved, so the
+  // probe selects any row owned by the user.
   const resume = await prisma.resume.findFirst({
     where: { userId: cleanUserId },
     select: { id: true },
