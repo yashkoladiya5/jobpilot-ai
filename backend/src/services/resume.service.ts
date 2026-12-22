@@ -182,21 +182,22 @@ export class ResumeService {
   }
 
   async getResumeStats(userId: string) {
-    const resumes = await prisma.resume.findMany({
-      where: { userId },
-      select: {
-        id: true,
-        fileSize: true,
-        createdAt: true,
-      }
-    });
-
-    const totalCount = resumes.length;
-    const totalStorageBytes = resumes.reduce((sum, r) => sum + r.fileSize, 0);
-
-    // Calculate how many resumes were uploaded in the last 30 days
+    // Count, sum, and recent-upload checks are single-pass database
+    // operations run concurrently, instead of loading every resume row into
+    // memory to compute them.
     const thirtyDaysAgo = daysAgo(30);
-    const recentUploads = resumes.filter(r => r.createdAt >= thirtyDaysAgo).length;
+    const [totalCount, storageAgg, recentUploads] = await Promise.all([
+      prisma.resume.count({ where: { userId } }),
+      prisma.resume.aggregate({
+        where: { userId },
+        _sum: { fileSize: true },
+      }),
+      prisma.resume.count({
+        where: { userId, createdAt: { gte: thirtyDaysAgo } },
+      }),
+    ]);
+
+    const totalStorageBytes = storageAgg._sum.fileSize ?? 0;
 
     return {
       totalCount,

@@ -2,7 +2,7 @@ import prisma from "../config/prisma";
 import { $Enums, Prisma } from "@prisma/client";
 import { ACTIVE_APPLICATION_STATUSES } from "../constants";
 import { ApiError } from "../utils/ApiError";
-import { countBy, stringList } from "../utils/collections";
+import { stringList } from "../utils/collections";
 import { requireUser } from "../utils/user";
 import { requireOwnedJob } from "../utils/job";
 import { daysAgo, elapsedDays, MS_PER_DAY } from "../utils/dates";
@@ -239,20 +239,30 @@ export class JobService {
   }
 
   async getJobsAnalytics(userId: string) {
-    const jobs = await prisma.jobApplication.findMany({
-      where: { userId },
-      select: { status: true },
-    });
+    // Aggregate in the database instead of pulling every row into memory:
+    // groupBy returns one row per status and count returns the total, so a
+    // user with thousands of applications no longer transfers the whole set
+    // over the wire just to compute ratios.
+    const [statusRows, total] = await Promise.all([
+      prisma.jobApplication.groupBy({
+        by: ["status"],
+        where: { userId },
+        _count: { _all: true },
+      }),
+      prisma.jobApplication.count({ where: { userId } }),
+    ]);
 
-    // Single-pass status counts instead of repeated filtering
-    const counts = countBy(jobs, (job) => job.status);
+    const counts: Record<string, number> = {};
+    for (const row of statusRows) {
+      counts[row.status] = row._count._all;
+    }
 
     const applied = counts['APPLIED'] || 0;
     const interviewing = counts['INTERVIEW'] || 0;
     const offers = counts['OFFER'] || 0;
 
     return {
-      total: jobs.length,
+      total,
       saved: counts['SAVED'] || 0,
       applied,
       interviewing,
@@ -260,7 +270,7 @@ export class JobService {
       rejected: counts['REJECTED'] || 0,
       withdrawn: counts['WITHDRAWN'] || 0,
       // Derived funnel rates (0 when the upstream stage is empty).
-      appliedRate: jobs.length > 0 ? Math.round((applied / jobs.length) * 100) : 0,
+      appliedRate: total > 0 ? Math.round((applied / total) * 100) : 0,
       interviewRate: applied > 0 ? Math.round((interviewing / applied) * 100) : 0,
       offerRate: interviewing > 0 ? Math.round((offers / interviewing) * 100) : 0,
     };
