@@ -246,7 +246,7 @@ void main() {
       repository.getJobsResult = Right([tJob]);
       return jobBloc;
     },
-    act: (bloc) => bloc.add(UpdateJob(
+    act: (bloc) => bloc.add(const UpdateJob(
       'job-1',
       UpdateJobParams(status: ApplicationStatus.interview),
     )),

@@ -1,6 +1,5 @@
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobpilot_ai/core/errors/failures.dart';
@@ -96,7 +95,7 @@ void main() {
       companyName: 'Acme Corp',
       role: 'Software Engineer',
       status: ApplicationStatus.saved,
-      appliedDate: DateTime.utc(2026, 12, 1),
+      appliedDate: DateTime.utc(2026, 12),
     );
 
     await tester.pumpWidget(MaterialApp(
