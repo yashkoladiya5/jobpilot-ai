@@ -54,3 +54,8 @@ All variables are optional in development; defaults live in
 | `JSON_BODY_LIMIT_MB` | `10` | JSON/urlencoded request body cap in MB. |
 | `ENABLE_RATE_LIMITING` | `true` | Set to `false` to disable rate limits (tests/benchmarks only). |
 | `ADMIN_USER_IDS` | empty | Comma-separated user ids allowed on `/auth/admin` routes. |
+| `GEMINI_API_KEY` | empty | Google Gemini key for AI features; without it AI endpoints fail gracefully. |
+| `GEMINI_MODEL` | `gemini-2.0-flash` | Gemini model id used by every AI service. |
+| `GEMINI_MAX_INPUT_WORDS` | `4000` | Word budget applied to pasted resumes/job descriptions. |
+| `GEMINI_TIMEOUT_MS` | `30000` | Per-request timeout for a Gemini call. |
+| `GEMINI_MAX_RETRIES` | `2` | Retries for transient Gemini failures only. |
