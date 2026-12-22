@@ -14,12 +14,34 @@ export interface CareerDataInput {
   averageInterviewScore: number | null;
 }
 
-import { truncateWords } from "../../../utils/text";
-import { JSON_ONLY_RULES, UNTRUSTED_INPUT_GUARD, wrapUntrusted } from "./prompt-guards";
+import { JSON_ONLY_RULES } from "./prompt-guards";
+
+/**
+ * Renders the career payload as one labeled line per metric. Serializing the
+ * object to JSON and truncating the string could cut the JSON mid-token and
+ * hand the model invalid syntax to guess around; line-based data stays fully
+ * readable at any length and every metric is always present.
+ */
+const renderCareerData = (data: CareerDataInput): string =>
+  [
+    `Total applications: ${data.totalApplications}`,
+    `Applications in the last 7 days: ${data.recentApplications}`,
+    `Interviews this month: ${data.interviewsThisMonth}`,
+    `Offers this month: ${data.offersThisMonth}`,
+    `Rejection rate: ${data.rejectionRate}%`,
+    `Resumes uploaded: ${data.totalResumes} (analyzed: ${data.analyzedResumes})`,
+    `Average ATS score: ${data.averageAtsScore ?? "unavailable"}`,
+    `Jobs matched: ${data.matchedJobsCount} (average match: ${data.averageMatchScore ?? "unavailable"})`,
+    `Completed interviews: ${data.completedInterviews} (average score: ${data.averageInterviewScore ?? "unavailable"})`,
+    `Applications by status: ${
+      data.applicationsByStatus
+        .map((entry) => `${entry.status}=${entry.count}`)
+        .join(", ") || "none"
+    }`,
+  ].join("\n");
 
 export function buildCareerInsightsPrompt(data: CareerDataInput): string {
-  // Normalize the numeric payload and cap serialized size defensively.
-  const payload = truncateWords(JSON.stringify(data), 1200);
+  const payload = renderCareerData(data);
   return `You are an expert career analytics AI. Analyze the following career data and provide actionable insights.
 
 RESPONSE RULES:

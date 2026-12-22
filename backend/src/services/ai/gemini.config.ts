@@ -52,4 +52,4 @@ export const geminiConfig = {
 };
 
 /** True when a Gemini API key is configured; callers can fail fast. */
-export const isGeminiConfigured = (): boolean => geminiConfig.apiKey.trim().length > 0;
+export const isGeminiConfigured = (): boolean => geminiConfig.apiKey.length > 0;

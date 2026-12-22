@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { ZodError } from 'zod';
-import { geminiConfig } from './gemini.config';
+import { geminiConfig, isGeminiConfigured } from './gemini.config';
 import { logger } from '../../utils/logger';
 import { ApiError } from '../../utils/ApiError';
 
@@ -65,7 +65,7 @@ export async function generateStructuredResponse<T>(
   schema: { parse: (data: unknown) => T },
   retries = geminiConfig.maxRetries
 ): Promise<GeminiResponse<T>> {
-  if (!geminiConfig.apiKey) {
+  if (!isGeminiConfigured()) {
     return { success: false, error: 'GEMINI_API_KEY is not configured' };
   }
 
@@ -183,7 +183,7 @@ function getModel() {
  * Throws if the GEMINI_API_KEY is not configured.
  */
 export async function generateText(prompt: string): Promise<string> {
-  if (!geminiConfig.apiKey) {
+  if (!isGeminiConfigured()) {
     throw ApiError.internal("GEMINI_API_KEY is not configured");
   }
 

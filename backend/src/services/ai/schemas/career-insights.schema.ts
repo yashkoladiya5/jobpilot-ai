@@ -1,9 +1,6 @@
 import { z } from 'zod';
 import { dedupedStrings, scoreSchema } from './shared';
 
-/** Reusable 0-100 score schema for every career dimension. */
-export const careerScoreSchema = scoreSchema;
-
 export const careerInsightsSchema = z.object({
   careerScore: scoreSchema,
   interviewReadiness: scoreSchema,

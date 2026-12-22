@@ -1,11 +1,8 @@
 import { z } from 'zod';
 import { dedupedStrings, scoreSchema } from './shared';
 
-/** Reusable 0-100 score schema for resume quality metrics. */
-export const resumeScoreSchema = scoreSchema;
-
 export const resumeAnalysisSchema = z.object({
-  atsScore: resumeScoreSchema,
+  atsScore: scoreSchema,
   strengths: dedupedStrings(2, 300, 5),
   weaknesses: dedupedStrings(2, 300, 5),
   missingKeywords: dedupedStrings(1, 120, 30),
