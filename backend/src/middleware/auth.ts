@@ -100,6 +100,41 @@ export const authenticate = (
 export const AUTH_TOKEN_VERSION = 1;
 
 /**
+ * Attaches `req.user` when a valid bearer token is present and otherwise
+ * continues anonymously. Lets list endpoints blend personal and public data
+ * without a separate anonymous route; invalid credentials are never an error.
+ */
+export const optionalAuthenticate = (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): void => {
+  const token = extractBearerToken(req.headers.authorization);
+  if (!token) {
+    next();
+    return;
+  }
+  try {
+    const decoded = jwt.verify(token, config.jwtSecret, {
+      algorithms: ["HS256"],
+      clockTolerance: 5,
+    });
+    if (typeof decoded !== "string") {
+      const payload = decoded as { userId?: unknown; ver?: unknown; exp?: number };
+      const versionOk = payload.ver === undefined || payload.ver === AUTH_TOKEN_VERSION;
+      const userId = typeof payload.userId === "string" ? payload.userId.trim() : "";
+      const hasExpiry = typeof payload.exp === "number" && Number.isFinite(payload.exp);
+      if (versionOk && userId && hasExpiry) {
+        (req as AuthenticatedRequest).user = { id: userId };
+      }
+    }
+  } catch {
+    // An invalid or expired credential simply means "anonymous" here.
+  }
+  next();
+};
+
+/**
  * Reads the bearer token from an Authorization header, returning null when the
  * header uses another scheme or carries a blank credential. Centralizes the
  * parsing already used by `authenticate` so other callers (e.g. WebSocket

@@ -65,5 +65,11 @@ export const upload = multer({
     files: 1,
     fields: 10,
     parts: 20,
+    // The multipart preamble is bounded too: a hostile client can otherwise
+    // ship thousands of tiny header pairs or oversized field values that
+    // never count toward `fields` or `parts`.
+    headerPairs: 2000,
+    fieldSize: 64 * 1024,
+    fieldNameSize: 100,
   },
 });

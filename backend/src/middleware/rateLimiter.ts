@@ -34,9 +34,10 @@ const createLimiter = ({
     legacyHeaders: false,
     skipSuccessfulRequests,
     keyGenerator: quotaKey,
-    // CORS preflight requests are browser-generated and must never consume a
-    // user's quota or trigger a 429 that the real request then inherits.
-    skip: (req) => req.method === "OPTIONS",
+    // CORS preflight requests are browser-generated and health probes come
+    // from load balancers/monitors — neither is user traffic, so neither may
+    // consume a quota or trigger a 429 that real requests then inherit.
+    skip: (req) => req.method === "OPTIONS" || req.path === "/health",
     message: { success: false, message, errors: null, meta: null, data: null },
     // Keep a rejection response consistent with the rest of the error
     // envelope, including no-store so a 429 is never cached.

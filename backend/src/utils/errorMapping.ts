@@ -66,3 +66,35 @@ export const retryAfterHeaderValue = (
   const hints = retryHintsFor(error, retryAfterSeconds);
   return hints.retryAfterSeconds === null ? null : String(hints.retryAfterSeconds);
 };
+
+/** Node system error codes that mean a dependency could not be reached. */
+const NETWORK_ERROR_CODES = new Set([
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "EAI_AGAIN",
+]);
+
+/** Client-facing description of a failed dependency call. */
+export interface NetworkFailure {
+  code: string;
+  message: string;
+}
+
+/**
+ * Recognizes system-level network failures (database sockets, DNS, timeouts)
+ * carried as Node `code` properties. These are transient infrastructure
+ * problems, not application bugs, so they warrant a retryable 5xx rather than
+ * the generic 500. Returns null for every other error.
+ */
+export const networkFailureFor = (error: unknown): NetworkFailure | null => {
+  if (!error || typeof error !== "object") return null;
+  const code = (error as { code?: unknown }).code;
+  if (typeof code !== "string" || !NETWORK_ERROR_CODES.has(code)) return null;
+  return {
+    code,
+    message: "A dependent service is unreachable. Please try again shortly.",
+  };
+};

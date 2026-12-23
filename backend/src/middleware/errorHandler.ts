@@ -7,6 +7,7 @@ import { ApiError } from "../utils/ApiError";
 import { config } from "../config";
 import { logger, sanitizeLogMeta } from "../utils/logger";
 import { errorEnvelope } from "../utils/envelope";
+import { networkFailureFor } from "../utils/errorMapping";
 import { formatZodIssues } from "./validate";
 
 const REQUEST_ID_HEADER = "x-request-id";
@@ -192,6 +193,19 @@ export const errorHandler = (
   // HttpError with type 'entity.too.large' (non-ApiError); return 413 not 500.
   if ((err as { type?: string }).type === "entity.too.large") {
     sendError(413, `Request body is too large. Maximum allowed size is ${config.jsonBodyLimitMb}MB.`);
+    return;
+  }
+
+  // Socket/DNS failures against a dependency arrive as system errors with a
+  // Node `code`. Report them as retryable 503s instead of a generic 500 so
+  // clients back off correctly and on-call does not chase a phantom bug.
+  const networkFailure = networkFailureFor(err);
+  if (networkFailure) {
+    logger.error(`[${requestId}] Network failure ${networkFailure.code}`, {
+      ...context,
+      stack: err.stack,
+    });
+    sendError(503, networkFailure.message);
     return;
   }
 
