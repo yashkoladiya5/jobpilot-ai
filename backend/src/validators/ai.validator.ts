@@ -1,20 +1,12 @@
 import { z } from "zod";
 import { isValidIsoDateString } from "../utils/dates";
-import { emptyToUndefined, hasControlChars, idString } from "./shared";
+import { boundedText, emptyToUndefined, hasControlChars, idString } from "./shared";
 
 /**
  * Zod schemas for AI endpoints. Every field that becomes part of a model
  * prompt or an AI job payload is bounded so a single request cannot exhaust
  * tokens or memory.
  */
-
-const boundedText = (label: string, max: number, min = 1) =>
-  z
-    .string()
-    .trim()
-    .min(min, `${label} must be at least ${min} character${min === 1 ? "" : "s"}`)
-    .max(max, `${label} must not exceed ${max} characters`)
-    .refine((value) => !hasControlChars(value), `${label} contains invalid characters`);
 
 const optionalText = (label: string, max: number) =>
   z.preprocess(emptyToUndefined, boundedText(label, max).optional());

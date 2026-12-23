@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emptyToUndefined, hasControlChars, idString } from "./shared";
+import { boundedText, emptyToUndefined, idString } from "./shared";
 import { SUPPORTED_COVER_LETTER_TONES } from "../constants";
 
 /**
@@ -12,13 +12,7 @@ const toneSchema = z
   .toLowerCase()
   .pipe(z.enum(SUPPORTED_COVER_LETTER_TONES));
 
-const coverLetterBody = (label: string, max: number) =>
-  z
-    .string()
-    .trim()
-    .min(1, `${label} is required`)
-    .max(max, `${label} must not exceed ${max} characters`)
-    .refine((value) => !hasControlChars(value), `${label} contains invalid characters`);
+const coverLetterBody = (label: string, max: number) => boundedText(label, max);
 
 /** Validates POST /ai/cover-letter/generate. */
 export const generateCoverLetterSchema = z.object({

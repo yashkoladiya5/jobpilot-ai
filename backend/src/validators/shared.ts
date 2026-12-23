@@ -31,6 +31,20 @@ export const idString = (label: string) =>
     .max(MAX_ID_LENGTH, `${label} is invalid`)
     .regex(ID_PATTERN, `${label} is invalid`);
 
+/**
+ * Shared free-text schema: trimmed, length-bounded, and free of control
+ * characters. `min` defaults to 1 so required fields reject blanks; pass 0
+ * for optional fields where an emptied string is simply not allowed through
+ * `emptyToUndefined` anyway.
+ */
+export const boundedText = (label: string, max: number, min = 1) =>
+  z
+    .string()
+    .trim()
+    .min(min, `${label} must be at least ${min} character${min === 1 ? "" : "s"}`)
+    .max(max, `${label} must not exceed ${max} characters`)
+    .refine((value) => !hasControlChars(value), `${label} contains invalid characters`);
+
 /** True for absolute http(s) URLs with a host and no embedded credentials. */
 export const isHttpUrl = (value: string): boolean => {
   if (typeof value !== "string" || hasControlChars(value)) return false;

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { config } from "../config";
-import { emptyToUndefined, hasControlChars, idString } from "./shared";
+import { boundedText, emptyToUndefined, hasControlChars, idString } from "./shared";
 import {
   RESUME_MIME_ALLOWLIST,
   isAllowedResumeFile,
@@ -80,12 +80,7 @@ export const translateResumeSchema = z.object({
 
 export const jobDescriptionBodySchema = z.object({
   body: z.object({
-    jobDescription: z
-      .string()
-      .trim()
-      .min(1, "Job description is required")
-      .max(20000, "Job description must not exceed 20000 characters")
-      .refine((value) => !hasControlChars(value), "Job description contains invalid characters"),
+    jobDescription: boundedText("Job description", 20000),
   }),
 });
 

@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { ApplicationStatus } from "@prisma/client";
+import { isValidIsoDateString } from "../utils/dates";
 import {
   ID_PATTERN,
+  boundedText,
   emptyToUndefined,
   hasControlChars,
   idString,
@@ -15,9 +17,6 @@ import {
 const jobStatusEnum = z.nativeEnum(ApplicationStatus);
 
 const SALARY_PATTERN = /^[\p{L}\p{N}\s$€£¥₹.,+\-/()%]+$/u;
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const ISO_DATE_TIME_PATTERN =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?$/;
 
 const normalizeStatus = (value: unknown): unknown =>
   typeof value === "string" ? value.trim().toUpperCase() : value;
@@ -30,12 +29,7 @@ const optionalId = () =>
 const optionalTrimmedText = (max: number, label: string) =>
   z.preprocess(
     emptyToUndefined,
-    z
-      .string()
-      .trim()
-      .max(max, `${label} must not exceed ${max} characters`)
-      .refine((value) => !hasControlChars(value), `${label} contains invalid characters`)
-      .optional(),
+    boundedText(label, max, 0).optional(),
   );
 
 /** Accepts only well-formed http(s) URLs; other schemes and malformed hosts are rejected. */
@@ -66,22 +60,12 @@ const optionalSalaryRange = () =>
       .optional(),
   );
 
-const isRealIsoDate = (value: string): boolean => {
-  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  const isRealDate =
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day;
-  if (!isRealDate) return false;
-  if (ISO_DATE_PATTERN.test(value)) return true;
-  return ISO_DATE_TIME_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
-};
-
 /**
  * Optional date filter. Empty values are treated as "no filter"; any other
  * value must be a real ISO 8601 date so typos such as `2026-02-31` are rejected
- * instead of being silently normalized by the Date parser.
+ * instead of being silently normalized by the Date parser. The strict
+ * calendar check lives in `isValidIsoDateString`, shared with the analytics
+ * validators.
  */
 const optionalDateFilter = (field: string) =>
   z.preprocess(
@@ -90,7 +74,7 @@ const optionalDateFilter = (field: string) =>
       .string()
       .trim()
       .max(40, `${field} must not exceed 40 characters`)
-      .refine((value) => isRealIsoDate(value), `${field} must be a valid ISO 8601 date`)
+      .refine((value) => isValidIsoDateString(value), `${field} must be a valid ISO 8601 date`)
       .optional(),
   );
 
