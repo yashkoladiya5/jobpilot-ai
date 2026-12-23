@@ -271,3 +271,14 @@ export const pluralize = (
   singular: string,
   plural = `${singular}s`,
 ): string => `${count} ${count === 1 ? singular : plural}`;
+
+/**
+ * Estimated reading time in whole minutes at `wordsPerMinute` (default 200).
+ * Empty text reads as 0; any non-empty text reads as at least 1 minute so
+ * generated cover letters never advertise a "0 min read".
+ */
+export const readingTimeMinutes = (text: string, wordsPerMinute = 200): number => {
+  if (isBlank(text)) return 0;
+  const rate = Number.isFinite(wordsPerMinute) && wordsPerMinute > 0 ? wordsPerMinute : 200;
+  return Math.max(1, Math.ceil(countWords(text) / rate));
+};

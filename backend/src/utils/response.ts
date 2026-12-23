@@ -50,3 +50,17 @@ export const created = (
   data: unknown,
   options?: SuccessResponseOptions,
 ): void => sendSuccess(res, 201, message, data, options);
+
+/**
+ * 204 response for delete-style endpoints. Honors `noStore` so a deleted
+ * resource is never left in a shared cache behind the empty body.
+ */
+export const noContent = (
+  res: Response,
+  options: SuccessResponseOptions = {},
+): void => {
+  if (options.noStore) {
+    applyNoStore(res);
+  }
+  res.status(204).send();
+};

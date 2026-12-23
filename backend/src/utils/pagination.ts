@@ -46,3 +46,37 @@ export const totalPages = (total: number, limit: number): number => {
   if (!Number.isFinite(limit) || limit <= 0) return 1;
   return Math.ceil(total / limit);
 };
+
+/** Navigation metadata block for a paginated list response. */
+export interface PageMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasPrevious: boolean;
+  hasNext: boolean;
+}
+
+/**
+ * Builds the meta block attached to paginated endpoints. The page/limit are
+ * sanitized through `pageWindow` first, so `hasPrevious`/`hasNext` can never
+ * disagree with the window actually applied to the query.
+ */
+export const buildPageMeta = (
+  page: number,
+  limit: number,
+  total: number,
+  maxLimit = 100,
+): PageMeta => {
+  const window = pageWindow(page, limit, maxLimit);
+  const pages = totalPages(total, window.limit);
+  const safeTotal = Number.isFinite(total) && total > 0 ? Math.floor(total) : 0;
+  return {
+    page: window.page,
+    limit: window.limit,
+    total: safeTotal,
+    totalPages: pages,
+    hasPrevious: window.page > 1,
+    hasNext: window.page < pages,
+  };
+};

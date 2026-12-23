@@ -263,3 +263,30 @@ export const startOfYearUtc = (date: Date): Date => {
   if (Number.isNaN(date.getTime())) return new Date(NaN);
   return new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
 };
+
+/**
+ * Whole calendar days from `from` until `to` (negative when `to` is earlier).
+ * Comparing UTC day starts keeps the result stable regardless of time of day.
+ */
+export const daysUntil = (to: Date, from: Date = new Date()): number => {
+  if (Number.isNaN(to.getTime()) || Number.isNaN(from.getTime())) return 0;
+  return Math.round(
+    (startOfDayUtc(to).getTime() - startOfDayUtc(from).getTime()) / MS_PER_DAY,
+  );
+};
+
+/**
+ * True when `date` falls on or between `days` days ago and today (UTC days).
+ * Invalid dates and negative windows are rejected rather than treated as recent.
+ */
+export const isWithinRecentDays = (
+  date: Date,
+  days: number,
+  now: Date = new Date(),
+): boolean => {
+  if (Number.isNaN(date.getTime())) return false;
+  if (!Number.isFinite(days) || days < 0) return false;
+  const start = startOfDayUtc(addUtcDays(now, -Math.floor(days)));
+  const target = startOfDayUtc(date);
+  return target >= start && target <= startOfDayUtc(now);
+};

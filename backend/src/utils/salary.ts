@@ -31,3 +31,34 @@ export const parseSalaryBounds = (
   if (figures.length === 0) return null;
   return { min: Math.min(...figures), max: Math.max(...figures) };
 };
+
+/** Renders one figure compactly: 120_000 -> "$120k", 950 -> "$950". */
+const formatOneFigure = (value: number): string => {
+  if (value < 1000) return `$${Math.round(value)}`;
+  const thousands = value / 1000;
+  const label = Number.isInteger(thousands) ? thousands : thousands.toFixed(1);
+  return `$${label}k`;
+};
+
+/**
+ * Renders parsed bounds as display copy ("$120k – $150k"). A single figure
+ * collapses to itself; null bounds produce an empty string so callers can
+ * interpolate without branching.
+ */
+export const formatSalaryRange = (
+  bounds: { min: number; max: number } | null,
+): string => {
+  if (!bounds) return "";
+  const min = formatOneFigure(bounds.min);
+  const max = formatOneFigure(bounds.max);
+  return min === max ? min : `${min} – ${max}`;
+};
+
+/** True when two salary ranges intersect, treating null bounds as absent. */
+export const salaryRangesOverlap = (
+  a: { min: number; max: number } | null,
+  b: { min: number; max: number } | null,
+): boolean => {
+  if (!a || !b) return false;
+  return a.min <= b.max && b.min <= a.max;
+};

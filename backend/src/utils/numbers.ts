@@ -226,6 +226,26 @@ export const formatCompactNumber = (value: number): string => {
   return rounded === 0 ? "0" : `${sign}${rounded}`;
 };
 
+/**
+ * Returns the p-th percentile (p in [0, 100]) of a numeric list using linear
+ * interpolation between order statistics. Non-finite entries are dropped;
+ * empty input yields `fallback` instead of NaN.
+ */
+export const percentile = (
+  values: readonly number[],
+  p: number,
+  fallback = 0,
+): number => {
+  const sorted = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+  if (sorted.length === 0 || !Number.isFinite(p)) return fallback;
+  const clamped = Math.min(100, Math.max(0, p));
+  const rank = (clamped / 100) * (sorted.length - 1);
+  const lower = Math.floor(rank);
+  const upper = Math.ceil(rank);
+  if (lower === upper) return sorted[lower];
+  return sorted[lower] + (sorted[upper] - sorted[lower]) * (rank - lower);
+};
+
 /** Parses a percentage string ("82.5%") into a clamped 0–100 number. */
 export const parsePercentage = (value: unknown, fallback = 0): number => {
   if (typeof value === "number" && Number.isFinite(value)) {
