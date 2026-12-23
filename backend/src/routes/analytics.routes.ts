@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authenticate } from "../middleware/auth";
 import { apiLimiter } from "../middleware/rateLimiter";
 import { validate } from "../middleware/validate";
-import { customRangeQuerySchema, monthlyFunnelQuerySchema } from "../validators/analytics.validator";
+import { customRangeQuerySchema, followUpDueQuerySchema, monthlyFunnelQuerySchema } from "../validators/analytics.validator";
 import {
   getPipelineAnalytics,
   getTimelineData,
@@ -54,6 +54,7 @@ import {
   getPipelineMixShift,
   getApplicationHealthScorecard,
   getApplicationDayOfWeekHeatmap,
+  getFollowUpDueReport,
 } from "../controllers/analytics.controller";
 
 /**
@@ -120,6 +121,11 @@ router.get("/application-timeline", getApplicationTimelineReport);
 router.get("/streak-report", getApplicationStreakReport);
 router.get("/response-time-benchmark", getResponseTimeBenchmark);
 router.get("/strategy", getApplicationStrategy);
+router.get(
+  "/follow-up-due",
+  validate(followUpDueQuerySchema),
+  getFollowUpDueReport,
+);
 
 // -----------------------------------------------------------------------
 // Channels, sources & effectiveness

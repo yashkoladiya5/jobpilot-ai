@@ -3,8 +3,9 @@ import { ApplicationStatus } from "@prisma/client";
 import { ACTIVE_APPLICATION_STATUSES } from "../constants";
 import { ApiError } from "../utils/ApiError";
 import { countBy } from "../utils/collections";
-import { MS_PER_DAY, dateKey, daysAgo, elapsedDays, monthKey } from "../utils/dates";
+import { MS_PER_DAY, addUtcDays, dateKey, daysAgo, daysUntil, elapsedDays, monthKey } from "../utils/dates";
 import { clampNumber, percentOf, randInt } from "../utils/math";
+import { pluralize } from "../utils/text";
 import { requireUser } from "../utils/user";
 import { startOfWeek } from "date-fns";
 
@@ -2043,6 +2044,61 @@ export class AnalyticsService {
       insight: applications.length === 0
         ? "No applications recorded yet."
         : `Your highest application submission activity is on ${peakDay} (${maxSubmissions} applications).`,
+    };
+  }
+
+  /**
+   * Applications that are still moving through the pipeline but have not been
+   * updated for at least `staleAfterDays` days — the classic "send a
+   * follow-up" list. The threshold is bounded so a caller cannot ask for an
+   * unbounded scan window.
+   */
+  async getFollowUpDueReport(userId: string, staleAfterDays?: number) {
+    await requireUser(userId);
+
+    const threshold =
+      typeof staleAfterDays === "number" && Number.isFinite(staleAfterDays) && staleAfterDays >= 1
+        ? Math.min(90, Math.floor(staleAfterDays))
+        : 7;
+    const cutoff = addUtcDays(new Date(), -threshold);
+
+    const applications = await prisma.jobApplication.findMany({
+      where: {
+        userId,
+        status: { in: ACTIVE_APPLICATION_STATUSES },
+        updatedAt: { lt: cutoff },
+      },
+      select: {
+        id: true,
+        companyName: true,
+        role: true,
+        status: true,
+        appliedDate: true,
+        updatedAt: true,
+      },
+      orderBy: { updatedAt: "asc" },
+    });
+
+    const now = new Date();
+    const followUps = applications.map((app) => ({
+      id: app.id,
+      company: app.companyName,
+      role: app.role,
+      status: app.status,
+      daysSinceUpdate: daysUntil(now, app.updatedAt),
+      appliedDaysAgo: daysUntil(now, app.appliedDate),
+    }));
+
+    return {
+      userId,
+      staleAfterDays: threshold,
+      totalDue: followUps.length,
+      followUps,
+      message:
+        followUps.length === 0
+          ? `No active application has been idle for ${pluralize(threshold, "day")}.`
+          : `${pluralize(followUps.length, "application")} ${followUps.length === 1 ? "is" : "are"} waiting for a follow-up.`,
+      generatedAt: now.toISOString(),
     };
   }
 }

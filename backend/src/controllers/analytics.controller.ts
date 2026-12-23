@@ -343,3 +343,13 @@ export const getApplicationDayOfWeekHeatmap = asyncHandler(async (req: Request, 
   const result = await analyticsService.getApplicationActivityHeatmap(userId);
   ok(res, "Application day-of-week heatmap computed successfully", result);
 });
+
+export const getFollowUpDueReport = asyncHandler(async (req: Request, res: Response) => {
+  const userId = getUserId(req);
+  const staleAfterDays =
+    typeof req.query.days === "number" && Number.isFinite(req.query.days)
+      ? req.query.days
+      : undefined;
+  const result = await analyticsService.getFollowUpDueReport(userId, staleAfterDays);
+  ok(res, "Follow-up due report generated successfully", result);
+});

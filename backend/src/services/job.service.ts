@@ -7,7 +7,7 @@ import { requireUser } from "../utils/user";
 import { requireOwnedJob } from "../utils/job";
 import { daysAgo, elapsedDays, MS_PER_DAY } from "../utils/dates";
 import { randInt } from "../utils/math";
-import { parseSalaryBounds, parseSalaryFigures } from "../utils/salary";
+import { formatSalaryRange, parseSalaryBounds, parseSalaryFigures } from "../utils/salary";
 
 /**
  * Service handling all business logic and database interactions for Job Applications.
@@ -562,24 +562,26 @@ export class JobService {
     
     let lowEnd = 90000;
     let highEnd = 130000;
-    
+    let salaryBounds: { min: number; max: number } | null = null;
+
     // Attempt basic parsing of salary range if it exists
     if (hasSalaryInfo && job.salaryRange) {
-      const bounds = parseSalaryBounds(job.salaryRange);
-      if (bounds) {
-        lowEnd = bounds.min;
-        highEnd = bounds.max;
+      salaryBounds = parseSalaryBounds(job.salaryRange);
+      if (salaryBounds) {
+        lowEnd = salaryBounds.min;
+        highEnd = salaryBounds.max;
       }
     }
-    
+
     const marketAverage = Math.round((lowEnd + highEnd) / 2);
     const targetAsk = Math.round(highEnd * 1.05); // Aim 5% above the top of the range
-    
+
     return {
       jobId,
       company: job.companyName,
       role: job.role,
       hasSalaryInfo,
+      salaryRangeDisplay: formatSalaryRange(salaryBounds),
       marketAverage: `$${marketAverage.toLocaleString()}`,
       recommendedTargetAsk: `$${targetAsk.toLocaleString()}`,
       negotiationTips: [

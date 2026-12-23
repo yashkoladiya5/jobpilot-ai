@@ -60,6 +60,18 @@ export const monthlyFunnelQuerySchema = z.object({
   }),
 });
 
+/** GET /analytics/follow-up-due — bounds the idle-days window. */
+export const followUpDueQuerySchema = z.object({
+  query: z.object({
+    days: z.coerce
+      .number()
+      .int("days must be a whole number")
+      .min(1, "days must be at least 1")
+      .max(90, "days must not exceed 90")
+      .optional(),
+  }),
+});
+
 /** GET /analytics/custom-range */
 export const customRangeQuerySchema = z
   .object({
