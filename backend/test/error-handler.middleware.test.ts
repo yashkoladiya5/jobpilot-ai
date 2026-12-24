@@ -107,6 +107,9 @@ describe("errorHandler middleware", () => {
     // A correlation id is always attached, even when none was supplied.
     assert.ok(result.response.headers["x-request-id"]);
     assert.ok(envelopeOf(result.response).requestId);
+    // Error envelopes are never cacheable by shared proxies.
+    assert.match(result.response.headers["cache-control"] ?? "", /no-store/);
+    assert.equal(result.response.headers["vary"], "Authorization");
   });
 
   it("forwards Retry-After when the ApiError carries one", () => {
@@ -226,5 +229,34 @@ describe("errorHandler middleware", () => {
     assert.equal(envelope.message, "Internal Server Error");
     // Internal details must never leak to the client.
     assert.ok(!JSON.stringify(envelope).includes("boom"));
+  });
+
+  it("maps dependency network failures to a retryable 503", () => {
+    const socketError = Object.assign(
+      new Error("connect ECONNREFUSED 127.0.0.1:5432"),
+      { code: "ECONNREFUSED" },
+    );
+    const result = run(socketError, makeRequest());
+    assert.equal(result.response.statusCode, 503);
+    assert.equal(result.response.headers["retry-after"], "10");
+
+    const envelope = envelopeOf(result.response);
+    assert.equal(
+      envelope.message,
+      "A dependent service is unreachable. Please try again shortly.",
+    );
+    // The raw socket address must never reach the client.
+    assert.ok(!JSON.stringify(envelope).includes("ECONNREFUSED"));
+    assert.ok(!JSON.stringify(envelope).includes("5432"));
+  });
+
+  it("treats errors without a known network code as generic failures", () => {
+    // An unrecognized code is not evidence of a network outage.
+    const unknownCode = Object.assign(new Error("db blew up"), {
+      code: "P2024",
+    });
+    const result = run(unknownCode, makeRequest());
+    assert.equal(result.response.statusCode, 500);
+    assert.equal(envelopeOf(result.response).message, "Internal Server Error");
   });
 });

@@ -8,6 +8,7 @@ import { config } from "../config";
 import { logger, sanitizeLogMeta } from "../utils/logger";
 import { errorEnvelope } from "../utils/envelope";
 import { networkFailureFor } from "../utils/errorMapping";
+import { applyNoStore } from "../utils/cache";
 import { formatZodIssues } from "./validate";
 
 const REQUEST_ID_HEADER = "x-request-id";
@@ -59,6 +60,10 @@ export const errorHandler = (
   if (!res.getHeader(REQUEST_ID_HEADER)) {
     res.setHeader(REQUEST_ID_HEADER, requestId);
   }
+  // Error envelopes can carry user-specific detail and vary by Authorization,
+  // so they must never be cached by a shared proxy. This matches the no-store
+  // headers the validation and rate-limit rejections already send.
+  applyNoStore(res);
 
   const isProduction = config.nodeEnv === "production";
   const context = sanitizeLogMeta({
@@ -205,6 +210,9 @@ export const errorHandler = (
       ...context,
       stack: err.stack,
     });
+    // The message tells the client to retry "shortly"; Retry-After gives it an
+    // actual delay instead of guessing (10s matches the other 5xx hints).
+    res.setHeader("Retry-After", "10");
     sendError(503, networkFailure.message);
     return;
   }
