@@ -46,6 +46,17 @@ class DashboardRepositoryImpl implements DashboardRepository {
     });
   }
 
+  @override
+  Future<Either<Failure, DashboardStats>> refreshStats() {
+    // Bypass the TTL check but keep the cached snapshot for the offline
+    // fallback: a failed refresh should still fall back to the last good data.
+    // Dropping the in-flight slot forces a fresh request instead of joining
+    // a stale pre-refresh one.
+    _lastFetchTime = null;
+    _inFlight = null;
+    return getStats();
+  }
+
   Future<Either<Failure, DashboardStats>> _fetchStats() async {
     try {
       final response = await _remoteDataSource.getStats();

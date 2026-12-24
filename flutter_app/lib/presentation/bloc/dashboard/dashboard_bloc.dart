@@ -26,7 +26,12 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     // full-screen loading state over populated content.
     final hasData = state is DashboardLoaded;
     if (!hasData) emit(const DashboardLoading());
-    final result = await getStatsUseCase();
+    // A user-initiated refresh must bypass the repository TTL cache;
+    // otherwise pull-to-refresh inside the cache window silently re-emits
+    // the same stats without ever asking the backend.
+    final result = event is RefreshDashboard
+        ? await getStatsUseCase(forceRefresh: true)
+        : await getStatsUseCase();
     if (emit.isDone) return;
     result.fold(
       (failure) {

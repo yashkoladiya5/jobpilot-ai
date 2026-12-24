@@ -27,15 +27,20 @@ class MockDashboardRepository implements DashboardRepository {
     );
     return const Right(stats);
   }
+
+  @override
+  Future<Either<Failure, DashboardStats>> refreshStats() => getStats();
 }
 
 /// Returns a different payload on every call so state deduplication cannot
 /// hide the emission under test: bloc skips consecutive equal states.
+/// Separately counts TTL-bypassing refresh calls so tests can assert the
+/// pull-to-refresh path never goes through the cached getStats entry point.
 class CountingDashboardRepository implements DashboardRepository {
   int calls = 0;
+  int refreshCalls = 0;
 
-  @override
-  Future<Either<Failure, DashboardStats>> getStats() async {
+  Future<Either<Failure, DashboardStats>> _next() async {
     calls++;
     return Right(DashboardStats(
       totalApplications: 12 + calls,
@@ -45,9 +50,20 @@ class CountingDashboardRepository implements DashboardRepository {
       resumeCount: 1,
     ));
   }
+
+  @override
+  Future<Either<Failure, DashboardStats>> getStats() => _next();
+
+  @override
+  Future<Either<Failure, DashboardStats>> refreshStats() {
+    refreshCalls++;
+    return _next();
+  }
 }
 
 void main() {
+  CountingDashboardRepository? capturedRepo;
+
   group('DashboardBloc Tests', () {
     const testStats = DashboardStats(
       totalApplications: 12,
@@ -101,6 +117,27 @@ void main() {
             .having((s) => s.stats.totalApplications, 'total', 13)
             .having((s) => s.stats.recentActivity, 'activity', 4),
       ],
+    );
+
+    blocTest<DashboardBloc, DashboardState>(
+      'RefreshDashboard bypasses the repository cache path',
+      seed: () => const DashboardLoaded(testStats),
+      build: () {
+        final repo = CountingDashboardRepository();
+        final useCase = GetStatsUseCase(repo);
+        // Expose the repository through a captured variable so the verify
+        // block can assert refreshStats (not getStats) produced the update.
+        capturedRepo = repo;
+        return DashboardBloc(getStatsUseCase: useCase);
+      },
+      act: (bloc) => bloc.add(const RefreshDashboard()),
+      expect: () => [
+        isA<DashboardLoaded>()
+            .having((s) => s.stats.totalApplications, 'total', 13),
+      ],
+      verify: (_) {
+        expect(capturedRepo!.refreshCalls, 1);
+      },
     );
 
     blocTest<DashboardBloc, DashboardState>(

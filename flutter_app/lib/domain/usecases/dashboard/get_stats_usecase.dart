@@ -9,7 +9,11 @@ class GetStatsUseCase {
   final DashboardRepository repository;
   GetStatsUseCase(this.repository);
 
-  Future<Either<Failure, DashboardStats>> call() {
-    return repository.getStats();
+  /// When [forceRefresh] is set the cache TTL is bypassed so the call always
+  /// reaches the backend.
+  Future<Either<Failure, DashboardStats>> call({bool forceRefresh = false}) {
+    return forceRefresh
+        ? repository.refreshStats()
+        : repository.getStats();
   }
 }
