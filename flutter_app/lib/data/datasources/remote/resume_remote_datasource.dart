@@ -72,8 +72,11 @@ class ResumeRemoteDataSource {
       contentType: contentType,
     );
     if (file.length > AppConstants.maxResumeFileSizeBytes) {
-      throw const ValidationException(
-        message: 'That file is larger than 10 MB',
+      throw ValidationException(
+        // Derive the copy from the same constant that gates the upload so the
+        // two can never report different limits.
+        message:
+            'That file is larger than ${AppConstants.maxResumeFileSizeMb} MB',
       );
     }
     return FormData.fromMap({'resume': file});
