@@ -12,7 +12,7 @@ An AI-powered job application helper application consisting of:
 ```bash
 cd flutter_app
 flutter pub get
-dart analyze lib
+dart analyze
 flutter test
 flutter run --dart-define=API_BASE_URL=http://localhost:3000/api
 ```
@@ -64,3 +64,23 @@ All variables are optional in development; defaults live in
 | `GEMINI_MAX_INPUT_WORDS` | `4000` | Word budget applied to pasted resumes/job descriptions. |
 | `GEMINI_TIMEOUT_MS` | `30000` | Per-request timeout for a Gemini call. |
 | `GEMINI_MAX_RETRIES` | `2` | Retries for transient Gemini failures only. |
+
+## Testing
+
+Both suites run offline — no database, device, or network access is required.
+
+- **Backend** (`cd backend && npm test`): Node test runner with `ts-node`.
+  Covers utility helpers, Zod validators, Express middleware (auth, validation,
+  error mapping, rate limiting), AI prompt/schema normalization, envelope
+  formatting, and a schema↔migration sync guard that fails when a Prisma model
+  has no matching migration table.
+- **Flutter** (`cd flutter_app && dart analyze && flutter test`): BLoC tests
+  (auth, jobs, resumes, dashboard, analytics, interview, cover letter, career
+  insights, AI match/analysis), widget tests (cards, chips, filter sheet,
+  kanban board, loading overlay), Dio interceptor tests (auth headers, retry
+  policy, error mapping), repository behaviour (TTL cache, in-flight dedup,
+  session persistence), and remote data source payload/endpoint tests backed
+  by an in-memory fake client (`test/support/fake_dio_client.dart`).
+
+CI (`.github/workflows/ci.yml`) runs `tsc --noEmit` + backend tests and
+whole-project `dart analyze` + Flutter tests on every push and pull request.
