@@ -58,26 +58,6 @@ export const loginSchema = z.object({
   }),
 });
 
-/** Schema for requesting a password-reset email. */
-export const forgotPasswordSchema = z.object({
-  body: z.object({
-    email: emailSchema,
-  }),
-});
-
-/** Schema for completing a password reset with a token. */
-export const resetPasswordSchema = z.object({
-  body: z.object({
-    token: z
-      .string()
-      .trim()
-      .min(10, "Reset token is required")
-      .max(512, "Reset token is invalid")
-      .refine((value) => !hasControlChars(value), "Reset token contains invalid characters"),
-    password: passwordSchema,
-  }),
-});
-
 /** Schema for changing a password while authenticated. */
 export const changePasswordSchema = z
   .object({

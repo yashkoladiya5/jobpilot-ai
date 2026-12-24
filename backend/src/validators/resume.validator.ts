@@ -94,14 +94,6 @@ export const bulkDeleteResumesSchema = z.object({
   }),
 });
 
-/** Bounds the pagination query accepted by the resume list endpoint. */
-export const resumeListQuerySchema = z.object({
-  query: z.object({
-    limit: z.coerce.number().int().min(1).max(100).optional(),
-    offset: z.coerce.number().int().min(0).max(100_000).optional(),
-  }),
-});
-
 /**
  * Validates resume file metadata using the same MIME/extension allowlist as
  * the upload middleware, so a spoofed MIME type or path-like filename cannot

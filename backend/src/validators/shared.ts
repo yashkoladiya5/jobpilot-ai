@@ -15,10 +15,6 @@ export const hasControlChars = (value: string): boolean => CONTROL_CHARS.test(va
 export const emptyToUndefined = (value: unknown): unknown =>
   typeof value === "string" && value.trim() === "" ? undefined : value;
 
-/** Trims and lower-cases a string value, leaving non-strings untouched. */
-export const lowerTrimmed = (value: unknown): unknown =>
-  typeof value === "string" ? value.trim().toLowerCase() : value;
-
 /**
  * Shared route/body identifier schema: trimmed, bounded, and restricted to
  * URL-safe characters so an id can never carry path separators or query syntax.
