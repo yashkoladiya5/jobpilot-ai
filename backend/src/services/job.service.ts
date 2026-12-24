@@ -378,9 +378,14 @@ export class JobService {
   }
 
   async getJobActionItems(userId: string) {
+    // Bounded scan: only the top 5 action items are ever returned, so loading
+    // every active job just to slice 5 would transfer unbounded rows for power
+    // users. Jobs are already newest-first, and the cap is far above the 5
+    // returned so recent follow-ups are never missed.
     const jobs = await prisma.jobApplication.findMany({
       where: { userId, status: { notIn: ["REJECTED", "WITHDRAWN", "SAVED"] } },
       orderBy: { updatedAt: "desc" },
+      take: 50,
     });
 
     const actionItems: {
