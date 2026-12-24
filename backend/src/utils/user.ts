@@ -18,33 +18,6 @@ export const requireUser = async (userId: string) => {
   return user;
 };
 
-/**
- * Returns whether a user exists without loading it, sparing callers the
- * `findUnique` + null-check boilerplate. A blank id is reported as absent.
- */
-export const userExists = async (userId: string): Promise<boolean> => {
-  const cleanUserId = userId?.trim();
-  if (!cleanUserId) return false;
-
-  const user = await prisma.user.findUnique({
-    where: { id: cleanUserId },
-    select: { id: true },
-  });
-  return user !== null;
-};
-
-/**
- * Looks a user up by email, normalizing case and surrounding whitespace so
- * callers cannot bypass uniqueness checks with capitalization tricks.
- */
-export const findUserByEmail = async (email: string) => {
-  const normalized = email?.trim().toLowerCase();
-  if (!normalized) return null;
-  // `email` is unique in the schema, so findUnique is cheaper than findFirst
-  // and makes the lookup intent explicit.
-  return prisma.user.findUnique({ where: { email: normalized } });
-};
-
 /** Masks an email (e.g. `al***@example.com`) for logs and audit trails. */
 export const maskEmail = (email: string | null | undefined): string => {
   const normalized = email?.trim().toLowerCase() ?? "";

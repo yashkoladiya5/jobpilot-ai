@@ -1,5 +1,5 @@
 import prisma from "../config/prisma";
-import { ApplicationStatus, Prisma, JobApplication } from "@prisma/client";
+import { Prisma, JobApplication } from "@prisma/client";
 import { ApiError } from "./ApiError";
 
 /**
@@ -39,6 +39,7 @@ export async function requireOwnedJob<T extends Prisma.JobApplicationInclude>(
   }
   return job;
 }
+
 /**
  * Returns whether a job application exists and belongs to the user, sparing
  * callers the findFirst + null-check boilerplate. A blank id is absent.
@@ -52,25 +53,4 @@ export async function jobExistsForUser(userId: string, jobId: string): Promise<b
     select: { id: true },
   });
   return job !== null;
-}
-
-/** Counts all applications tracked by the user, 0 for blank ids. */
-export async function countJobsForUser(userId: string): Promise<number> {
-  const cleanUserId = userId?.trim();
-  if (!cleanUserId) return 0;
-  return prisma.jobApplication.count({ where: { userId: cleanUserId } });
-}
-
-/** Ids of applications still moving through the pipeline (applied/interview). */
-export async function listActiveJobIdsForUser(userId: string): Promise<string[]> {
-  const cleanUserId = userId?.trim();
-  if (!cleanUserId) return [];
-  const rows = await prisma.jobApplication.findMany({
-    where: {
-      userId: cleanUserId,
-      status: { in: [ApplicationStatus.APPLIED, ApplicationStatus.INTERVIEW] },
-    },
-    select: { id: true },
-  });
-  return rows.map((row) => row.id);
 }
