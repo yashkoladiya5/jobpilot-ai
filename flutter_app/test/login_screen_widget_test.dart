@@ -66,18 +66,18 @@ void main() {
       routes: [
         GoRoute(
           path: '/login',
-          builder: (_, __) => BlocProvider<AuthBloc>.value(
+          builder: (_, _) => BlocProvider<AuthBloc>.value(
             value: bloc,
             child: const LoginScreen(),
           ),
         ),
         GoRoute(
           path: '/dashboard',
-          builder: (_, __) => const Scaffold(body: Text('Dashboard home')),
+          builder: (_, _) => const Scaffold(body: Text('Dashboard home')),
         ),
         GoRoute(
           path: '/register',
-          builder: (_, __) => const Scaffold(body: Text('Register home')),
+          builder: (_, _) => const Scaffold(body: Text('Register home')),
         ),
       ],
     );
