@@ -10,6 +10,7 @@ import {
   getUserId,
   inspectToken,
   isTokenExpiringSoon,
+  optionalAuthenticate,
   tokenSecondsRemaining,
 } from "../src/middleware/auth";
 import { config } from "../src/config";
@@ -218,5 +219,72 @@ describe("getUserId helper", () => {
       assert.equal((error as ApiError).statusCode, 401);
       return true;
     });
+  });
+});
+
+/** Runs optionalAuthenticate and returns the attached user (if any). */
+const runOptionalAuth = (
+  header: string | undefined,
+): { error: unknown; user?: { id: string } } => {
+  const req =
+    header === undefined ? makeRequest() : makeRequest({ authorization: header });
+  let error: unknown;
+  (optionalAuthenticate as (req: Request, res: Response, next: NextFunction) => void)(
+    req,
+    new FakeResponse() as unknown as Response,
+    (err?: unknown) => {
+      error = err;
+    },
+  );
+  return { error, user: (req as { user?: { id: string } }).user };
+};
+
+describe("optionalAuthenticate middleware", () => {
+  it("continues anonymously without a header or with a non-bearer scheme", () => {
+    for (const header of [undefined, "Basic abc", "Bearer "]) {
+      const result = runOptionalAuth(header);
+      assert.equal(result.error, undefined);
+      assert.equal(result.user, undefined);
+    }
+  });
+
+  it("attaches the user for a valid token", () => {
+    const result = runOptionalAuth(`Bearer ${generateToken("user-1")}`);
+    assert.equal(result.error, undefined);
+    assert.deepEqual(result.user, { id: "user-1" });
+  });
+
+  it("falls back to anonymous for expired, forged, or mismatched tokens", () => {
+    const expired = jwt.sign(
+      { userId: "user-1", ver: AUTH_TOKEN_VERSION },
+      config.jwtSecret,
+      { expiresIn: -10 },
+    );
+    const forged = jwt.sign({ userId: "user-1" }, "wrong-secret", {
+      expiresIn: "1h",
+    });
+    const futureVersion = jwt.sign(
+      { userId: "user-1", ver: AUTH_TOKEN_VERSION + 1 },
+      config.jwtSecret,
+      { expiresIn: "1h" },
+    );
+    const noExpiry = jwt.sign({ userId: "user-1" }, config.jwtSecret);
+    const blankId = jwt.sign({ userId: "  " }, config.jwtSecret, {
+      expiresIn: "1h",
+    });
+
+    for (const token of [expired, forged, futureVersion, noExpiry, blankId]) {
+      const result = runOptionalAuth(`Bearer ${token}`);
+      assert.equal(result.error, undefined, "must never error");
+      assert.equal(result.user, undefined);
+    }
+  });
+
+  it("accepts a legacy token without a version claim", () => {
+    const legacy = jwt.sign({ userId: "user-1" }, config.jwtSecret, {
+      expiresIn: "1h",
+    });
+    const result = runOptionalAuth(`Bearer ${legacy}`);
+    assert.deepEqual(result.user, { id: "user-1" });
   });
 });

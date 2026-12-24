@@ -33,11 +33,13 @@ const makeRequest = (options: {
   method?: string;
   ip?: string;
   user?: { id?: string };
+  path?: string;
 } = {}) =>
   ({
     method: options.method ?? "POST",
     ip: options.ip ?? "127.0.0.1",
     user: options.user,
+    path: options.path ?? "/api/auth/login",
     socket: { remoteAddress: options.ip ?? "127.0.0.1" },
     headers: {},
   }) as never;
@@ -163,5 +165,26 @@ describe("Auth rate limiter middleware", () => {
       response,
     );
     assert.equal(passed, true);
+  });
+
+  it("never consumes quota for health probe requests", async () => {
+    const ip = "10.0.0.5";
+    // A burst of load-balancer health checks must not exhaust the quota.
+    for (let i = 0; i < RATE_LIMITS.auth.max * 3; i++) {
+      const response = new FakeResponse();
+      const passed = await runRequest(
+        makeRequest({ method: "GET", path: "/health", ip }),
+        response,
+      );
+      assert.equal(passed, true);
+    }
+
+    // The full quota remains available for real auth traffic afterwards.
+    for (let i = 0; i < RATE_LIMITS.auth.max; i++) {
+      await sendFailedAuth(ip);
+    }
+    const response = new FakeResponse();
+    const passed = await runRequest(makeRequest({ ip }), response);
+    assert.equal(passed, false);
   });
 });
