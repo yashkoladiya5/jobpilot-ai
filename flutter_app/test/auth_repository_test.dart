@@ -60,7 +60,7 @@ Map<String, dynamic> sessionEnvelope({String? token = 'tok-123'}) => {
       'message': 'ok',
       'data': {
         'user': userJson,
-        if (token != null) 'token': token,
+        'token': ?token,
       },
     };
 
