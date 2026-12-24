@@ -72,7 +72,7 @@ class ResumeRemoteDataSource {
       contentType: contentType,
     );
     if (file.length > AppConstants.maxResumeFileSizeBytes) {
-      throw ValidationException(
+      throw const ValidationException(
         // Derive the copy from the same constant that gates the upload so the
         // two can never report different limits.
         message:
