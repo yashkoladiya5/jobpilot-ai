@@ -6,8 +6,8 @@ import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/entities/resume_analysis.dart';
 import 'package:jobpilot_ai/domain/repositories/ai_repository.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/analyze_resume_usecase.dart';
-import 'package:jobpilot_ai/domain/usecases/ai/get_resume_analysis_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/ai/get_resume_analyses_usecase.dart';
+import 'package:jobpilot_ai/domain/usecases/ai/get_resume_analysis_usecase.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_resume/ai_resume_bloc.dart';
 import 'package:jobpilot_ai/presentation/pages/ai/resume_analyses_screen.dart';
 
@@ -35,7 +35,7 @@ ResumeAnalysis buildResumeAnalysis() => ResumeAnalysis(
       experienceSummary: '6 years of platform engineering',
       skillsSummary: 'Flutter, Dart, PostgreSQL',
       recruiterFeedback: 'Strong match for senior roles',
-      createdAt: DateTime.utc(2026, 12, 1),
+      createdAt: DateTime.utc(2026, 12),
     );
 
 void main() {
