@@ -11,11 +11,15 @@ class GetJobUseCase {
 
   /// Fetches a single job application by id, rejecting blank ids early.
   Future<Either<Failure, JobApplication>> call(String id) {
-    if (id.trim().isEmpty) {
+    // Trim once and forward the cleaned id, matching the resume use cases;
+    // passing the raw input would leak surrounding whitespace into the
+    // repository lookup and could miss a valid job.
+    final jobId = id.trim();
+    if (jobId.isEmpty) {
       return Future.value(
         const Left(Failure.validationFailure(message: 'Job id is required')),
       );
     }
-    return repository.getJobById(id);
+    return repository.getJobById(jobId);
   }
 }
