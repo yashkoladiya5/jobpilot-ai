@@ -1,4 +1,6 @@
+import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jobpilot_ai/core/errors/exceptions.dart';
 import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/data/models/api_response_model.dart';
 import 'package:jobpilot_ai/data/models/envelope.dart';
@@ -45,5 +47,112 @@ void main() {
     );
     final failure = envelopeFailure(withErrors, 'fallback');
     expect(failure.userMessage, 'first field error');
+  });
+
+  group('parseJsonMap / parseJsonObject', () {
+    test('parseJsonMap passes typed maps through and converts loose maps', () {
+      final typed = <String, dynamic>{'a': 1};
+      expect(identical(parseJsonMap(typed), typed), isTrue);
+      // A Map that is not Map<String, dynamic> is converted, not rejected.
+      expect(parseJsonMap(<String, int>{'a': 1}), {'a': 1});
+    });
+
+    test('parseJsonMap throws for non-map data', () {
+      expect(() => parseJsonMap('text'), throwsFormatException);
+      expect(() => parseJsonMap(null), throwsFormatException);
+      expect(() => parseJsonMap([1, 2]), throwsFormatException);
+    });
+
+    test('parseJsonObject applies the converter to the parsed map', () {
+      expect(parseJsonObject({'value': 5}, (json) => json['value'] as int), 5);
+    });
+
+    test('parseJsonObject propagates parse failures', () {
+      expect(
+        () => parseJsonObject('not-a-map', (json) => json),
+        throwsFormatException,
+      );
+    });
+  });
+
+  group('wrapEnvelopeMap', () {
+    test('returns the data map on a successful envelope', () {
+      final result = wrapEnvelopeMap(
+        {
+          'success': true,
+          'message': 'ok',
+          'data': {'key': 'value'},
+        },
+        fallbackMessage: 'fallback',
+      );
+      expect(
+        result.fold((f) => 'LEFT:${f.userMessage}', (data) => 'RIGHT:$data'),
+        'RIGHT:{key: value}',
+      );
+    });
+
+    test('surfaces a failed envelope as a left failure', () {
+      final result = wrapEnvelopeMap(
+        {'success': false, 'message': 'nope', 'data': null},
+        fallbackMessage: 'fallback',
+      );
+      expect(
+        result.fold((f) => 'LEFT:${f.userMessage}', (data) => 'RIGHT:$data'),
+        'LEFT:nope',
+      );
+    });
+
+    test('uses the fallback when the envelope carries no message', () {
+      final result = wrapEnvelopeMap(
+        {'success': false, 'data': null},
+        fallbackMessage: 'fallback',
+      );
+      expect(
+        result.fold((f) => 'LEFT:${f.userMessage}', (data) => 'RIGHT:$data'),
+        'LEFT:fallback',
+      );
+    });
+  });
+
+  group('guardRepositoryCall', () {
+    test('passes a successful action through unchanged', () async {
+      Future<Either<Failure, int>> Function() action =
+          () async => const Right(42);
+      final result = await guardRepositoryCall(action);
+      expect(result.fold((f) => 'LEFT', (v) => 'RIGHT:$v'), 'RIGHT:42');
+    });
+
+    test('maps a FormatException to a server failure', () async {
+      Future<Either<Failure, int>> Function() action = () async {
+        throw const FormatException('boom');
+      };
+      final result = await guardRepositoryCall(action);
+      expect(
+        result.fold((f) => f.userMessage, (_) => 'RIGHT'),
+        contains('Invalid server response'),
+      );
+    });
+
+    test('maps a ValidationException to a validation failure', () async {
+      Future<Either<Failure, int>> Function() action = () async {
+        throw const ValidationException(message: 'bad input');
+      };
+      final result = await guardRepositoryCall(action);
+      expect(
+        result.fold((f) => f.isValidationRelated, (_) => false),
+        isTrue,
+      );
+    });
+
+    test('maps an unexpected error to an unknown failure', () async {
+      Future<Either<Failure, int>> Function() action = () async {
+        throw Exception('oops');
+      };
+      final result = await guardRepositoryCall(action);
+      expect(
+        result.fold((f) => f.userMessage, (_) => 'RIGHT'),
+        contains('Unexpected error'),
+      );
+    });
   });
 }
