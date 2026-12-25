@@ -37,4 +37,36 @@ void main() {
     expect(asBoolField(json, 'nan'), isFalse);
     expect(asBoolField(json, 'inf', fallback: true), isTrue);
   });
+
+  test('asIntField accepts non-negative ints, numeric strings, and truncates', () {
+    final json = {
+      'int': 42,
+      'zero': 0,
+      'double': 7.9,
+      'str': ' 13 ',
+    };
+    expect(asIntField(json, 'int'), 42);
+    expect(asIntField(json, 'zero'), 0);
+    // A finite double truncates toward zero rather than rounding.
+    expect(asIntField(json, 'double'), 7);
+    expect(asIntField(json, 'str'), 13);
+  });
+
+  test('asIntField rejects negatives, non-numbers, and missing keys', () {
+    final json = {
+      'negStr': '-5',
+      'neg': -3,
+      'nan': double.nan,
+      'text': 'abc',
+      'missing': null,
+    };
+    // Negative values fall through to the fallback instead of passing through.
+    expect(asIntField(json, 'negStr', fallback: 1), 1);
+    expect(asIntField(json, 'neg', fallback: 1), 1);
+    expect(asIntField(json, 'nan', fallback: 9), 9);
+    expect(asIntField(json, 'text', fallback: 9), 9);
+    expect(asIntField(json, 'missing', fallback: 5), 5);
+    // An absent key uses the default fallback of 0.
+    expect(asIntField(json, 'absent'), 0);
+  });
 }
