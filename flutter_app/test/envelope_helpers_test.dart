@@ -157,4 +157,51 @@ void main() {
       );
     });
   });
+
+  group('parseJsonList and wrapEnvelopeVoid', () {
+    test('parseJsonList maps map items and drops non-map entries', () {
+      final result = parseJsonList(
+        [
+          {'id': 1},
+          'not-a-map',
+          {'id': 2},
+        ],
+        (json) => json['id'] as int,
+      );
+      expect(result, [1, 2]);
+    });
+
+    test('parseJsonList throws for non-list data', () {
+      expect(
+        () => parseJsonList('not-a-list', (json) => json),
+        throwsFormatException,
+      );
+      expect(
+        () => parseJsonList(null, (json) => json),
+        throwsFormatException,
+      );
+    });
+
+    test('wrapEnvelopeVoid returns right on a successful envelope', () {
+      final result = wrapEnvelopeVoid(
+        {'success': true, 'message': 'ok', 'data': null},
+        'fallback',
+      );
+      expect(
+        result.fold((f) => 'LEFT:${f.userMessage}', (_) => 'RIGHT'),
+        'RIGHT',
+      );
+    });
+
+    test('wrapEnvelopeVoid surfaces a failed envelope message', () {
+      final result = wrapEnvelopeVoid(
+        {'success': false, 'message': 'nope', 'data': null},
+        'fallback',
+      );
+      expect(
+        result.fold((f) => 'LEFT:${f.userMessage}', (_) => 'RIGHT'),
+        'LEFT:nope',
+      );
+    });
+  });
 }
