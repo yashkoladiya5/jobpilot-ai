@@ -116,16 +116,16 @@ void main() {
 
   group('guardRepositoryCall', () {
     test('passes a successful action through unchanged', () async {
-      Future<Either<Failure, int>> Function() action =
-          () async => const Right(42);
+      Future<Either<Failure, int>> action() async => const Right(42);
       final result = await guardRepositoryCall(action);
       expect(result.fold((f) => 'LEFT', (v) => 'RIGHT:$v'), 'RIGHT:42');
     });
 
     test('maps a FormatException to a server failure', () async {
-      Future<Either<Failure, int>> Function() action = () async {
+      Future<Either<Failure, int>> action() async {
         throw const FormatException('boom');
-      };
+      }
+
       final result = await guardRepositoryCall(action);
       expect(
         result.fold((f) => f.userMessage, (_) => 'RIGHT'),
@@ -134,9 +134,10 @@ void main() {
     });
 
     test('maps a ValidationException to a validation failure', () async {
-      Future<Either<Failure, int>> Function() action = () async {
+      Future<Either<Failure, int>> action() async {
         throw const ValidationException(message: 'bad input');
-      };
+      }
+
       final result = await guardRepositoryCall(action);
       expect(
         result.fold((f) => f.isValidationRelated, (_) => false),
@@ -145,9 +146,10 @@ void main() {
     });
 
     test('maps an unexpected error to an unknown failure', () async {
-      Future<Either<Failure, int>> Function() action = () async {
+      Future<Either<Failure, int>> action() async {
         throw Exception('oops');
-      };
+      }
+
       final result = await guardRepositoryCall(action);
       expect(
         result.fold((f) => f.userMessage, (_) => 'RIGHT'),
