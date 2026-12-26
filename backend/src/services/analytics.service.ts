@@ -1261,23 +1261,28 @@ export class AnalyticsService {
   }
 
   async getTimeToHirePredictor(userId: string) {
-    const applications = await prisma.jobApplication.findMany({
-      where: { userId },
-      select: { role: true, status: true, appliedDate: true, updatedAt: true }
-    });
+    // Three counts replace loading every row just to read pipeline sizes.
+    const [totalApplications, activeInterviewCount, currentActiveApplications] =
+      await Promise.all([
+        prisma.jobApplication.count({ where: { userId } }),
+        prisma.jobApplication.count({
+          where: { userId, status: ApplicationStatus.INTERVIEW },
+        }),
+        prisma.jobApplication.count({
+          where: { userId, status: { in: ACTIVE_APPLICATION_STATUSES } },
+        }),
+      ]);
 
-    const activeInterviews = applications.filter(a => a.status === ApplicationStatus.INTERVIEW);
-    
     // Determine baseline days based on current pipeline momentum
     let baselineDays = 45; // average time to hire in days
     
-    if (activeInterviews.length > 2) {
+    if (activeInterviewCount > 2) {
       baselineDays = 21; // Faster if you have multiple interviews
-    } else if (activeInterviews.length === 1) {
+    } else if (activeInterviewCount === 1) {
       baselineDays = 30;
-    } else if (applications.length > 20) {
+    } else if (totalApplications > 20) {
       baselineDays = 35; // Activity helps
-    } else if (applications.length < 5) {
+    } else if (totalApplications < 5) {
       baselineDays = 60; // Slow start
     }
 
@@ -1286,25 +1291,31 @@ export class AnalyticsService {
 
     return {
       userId,
-      currentActiveApplications: applications.filter(a => ACTIVE_APPLICATION_STATUSES.includes(a.status)).length,
-      currentActiveInterviews: activeInterviews.length,
+      currentActiveApplications,
+      currentActiveInterviews: activeInterviewCount,
       estimatedDaysToHire: baselineDays,
       estimatedHireDate: dateKey(estimatedDate),
-      confidence: activeInterviews.length > 0 ? "High" : "Medium",
+      confidence: activeInterviewCount > 0 ? "High" : "Medium",
       message: `Based on your current pipeline velocity, we estimate your time to hire at ${baselineDays} days.`
     };
   }
 
   async predictOfferProbability(userId: string) {
-    const applications = await prisma.jobApplication.findMany({
-      where: { userId },
-      select: {
-        status: true,
-        updatedAt: true
-      }
-    });
+    // Count the pipeline and check recent activity in the database instead
+    // of loading every row for three counters and one staleness check.
+    const [statusRows, totalApplications, recentUpdateCount] = await Promise.all([
+      prisma.jobApplication.groupBy({
+        by: ["status"],
+        where: { userId },
+        _count: { _all: true },
+      }),
+      prisma.jobApplication.count({ where: { userId } }),
+      prisma.jobApplication.count({
+        where: { userId, updatedAt: { gte: daysAgo(7) } },
+      }),
+    ]);
 
-    if (applications.length === 0) {
+    if (totalApplications === 0) {
       return {
         userId,
         offerProbabilityPercent: 0,
@@ -1313,9 +1324,13 @@ export class AnalyticsService {
       };
     }
 
-    const totalApplications = applications.length;
-    const interviews = applications.filter(a => a.status === ApplicationStatus.INTERVIEW).length;
-    const offers = applications.filter(a => a.status === ApplicationStatus.OFFER).length;
+    const counts: Record<string, number> = {};
+    for (const row of statusRows) {
+      counts[row.status] = row._count._all;
+    }
+
+    const interviews = counts[ApplicationStatus.INTERVIEW] ?? 0;
+    const offers = counts[ApplicationStatus.OFFER] ?? 0;
 
     let baseProbability = 5; // Base 5% chance
     if (interviews > 0) {
@@ -1326,10 +1341,7 @@ export class AnalyticsService {
     }
 
     // Decay probability if no recent updates
-    const recentActivity = applications.some(a => {
-      const daysSinceUpdate = (Date.now() - a.updatedAt.getTime()) / MS_PER_DAY;
-      return daysSinceUpdate < 7;
-    });
+    const recentActivity = recentUpdateCount > 0;
 
     if (!recentActivity) {
       baseProbability *= 0.8; // 20% penalty for stale pipeline
@@ -1349,12 +1361,16 @@ export class AnalyticsService {
     const oneYearAgo = new Date();
     oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
+    // Bounded, newest-first scan: the heatmap buckets a year of dates, and
+    // the cap keeps extreme applicants from loading the full year at once.
     const applications = await prisma.jobApplication.findMany({
       where: { 
         userId,
         createdAt: { gte: oneYearAgo }
       },
-      select: { createdAt: true }
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+      take: 1000
     });
 
     // Group by date string (YYYY-MM-DD)
@@ -1404,7 +1420,8 @@ export class AnalyticsService {
         role: true,
         createdAt: true,
         status: true
-      }
+      },
+      take: 500
     });
 
     const weeklyVelocity: Record<string, number> = {};
