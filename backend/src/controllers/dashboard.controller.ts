@@ -376,10 +376,15 @@ export const getDailyFocusSuggestion = asyncHandler(async (req: Request, res: Re
 
 export const trackWeeklyGoalProgress = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const target = parsePositiveIntOrThrow(
-    req.query.target ?? 10,
-    10,
-    "target must be a positive integer."
+  // Bound the weekly target even for callers bypassing the route schema; a
+  // four-figure weekly application goal is a typo, not a target.
+  const target = Math.min(
+    parsePositiveIntOrThrow(
+      req.query.target ?? 10,
+      10,
+      "target must be a positive integer."
+    ),
+    1000
   );
 
   const result = await dashboardService.trackWeeklyGoalProgress(userId, target);

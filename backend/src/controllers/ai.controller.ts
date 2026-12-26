@@ -456,7 +456,12 @@ export const estimateSeniority = asyncHandler(async (req: Request, res: Response
 
 export const getPrepTimeBudget = asyncHandler(async (req: Request, res: Response) => {
   await withIdParam(req, res, "sessionId", "Prep time budget allocated", async (userId, sessionId) => {
-    const totalMinutes = parsePositiveIntOrThrow(req.query.minutes, 60, "minutes must be a positive integer");
+    // Cap the budget window: minutes only allocate study time per question,
+    // and an unbounded value has no meaning for a prep session.
+    const totalMinutes = Math.min(
+      parsePositiveIntOrThrow(req.query.minutes, 60, "minutes must be a positive integer"),
+      480
+    );
     return interviewService.getPrepTimeBudget(userId, sessionId, totalMinutes);
   });
 });

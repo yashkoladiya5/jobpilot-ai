@@ -336,15 +336,18 @@ export class DashboardService {
     const oneWeekAgo = daysAgo(7);
     const twoWeeksAgo = daysAgo(14);
 
-    // Only the fields used downstream are selected, and last week's figure is
-    // a plain count, so the snapshot never loads full application rows twice.
-    const [thisWeekApps, lastWeekCount] = await Promise.all([
-      prisma.jobApplication.findMany({
+    // Aggregate in the database: groupBy yields one row per status instead of
+    // loading every application row for the week, and the top company is a
+    // single ordered lookup (the previous unordered first row was
+    // nondeterministic).
+    const [thisWeekByStatus, lastWeekCount, topThisWeek] = await Promise.all([
+      prisma.jobApplication.groupBy({
+        by: ["status"],
         where: {
           userId,
           createdAt: { gte: oneWeekAgo }
         },
-        select: { companyName: true, status: true }
+        _count: { _all: true }
       }),
       prisma.jobApplication.count({
         where: {
@@ -352,29 +355,30 @@ export class DashboardService {
           createdAt: { gte: twoWeeksAgo, lt: oneWeekAgo }
         }
       }),
+      prisma.jobApplication.findFirst({
+        where: {
+          userId,
+          createdAt: { gte: oneWeekAgo }
+        },
+        orderBy: { createdAt: "desc" },
+        select: { companyName: true }
+      }),
     ]);
 
-    const thisWeekCount = thisWeekApps.length;
+    const thisWeekCount = thisWeekByStatus.reduce((sum, row) => sum + row._count._all, 0);
+    const statusCount = (status: ApplicationStatus): number =>
+      thisWeekByStatus.find((row) => row.status === status)?._count._all ?? 0;
     const changePercentage = lastWeekCount > 0
       ? Math.round(((thisWeekCount - lastWeekCount) / lastWeekCount) * 100)
       : 100;
-
-    const { interviewsScheduled, offersReceived } = thisWeekApps.reduce(
-      (counts, app) => {
-        if (app.status === ApplicationStatus.INTERVIEW) counts.interviewsScheduled += 1;
-        else if (app.status === ApplicationStatus.OFFER) counts.offersReceived += 1;
-        return counts;
-      },
-      { interviewsScheduled: 0, offersReceived: 0 }
-    );
 
     return {
       timeframe: "Last 7 days",
       applicationsSubmitted: thisWeekCount,
       comparisonToLastWeek: `${changePercentage > 0 ? '+' : ''}${changePercentage}%`,
-      interviewsScheduled,
-      offersReceived,
-      topCompanyThisWeek: thisWeekApps.length > 0 ? thisWeekApps[0].companyName : "None yet"
+      interviewsScheduled: statusCount(ApplicationStatus.INTERVIEW),
+      offersReceived: statusCount(ApplicationStatus.OFFER),
+      topCompanyThisWeek: topThisWeek?.companyName ?? "None yet"
     };
   }
 
@@ -463,14 +467,17 @@ export class DashboardService {
   async getBurnoutPredictor(userId: string) {
     // Determine burnout risk by analyzing application velocity over the past 4 weeks
     const fourWeeksAgo = daysAgo(28);
-    
+
+    // Bounded scan: the risk thresholds (40/60 applications) are far below the
+    // cap, so a heavy user never loads an unbounded row set for a 4-week ratio.
     const applications = await prisma.jobApplication.findMany({
       where: {
         userId,
         createdAt: { gte: fourWeeksAgo },
       },
       select: { createdAt: true },
-      orderBy: { createdAt: "asc" }
+      orderBy: { createdAt: "asc" },
+      take: 500
     });
 
     if (applications.length < 5) {
@@ -573,13 +580,16 @@ export class DashboardService {
   async getConsistencyTracker(userId: string) {
     const thirtyDaysAgo = daysAgo(30);
 
+    // Bounded scan: streak and consistency math only needs the 30-day window,
+    // and the cap keeps multi-year histories from loading every row.
     const applications = await prisma.jobApplication.findMany({
       where: {
         userId,
         createdAt: { gte: thirtyDaysAgo }
       },
       select: { createdAt: true },
-      orderBy: { createdAt: "desc" }
+      orderBy: { createdAt: "desc" },
+      take: 500
     });
 
     const activeDays = new Set(applications.map(app => dateKey(app.createdAt)));
@@ -604,16 +614,24 @@ export class DashboardService {
   async generateWeeklyReport(userId: string) {
     const oneWeekAgo = daysAgo(7);
 
-    const [applicationsThisWeek, interviewsThisWeek, rejectionsThisWeek, activeJobsInPipeline] =
+    const [applicationsSent, topCompanies, interviewsThisWeek, rejectionsThisWeek, activeJobsInPipeline] =
       await Promise.all([
-        // Only company names are needed for the report body.
+        // Count the weekly total in the database and fetch only the three
+        // companies the report body needs, instead of loading every row.
+        prisma.jobApplication.count({
+          where: {
+            userId,
+            createdAt: { gte: oneWeekAgo }
+          }
+        }),
         prisma.jobApplication.findMany({
           where: {
             userId,
             createdAt: { gte: oneWeekAgo }
           },
           select: { companyName: true },
-          orderBy: { createdAt: "desc" }
+          orderBy: { createdAt: "desc" },
+          take: 3
         }),
         prisma.jobApplication.count({
           where: {
@@ -636,7 +654,7 @@ export class DashboardService {
 
     // Mocking an AI encouraging message
     let encouragement = "";
-    if (applicationsThisWeek.length > 5) {
+    if (applicationsSent > 5) {
       encouragement = "Incredible momentum! You're putting yourself out there and the numbers prove it.";
     } else if (interviewsThisWeek > 0) {
       encouragement = "You scored an interview this week! Time to start prepping.";
@@ -648,12 +666,12 @@ export class DashboardService {
       userId,
       reportPeriod: "Last 7 Days",
       metrics: {
-        applicationsSent: applicationsThisWeek.length,
+        applicationsSent,
         interviewsSecured: interviewsThisWeek,
         rejections: rejectionsThisWeek,
         activeJobsInPipeline
       },
-      topCompaniesApplied: applicationsThisWeek.map(app => app.companyName).slice(0, 3),
+      topCompaniesApplied: topCompanies.map(app => app.companyName),
       encouragementMessage: encouragement,
       generatedAt: new Date().toISOString()
     };
@@ -781,13 +799,15 @@ export class DashboardService {
   async getGoalStreaks(userId: string) {
     const thirtyDaysAgo = daysAgo(30);
 
+    // Bounded scan: streak math only needs the 30-day window.
     const applications = await prisma.jobApplication.findMany({
       where: {
         userId,
         createdAt: { gte: thirtyDaysAgo }
       },
       select: { createdAt: true },
-      orderBy: { createdAt: "desc" }
+      orderBy: { createdAt: "desc" },
+      take: 500
     });
 
     const activeDays = new Set(applications.map(app => dateKey(app.createdAt)));
@@ -872,13 +892,21 @@ export class DashboardService {
   }
 
   async getApplicationFlowFunnel(userId: string) {
-    const applications = await prisma.jobApplication.findMany({
+    // Aggregate per status in the database instead of pulling every row just
+    // to reduce three counters.
+    const statusRows = await prisma.jobApplication.groupBy({
+      by: ["status"],
       where: { userId },
-      select: { status: true }
+      _count: { _all: true }
     });
 
-    const totalApplications = applications.length;
-    
+    const counts: Record<string, number> = {};
+    for (const row of statusRows) {
+      counts[row.status] = row._count._all;
+    }
+
+    const totalApplications = statusRows.reduce((sum, row) => sum + row._count._all, 0);
+
     if (totalApplications === 0) {
       return {
         hasData: false,
@@ -887,16 +915,10 @@ export class DashboardService {
       };
     }
 
-    const { applied, interviews, offers } = applications.reduce(
-      (acc, a) => {
-        return {
-          applied: acc.applied + (a.status !== ApplicationStatus.SAVED ? 1 : 0),
-          interviews: acc.interviews + (a.status === ApplicationStatus.INTERVIEW || a.status === ApplicationStatus.OFFER ? 1 : 0),
-          offers: acc.offers + (a.status === ApplicationStatus.OFFER ? 1 : 0),
-        };
-      },
-      { applied: 0, interviews: 0, offers: 0 }
-    );
+    const applied = totalApplications - (counts[ApplicationStatus.SAVED] ?? 0);
+    const interviews =
+      (counts[ApplicationStatus.INTERVIEW] ?? 0) + (counts[ApplicationStatus.OFFER] ?? 0);
+    const offers = counts[ApplicationStatus.OFFER] ?? 0;
 
     const funnel = [
       { stage: "Applied", count: applied, conversionRate: "100%" },
@@ -994,22 +1016,25 @@ export class DashboardService {
   async getWeeklyPerformance(userId: string) {
     const oneWeekAgo = daysAgo(7);
 
-    const applications = await prisma.jobApplication.findMany({
+    // One groupBy row per status replaces loading every application row for
+    // the week just to tally three numbers.
+    const statusRows = await prisma.jobApplication.groupBy({
+      by: ["status"],
       where: {
         userId,
         createdAt: { gte: oneWeekAgo }
-      }
+      },
+      _count: { _all: true }
     });
 
-    const applicationsSubmitted = applications.length;
-    const { interviewsSecured, offersReceived } = applications.reduce(
-      (counts, app) => {
-        if (app.status === ApplicationStatus.INTERVIEW) counts.interviewsSecured += 1;
-        else if (app.status === ApplicationStatus.OFFER) counts.offersReceived += 1;
-        return counts;
-      },
-      { interviewsSecured: 0, offersReceived: 0 }
-    );
+    const counts: Record<string, number> = {};
+    for (const row of statusRows) {
+      counts[row.status] = row._count._all;
+    }
+
+    const applicationsSubmitted = statusRows.reduce((sum, row) => sum + row._count._all, 0);
+    const interviewsSecured = counts[ApplicationStatus.INTERVIEW] ?? 0;
+    const offersReceived = counts[ApplicationStatus.OFFER] ?? 0;
 
     const performanceScore = clampNumber((applicationsSubmitted * 2) + (interviewsSecured * 10) + (offersReceived * 20), 0, 100);
 
@@ -1121,15 +1146,18 @@ export class DashboardService {
   }
 
   async getDashboardMentalHealthCheck(userId: string) {
-    const jobs = await prisma.jobApplication.findMany({
-      where: { userId },
-      select: { status: true, createdAt: true }
-    });
-
-    const recentRejections = jobs.filter(j => 
-      j.status === ApplicationStatus.REJECTED && 
-      (Date.now() - j.createdAt.getTime()) / MS_PER_DAY < 7
-    ).length;
+    // Two counts replace loading every application row (status + createdAt)
+    // just to tally recent rejections and total volume.
+    const [totalApplications, recentRejections] = await Promise.all([
+      prisma.jobApplication.count({ where: { userId } }),
+      prisma.jobApplication.count({
+        where: {
+          userId,
+          status: ApplicationStatus.REJECTED,
+          createdAt: { gte: daysAgo(7) }
+        }
+      })
+    ]);
 
     let healthStatus = "Good";
     let message = "You're doing great! Keep up the positive momentum.";
@@ -1137,7 +1165,7 @@ export class DashboardService {
     if (recentRejections >= 3) {
       healthStatus = "Stressed";
       message = "You've faced a few rejections recently. It's perfectly normal, but remember to take a break if you need it. Mental health comes first!";
-    } else if (jobs.length > 50) {
+    } else if (totalApplications > 50) {
       healthStatus = "At Risk of Burnout";
       message = "You're applying at a very high volume. Make sure to prioritize quality over quantity and take some time to recharge.";
     }
@@ -1145,19 +1173,28 @@ export class DashboardService {
     return {
       healthStatus,
       recentRejections,
-      totalApplications: jobs.length,
+      totalApplications,
       recommendation: message,
       generatedAt: new Date().toISOString()
     };
   }
 
   async getInterviewConfidenceScore(userId: string) {
-    const jobs = await prisma.jobApplication.findMany({
+    // groupBy replaces loading every row just to tally interviews vs volume.
+    const statusRows = await prisma.jobApplication.groupBy({
+      by: ["status"],
       where: { userId },
-      select: { status: true }
+      _count: { _all: true }
     });
 
-    if (jobs.length === 0) {
+    const counts: Record<string, number> = {};
+    for (const row of statusRows) {
+      counts[row.status] = row._count._all;
+    }
+
+    const totalApplications = statusRows.reduce((sum, row) => sum + row._count._all, 0);
+
+    if (totalApplications === 0) {
       return {
         userId,
         confidenceScore: 0,
@@ -1167,7 +1204,8 @@ export class DashboardService {
       };
     }
 
-    const interviews = jobs.filter(j => j.status === "INTERVIEW" || j.status === "OFFER").length;
+    const interviews =
+      (counts[ApplicationStatus.INTERVIEW] ?? 0) + (counts[ApplicationStatus.OFFER] ?? 0);
     let baseScore = 40; // Base baseline
     
     const factors = [];
@@ -1178,7 +1216,7 @@ export class DashboardService {
       factors.push({ factor: "Recent Interviews", impact: "Needs Improvement" });
     }
 
-    if (jobs.length > 10) {
+    if (totalApplications > 10) {
       baseScore += 10;
       factors.push({ factor: "Application Volume", impact: "+ Positive" });
     }
@@ -1528,33 +1566,40 @@ export class DashboardService {
   }
 
   async getDailyFocusSuggestion(userId: string) {
-    const applications = await prisma.jobApplication.findMany({
-      where: { userId },
-      select: { id: true, status: true, updatedAt: true },
-    });
-
     const staleThreshold = daysAgo(7);
-    const interviews = applications.filter((a) => a.status === ApplicationStatus.INTERVIEW);
-    const offers = applications.filter((a) => a.status === ApplicationStatus.OFFER);
-    const staleApplied = applications.filter(
-      (a) =>
-        a.status !== ApplicationStatus.REJECTED &&
-        a.status !== ApplicationStatus.WITHDRAWN &&
-        a.status !== ApplicationStatus.SAVED &&
-        a.updatedAt < staleThreshold
-    );
+
+    // Four counts replace loading every application row; the suggestion only
+    // needs pipeline tallies, all computable in the database.
+    const [totalApplications, interviews, offers, staleCount] = await Promise.all([
+      prisma.jobApplication.count({ where: { userId } }),
+      prisma.jobApplication.count({
+        where: { userId, status: ApplicationStatus.INTERVIEW }
+      }),
+      prisma.jobApplication.count({
+        where: { userId, status: ApplicationStatus.OFFER }
+      }),
+      prisma.jobApplication.count({
+        where: {
+          userId,
+          status: {
+            notIn: [ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN, ApplicationStatus.SAVED]
+          },
+          updatedAt: { lt: staleThreshold }
+        }
+      })
+    ]);
 
     let focus: string;
     let action: string;
-    if (offers.length > 0) {
+    if (offers > 0) {
       focus = "evaluate-offer";
-      action = `Review the ${offers.length} open offer(s) and respond — timing matters for negotiation leverage.`;
-    } else if (interviews.length > 0) {
+      action = `Review the ${offers} open offer(s) and respond — timing matters for negotiation leverage.`;
+    } else if (interviews > 0) {
       focus = "prep-interview";
-      action = `Prepare for your ${interviews.length} active interview pipeline(s): rehearse STAR stories for the top 3 questions.`;
-    } else if (staleApplied.length > 0) {
+      action = `Prepare for your ${interviews} active interview pipeline(s): rehearse STAR stories for the top 3 questions.`;
+    } else if (staleCount > 0) {
       focus = "follow-up";
-      action = `Send a polite follow-up on ${staleApplied.length} application(s) untouched for 7+ days.`;
+      action = `Send a polite follow-up on ${staleCount} application(s) untouched for 7+ days.`;
     } else {
       focus = "apply";
       action = "Pipeline looks fresh — apply to 2 new roles today to keep momentum.";
@@ -1565,10 +1610,10 @@ export class DashboardService {
       focus,
       action,
       counts: {
-        total: applications.length,
-        interviews: interviews.length,
-        offers: offers.length,
-        stale: staleApplied.length
+        total: totalApplications,
+        interviews,
+        offers,
+        stale: staleCount
       },
       suggestedAt: new Date().toISOString()
     };
@@ -1619,9 +1664,13 @@ export class DashboardService {
   async getStreakGuardian(userId: string) {
     await requireUser(userId);
 
+    // Bounded scan: streaks and "last activity" depend only on recent rows,
+    // so a user with years of history never loads every application.
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
       select: { appliedDate: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+      take: 500
     });
 
     const activeDays = new Set<string>();
@@ -1673,9 +1722,13 @@ export class DashboardService {
   async getApplicationCadenceProfile(userId: string) {
     await requireUser(userId);
 
+    // Bounded scan: the day-of-week distribution is a profile metric; the cap
+    // keeps multi-year histories from loading every row.
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
       select: { appliedDate: true },
+      orderBy: { createdAt: "desc" },
+      take: 500
     });
 
     const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -1715,36 +1768,41 @@ export class DashboardService {
   async getExecutiveBriefing(userId: string) {
     await requireUser(userId);
 
-    const [applications, resumes, interviews] = await Promise.all([
-      prisma.jobApplication.findMany({
-        where: { userId },
-        select: { status: true, companyName: true, role: true, appliedDate: true, updatedAt: true },
-        orderBy: { updatedAt: "desc" },
-      }),
-      prisma.resume.findMany({
-        where: { userId },
-        select: { id: true, fileName: true, isPrimary: true },
-      }),
-      prisma.interviewSession.findMany({
-        where: { userId },
-        select: { id: true, status: true },
-      }),
-    ]);
+    // Counts and single-row lookups replace three full scans: the briefing
+    // only needs totals, the most recently updated active job, the primary
+    // resume, and a completed-interview tally.
+    const [totalApplications, activePipelineCount, topPriorityJob, resumes, interviewsCompleted] =
+      await Promise.all([
+        prisma.jobApplication.count({ where: { userId } }),
+        prisma.jobApplication.count({
+          where: { userId, status: { in: [ApplicationStatus.APPLIED, ApplicationStatus.INTERVIEW] } }
+        }),
+        prisma.jobApplication.findFirst({
+          where: { userId, status: { in: [ApplicationStatus.APPLIED, ApplicationStatus.INTERVIEW] } },
+          orderBy: { updatedAt: "desc" },
+          select: { companyName: true, role: true }
+        }),
+        prisma.resume.findMany({
+          where: { userId },
+          select: { fileName: true, isPrimary: true },
+          orderBy: { isPrimary: "desc" },
+          take: 20
+        }),
+        prisma.interviewSession.count({ where: { userId, status: "COMPLETED" } })
+      ]);
 
-    const activeApplications = applications.filter((a) => a.status === "APPLIED" || a.status === "INTERVIEW");
     const primaryResume = resumes.find((r) => r.isPrimary) ?? resumes[0];
-    const completedInterviews = interviews.filter((i) => i.status === "COMPLETED");
 
     return {
       userId,
-      totalApplications: applications.length,
-      activePipelineCount: activeApplications.length,
+      totalApplications,
+      activePipelineCount,
       primaryResumeName: primaryResume?.fileName ?? null,
-      interviewsCompleted: completedInterviews.length,
-      topPriorityJob: activeApplications[0]
-        ? { companyName: activeApplications[0].companyName, role: activeApplications[0].role }
+      interviewsCompleted,
+      topPriorityJob: topPriorityJob
+        ? { companyName: topPriorityJob.companyName, role: topPriorityJob.role }
         : null,
-      readinessStatus: resumes.length > 0 && applications.length > 0
+      readinessStatus: resumes.length > 0 && totalApplications > 0
         ? "Active Search"
         : resumes.length > 0
           ? "Resume Ready"
@@ -1756,16 +1814,15 @@ export class DashboardService {
   async getSearchVelocityBenchmark(userId: string) {
     const thirtyDaysAgo = daysAgo(30);
 
-    const recentApps = await prisma.jobApplication.findMany({
+    // A plain count replaces loading every row for the window just to tally it.
+    const applicationsPast30Days = await prisma.jobApplication.count({
       where: {
         userId,
         appliedDate: { gte: thirtyDaysAgo },
-      },
-      select: { id: true, appliedDate: true, status: true },
+      }
     });
 
-    const totalLast30Days = recentApps.length;
-    const weeklyAverage = Math.round((totalLast30Days / 4.2) * 10) / 10;
+    const weeklyAverage = Math.round((applicationsPast30Days / 4.2) * 10) / 10;
     
     // Benchmark targets
     const targetWeekly = 5;
@@ -1777,7 +1834,7 @@ export class DashboardService {
 
     return {
       userId,
-      applicationsPast30Days: totalLast30Days,
+      applicationsPast30Days,
       weeklyAverageCadence: weeklyAverage,
       targetWeeklyCadence: targetWeekly,
       paceStatus,

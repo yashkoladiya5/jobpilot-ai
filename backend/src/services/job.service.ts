@@ -1695,10 +1695,18 @@ ${userName}`;
   }
 
   async getDemandedSkillsReport(userId: string, limit: number = 15) {
-    const analyses = await prisma.jobAnalysis.findMany({
-      where: { userId, status: $Enums.AnalysisStatus.COMPLETED },
-      select: { id: true, requiredSkills: true, preferredSkills: true },
-    });
+    // Count the total in the database and bound the scan: tallying every
+    // completed analysis in memory is unbounded for heavy users, while the
+    // report only needs the most recent analyses.
+    const [analysesConsidered, analyses] = await Promise.all([
+      prisma.jobAnalysis.count({ where: { userId, status: $Enums.AnalysisStatus.COMPLETED } }),
+      prisma.jobAnalysis.findMany({
+        where: { userId, status: $Enums.AnalysisStatus.COMPLETED },
+        select: { id: true, requiredSkills: true, preferredSkills: true },
+        orderBy: { analyzedAt: "desc" },
+        take: 500
+      })
+    ]);
 
     const tally = new Map<string, { required: number; preferred: number }>();
     for (const analysis of analyses) {
@@ -1728,11 +1736,11 @@ ${userName}`;
 
     return {
       userId,
-      analysesConsidered: analyses.length,
+      analysesConsidered,
       topSkills: skills,
       message: skills.length === 0
         ? "Complete a job analysis first — there is no skill demand data yet."
-        : `${skills[0].skill} tops your demand list across ${analyses.length} analyzed job(s).`,
+        : `${skills[0].skill} tops your demand list across ${analysesConsidered} analyzed job(s).`,
       generatedAt: new Date().toISOString()
     };
   }
@@ -1745,14 +1753,26 @@ ${userName}`;
     }
 
     const cutoff = daysAgo(quietDays);
-    const stale = await prisma.jobApplication.findMany({
-      where: {
-        userId,
-        status: $Enums.ApplicationStatus.APPLIED,
-        updatedAt: { lt: cutoff },
-      },
-      orderBy: { updatedAt: "asc" },
-    });
+    // Bound the digest scan and count the total separately: a user with many
+    // stale applications should not receive (or load) an unbounded draft list.
+    const [applicationsNeedingFollowUp, stale] = await Promise.all([
+      prisma.jobApplication.count({
+        where: {
+          userId,
+          status: $Enums.ApplicationStatus.APPLIED,
+          updatedAt: { lt: cutoff },
+        }
+      }),
+      prisma.jobApplication.findMany({
+        where: {
+          userId,
+          status: $Enums.ApplicationStatus.APPLIED,
+          updatedAt: { lt: cutoff },
+        },
+        orderBy: { updatedAt: "asc" },
+        take: 50
+      })
+    ]);
 
     const digest = stale.map((application) => {
       const waitingDays = elapsedDays(application.updatedAt);
@@ -1770,11 +1790,11 @@ ${userName}`;
     return {
       userId,
       quietDaysThreshold: quietDays,
-      applicationsNeedingFollowUp: digest.length,
+      applicationsNeedingFollowUp,
       digest,
       message: digest.length === 0
         ? `Nothing stale — every active application touched in the last ${quietDays} days.`
-        : `${digest.length} application(s) have gone quiet for ${quietDays}+ days. Top: ${digest[0].companyName} (${digest[0].daysSinceUpdate}d).`,
+        : `${applicationsNeedingFollowUp} application(s) have gone quiet for ${quietDays}+ days. Top: ${digest[0].companyName} (${digest[0].daysSinceUpdate}d).`,
       generatedAt: new Date().toISOString()
     };
   }
@@ -1785,6 +1805,9 @@ ${userName}`;
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
       orderBy: { appliedDate: "asc" },
+      // Pairwise grouping only needs identity fields; loading the full rows
+      // (including the notes Text column) for every application is wasteful.
+      select: { id: true, companyName: true, role: true, status: true, appliedDate: true },
     });
 
     const normalize = (value: string) =>

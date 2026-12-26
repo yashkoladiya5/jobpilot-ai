@@ -497,7 +497,11 @@ export const estimateListingExpiry = asyncHandler(async (req: Request, res: Resp
 
 export const getDemandedSkillsReport = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const limit = parsePositiveIntOrThrow(req.query.limit, 15, "limit must be a positive integer");
+  // Cap the page size even for callers bypassing the route schema.
+  const limit = Math.min(
+    parsePositiveIntOrThrow(req.query.limit, 15, "limit must be a positive integer"),
+    50
+  );
 
   const result = await jobService.getDemandedSkillsReport(userId, limit);
 
@@ -506,7 +510,11 @@ export const getDemandedSkillsReport = asyncHandler(async (req: Request, res: Re
 
 export const getFollowUpDigest = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const quietDays = parsePositiveIntOrThrow(req.query.quietDays, 7, "quietDays must be a positive integer");
+  // Bound the quiet window; a year is far beyond any realistic follow-up cycle.
+  const quietDays = Math.min(
+    parsePositiveIntOrThrow(req.query.quietDays, 7, "quietDays must be a positive integer"),
+    365
+  );
 
   const result = await jobService.getFollowUpDigest(userId, quietDays);
 
