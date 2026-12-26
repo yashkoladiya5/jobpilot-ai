@@ -15,10 +15,19 @@ import { startOfWeek } from "date-fns";
  */
 export class AnalyticsService {
   async getPipelineAnalytics(userId: string) {
-    // Retrieve all job applications for the user, ordered by newest first
+    // Narrow select: the aggregations below only read status, companyName,
+    // appliedDate, updatedAt and role, so the heavy columns (notes, jobUrl,
+    // salaryRange) never cross the wire for the whole pipeline.
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
+      select: {
+        status: true,
+        companyName: true,
+        appliedDate: true,
+        updatedAt: true,
+        role: true,
+      },
     });
 
     const totalApplications = applications.length;
@@ -94,12 +103,16 @@ export class AnalyticsService {
   async getTimelineData(userId: string) {
     const twelveWeeksAgo = daysAgo(84);
 
+    // Only the two columns the week buckets need, biased to the newest rows
+    // so a 12-week chart never loads an unbounded history.
     const applications = await prisma.jobApplication.findMany({
       where: {
         userId,
         createdAt: { gte: twelveWeeksAgo },
       },
-      orderBy: { createdAt: "asc" },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true, status: true },
+      take: 1000,
     });
 
     const weekMap: Record<string, { count: number; statuses: Record<string, number> }> = {};
@@ -148,15 +161,31 @@ export class AnalyticsService {
   }
 
   async getRejectionAnalytics(userId: string) {
-    const rejectedApplications = await prisma.jobApplication.findMany({
-      where: { userId, status: ApplicationStatus.REJECTED },
-      orderBy: { updatedAt: "desc" },
-      select: { role: true, companyName: true, updatedAt: true },
-    });
+    // Aggregate in the database: a count for the total, a role groupBy for
+    // the ranking, and a five-row scan for the recent list — instead of
+    // loading every rejected application.
+    const [totalRejections, roleRows, recentRows] = await Promise.all([
+      prisma.jobApplication.count({
+        where: { userId, status: ApplicationStatus.REJECTED },
+      }),
+      prisma.jobApplication.groupBy({
+        by: ["role"],
+        where: { userId, status: ApplicationStatus.REJECTED },
+        _count: { _all: true },
+      }),
+      prisma.jobApplication.findMany({
+        where: { userId, status: ApplicationStatus.REJECTED },
+        orderBy: { updatedAt: "desc" },
+        select: { role: true, companyName: true, updatedAt: true },
+        take: 5,
+      }),
+    ]);
 
-    const totalRejections = rejectedApplications.length;
-
-    const roleCounts = countBy(rejectedApplications, (app) => app.role.toLowerCase());
+    const roleCounts: Record<string, number> = {};
+    for (const row of roleRows) {
+      const key = row.role.toLowerCase();
+      roleCounts[key] = (roleCounts[key] ?? 0) + row._count._all;
+    }
 
     const topRejectedRoles = Object.entries(roleCounts)
       .map(([role, count]) => ({ role, count }))
@@ -166,7 +195,7 @@ export class AnalyticsService {
     return {
       totalRejections,
       topRejectedRoles,
-      recentRejections: rejectedApplications.slice(0, 5).map(app => ({
+      recentRejections: recentRows.map(app => ({
         company: app.companyName,
         role: app.role,
         date: app.updatedAt,
@@ -245,12 +274,19 @@ export class AnalyticsService {
   }
 
   async getResumeAnalytics(userId: string) {
+    // Only the latest analysis per resume is consumed, so the nested query
+    // takes one row instead of loading every analysis ever run.
     const resumes = await prisma.resume.findMany({
       where: { userId },
       orderBy: { updatedAt: "desc" },
-      include: {
+      select: {
+        id: true,
+        fileName: true,
+        updatedAt: true,
         resumeAnalyses: {
           orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { atsScore: true },
         },
       },
     });
@@ -284,10 +320,15 @@ export class AnalyticsService {
   }
 
   async getInterviewTrends(userId: string) {
+    // Narrow select: only the score and the session completion date feed the
+    // monthly averages; the rest of each result row stays in the database.
     const interviewResults = await prisma.interviewResult.findMany({
       where: { session: { userId } },
       orderBy: { createdAt: "asc" },
-      include: { session: { select: { completedAt: true } } }
+      select: {
+        overallScore: true,
+        session: { select: { completedAt: true } },
+      },
     });
 
     if (interviewResults.length === 0) {
