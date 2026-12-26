@@ -5,7 +5,8 @@ void main() {
   MatchResult build({
     List<String> matched = const [],
     List<String> missing = const [],
-    double score = 0.82,
+    // The API reports matchScore on a 0-100 scale.
+    double score = 82,
   }) =>
       MatchResult(
         matchScore: score,
@@ -24,13 +25,15 @@ void main() {
 
   test('isStrongMatch uses the clamped display score', () {
     expect(build().isStrongMatch, isTrue);
+    expect(build(score: 150).isStrongMatch, isTrue);
+    expect(build(score: 79).isStrongMatch, isFalse);
   });
 
   test('verdictLabel clamps out-of-range and non-finite scores', () {
     expect(build(score: double.nan).verdictLabel, 'Weak match');
-    expect(build(score: 2.0).verdictLabel, 'Excellent match');
-    expect(build(score: 0.8).verdictLabel, 'Excellent match');
-    expect(build(score: 0.6).verdictLabel, 'Strong match');
+    expect(build(score: 150).verdictLabel, 'Excellent match');
+    expect(build(score: 80).verdictLabel, 'Excellent match');
+    expect(build(score: 60).verdictLabel, 'Strong match');
   });
 
   test('topMissingSkills and topImprovements respect the limit', () {

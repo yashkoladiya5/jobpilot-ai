@@ -27,12 +27,12 @@ class MatchResult {
   static List<String> _stringList(Object? raw) =>
       raw is List ? raw.whereType<String>().toList(growable: false) : const <String>[];
 
-  /// Whole-number score suitable for direct display (0-100). Clamped so an
-  /// out-of-range AI payload cannot overflow progress bars or badges.
+  /// Whole-number score suitable for direct display (0-100). The API already
+  /// reports a 0-100 score, so it is only clamped — multiplying by 100 here
+  /// pinned every real match at 100.
   int get displayScore {
-    final scaled = (matchScore * 100);
-    if (!scaled.isFinite) return 0;
-    return scaled.clamp(0, 100).round();
+    if (!matchScore.isFinite) return 0;
+    return matchScore.clamp(0, 100).round();
   }
 
   /// Ratio of the role's requirements the resume already covers (0.0–1.0),
@@ -60,12 +60,14 @@ class MatchResult {
     return matchedSkills.take(limit).toList(growable: false);
   }
 
-  /// Verdict label bucketing the clamped score for quick scanning.
+  /// Verdict label bucketing the clamped score for quick scanning. The score
+  /// arrives on a 0-100 scale, so the buckets use the same scale (clamping to
+  /// 0-1 previously labelled every real match "Excellent match").
   String get verdictLabel {
-    final score = matchScore.isFinite ? matchScore.clamp(0.0, 1.0) : 0.0;
-    if (score >= 0.8) return 'Excellent match';
-    if (score >= 0.6) return 'Strong match';
-    if (score >= 0.4) return 'Moderate match';
+    final score = matchScore.isFinite ? matchScore.clamp(0.0, 100.0) : 0.0;
+    if (score >= 80) return 'Excellent match';
+    if (score >= 60) return 'Strong match';
+    if (score >= 40) return 'Moderate match';
     return 'Weak match';
   }
 

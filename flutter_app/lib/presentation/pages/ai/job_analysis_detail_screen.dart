@@ -78,9 +78,11 @@ class _JobAnalysisDetailScreenState extends State<JobAnalysisDetailScreen> {
       appBar: AppBar(
         title: const Text('Analysis Details'),
         actions: [
-          Builder(
-            builder: (context) {
-              final state = context.read<AiJobBloc>().state;
+          // BlocBuilder, not Builder+read: the action must appear as soon as
+          // the analysis loads, and a plain read only sees the state at the
+          // first build (when the screen is still shimmering).
+          BlocBuilder<AiJobBloc, AiJobState>(
+            builder: (context, state) {
               if (state is! AiJobLoaded) return const SizedBox.shrink();
               return IconButton(
                 icon: const Icon(Icons.copy_all_outlined),
