@@ -1468,37 +1468,44 @@ export class AnalyticsService {
   async getWeeklyProductivityScore(userId: string) {
     const sevenDaysAgo = daysAgo(7);
 
-    const applications = await prisma.jobApplication.findMany({
-      where: {
-        userId,
-        createdAt: { gte: sevenDaysAgo }
-      },
-      select: {
-        status: true
-      }
-    });
+    // Aggregate the week's statuses in the database; the score is a linear
+    // function of the three tallies, so no rows need to be loaded.
+    const [statusRows, applicationsSubmitted] = await Promise.all([
+      prisma.jobApplication.groupBy({
+        by: ["status"],
+        where: {
+          userId,
+          createdAt: { gte: sevenDaysAgo }
+        },
+        _count: { _all: true }
+      }),
+      prisma.jobApplication.count({
+        where: {
+          userId,
+          createdAt: { gte: sevenDaysAgo }
+        }
+      }),
+    ]);
 
-    let score = 0;
+    const counts: Record<string, number> = {};
+    for (const row of statusRows) {
+      counts[row.status] = row._count._all;
+    }
+
+    const interviewsScheduled = counts[ApplicationStatus.INTERVIEW] ?? 0;
+    const offersReceived = counts[ApplicationStatus.OFFER] ?? 0;
+
+    // Base points for applying, plus progress bonuses.
+    let score =
+      applicationsSubmitted * 10 +
+      interviewsScheduled * 25 +
+      offersReceived * 50;
+
     const breakdown = {
-      applicationsSubmitted: 0,
-      interviewsScheduled: 0,
-      offersReceived: 0
+      applicationsSubmitted,
+      interviewsScheduled,
+      offersReceived
     };
-
-    applications.forEach(app => {
-      // Base points for applying
-      score += 10;
-      breakdown.applicationsSubmitted++;
-
-      // Bonus points for progress
-      if (app.status === "INTERVIEW") {
-        score += 25;
-        breakdown.interviewsScheduled++;
-      } else if (app.status === "OFFER") {
-        score += 50;
-        breakdown.offersReceived++;
-      }
-    });
 
     // Cap the score at 100
     const finalScore = Math.min(score, 100);
@@ -1919,12 +1926,16 @@ export class AnalyticsService {
       throw ApiError.badRequest("months must be between 1 and 12.");
     }
 
+    const now = new Date();
+    // The trend only counts the months it renders, so bound the scan to the
+    // window start; older rows were skipped by the month filter anyway.
+    const windowStart = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
+
     const applications = await prisma.jobApplication.findMany({
-      where: { userId },
+      where: { userId, appliedDate: { gte: windowStart } },
       select: { appliedDate: true, status: true },
     });
 
-    const now = new Date();
     const windowKeys: string[] = [];
     for (let i = months - 1; i >= 0; i -= 1) {
       windowKeys.push(monthKey(new Date(now.getFullYear(), now.getMonth() - i, 1)));
@@ -1980,14 +1991,18 @@ export class AnalyticsService {
   async getPipelineMixShift(userId: string) {
     await requireUser(userId);
 
+    const now = new Date();
+    const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+    // Only the two compared months can contribute to the mix, so bound the
+    // scan to the previous month's start; the month filter in mixFor would
+    // skip anything older anyway.
     const applications = await prisma.jobApplication.findMany({
-      where: { userId },
-      select: { status: true, appliedDate: true, updatedAt: true },
+      where: { userId, appliedDate: { gte: prevMonthDate } },
+      select: { status: true, appliedDate: true },
     });
 
-    const now = new Date();
     const currentMonthKey = monthKey(now);
-    const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const prevMonthKey = monthKey(prevMonthDate);
 
     const mixFor = (monthKeyStr: string) => {
@@ -2036,8 +2051,6 @@ export class AnalyticsService {
       where: { userId },
       select: {
         status: true,
-        appliedDate: true,
-        updatedAt: true,
         salaryRange: true,
         jobUrl: true,
         notes: true,
@@ -2176,23 +2189,31 @@ export class AnalyticsService {
         ? Math.min(90, Math.floor(staleAfterDays))
         : 7;
     const cutoff = addUtcDays(new Date(), -threshold);
+    const where = {
+      userId,
+      status: { in: ACTIVE_APPLICATION_STATUSES },
+      updatedAt: { lt: cutoff },
+    };
 
-    const applications = await prisma.jobApplication.findMany({
-      where: {
-        userId,
-        status: { in: ACTIVE_APPLICATION_STATUSES },
-        updatedAt: { lt: cutoff },
-      },
-      select: {
-        id: true,
-        companyName: true,
-        role: true,
-        status: true,
-        appliedDate: true,
-        updatedAt: true,
-      },
-      orderBy: { updatedAt: "asc" },
-    });
+    // Count the total separately and bound the actionable list: the oldest
+    // idle applications are the most urgent, and a huge backlog should not
+    // serialize every row.
+    const [totalDue, applications] = await Promise.all([
+      prisma.jobApplication.count({ where }),
+      prisma.jobApplication.findMany({
+        where,
+        select: {
+          id: true,
+          companyName: true,
+          role: true,
+          status: true,
+          appliedDate: true,
+          updatedAt: true,
+        },
+        orderBy: { updatedAt: "asc" },
+        take: 100,
+      }),
+    ]);
 
     const now = new Date();
     const followUps = applications.map((app) => ({
@@ -2207,12 +2228,12 @@ export class AnalyticsService {
     return {
       userId,
       staleAfterDays: threshold,
-      totalDue: followUps.length,
+      totalDue,
       followUps,
       message:
-        followUps.length === 0
+        totalDue === 0
           ? `No active application has been idle for ${pluralize(threshold, "day")}.`
-          : `${pluralize(followUps.length, "application")} ${followUps.length === 1 ? "is" : "are"} waiting for a follow-up.`,
+          : `${pluralize(totalDue, "application")} ${totalDue === 1 ? "is" : "are"} waiting for a follow-up.`,
       generatedAt: now.toISOString(),
     };
   }
