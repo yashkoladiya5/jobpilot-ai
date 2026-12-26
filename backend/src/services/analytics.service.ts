@@ -1132,7 +1132,9 @@ export class AnalyticsService {
   async getApplicationChannelEffectiveness(userId: string) {
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
-      select: { id: true, status: true, notes: true }
+      // Only the notes text and status feed the channel buckets; the id was
+      // selected but never read.
+      select: { status: true, notes: true }
     });
 
     if (applications.length === 0) {
