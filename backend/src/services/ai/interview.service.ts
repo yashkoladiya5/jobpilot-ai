@@ -713,9 +713,12 @@ export class InterviewService {
   async getDifficultyCurve(userId: string, sessionId: string) {
     await this.requireSession(userId, sessionId);
 
+    // Only the question text and order feed the curve; the answer and
+    // feedback text columns stay in the database.
     const questions = await prisma.interviewQuestion.findMany({
       where: { sessionId },
       orderBy: { orderIndex: "asc" },
+      select: { orderIndex: true, question: true },
     });
 
     if (questions.length === 0) {
@@ -811,26 +814,40 @@ export class InterviewService {
   }
 
   async getInterviewPerformanceSummary(userId: string) {
-    const sessions = await prisma.interviewSession.findMany({
-      where: { userId },
-      include: {
-        results: true,
-        questions: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    // Aggregate in the database: the previous query loaded every session
+    // with all its results and questions (including the answer text) just to
+    // count them and average scores. Submitted answers are always trimmed
+    // non-empty, so "answer is not null" matches the old answered filter.
+    const [
+      totalSessions,
+      completedSessions,
+      totalQuestions,
+      answeredQuestions,
+      scoreAggregate,
+    ] = await Promise.all([
+      prisma.interviewSession.count({ where: { userId } }),
+      prisma.interviewSession.count({
+        where: {
+          userId,
+          OR: [{ status: "COMPLETED" }, { results: { some: {} } }],
+        },
+      }),
+      prisma.interviewQuestion.count({ where: { session: { userId } } }),
+      prisma.interviewQuestion.count({
+        where: { session: { userId }, answer: { not: null } },
+      }),
+      prisma.interviewResult.aggregate({
+        where: { session: { userId } },
+        _avg: { overallScore: true },
+        _max: { overallScore: true },
+      }),
+    ]);
 
-    const totalSessions = sessions.length;
-    const completedSessions = sessions.filter(s => s.status === "COMPLETED" || s.results.length > 0).length;
-    const totalQuestions = sessions.reduce((acc, s) => acc + s.questions.length, 0);
-    const answeredQuestions = sessions.reduce((acc, s) => acc + s.questions.filter(q => q.answer && q.answer.trim().length > 0).length, 0);
-
-    const scores = sessions
-      .flatMap(s => s.results.map(r => r.overallScore))
-      .filter((score): score is number => typeof score === "number");
-
-    const averageScore = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
-    const bestScore = scores.length > 0 ? Math.max(...scores) : 0;
+    const averageScore =
+      scoreAggregate._avg.overallScore !== null
+        ? Math.round(scoreAggregate._avg.overallScore)
+        : 0;
+    const bestScore = scoreAggregate._max.overallScore ?? 0;
 
     return {
       totalSessions,
