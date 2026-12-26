@@ -36,17 +36,18 @@ class InterviewResult {
   static List<String> _stringList(Object? raw) =>
       raw is List ? raw.whereType<String>().toList(growable: false) : const <String>[];
 
-  /// Whole-number score suitable for direct display (0-100), clamped so a
-  /// malformed AI payload cannot exceed the gauge's range.
+  /// Whole-number score suitable for direct display (0-100). The API already
+  /// reports a 0-100 score (the session summary ends in "/100"), so it is
+  /// only clamped — multiplying by 100 here pinned every real result at
+  /// 100.
   int get displayScore {
-    final scaled = overallScore * 100;
-    if (!scaled.isFinite) return 0;
-    return scaled.clamp(0, 100).round();
+    if (!overallScore.isFinite) return 0;
+    return overallScore.clamp(0, 100).round();
   }
 
-  /// Fraction (0.0–1.0) of tracked categories scoring at or above [threshold],
-  /// used for a "readiness" summary line.
-  double passedCategoryRatio([double threshold = 0.7]) {
+  /// Fraction (0.0–1.0) of tracked categories scoring at or above [threshold]
+  /// on the API's 0-100 scale, used for a "readiness" summary line.
+  double passedCategoryRatio([double threshold = 70]) {
     final finite = categoryScores.values.where((value) => value.isFinite).toList();
     if (finite.isEmpty) return 0;
     final passed = finite.where((value) => value >= threshold).length;

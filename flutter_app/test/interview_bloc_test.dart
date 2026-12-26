@@ -33,8 +33,8 @@ InterviewSession buildSession({
     );
 
 final InterviewResult interviewResult = InterviewResult(
-  overallScore: 0.8,
-  categoryScores: const {'technical': 0.9},
+  overallScore: 80,
+  categoryScores: const {'technical': 90},
   strengths: const ['Clear communication'],
   improvementAreas: const ['System design depth'],
   summary: 'Solid performance.',
@@ -171,7 +171,7 @@ void main() {
     expect: () => [
       isA<InterviewLoading>(),
       isA<InterviewResultLoaded>()
-          .having((s) => s.result.overallScore, 'score', 0.8)
+          .having((s) => s.result.overallScore, 'score', 80)
           .having((s) => s.session.id, 'session', 's1'),
     ],
   );
