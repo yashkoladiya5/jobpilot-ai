@@ -898,15 +898,26 @@ export class AnalyticsService {
   }
 
   async getInterviewSuccessRate(userId: string) {
-    const applications = await prisma.jobApplication.findMany({
-      where: { 
-        userId,
-        status: { in: [ApplicationStatus.INTERVIEW, ApplicationStatus.OFFER, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN] }
-      },
-      select: { status: true, updatedAt: true, companyName: true }
-    });
+    // Aggregate per status in the database: the report only reads four
+    // counters, so no application rows need to be loaded.
+    const interviewStatuses = [
+      ApplicationStatus.INTERVIEW,
+      ApplicationStatus.OFFER,
+      ApplicationStatus.REJECTED,
+      ApplicationStatus.WITHDRAWN,
+    ];
 
-    const totalInterviewed = applications.length;
+    const [statusRows, totalInterviewed] = await Promise.all([
+      prisma.jobApplication.groupBy({
+        by: ["status"],
+        where: { userId, status: { in: interviewStatuses } },
+        _count: { _all: true },
+      }),
+      prisma.jobApplication.count({
+        where: { userId, status: { in: interviewStatuses } },
+      }),
+    ]);
+
     if (totalInterviewed === 0) {
       return {
         totalInterviews: 0,
@@ -915,15 +926,14 @@ export class AnalyticsService {
       };
     }
 
-    const { offers, rejections, active } = applications.reduce(
-      (counts, a) => {
-        if (a.status === ApplicationStatus.OFFER) counts.offers += 1;
-        else if (a.status === ApplicationStatus.REJECTED) counts.rejections += 1;
-        else if (a.status === ApplicationStatus.INTERVIEW) counts.active += 1;
-        return counts;
-      },
-      { offers: 0, rejections: 0, active: 0 }
-    );
+    const counts: Record<string, number> = {};
+    for (const row of statusRows) {
+      counts[row.status] = row._count._all;
+    }
+
+    const offers = counts[ApplicationStatus.OFFER] ?? 0;
+    const rejections = counts[ApplicationStatus.REJECTED] ?? 0;
+    const active = counts[ApplicationStatus.INTERVIEW] ?? 0;
 
     // Calculate success rate based on resolved interviews (Offers / (Offers + Rejections))
     const resolvedInterviews = offers + rejections;
@@ -969,12 +979,16 @@ export class AnalyticsService {
   }
 
   async getApplicationConversionFunnel(userId: string) {
-    const jobs = await prisma.jobApplication.findMany({
-      where: { userId },
-      select: { status: true },
-    });
+    // Count the stages in the database instead of pulling every row.
+    const [statusRows, total] = await Promise.all([
+      prisma.jobApplication.groupBy({
+        by: ["status"],
+        where: { userId },
+        _count: { _all: true },
+      }),
+      prisma.jobApplication.count({ where: { userId } }),
+    ]);
 
-    const total = jobs.length;
     if (total === 0) {
       return {
         stages: [
@@ -986,10 +1000,15 @@ export class AnalyticsService {
       };
     }
 
+    const counts: Record<string, number> = {};
+    for (const row of statusRows) {
+      counts[row.status] = row._count._all;
+    }
+
     // A job might be in OFFER but it passed through APPLIED and INTERVIEW.
     // For a funnel, we count cumulative achievements.
-    const offerCount = jobs.filter(j => j.status === ApplicationStatus.OFFER).length;
-    const interviewCount = jobs.filter(j => j.status === ApplicationStatus.INTERVIEW).length + offerCount; // If you got an offer, you interviewed
+    const offerCount = counts[ApplicationStatus.OFFER] ?? 0;
+    const interviewCount = (counts[ApplicationStatus.INTERVIEW] ?? 0) + offerCount; // If you got an offer, you interviewed
     const appliedCount = total; // All saved/rejected/etc started as applied mostly
 
     const funnel = [
@@ -1014,13 +1033,22 @@ export class AnalyticsService {
   }
 
   async getJobSearchDuration(userId: string) {
-    const applications = await prisma.jobApplication.findMany({
-      where: { userId },
-      select: { appliedDate: true, updatedAt: true, status: true },
-      orderBy: { appliedDate: "asc" }
-    });
+    // The duration only needs the oldest application date and the offer rows;
+    // the bounded offer scan keeps multi-year histories from loading fully.
+    const [firstApplication, offerApplications] = await Promise.all([
+      prisma.jobApplication.findFirst({
+        where: { userId },
+        orderBy: { appliedDate: "asc" },
+        select: { appliedDate: true },
+      }),
+      prisma.jobApplication.findMany({
+        where: { userId, status: ApplicationStatus.OFFER },
+        select: { appliedDate: true, updatedAt: true },
+        take: 500,
+      }),
+    ]);
 
-    if (applications.length === 0) {
+    if (!firstApplication) {
       return {
         hasData: false,
         message: "No applications found to calculate search duration.",
@@ -1029,11 +1057,10 @@ export class AnalyticsService {
       };
     }
 
-    const firstApplicationDate = applications[0].appliedDate;
+    const firstApplicationDate = firstApplication.appliedDate;
     const now = new Date();
     const searchDurationDays = elapsedDays(firstApplicationDate, now);
 
-    const offerApplications = applications.filter(app => app.status === ApplicationStatus.OFFER);
     let averageTimeToOffer = 0;
 
     if (offerApplications.length > 0) {
