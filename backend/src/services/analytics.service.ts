@@ -483,10 +483,15 @@ export class AnalyticsService {
   }
 
   async getCareerGrowthPotential(userId: string) {
-    // Mock calculating career growth potential based on application roles and user's skills
+    // Mock calculating career growth potential based on application roles and user's skills.
+    // Bounded, newest-first scan: the level heuristic only reads a window of
+    // roles, and the suggested titles come from the most recent application
+    // (previously the unordered first row, which was nondeterministic).
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
-      select: { role: true }
+      orderBy: { createdAt: "desc" },
+      select: { role: true },
+      take: 500
     });
 
     if (applications.length === 0) {
@@ -531,13 +536,24 @@ export class AnalyticsService {
   }
 
   async getPeerComparisonAnalytics(userId: string) {
-    // Mock comparing user against anonymized peer data for their role
-    const applications = await prisma.jobApplication.findMany({
-      where: { userId },
-      select: { role: true, status: true, salaryRange: true }
-    });
+    // Mock comparing user against anonymized peer data for their role.
+    // Status tallies come from a groupBy and the analyzed role from a single
+    // ordered lookup, so no application rows are loaded.
+    const [statusRows, totalApps, primaryApp] = await Promise.all([
+      prisma.jobApplication.groupBy({
+        by: ["status"],
+        where: { userId },
+        _count: { _all: true },
+      }),
+      prisma.jobApplication.count({ where: { userId } }),
+      prisma.jobApplication.findFirst({
+        where: { userId },
+        orderBy: { createdAt: "desc" },
+        select: { role: true },
+      }),
+    ]);
 
-    if (applications.length === 0) {
+    if (totalApps === 0) {
       return {
         hasData: false,
         message: "Apply to more jobs to see how you stack up against peers.",
@@ -545,18 +561,17 @@ export class AnalyticsService {
       };
     }
 
-    const primaryRole = applications[0].role;
-    
+    const counts: Record<string, number> = {};
+    for (const row of statusRows) {
+      counts[row.status] = row._count._all;
+    }
+
+    const primaryRole = primaryApp?.role ?? "Your role";
+
     // Calculate user's interview rate
-    const totalApps = applications.length;
-    const { interviewCount, userOfferCount } = applications.reduce(
-      (counts, a) => {
-        if (a.status === ApplicationStatus.INTERVIEW || a.status === ApplicationStatus.OFFER) counts.interviewCount += 1;
-        if (a.status === ApplicationStatus.OFFER) counts.userOfferCount += 1;
-        return counts;
-      },
-      { interviewCount: 0, userOfferCount: 0 }
-    );
+    const interviewCount =
+      (counts[ApplicationStatus.INTERVIEW] ?? 0) + (counts[ApplicationStatus.OFFER] ?? 0);
+    const userOfferCount = counts[ApplicationStatus.OFFER] ?? 0;
     const userInterviewRate = percentOf(interviewCount, totalApps);
     
     // Mock peer averages
@@ -592,15 +607,21 @@ export class AnalyticsService {
   }
 
   async getOfferPredictor(userId: string) {
-    // Mock predicting the likelihood of an offer based on pipeline status
-    const applications = await prisma.jobApplication.findMany({
-      where: { userId },
-      select: { role: true, status: true, companyName: true }
-    });
+    // Count the interviews and fetch only the three prospects the report
+    // shows, instead of loading every application row.
+    const [activeInterviewCount, activeInterviews] = await Promise.all([
+      prisma.jobApplication.count({
+        where: { userId, status: ApplicationStatus.INTERVIEW },
+      }),
+      prisma.jobApplication.findMany({
+        where: { userId, status: ApplicationStatus.INTERVIEW },
+        orderBy: { updatedAt: "desc" },
+        select: { companyName: true, role: true },
+        take: 3,
+      }),
+    ]);
 
-    const activeInterviews = applications.filter(a => a.status === ApplicationStatus.INTERVIEW);
-    
-    if (activeInterviews.length === 0) {
+    if (activeInterviewCount === 0) {
       return {
         hasActiveInterviews: false,
         message: "You don't have any active interviews. Keep applying to increase your chances!",
@@ -613,28 +634,32 @@ export class AnalyticsService {
     const extraPerInterview = 5; // +5% for each additional interview
     
     const totalProbability = clampNumber(
-      baseProbability + ((activeInterviews.length - 1) * extraPerInterview),
+      baseProbability + ((activeInterviewCount - 1) * extraPerInterview),
       0,
       85
     );
 
     return {
       hasActiveInterviews: true,
-      activeInterviewCount: activeInterviews.length,
+      activeInterviewCount,
       offerProbability: totalProbability,
-      topProspects: activeInterviews.slice(0, 3).map(a => ({
+      topProspects: activeInterviews.map(a => ({
         company: a.companyName,
         role: a.role,
         probability: Math.round(baseProbability + Math.random() * 20) // Random between 20-40% for individual
       })),
-      insight: `With ${activeInterviews.length} active interviews, you have an estimated ${totalProbability}% chance of receiving at least one offer in the next 30 days.`
+      insight: `With ${activeInterviewCount} active interviews, you have an estimated ${totalProbability}% chance of receiving at least one offer in the next 30 days.`
     };
   }
 
   async getNetworkingROI(userId: string) {
+    // Bounded scan: the mock referral split is positional, so any recent
+    // window keeps the ~25% ratio without loading the full history.
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
-      select: { status: true } 
+      orderBy: { createdAt: "desc" },
+      select: { status: true },
+      take: 500
     });
 
     if (applications.length === 0) {
@@ -670,24 +695,29 @@ export class AnalyticsService {
   }
 
   async getJobSearchEffectiveness(userId: string) {
-    const applications = await prisma.jobApplication.findMany({
-      where: { userId },
-      select: { status: true }
-    });
+    // Aggregate per status in the database instead of pulling every row just
+    // to reduce two counters.
+    const [statusRows, total] = await Promise.all([
+      prisma.jobApplication.groupBy({
+        by: ["status"],
+        where: { userId },
+        _count: { _all: true },
+      }),
+      prisma.jobApplication.count({ where: { userId } }),
+    ]);
 
-    if (applications.length === 0) {
+    if (total === 0) {
       return { score: 0, rating: "Needs Data", message: "Apply to more jobs to calculate your effectiveness score." };
     }
 
-    const total = applications.length;
-    const { interviews, offers } = applications.reduce(
-      (counts, a) => {
-        if (a.status === ApplicationStatus.INTERVIEW || a.status === ApplicationStatus.OFFER) counts.interviews += 1;
-        if (a.status === ApplicationStatus.OFFER) counts.offers += 1;
-        return counts;
-      },
-      { interviews: 0, offers: 0 }
-    );
+    const counts: Record<string, number> = {};
+    for (const row of statusRows) {
+      counts[row.status] = row._count._all;
+    }
+
+    const interviews =
+      (counts[ApplicationStatus.INTERVIEW] ?? 0) + (counts[ApplicationStatus.OFFER] ?? 0);
+    const offers = counts[ApplicationStatus.OFFER] ?? 0;
 
     // Calculate a composite score out of 100
     // Interview rate weight: 70%, Offer rate weight: 30%
