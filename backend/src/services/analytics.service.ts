@@ -1834,7 +1834,9 @@ export class AnalyticsService {
   async getStageVelocityBreakdown(userId: string) {
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
-      select: { id: true, status: true, appliedDate: true, updatedAt: true },
+      // The stage breakdown only reads status and the two timestamps; the id
+      // column was selected but never used.
+      select: { status: true, appliedDate: true, updatedAt: true },
     });
 
     if (applications.length === 0) {
