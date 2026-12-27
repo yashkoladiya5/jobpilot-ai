@@ -69,9 +69,13 @@ export class ResumeAnalysisService {
   }
 
   async getUserAnalyses(userId: string) {
+    // Bounded, newest-first scan: a resume can be re-analyzed many times, so
+    // the unbounded findMany would transfer every analysis ever run. The cap
+    // sits far above any realistic list window.
     return prisma.resumeAnalysis.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
+      take: 200,
       include: {
         resume: {
           select: { id: true, fileName: true },
