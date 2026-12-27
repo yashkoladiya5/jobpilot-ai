@@ -11,24 +11,22 @@ import { isAllowedResumeFile, resumeExtensionOf } from "../utils/mime";
 fs.mkdirSync(config.uploadDir, { recursive: true });
 
 /**
- * Disk storage configuration for uploaded files.
- * Uses UUIDs for filenames to prevent collisions.
+ * Builds the stored filename for an uploaded resume: a UUID plus a short,
+ * sanitized extension. Exported for tests; never trust the client filename
+ * (it may contain path separators, unicode tricks, or extra dots).
  */
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    cb(null, config.uploadDir);
-  },
-  filename: (_req, file, cb) => {
-    // Preserve only a short, sanitized extension: never trust the client
-    // filename (it may contain path separators, unicode tricks, or extra dots).
-    const ext = resumeExtensionOf(file.originalname)
-      .replace(/[^.a-z0-9]/g, "")
-      .slice(0, 10);
-    cb(null, `${uuidv4()}${ext}`);
-  },
-});
+export const buildStoredFilename = (originalname: string): string => {
+  const ext = resumeExtensionOf(originalname)
+    .replace(/[^.a-z0-9]/g, "")
+    .slice(0, 10);
+  return `${uuidv4()}${ext}`;
+};
 
-const fileFilter = (
+/**
+ * Multer file filter: accepts only the resume allowlist and rejects everything
+ * else with a 400. Exported for tests.
+ */
+export const resumeFileFilter = (
   _req: Express.Request,
   file: Express.Multer.File,
   cb: multer.FileFilterCallback
@@ -52,12 +50,25 @@ const fileFilter = (
 };
 
 /**
+ * Disk storage configuration for uploaded files.
+ * Uses UUIDs for filenames to prevent collisions.
+ */
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    cb(null, config.uploadDir);
+  },
+  filename: (_req, file, cb) => {
+    cb(null, buildStoredFilename(file.originalname));
+  },
+});
+
+/**
  * Multer configuration for handling file uploads safely.
  * Restricts files to document formats (PDF, DOC, DOCX) and enforces size limits.
  */
 export const upload = multer({
   storage,
-  fileFilter,
+  fileFilter: resumeFileFilter,
   // Bound every part of the multipart request, not just the file size: one
   // file and a handful of fields are all the resume endpoint accepts.
   limits: {
