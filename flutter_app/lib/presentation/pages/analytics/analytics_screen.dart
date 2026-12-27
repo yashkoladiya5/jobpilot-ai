@@ -854,8 +854,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              height: 120,
+            // Min height keeps an all-zero chart readable, while letting the
+            // bars grow past the 120px floor when the value/week labels push
+            // the total above it instead of overflowing a rigid box.
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 120),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final itemWidth = constraints.maxWidth / timeline.length;
