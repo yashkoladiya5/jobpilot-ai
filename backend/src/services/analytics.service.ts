@@ -1880,7 +1880,9 @@ export class AnalyticsService {
         userId,
         status: { in: [ApplicationStatus.INTERVIEW, ApplicationStatus.OFFER, ApplicationStatus.REJECTED] },
       },
-      select: { id: true, companyName: true, status: true, appliedDate: true, updatedAt: true },
+      // Only the company, status and timestamps feed the benchmark; the id
+      // column was selected but never read.
+      select: { companyName: true, status: true, appliedDate: true, updatedAt: true },
     });
 
     if (applications.length === 0) {
