@@ -168,6 +168,7 @@ model InterviewSession {
   results          InterviewResult[]
 
   @@index([userId])
+  @@index([userId, createdAt])
   @@index([jobId])
   @@map("interview_sessions")
 }
