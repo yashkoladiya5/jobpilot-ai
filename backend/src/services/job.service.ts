@@ -86,7 +86,11 @@ export class JobService {
           query.sortOrder === "asc" ? "asc" : "desc";
       }
     }
-    return prisma.jobApplication.findMany({ where, orderBy });
+    // Bounded scan: the list endpoint feeds a scrolling UI, and applications
+    // accumulate forever, so an unbounded findMany would transfer every job a
+    // power user ever tracked. The cap sits far above any realistic list and
+    // the existing sort keeps the newest-first window predictable.
+    return prisma.jobApplication.findMany({ where, orderBy, take: 500 });
   }
 
   async getJobById(userId: string, id: string) {
