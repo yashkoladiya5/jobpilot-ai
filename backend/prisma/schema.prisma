@@ -206,6 +206,7 @@ model InterviewResult {
   session         InterviewSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId])
+  @@index([sessionId, createdAt])
   @@map("interview_results")
 }
 
