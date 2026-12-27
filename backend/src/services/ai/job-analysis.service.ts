@@ -92,9 +92,14 @@ export class JobAnalysisService {
   }
 
   async getUserAnalyses(userId: string) {
+    // Bounded, newest-first scan: the list endpoint feeds a scrolling UI, and
+    // analyses accumulate one row per run, so an unbounded findMany would
+    // transfer every analysis a power user ever generated. The cap sits far
+    // above any realistic list window.
     return prisma.jobAnalysis.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
+      take: 200,
       include: {
         job: {
           select: { id: true, companyName: true, role: true },
