@@ -58,9 +58,13 @@ export class ResumeService {
   }
 
   async getResumes(userId: string) {
+    // Bounded, newest-first scan: resumes accumulate over time and the list
+    // endpoint feeds a picker UI, so the cap keeps the transfer predictable
+    // while sitting far above any realistic resume count.
     return prisma.resume.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
+      take: 100,
     });
   }
 
