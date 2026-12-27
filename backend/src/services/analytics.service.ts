@@ -322,9 +322,13 @@ export class AnalyticsService {
   async getInterviewTrends(userId: string) {
     // Narrow select: only the score and the session completion date feed the
     // monthly averages; the rest of each result row stays in the database.
+    // Bounded, newest-first scan: the monthly buckets are sorted afterwards,
+    // so taking the newest results keeps the recent trend intact while a
+    // power user's full history can never turn into an unbounded transfer.
     const interviewResults = await prisma.interviewResult.findMany({
       where: { session: { userId } },
-      orderBy: { createdAt: "asc" },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
       select: {
         overallScore: true,
         session: { select: { completedAt: true } },
