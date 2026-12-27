@@ -440,13 +440,16 @@ export class AnalyticsService {
   /**
    * Shared fetch for the user's offer-stage applications, newest update first.
    * Used by both negotiation insight endpoints; only the consumed fields are
-   * selected since offers can accumulate many rows over time.
+   * selected since offers can accumulate many rows over time. The take bound
+   * keeps that accumulation from turning into an unbounded transfer; 500 is
+   * far above any realistic offer history.
    */
   private getOfferApplications(userId: string) {
     return prisma.jobApplication.findMany({
       where: { userId, status: ApplicationStatus.OFFER },
       orderBy: { updatedAt: "desc" },
       select: { companyName: true, role: true, salaryRange: true },
+      take: 500,
     });
   }
 
