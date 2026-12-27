@@ -504,6 +504,15 @@ export class JobService {
         status: { in: ACTIVE_APPLICATION_STATUSES }
       },
       orderBy: { updatedAt: "desc" },
+      // The reminder builder only reads identity, status, and the notes text
+      // it scans for deadline cues; the other columns stay in the database.
+      select: {
+        id: true,
+        companyName: true,
+        role: true,
+        status: true,
+        notes: true,
+      },
       take: 10
     });
 
