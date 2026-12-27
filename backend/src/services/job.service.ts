@@ -340,6 +340,15 @@ export class JobService {
         updatedAt: { lte: fourteenDaysAgo }
       },
       orderBy: { updatedAt: "asc" },
+      // Only the fields the follow-up digest reads; the heavy notes and
+      // salary columns stay in the database.
+      select: {
+        id: true,
+        companyName: true,
+        role: true,
+        status: true,
+        updatedAt: true,
+      },
       take: 10
     });
 
