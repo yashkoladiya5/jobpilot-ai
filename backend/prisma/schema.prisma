@@ -251,6 +251,7 @@ model CoverLetter {
   job             JobApplication? @relation(fields: [jobId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@index([userId, createdAt])
   @@index([resumeId])
   @@map("cover_letters")
 }
