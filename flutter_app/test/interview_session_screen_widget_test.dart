@@ -231,7 +231,7 @@ void main() {
 
     await pumpScreen(tester);
 
-    final answer =
+    const answer =
         'I led a team of four to rebuild the checkout funnel and cut latency by half.';
     await tester.enterText(find.byType(TextField), answer);
     await tester.pump();
