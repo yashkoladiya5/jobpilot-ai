@@ -148,60 +148,20 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
   }
 
   void _showNewSessionDialog() {
-    final companyController = TextEditingController();
-    final roleController = TextEditingController();
-
-    showDialog<void>(
+    // Capture the bloc up front: the dispatch must not depend on the route
+    // still being mounted when the return future settles, and the dialog owns
+    // its text controllers for its whole lifetime so a teardown rebuild can
+    // never hit a disposed controller.
+    final interviewBloc = context.read<InterviewBloc>();
+    showDialog<({String company, String role})>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('New Interview Session'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: companyController,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Company Name',
-                prefixIcon: Icon(Icons.business),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: roleController,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Role',
-                prefixIcon: Icon(Icons.work),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              if (companyController.text.trim().isNotEmpty &&
-                  roleController.text.trim().isNotEmpty) {
-                context.read<InterviewBloc>().add(
-                  GenerateInterview(
-                    companyController.text.trim(),
-                    roleController.text.trim(),
-                  ),
-                );
-              }
-            },
-            child: const Text('Generate'),
-          ),
-        ],
-      ),
-    ).whenComplete(() {
-      companyController.dispose();
-      roleController.dispose();
+      builder: (_) => const _NewSessionDialog(),
+    ).then((draft) {
+      if (draft != null) {
+        interviewBloc.add(
+          GenerateInterview(draft.company, draft.role),
+        );
+      }
     });
   }
 
@@ -600,6 +560,78 @@ class _SessionsShimmer extends StatelessWidget {
           child: ShimmerPlaceholder(width: double.infinity, height: 96),
         ),
       ),
+    );
+  }
+}
+
+/// Collects the company and role for a new interview session. The text
+/// controllers live in this state so they stay alive for the whole route
+/// teardown; disposing them when the return future settles would let a
+/// teardown rebuild hit an already-disposed controller.
+class _NewSessionDialog extends StatefulWidget {
+  const _NewSessionDialog();
+
+  @override
+  State<_NewSessionDialog> createState() => _NewSessionDialogState();
+}
+
+class _NewSessionDialogState extends State<_NewSessionDialog> {
+  final TextEditingController _companyController = TextEditingController();
+  final TextEditingController _roleController = TextEditingController();
+
+  @override
+  void dispose() {
+    _companyController.dispose();
+    _roleController.dispose();
+    super.dispose();
+  }
+
+  void _generate() {
+    final company = _companyController.text.trim();
+    final role = _roleController.text.trim();
+    Navigator.of(context).pop(
+      company.isNotEmpty && role.isNotEmpty
+          ? (company: company, role: role)
+          : null,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('New Interview Session'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _companyController,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Company Name',
+              prefixIcon: Icon(Icons.business),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _roleController,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Role',
+              prefixIcon: Icon(Icons.work),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _generate,
+          child: const Text('Generate'),
+        ),
+      ],
     );
   }
 }
