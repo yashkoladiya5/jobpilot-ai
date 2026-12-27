@@ -55,7 +55,7 @@ class FakeResumeRepository implements ResumeRepository {
   Future<Either<Failure, Resume>> setPrimaryResume(String id) async {
     setPrimaryCalls++;
     primaryId = id;
-    return Right(buildResume(id: id, isPrimary: true));
+    return Right(buildResume(id: id));
   }
 
   @override
@@ -120,8 +120,12 @@ void main() {
 
   testWidgets('renders the resumes and the primary banner', (tester) async {
     repository.getResumesResult = Right([
-      buildResume(id: 'res-1', fileName: 'alex_cv.pdf'),
-      buildResume(id: 'res-2', fileName: 'short_cv.pdf', isPrimary: false),
+      buildResume(),
+      buildResume(
+        id: 'res-2',
+        fileName: 'short_cv.pdf',
+        isPrimary: false,
+      ),
     ]);
 
     await pumpScreen(tester);
@@ -161,8 +165,12 @@ void main() {
     // Primary cards swap the action buttons for a badge, so the delete
     // action is exercised on a secondary resume.
     repository.getResumesResult = Right([
-      buildResume(id: 'res-1'),
-      buildResume(id: 'res-2', fileName: 'short_cv.pdf', isPrimary: false),
+      buildResume(),
+      buildResume(
+        id: 'res-2',
+        fileName: 'short_cv.pdf',
+        isPrimary: false,
+      ),
     ]);
 
     await pumpScreen(tester);
@@ -185,8 +193,12 @@ void main() {
 
   testWidgets('tapping a non-primary resume makes it primary', (tester) async {
     repository.getResumesResult = Right([
-      buildResume(id: 'res-1', fileName: 'alex_cv.pdf'),
-      buildResume(id: 'res-2', fileName: 'short_cv.pdf', isPrimary: false),
+      buildResume(),
+      buildResume(
+        id: 'res-2',
+        fileName: 'short_cv.pdf',
+        isPrimary: false,
+      ),
     ]);
 
     await pumpScreen(tester);
