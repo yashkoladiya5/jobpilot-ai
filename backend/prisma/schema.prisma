@@ -111,6 +111,7 @@ model ResumeAnalysis {
   user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([userId, createdAt])
   @@index([resumeId])
   @@map("resume_analyses")
 }
