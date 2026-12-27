@@ -1459,32 +1459,41 @@ ${userName}`;
     // Check for applications to the same company and role within the last 90 days
     const ninetyDaysAgo = daysAgo(90);
 
-    const duplicateApplications = await prisma.jobApplication.findMany({
-      where: {
-        userId,
-        companyName: {
-          equals: companyName,
-          mode: 'insensitive'
-        },
-        role: {
-          equals: role,
-          mode: 'insensitive'
-        },
-        createdAt: {
-          gte: ninetyDaysAgo
-        }
+    // Only the newest duplicate's id/date/status and the total count are
+    // returned, so count in the database and load one narrow row instead of
+    // transferring every full duplicate row (including the notes Text column).
+    const duplicateWhere: Prisma.JobApplicationWhereInput = {
+      userId,
+      companyName: {
+        equals: companyName,
+        mode: 'insensitive'
       },
-      orderBy: {
-        createdAt: 'desc'
+      role: {
+        equals: role,
+        mode: 'insensitive'
+      },
+      createdAt: {
+        gte: ninetyDaysAgo
       }
-    });
+    };
+    const [duplicateCount, recentDuplicateRows] = await Promise.all([
+      prisma.jobApplication.count({ where: duplicateWhere }),
+      prisma.jobApplication.findMany({
+        where: duplicateWhere,
+        orderBy: {
+          createdAt: 'desc'
+        },
+        take: 1,
+        select: { id: true, createdAt: true, status: true }
+      })
+    ]);
 
-    const hasDuplicate = duplicateApplications.length > 0;
+    const hasDuplicate = duplicateCount > 0;
+    const recentApp = recentDuplicateRows[0];
     let message = "No recent duplicate applications found. Safe to apply.";
     let warningLevel = "None";
 
-    if (hasDuplicate) {
-      const recentApp = duplicateApplications[0];
+    if (hasDuplicate && recentApp) {
       const daysSince = Math.floor((Date.now() - recentApp.createdAt.getTime()) / MS_PER_DAY);
       
       message = `You already applied for ${role} at ${companyName} ${daysSince} days ago (Status: ${recentApp.status}).`;
@@ -1495,11 +1504,11 @@ ${userName}`;
       userId,
       hasDuplicate,
       warningLevel,
-      duplicateApplicationsCount: duplicateApplications.length,
-      recentDuplicate: hasDuplicate ? {
-        id: duplicateApplications[0].id,
-        appliedAt: duplicateApplications[0].createdAt,
-        status: duplicateApplications[0].status
+      duplicateApplicationsCount: duplicateCount,
+      recentDuplicate: hasDuplicate && recentApp ? {
+        id: recentApp.id,
+        appliedAt: recentApp.createdAt,
+        status: recentApp.status
       } : null,
       message,
       checkedAt: new Date().toISOString()
