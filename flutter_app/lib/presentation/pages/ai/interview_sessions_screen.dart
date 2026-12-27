@@ -167,18 +167,27 @@ class _InterviewSessionsScreenState extends State<InterviewSessionsScreen> {
 
   Widget _buildList(List<InterviewSession> sessions, {String? errorBanner}) {
     if (sessions.isEmpty) {
-      return ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.symmetric(
-          vertical: MediaQuery.sizeOf(context).height * 0.08,
-        ),
+      // The error banner must stay visible on the empty state too: a failed
+      // generation or reload is exactly the message a first-time user needs.
+      return Column(
         children: [
-          EmptyState(
-            icon: Icons.record_voice_over,
-            message:
-                'No interview sessions yet.\nStart practicing for your next interview!',
-            actionLabel: 'Start Interview',
-            onAction: _showNewSessionDialog,
+          if (errorBanner != null) _buildErrorBanner(errorBanner),
+          Expanded(
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.symmetric(
+                vertical: MediaQuery.sizeOf(context).height * 0.08,
+              ),
+              children: [
+                EmptyState(
+                  icon: Icons.record_voice_over,
+                  message:
+                      'No interview sessions yet.\nStart practicing for your next interview!',
+                  actionLabel: 'Start Interview',
+                  onAction: _showNewSessionDialog,
+                ),
+              ],
+            ),
           ),
         ],
       );
