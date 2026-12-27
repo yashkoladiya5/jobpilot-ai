@@ -13,67 +13,99 @@ Future<String?> showResumeIdDialog(
   String title = 'Enter Resume ID',
   String? initialValue,
 }) {
-  final controller = TextEditingController(text: initialValue ?? '');
-  final formKey = GlobalKey<FormState>();
-  // Preselect an existing id so the user can paste a replacement immediately.
-  if (controller.text.isNotEmpty) {
-    controller.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: controller.text.length,
-    );
-  }
   return showDialog<String>(
     context: context,
-    builder: (ctx) {
-      void submit() {
-        if (formKey.currentState?.validate() ?? false) {
-          Navigator.of(ctx).pop(controller.text.trim());
-        }
-      }
+    builder: (_) => _ResumeIdDialog(title: title, initialValue: initialValue),
+  );
+}
 
-      return AlertDialog(
-        title: Semantics(header: true, child: Text(title)),
-        content: Semantics(
-          container: true,
-          label: 'Resume ID entry',
-          child: Form(
-            key: formKey,
-            child: TextFormField(
-              controller: controller,
-              autofocus: true,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              keyboardType: TextInputType.text,
-              textInputAction: TextInputAction.done,
-              autocorrect: false,
-              enableSuggestions: false,
-              smartDashesType: SmartDashesType.disabled,
-              smartQuotesType: SmartQuotesType.disabled,
-              maxLength: _maxResumeIdLength,
-              onFieldSubmitted: (_) => submit(),
-              decoration: const InputDecoration(
-                labelText: 'Resume ID',
-                hintText: 'Paste resume ID',
-                border: OutlineInputBorder(),
-              ),
-              buildCounter:
-                  (
-                    context, {
-                    required currentLength,
-                    required isFocused,
-                    maxLength,
-                  }) => null,
-              validator: (value) => Validators.identifier(value),
+class _ResumeIdDialog extends StatefulWidget {
+  const _ResumeIdDialog({required this.title, this.initialValue});
+
+  final String title;
+  final String? initialValue;
+
+  @override
+  State<_ResumeIdDialog> createState() => _ResumeIdDialogState();
+}
+
+class _ResumeIdDialogState extends State<_ResumeIdDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue ?? '',
+  );
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    // Preselect an existing id so the user can paste a replacement immediately.
+    if (_controller.text.isNotEmpty) {
+      _controller.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _controller.text.length,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    // Disposing with the dialog state keeps the field alive for the whole
+    // route teardown; disposing when the return future completes instead
+    // would let a teardown rebuild hit an already-disposed controller.
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_formKey.currentState?.validate() ?? false) {
+      Navigator.of(context).pop(_controller.text.trim());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Semantics(header: true, child: Text(widget.title)),
+      content: Semantics(
+        container: true,
+        label: 'Resume ID entry',
+        child: Form(
+          key: _formKey,
+          child: TextFormField(
+            controller: _controller,
+            autofocus: true,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            keyboardType: TextInputType.text,
+            textInputAction: TextInputAction.done,
+            autocorrect: false,
+            enableSuggestions: false,
+            smartDashesType: SmartDashesType.disabled,
+            smartQuotesType: SmartQuotesType.disabled,
+            maxLength: _maxResumeIdLength,
+            onFieldSubmitted: (_) => _submit(),
+            decoration: const InputDecoration(
+              labelText: 'Resume ID',
+              hintText: 'Paste resume ID',
+              border: OutlineInputBorder(),
             ),
+            buildCounter:
+                (
+                  context, {
+                  required currentLength,
+                  required isFocused,
+                  maxLength,
+                }) => null,
+            validator: (value) => Validators.identifier(value),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(onPressed: submit, child: const Text('Attach')),
-        ],
-      );
-    },
-  ).whenComplete(controller.dispose);
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(onPressed: _submit, child: const Text('Attach')),
+      ],
+    );
+  }
 }
