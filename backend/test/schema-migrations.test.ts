@@ -41,6 +41,24 @@ const mappedColumns = (body: string): string[] => [
   ...body.matchAll(/@map\("(\w+)"\)/g),
 ].map((match) => match[1]);
 
+/**
+ * DB column name for a schema field, honouring the @map on its definition
+ * line; unmapped fields keep their schema name as the column name.
+ */
+const columnForField = (body: string, field: string): string => {
+  const line = body
+    .split("\n")
+    .find((candidate) => new RegExp(`^\\s*${field}\\s`).test(candidate));
+  if (!line) return field;
+  const mapped = line.match(/@map\("(\w+)"\)/);
+  return mapped ? mapped[1] : field;
+};
+
+/** Field lists of every @@index(...) declaration in a model body. */
+const indexDeclarations = (body: string): string[][] => [
+  ...body.matchAll(/@@index\(\[([^\]]+)\]\)/g),
+].map((match) => match[1].split(",").map((field) => field.trim()));
+
 describe("Schema / migration sync", () => {
   it("creates a table in the migration history for every model", () => {
     assert.ok(models.length > 0, "schema should declare models");
@@ -61,6 +79,43 @@ describe("Schema / migration sync", () => {
         );
       }
     }
+  });
+
+  it("creates an index in the migration history for every @@index", () => {
+    let checked = 0;
+    for (const model of models) {
+      for (const fields of indexDeclarations(model.body)) {
+        const columns = fields.map((field) =>
+          columnForField(model.body, field),
+        );
+        // Prisma's default index name is <table>_<column>[_<column>...]_idx
+        // built from the mapped DB column names.
+        const name = `${model.table}_${columns.join("_")}_idx`;
+        assert.ok(
+          migrationSql.includes(`CREATE INDEX "${name}"`),
+          `model ${model.name} declares @@index([${fields.join(", ")}]) but no migration creates "${name}"`,
+        );
+        checked++;
+      }
+    }
+    assert.ok(checked > 0, "schema should declare indexes");
+  });
+
+  it("creates a unique index for every @unique field", () => {
+    let checked = 0;
+    for (const model of models) {
+      for (const match of model.body.matchAll(/^\s*(\w+)\s+[^\n]*@unique\b/gm)) {
+        const column = columnForField(model.body, match[1]);
+        // Prisma's default unique-constraint name is <table>_<column>_key.
+        const name = `${model.table}_${column}_key`;
+        assert.ok(
+          migrationSql.includes(`CREATE UNIQUE INDEX "${name}"`),
+          `model ${model.name} marks "${match[1]}" unique but no migration creates "${name}"`,
+        );
+        checked++;
+      }
+    }
+    assert.ok(checked > 0, "schema should declare unique fields");
   });
 
   it("keeps migration directory names in chronological order", () => {
