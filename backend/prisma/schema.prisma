@@ -81,6 +81,7 @@ model JobApplication {
   coverLetters CoverLetter[]
 
   @@index([userId])
+  @@index([userId, updatedAt])
   @@index([status])
   @@index([appliedDate])
   @@map("job_applications")
