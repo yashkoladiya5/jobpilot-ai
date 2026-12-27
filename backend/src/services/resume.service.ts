@@ -617,11 +617,14 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.badRequest("No resume IDs provided for bulk deletion");
     }
 
+    // Only the id and stored filePath are consumed below (delete + unlink),
+    // so the heavy content columns never need to cross the wire.
     const resumes = await prisma.resume.findMany({
       where: {
         id: { in: resumeIds },
         userId
-      }
+      },
+      select: { id: true, filePath: true }
     });
 
     if (resumes.length === 0) {
