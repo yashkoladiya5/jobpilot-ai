@@ -213,4 +213,84 @@ void main() {
     expect(repository.deleteCalls, 1);
     expect(find.text('Jobs placeholder'), findsOneWidget);
   });
+
+  group('Open URL action', () {
+    const launcherChannel = MethodChannel('plugins.flutter.io/url_launcher');
+
+    late List<String> launchedUrls;
+    late bool launchResult;
+
+    setUp(() {
+      launchedUrls = [];
+      launchResult = true;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(launcherChannel, (call) async {
+        if (call.method == 'launch') {
+          launchedUrls.add((call.arguments as Map)['url'] as String);
+          return launchResult;
+        }
+        // canLaunch and friends report success.
+        return true;
+      });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(launcherChannel, null);
+    });
+
+    JobApplication jobWithUrl(String url) => JobApplication(
+          id: 'job-1',
+          companyName: 'Google',
+          role: 'Flutter Engineer',
+          status: ApplicationStatus.interview,
+          appliedDate: DateTime(2026, 2, 3),
+          notes: 'Recruiter asked for a portfolio link.',
+          location: 'Remote',
+          jobUrl: url,
+        );
+
+    Future<void> tapOpenUrl(WidgetTester tester) async {
+      await tester.tap(find.text('Open URL'));
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('hands a web URL to the platform launcher', (tester) async {
+      repository.getJobResult =
+          Right(jobWithUrl('https://jobs.example.com/1'));
+
+      await pumpScreen(tester);
+      await tapOpenUrl(tester);
+
+      expect(launchedUrls, ['https://jobs.example.com/1']);
+      expect(find.text('Could not open URL'), findsNothing);
+    });
+
+    testWidgets('refuses non-web schemes before touching the launcher',
+        (tester) async {
+      repository.getJobResult = Right(jobWithUrl('javascript:alert(1)'));
+
+      await pumpScreen(tester);
+      await tapOpenUrl(tester);
+
+      expect(launchedUrls, isEmpty);
+      expect(find.text('Could not open URL'), findsOneWidget);
+    });
+
+    testWidgets('reports a launcher failure', (tester) async {
+      launchResult = false;
+      repository.getJobResult =
+          Right(jobWithUrl('https://jobs.example.com/1'));
+
+      await pumpScreen(tester);
+      await tapOpenUrl(tester);
+
+      expect(launchedUrls, ['https://jobs.example.com/1']);
+      expect(find.text('Could not open URL'), findsOneWidget);
+    });
+  });
 }
