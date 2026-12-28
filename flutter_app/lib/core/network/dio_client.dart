@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
 import 'package:jobpilot_ai/core/constants/api_constants.dart';
@@ -11,6 +12,11 @@ import 'package:jobpilot_ai/core/network/interceptors.dart';
 class DioClient {
   late final Dio _dio;
   late final FlutterSecureStorage _storage;
+
+  /// The configured Dio instance. Exposed for tests that assert the base
+  /// options and the interceptor wiring without sending real requests.
+  @visibleForTesting
+  Dio get dio => _dio;
 
   /// Total budget for sending a request and receiving its response. Kept
   /// public because timeout copy quotes the same value back to the user.
