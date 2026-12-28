@@ -757,6 +757,15 @@ export class JobService {
       throw ApiError.badRequest("Interview date and type are required.");
     }
 
+    // The route schema bounds these fields; the type guards keep internal
+    // callers from appending non-string junk into the job notes.
+    if (data.interviewer !== undefined && typeof data.interviewer !== "string") {
+      throw ApiError.badRequest("Interviewer must be a string.");
+    }
+    if (data.link !== undefined && typeof data.link !== "string") {
+      throw ApiError.badRequest("Interview link must be a string.");
+    }
+
     const interviewDate = new Date(data.date);
     if (isNaN(interviewDate.getTime())) {
       throw ApiError.badRequest("Invalid date format.");
@@ -785,11 +794,18 @@ export class JobService {
       throw ApiError.badRequest("Can only submit interview feedback for jobs that reached the interview stage.");
     }
 
-    if (!feedback.rating || feedback.rating < 1 || feedback.rating > 5) {
+    // A non-numeric rating used to slip past the truthiness check and a
+    // non-string notes value crashed on .trim(); both are clean 400s now.
+    if (
+      typeof feedback.rating !== "number" ||
+      !Number.isFinite(feedback.rating) ||
+      feedback.rating < 1 ||
+      feedback.rating > 5
+    ) {
       throw ApiError.badRequest("Please provide a valid rating between 1 and 5.");
     }
 
-    if (!feedback.notes || feedback.notes.trim().length === 0) {
+    if (typeof feedback.notes !== "string" || feedback.notes.trim().length === 0) {
       throw ApiError.badRequest("Feedback notes are required.");
     }
 
@@ -807,8 +823,28 @@ export class JobService {
   async addJobContact(userId: string, id: string, contactData: { name: string, email: string, role: string, linkedin?: string }) {
     const job = await this.getJobById(userId, id);
 
-    if (!contactData.name || !contactData.role) {
-      throw ApiError.badRequest("Contact name and role are required");
+    // Type guards first: name, role, email, and linkedin are all appended
+    // to the job notes, so non-string payloads must never reach that join.
+    if (
+      typeof contactData.name !== "string" ||
+      contactData.name.trim().length === 0
+    ) {
+      throw ApiError.badRequest("Contact name is required");
+    }
+    if (
+      typeof contactData.role !== "string" ||
+      contactData.role.trim().length === 0
+    ) {
+      throw ApiError.badRequest("Contact role is required");
+    }
+    if (contactData.email !== undefined && typeof contactData.email !== "string") {
+      throw ApiError.badRequest("Contact email must be a string");
+    }
+    if (
+      contactData.linkedin !== undefined &&
+      typeof contactData.linkedin !== "string"
+    ) {
+      throw ApiError.badRequest("Contact LinkedIn URL must be a string");
     }
 
     // Since we don't have a separate Contacts table, we will append it to notes securely

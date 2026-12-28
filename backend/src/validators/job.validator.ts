@@ -233,3 +233,111 @@ export const archiveOldApplicationsSchema = z.object({
     ),
   }),
 });
+
+/** Validates GET /jobs/salary-estimates; the role is echoed into the report. */
+export const salaryEstimatesQuerySchema = z.object({
+  query: z.object({
+    role: boundedText("Role", 120),
+  }),
+});
+
+/** Validates GET /jobs/skills/demand-report; matches the controller cap. */
+export const demandedSkillsQuerySchema = z.object({
+  query: z.object({
+    limit: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(50).optional(),
+    ),
+  }),
+});
+
+/** Validates GET /jobs/follow-up-digest; matches the controller cap. */
+export const followUpDigestQuerySchema = z.object({
+  query: z.object({
+    quietDays: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(365).optional(),
+    ),
+  }),
+});
+
+/** Validates POST /jobs/check-duplication; both fields reach the result message. */
+export const checkDuplicationSchema = z.object({
+  body: z.object({
+    companyName: boundedText("Company name", 200),
+    role: boundedText("Role", 200),
+  }),
+});
+
+const emailValue = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254, "Email must not exceed 254 characters")
+  .email("A valid email is required")
+  .refine((value) => !hasControlChars(value), "Email contains invalid characters");
+
+/**
+ * Validates POST /jobs/:id/schedule-interview. The date must be a real
+ * ISO 8601 date (the service's Date parser would otherwise accept strings
+ * like "March 5" with a year-dependent result), and every field is bounded
+ * because all of them are appended to the job notes.
+ */
+export const scheduleInterviewSchema = z.object({
+  body: z.object({
+    date: z
+      .string()
+      .trim()
+      .max(40, "Interview date must not exceed 40 characters")
+      .refine(
+        (value) => isValidIsoDateString(value),
+        "Interview date must be a valid ISO 8601 date",
+      ),
+    type: boundedText("Interview type", 100),
+    interviewer: z.preprocess(
+      emptyToUndefined,
+      boundedText("Interviewer", 120).optional(),
+    ),
+    link: optionalHttpUrl(),
+  }),
+});
+
+/** Validates POST /jobs/:id/interview-feedback; notes are appended to the job. */
+export const interviewFeedbackSchema = z.object({
+  body: z.object({
+    rating: z.coerce
+      .number()
+      .int("Rating must be a whole number")
+      .min(1, "Rating must be between 1 and 5")
+      .max(5, "Rating must be between 1 and 5"),
+    notes: boundedText("Feedback notes", 2000),
+  }),
+});
+
+/** Validates POST /jobs/:id/contact; every field is appended to the job notes. */
+export const addJobContactSchema = z.object({
+  body: z.object({
+    name: boundedText("Contact name", 120),
+    email: z.preprocess(emptyToUndefined, emailValue.optional()),
+    role: boundedText("Contact role", 120),
+    linkedin: optionalHttpUrl(),
+  }),
+});
+
+/** Validates POST /jobs/:id/detect-red-flags; mirrors the service minimum. */
+export const detectRedFlagsSchema = z.object({
+  body: z.object({
+    jobDescriptionText: boundedText("Job description", 20000, 50),
+  }),
+});
+
+/** Validates POST /jobs/:id/salary-competitiveness; a real positive number. */
+export const salaryCompetitivenessSchema = z.object({
+  body: z.object({
+    offeredSalary: z
+      .number()
+      .finite("offeredSalary must be a finite number")
+      .positive("offeredSalary must be greater than 0")
+      .max(1_000_000_000, "offeredSalary is unrealistically large"),
+  }),
+});

@@ -57,10 +57,19 @@ import {
 import { authenticate } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import {
+  addJobContactSchema,
   archiveOldApplicationsSchema,
   bulkJobIdsSchema,
   bulkUpdateJobStatusSchema,
+  checkDuplicationSchema,
   createJobSchema,
+  demandedSkillsQuerySchema,
+  detectRedFlagsSchema,
+  followUpDigestQuerySchema,
+  interviewFeedbackSchema,
+  salaryCompetitivenessSchema,
+  salaryEstimatesQuerySchema,
+  scheduleInterviewSchema,
   updateJobSchema,
   updateJobStatusSchema,
   updateJobNoteSchema,
@@ -95,9 +104,21 @@ router.get("/reminders/deadlines", getDeadlineReminders);
 router.get("/needs-follow-up", getJobsNeedingFollowUp);
 router.get("/notes/summary", getJobNotesSummary);
 router.get("/action-items", getJobActionItems);
-router.get("/salary-estimates", getJobSalaryEstimates);
-router.get("/skills/demand-report", getDemandedSkillsReport);
-router.get("/follow-up-digest", getFollowUpDigest);
+router.get(
+  "/salary-estimates",
+  validate(salaryEstimatesQuerySchema),
+  getJobSalaryEstimates,
+);
+router.get(
+  "/skills/demand-report",
+  validate(demandedSkillsQuerySchema),
+  getDemandedSkillsReport,
+);
+router.get(
+  "/follow-up-digest",
+  validate(followUpDigestQuerySchema),
+  getFollowUpDigest,
+);
 router.get("/duplicates", detectDuplicateApplications);
 router.get("/salary-tracking-insights", getRecentSalaryInsights);
 router.get("/activity", checkApplicationActivity);
@@ -118,7 +139,11 @@ router.patch(
 );
 router.post("/bulk/delete", validate(bulkJobIdsSchema), bulkDeleteJobs);
 router.post("/auto-archive", runAutoArchiving);
-router.post("/check-duplication", checkApplicationDuplication);
+router.post(
+  "/check-duplication",
+  validate(checkDuplicationSchema),
+  checkApplicationDuplication,
+);
 
 // -----------------------------------------------------------------------
 // Per-job workflows, AI assistance & insights
@@ -127,9 +152,17 @@ router.get("/:id/negotiation-prep", getSalaryNegotiationPrep);
 router.get("/:id/interview-checklist", getInterviewPrepChecklist);
 router.get("/:id/commute-estimate", estimateCommuteTime);
 router.get("/:id/match-score", calculateJobMatchScore);
-router.post("/:id/schedule-interview", scheduleInterview);
-router.post("/:id/interview-feedback", submitInterviewFeedback);
-router.post("/:id/contact", addJobContact);
+router.post(
+  "/:id/schedule-interview",
+  validate(scheduleInterviewSchema),
+  scheduleInterview,
+);
+router.post(
+  "/:id/interview-feedback",
+  validate(interviewFeedbackSchema),
+  submitInterviewFeedback,
+);
+router.post("/:id/contact", validate(addJobContactSchema), addJobContact);
 router.post("/:id/duplicate", duplicateJob);
 router.post("/:id/cover-letter", generateCoverLetterDraft);
 router.get("/:id/compare-market", compareJobOfferWithMarket);
@@ -138,7 +171,11 @@ router.get("/:id/salary-insights", getJobSalaryInsights);
 router.get("/:id/market-trends", getJobMarketTrends);
 router.get("/:id/insights", getJobApplicationInsights);
 router.get("/:id/interview-questions", generateInterviewQuestions);
-router.post("/:id/detect-red-flags", detectJobRedFlags);
+router.post(
+  "/:id/detect-red-flags",
+  validate(detectRedFlagsSchema),
+  detectJobRedFlags,
+);
 router.get("/:id/evaluate-quality", evaluateApplicationQuality);
 router.get("/:id/urgency", checkApplicationUrgency);
 router.get("/:id/follow-up-draft", generateFollowUpEmailDraft);
@@ -147,7 +184,11 @@ router.get("/:id/feedback-draft", generateInterviewFeedbackDraft);
 router.get("/:id/completion-status", checkApplicationCompletionStatus);
 router.get("/:id/resume-customization", suggestResumeCustomization);
 router.get("/:id/evaluate-job-fit", evaluateJobFit);
-router.post("/:id/salary-competitiveness", checkSalaryCompetitiveness);
+router.post(
+  "/:id/salary-competitiveness",
+  validate(salaryCompetitivenessSchema),
+  checkSalaryCompetitiveness,
+);
 router.get("/:id/listing-expiry", estimateListingExpiry);
 
 // -----------------------------------------------------------------------
