@@ -452,6 +452,9 @@ export class InterviewService {
       behavioral: averageFor("behavioral"),
       situational: averageFor("situational"),
       follow_up: averageFor("follow_up"),
+      // Keep the response shape identical to the empty branch so clients
+      // never have to special-case the populated state.
+      message: `Category averages calculated from your ${results.length} most recent result(s).`,
     };
   }
 
@@ -463,7 +466,14 @@ export class InterviewService {
     });
     
     if (recentResults.length === 0) {
-      return { readinessScore: 0, level: "Needs Practice", message: "Take your first mock interview to get a readiness score." };
+      // Keep the response shape identical to the populated branch (including
+      // recentTrend) so clients never have to special-case the empty state.
+      return {
+        readinessScore: 0,
+        level: "Needs Practice",
+        message: "Take your first mock interview to get a readiness score.",
+        recentTrend: [] as number[],
+      };
     }
     
     const averageScore = Math.round(recentResults.reduce((acc, curr) => acc + (curr.overallScore || 0), 0) / recentResults.length);
