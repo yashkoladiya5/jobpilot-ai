@@ -173,16 +173,24 @@ export class ResumeService {
       throw ApiError.internal(failureMessage);
     }
 
-    return prisma.resume.create({
-      data: {
-        userId,
-        fileName: newFileName,
-        filePath: newFilePath,
-        fileSize: resume.fileSize,
-        mimeType: resume.mimeType,
-        isPrimary: false,
-      },
-    });
+    try {
+      return await prisma.resume.create({
+        data: {
+          userId,
+          fileName: newFileName,
+          filePath: newFilePath,
+          fileSize: resume.fileSize,
+          mimeType: resume.mimeType,
+          isPrimary: false,
+        },
+      });
+    } catch (e) {
+      // The copied file already exists on disk; remove it so a failed
+      // record create does not leak storage under an orphaned path.
+      logCaughtError("[resume] resume record create failed; removing copied file", e);
+      await fs.promises.unlink(newFilePath).catch(() => undefined);
+      throw e;
+    }
   }
 
   async getResumeStats(userId: string) {
