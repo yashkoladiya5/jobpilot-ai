@@ -4,10 +4,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:jobpilot_ai/core/constants/app_constants.dart';
 import 'package:jobpilot_ai/core/di/injection.dart';
 import 'package:jobpilot_ai/core/theme/app_theme.dart';
+import 'package:jobpilot_ai/core/theme/theme_preference_store.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_job/ai_job_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_match/ai_match_bloc.dart';
 import 'package:jobpilot_ai/presentation/bloc/ai_resume/ai_resume_bloc.dart';
@@ -35,6 +34,7 @@ class _JobPilotAppState extends State<JobPilotApp> {
   ThemeMode _themeMode = ThemeMode.system;
   late final AuthGuard _authGuard;
   late final AppRouter _appRouter;
+  final ThemePreferenceStore _themeStore = const ThemePreferenceStore();
 
   @override
   void initState() {
@@ -47,41 +47,19 @@ class _JobPilotAppState extends State<JobPilotApp> {
   }
 
   Future<void> _loadThemeMode() async {
-    String? mode;
-    try {
-      // Bound the secure-storage read so a hanging platform channel cannot
-      // delay the first frame; the system theme is a safe fallback.
-      mode = await const FlutterSecureStorage()
-          .read(key: AppConstants.themeModeKey)
-          .timeout(const Duration(seconds: 3));
-    } catch (_) {
-      // A storage failure or timeout should never block startup.
-      mode = null;
-    }
-    if (!mounted || mode == null) return;
-    setState(() => _themeMode = _themeModeFromName(mode!));
-  }
-
-  ThemeMode _themeModeFromName(String value) {
-    return switch (value) {
-      'dark' => ThemeMode.dark,
-      'light' => ThemeMode.light,
-      _ => ThemeMode.system,
-    };
+    // The store bounds the storage read and falls back to the system theme
+    // on failure, so startup never blocks on the platform channel.
+    final mode = await _themeStore.load();
+    if (!mounted) return;
+    setState(() => _themeMode = mode);
   }
 
   /// Persists the user's theme preference and applies it immediately.
   Future<void> updateThemeMode(ThemeMode mode) async {
     if (!mounted) return;
     setState(() => _themeMode = mode);
-    try {
-      await const FlutterSecureStorage().write(
-        key: AppConstants.themeModeKey,
-        value: mode.name,
-      );
-    } catch (_) {
-      // Preference persistence is best-effort; the in-memory choice stands.
-    }
+    // Persistence is best-effort; the in-memory choice stands on failure.
+    await _themeStore.save(mode);
   }
 
   @override

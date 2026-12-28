@@ -46,11 +46,7 @@ class AppBlocObserver extends BlocObserver {
     super.onError(bloc, error, stackTrace);
     // Error strings can carry request payloads or tokens; log only a short
     // truncated preview so secrets never reach the developer log stream.
-    final preview = error.toString();
-    final clipped = preview.length <= 120
-        ? preview
-        : '${preview.substring(0, 120)}…';
-    _log('[BlocObserver] Error: ${bloc.runtimeType} -> $clipped');
+    _log('[BlocObserver] Error: ${bloc.runtimeType} -> ${errorPreview(error)}');
     if (!kReleaseMode && stackTrace.toString().isNotEmpty) {
       developer.log(
         'Stack trace for ${bloc.runtimeType}',
@@ -58,6 +54,15 @@ class AppBlocObserver extends BlocObserver {
         name: 'BlocObserver',
       );
     }
+  }
+
+  /// Builds the bounded preview logged for an error: the full text up to 120
+  /// characters, truncated with an ellipsis beyond that. Extracted from
+  /// [onError] so the privacy-critical truncation is unit-testable.
+  @visibleForTesting
+  static String errorPreview(Object error) {
+    final preview = error.toString();
+    return preview.length <= 120 ? preview : '${preview.substring(0, 120)}…';
   }
 
   @override
