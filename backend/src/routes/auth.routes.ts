@@ -67,6 +67,15 @@ import {
   targetUserIdParamSchema,
   updateEmailSchema,
   updateNameSchema,
+  deviceLocationSchema,
+  idleSessionsSchema,
+  passwordlessInitiateSchema,
+  registerDeviceSchema,
+  renameDeviceSchema,
+  smsTwoFactorSchema,
+  toggleTwoFactorSchema,
+  trustDeviceSchema,
+  verifyMfaSchema,
 } from "../validators/auth.validator";
 import { authLimiter } from "../middleware/rateLimiter";
 
@@ -84,13 +93,23 @@ router.param("targetUserId", validate(targetUserIdParamSchema));
 // -----------------------------------------------------------------------
 // verify-domain is intentionally unauthenticated: it is used pre-signup to
 // check whether an email's domain is disposable/blocked.
-router.post("/verify-domain", authLimiter, verifyEmailDomain);
+router.post(
+  "/verify-domain",
+  authLimiter,
+  validate(passwordlessInitiateSchema),
+  verifyEmailDomain
+);
 // register/login are rate-limited (authLimiter) and schema-validated.
 router.post("/register", authLimiter, validate(registerSchema), register);
 router.post("/login", authLimiter, validate(loginSchema), login);
 // passwordless initiation is unauthenticated by design: it only sends a
 // magic link to the given address and never reveals account existence.
-router.post("/passwordless/initiate", authLimiter, initiatePasswordlessLogin);
+router.post(
+  "/passwordless/initiate",
+  authLimiter,
+  validate(passwordlessInitiateSchema),
+  initiatePasswordlessLogin
+);
 
 // -----------------------------------------------------------------------
 // Account profile & credentials
@@ -116,17 +135,37 @@ router.get("/export", authenticate, exportUserData);
 // -----------------------------------------------------------------------
 router.get("/sessions", authenticate, getActiveSessions);
 router.delete("/sessions/other", authenticate, revokeOtherSessions);
-router.delete("/sessions/idle", authenticate, terminateIdleSessions);
+router.delete(
+  "/sessions/idle",
+  authenticate,
+  validate(idleSessionsSchema),
+  terminateIdleSessions
+);
 router.delete("/sessions", authenticate, revokeAllSessions);
 router.delete("/sessions/:sessionId", authenticate, revokeSession);
 router.get("/sessions/map", authenticate, getSessionMapCoordinates);
 router.get("/session/health", authenticate, verifySessionHealth);
 router.get("/login-history", authenticate, getLoginHistory);
-router.post("/device", authenticate, registerDevice);
+router.post("/device", authenticate, validate(registerDeviceSchema), registerDevice);
 router.get("/device/trust", authenticate, getTrustedDevices);
-router.post("/device/trust", authenticate, trustDevice);
-router.patch("/device/:deviceId/rename", authenticate, renameTrustedDevice);
-router.post("/device/location", authenticate, registerDeviceLocation);
+router.post(
+  "/device/trust",
+  authenticate,
+  validate(trustDeviceSchema),
+  trustDevice
+);
+router.patch(
+  "/device/:deviceId/rename",
+  authenticate,
+  validate(renameDeviceSchema),
+  renameTrustedDevice
+);
+router.post(
+  "/device/location",
+  authenticate,
+  validate(deviceLocationSchema),
+  registerDeviceLocation
+);
 router.get("/trusted-devices", authenticate, getTrustedDevices);
 router.get("/device-usage-report", authenticate, getDeviceUsageReport);
 
@@ -134,9 +173,19 @@ router.get("/device-usage-report", authenticate, getDeviceUsageReport);
 // MFA (multi-factor authentication)
 // -----------------------------------------------------------------------
 router.post("/mfa/initiate", authenticate, initiateMfaSetup);
-router.post("/mfa/sms/initiate", authenticate, initiateSmsTwoFactor);
-router.post("/mfa/verify", authenticate, verifyMfaSetup);
-router.patch("/mfa/toggle", authenticate, toggleTwoFactorAuth);
+router.post(
+  "/mfa/sms/initiate",
+  authenticate,
+  validate(smsTwoFactorSchema),
+  initiateSmsTwoFactor
+);
+router.post("/mfa/verify", authenticate, validate(verifyMfaSchema), verifyMfaSetup);
+router.patch(
+  "/mfa/toggle",
+  authenticate,
+  validate(toggleTwoFactorSchema),
+  toggleTwoFactorAuth
+);
 router.post("/mfa/backup-codes", authenticate, generateBackupCodes);
 router.post("/2fa/backup-codes", authenticate, generateBackupCodes);
 router.get("/backup-codes/usage", authenticate, getBackupCodeUsageReport);

@@ -403,14 +403,10 @@ export const terminateIdleSessions = asyncHandler(async (req: Request, res: Resp
   const userId = getUserId(req);
   const { idleThresholdMinutes } = req.body;
 
-  if (idleThresholdMinutes !== undefined &&
-      (typeof idleThresholdMinutes !== "number" || !Number.isFinite(idleThresholdMinutes) || idleThresholdMinutes <= 0)) {
-    throw ApiError.badRequest("idleThresholdMinutes must be a positive number");
-  }
+  // The route schema bounds idleThresholdMinutes to a positive whole number
+  // of minutes (max one year); an absent value keeps the service default.
   const safeThreshold =
-    idleThresholdMinutes === undefined
-      ? undefined
-      : Math.min(Math.floor(idleThresholdMinutes), 525600);
+    typeof idleThresholdMinutes === "number" ? idleThresholdMinutes : undefined;
 
   const result = await authService.terminateIdleSessions(userId, safeThreshold);
   

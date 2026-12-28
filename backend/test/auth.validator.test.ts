@@ -3,10 +3,15 @@ import assert from "node:assert/strict";
 import {
   changePasswordSchema,
   emailAliasSchema,
+  idleSessionsSchema,
   loginSchema,
   passwordCheckSchema,
+  passwordlessInitiateSchema,
   registerSchema,
+  smsTwoFactorSchema,
+  toggleTwoFactorSchema,
   updateEmailSchema,
+  verifyMfaSchema,
 } from "../src/validators/auth.validator";
 
 describe("Auth Validators Unit Tests", () => {
@@ -165,6 +170,125 @@ describe("Password whitespace rule", () => {
     assert.equal(
       registerSchema.safeParse({ body: { ...base, password: "Password123!" } }).success,
       true,
+    );
+  });
+});
+
+describe("MFA and session body validators", () => {
+  it("verifyMfaSchema accepts exactly six digits and rejects everything else", () => {
+    assert.equal(
+      verifyMfaSchema.safeParse({ body: { code: "123456" } }).success,
+      true,
+    );
+    // Short, long, and non-numeric codes never reach the TOTP layer.
+    assert.equal(
+      verifyMfaSchema.safeParse({ body: { code: "12345" } }).success,
+      false,
+    );
+    assert.equal(
+      verifyMfaSchema.safeParse({ body: { code: "1234567" } }).success,
+      false,
+    );
+    assert.equal(
+      verifyMfaSchema.safeParse({ body: { code: "abcdef" } }).success,
+      false,
+    );
+    assert.equal(
+      verifyMfaSchema.safeParse({ body: { code: 123456 } }).success,
+      false,
+    );
+  });
+
+  it("smsTwoFactorSchema accepts international formats and rejects junk", () => {
+    for (const phone of ["+1 555 123 4567", "(555) 123-4567", "5551234567", "050.123.4567"]) {
+      assert.equal(
+        smsTwoFactorSchema.safeParse({ body: { phoneNumber: phone } }).success,
+        true,
+        `${phone} should be accepted`,
+      );
+    }
+    // Too short, too long, and character sets that are never phone numbers.
+    assert.equal(
+      smsTwoFactorSchema.safeParse({ body: { phoneNumber: "12345" } }).success,
+      false,
+    );
+    assert.equal(
+      smsTwoFactorSchema.safeParse({ body: { phoneNumber: "1".repeat(21) } }).success,
+      false,
+    );
+    assert.equal(
+      smsTwoFactorSchema.safeParse({ body: { phoneNumber: "call me maybe" } }).success,
+      false,
+    );
+    assert.equal(
+      smsTwoFactorSchema.safeParse({ body: { phoneNumber: "+49 30 123456\x00" } }).success,
+      false,
+    );
+  });
+
+  it("toggleTwoFactorSchema requires a real boolean", () => {
+    assert.equal(
+      toggleTwoFactorSchema.safeParse({ body: { enable: true } }).success,
+      true,
+    );
+    assert.equal(
+      toggleTwoFactorSchema.safeParse({ body: { enable: "true" } }).success,
+      false,
+    );
+    assert.equal(
+      toggleTwoFactorSchema.safeParse({ body: {} }).success,
+      false,
+    );
+  });
+
+  it("idleSessionsSchema bounds the threshold to whole minutes within a year", () => {
+    // Absent keeps the service default.
+    assert.equal(idleSessionsSchema.safeParse({ body: {} }).success, true);
+    assert.equal(
+      idleSessionsSchema.safeParse({ body: { idleThresholdMinutes: "30" } }).success,
+      true,
+    );
+    const parsed = idleSessionsSchema.safeParse({
+      body: { idleThresholdMinutes: "30" },
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.body.idleThresholdMinutes, 30);
+    }
+    // Zero, negative, fractional, and beyond-one-year values are rejected.
+    assert.equal(
+      idleSessionsSchema.safeParse({ body: { idleThresholdMinutes: 0 } }).success,
+      false,
+    );
+    assert.equal(
+      idleSessionsSchema.safeParse({ body: { idleThresholdMinutes: -5 } }).success,
+      false,
+    );
+    assert.equal(
+      idleSessionsSchema.safeParse({ body: { idleThresholdMinutes: 30.5 } }).success,
+      false,
+    );
+    assert.equal(
+      idleSessionsSchema.safeParse({ body: { idleThresholdMinutes: 525601 } }).success,
+      false,
+    );
+  });
+
+  it("passwordlessInitiateSchema normalizes the email like registration", () => {
+    const parsed = passwordlessInitiateSchema.safeParse({
+      body: { email: "  User@Example.COM " },
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.body.email, "user@example.com");
+    }
+    assert.equal(
+      passwordlessInitiateSchema.safeParse({ body: { email: "not-an-email" } }).success,
+      false,
+    );
+    assert.equal(
+      passwordlessInitiateSchema.safeParse({ body: {} }).success,
+      false,
     );
   });
 });

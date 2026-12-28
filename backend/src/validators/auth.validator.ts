@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   ID_PATTERN,
+  boundedText,
   emptyToUndefined,
   hasControlChars,
 } from "./shared";
@@ -146,5 +147,137 @@ export const passwordCheckSchema = z.object({
 export const emailAliasSchema = z.object({
   body: z.object({
     aliasEmail: emailSchema,
+  }),
+});
+
+/**
+ * Bounded identifier that keeps the routeId length cap and control-character
+ * guard but allows characters beyond the URL-safe id whitelist: device ids
+ * are opaque client values (hashes, uuids with punctuation) that never travel
+ * in a path segment.
+ */
+const boundedDeviceId = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `${label} is required`)
+    .max(64, `${label} is invalid`)
+    .refine((value) => !hasControlChars(value), `${label} contains invalid characters`);
+
+const optionalDeviceName = () =>
+  z.preprocess(
+    emptyToUndefined,
+    boundedText("Device name", 120).optional(),
+  );
+
+/** Validates POST /auth/device. */
+export const registerDeviceSchema = z.object({
+  body: z.object({
+    fingerprint: z
+      .string()
+      .trim()
+      .min(1, "A device fingerprint is required")
+      .max(256, "Device fingerprint must not exceed 256 characters")
+      .refine((value) => !hasControlChars(value), "Device fingerprint contains invalid characters"),
+    deviceName: optionalDeviceName(),
+  }),
+});
+
+/** Validates POST /auth/device/trust. */
+export const trustDeviceSchema = z.object({
+  body: z.object({
+    deviceId: boundedDeviceId("Device ID"),
+    deviceName: optionalDeviceName(),
+  }),
+});
+
+/** Validates PATCH /auth/device/:deviceId/rename. */
+export const renameDeviceSchema = z.object({
+  body: z.object({
+    newName: boundedText("New name", 80),
+  }),
+});
+
+/** Validates POST /auth/device/location. */
+export const deviceLocationSchema = z.object({
+  body: z.object({
+    deviceId: boundedDeviceId("Device ID"),
+    locationData: z.object({
+      lat: z
+        .number()
+        .finite("Latitude must be a finite number")
+        .min(-90, "Latitude must be between -90 and 90")
+        .max(90, "Latitude must be between -90 and 90"),
+      lng: z
+        .number()
+        .finite("Longitude must be a finite number")
+        .min(-180, "Longitude must be between -180 and 180")
+        .max(180, "Longitude must be between -180 and 180"),
+      name: boundedText("Location name", 120),
+    }),
+  }),
+});
+
+/** Validates POST /auth/mfa/verify: a six-digit TOTP code. */
+export const verifyMfaSchema = z.object({
+  body: z.object({
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "A 6-digit verification code is required"),
+  }),
+});
+
+/**
+ * Validates POST /auth/mfa/sms/initiate. Phone numbers accept the common
+ * international formats (+, digits, spaces, dashes, parentheses, dots) so a
+ * malformed or oversized value never reaches the SMS service layer.
+ */
+export const smsTwoFactorSchema = z.object({
+  body: z.object({
+    phoneNumber: z
+      .string()
+      .trim()
+      .min(10, "Phone number must be at least 10 characters")
+      .max(20, "Phone number must not exceed 20 characters")
+      .regex(
+        /^\+?[0-9 ()\-.]+$/,
+        "Phone number contains invalid characters",
+      ),
+  }),
+});
+
+/** Validates PATCH /auth/mfa/toggle. */
+export const toggleTwoFactorSchema = z.object({
+  body: z.object({
+    enable: z.boolean({
+      required_error: "A boolean 'enable' value is required",
+      invalid_type_error: "A boolean 'enable' value is required",
+    }),
+  }),
+});
+
+/**
+ * Validates DELETE /auth/sessions/idle. The threshold is a whole number of
+ * minutes capped at one year; an absent value keeps the service default.
+ */
+export const idleSessionsSchema = z.object({
+  body: z.object({
+    idleThresholdMinutes: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number()
+        .int("idleThresholdMinutes must be a whole number of minutes")
+        .min(1, "idleThresholdMinutes must be a positive number")
+        .max(525600, "idleThresholdMinutes must not exceed 525600")
+        .optional(),
+    ),
+  }),
+});
+
+/** Validates POST /auth/passwordless/initiate and POST /auth/verify-domain. */
+export const passwordlessInitiateSchema = z.object({
+  body: z.object({
+    email: emailSchema,
   }),
 });
