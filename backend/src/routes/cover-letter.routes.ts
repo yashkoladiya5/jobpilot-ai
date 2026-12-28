@@ -19,6 +19,7 @@ import { aiLimiter } from "../middleware/rateLimiter";
 import {
   adjustToneSchema,
   coverLetterIdParamSchema,
+  coverLetterListQuerySchema,
   generateCoverLetterSchema,
   updateCoverLetterSchema,
 } from "../validators/cover-letter.validator";
@@ -44,7 +45,7 @@ router.post(
   validate(generateCoverLetterSchema),
   generateCoverLetter
 );
-router.get("/list", getCoverLetters);
+router.get("/list", validate(coverLetterListQuerySchema), getCoverLetters);
 router.get("/statistics", getCoverLetterStatistics);
 
 // -----------------------------------------------------------------------

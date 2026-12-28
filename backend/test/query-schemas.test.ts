@@ -77,6 +77,21 @@ describe("Query schema additions", () => {
     );
   });
 
+  it("coverLetterListQuerySchema rejects duplicated query keys", () => {
+    // Express turns ?limit=5&limit=6 into an array; coercing an array to a
+    // number yields NaN, so the schema must fail instead of silently picking
+    // one value.
+    assert.equal(
+      coverLetterListQuerySchema.safeParse({ query: { limit: ["5", "6"] } }).success,
+      false,
+    );
+    assert.equal(
+      coverLetterListQuerySchema.safeParse({ query: { tone: ["formal", "casual"] } })
+        .success,
+      false,
+    );
+  });
+
   it("analyticsRangeQuerySchema accepts absent bounds and ordered ranges", () => {
     assert.equal(analyticsRangeQuerySchema.safeParse({ query: {} }).success, true);
     assert.equal(

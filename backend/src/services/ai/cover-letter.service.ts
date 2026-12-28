@@ -14,9 +14,11 @@ import { SUPPORTED_COVER_LETTER_TONES } from "../../constants";
  * Service for generating AI-powered cover letters using user resumes and job descriptions.
  */
 export class CoverLetterService {
-  /** Normalizes a requested tone to lowercase and rejects unsupported values. */
+  /** Normalizes a requested tone to trimmed lowercase and rejects unsupported values. */
   private assertSupportedTone(tone: string): string {
-    const normalized = tone.toLowerCase();
+    // Trim as well as lowercase: the route schemas already normalize, but
+    // internal callers (and future routes) must get the same contract.
+    const normalized = tone.trim().toLowerCase();
     // Widen to readonly string[] so .includes accepts any runtime string;
     // the constant itself stays a literal tuple for z.enum.
     const supported: readonly string[] = SUPPORTED_COVER_LETTER_TONES;
@@ -105,11 +107,24 @@ export class CoverLetterService {
     return coverLetter;
   }
 
-  async getUserCoverLetters(userId: string) {
+  async getUserCoverLetters(
+    userId: string,
+    options?: { tone?: string; limit?: number }
+  ) {
+    // Optional tone filter: an unsupported tone is a precise 400 here as
+    // well as at the route layer, so callers that bypass the router (tests,
+    // future internal callers) still get the same contract.
+    const where: { userId: string; tone?: string } = { userId };
+    if (options?.tone) {
+      where.tone = this.assertSupportedTone(options.tone);
+    }
+
     return prisma.coverLetter.findMany({
-      where: { userId },
+      where,
       orderBy: { createdAt: "desc" },
-      take: 100,
+      // The route schema bounds limit to 1..100; the default keeps the scan
+      // identical to the previous unfiltered behaviour.
+      take: options?.limit ?? 100,
       include: {
         resume: {
           select: { id: true, fileName: true },

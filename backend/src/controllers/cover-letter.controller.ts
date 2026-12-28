@@ -73,7 +73,19 @@ export const getCoverLetter = asyncHandler(async (req: Request, res: Response) =
 
 export const getCoverLetters = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const result = await coverLetterService.getUserCoverLetters(userId);
+  // The route schema normalizes tone and bounds limit to 1..100, so both
+  // arrive as clean optional values (or are absent when the caller sends
+  // no filters). Reading them by type keeps the controller safe even if a
+  // future route forgets the schema.
+  const rawTone = req.query.tone;
+  const rawLimit = req.query.limit;
+  const result = await coverLetterService.getUserCoverLetters(userId, {
+    tone: typeof rawTone === "string" && rawTone.trim() ? rawTone : undefined,
+    limit:
+      typeof rawLimit === "number" && Number.isInteger(rawLimit) && rawLimit > 0
+        ? rawLimit
+        : undefined,
+  });
   ok(res, "Cover letters fetched successfully", result);
 });
 
