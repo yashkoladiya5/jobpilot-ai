@@ -9,6 +9,12 @@ import {
   targetUserIdParamSchema,
 } from "../src/validators/auth.validator";
 import { coverLetterIdParamSchema } from "../src/validators/cover-letter.validator";
+import {
+  aiMatchIdParamSchema,
+  aiResumeIdParamSchema,
+  aiSessionIdParamSchema,
+} from "../src/validators/ai.validator";
+import aiRoutes from "../src/routes/ai.routes";
 
 describe("Route Parameter Validators Unit Tests", () => {
   const cases = [
@@ -19,6 +25,9 @@ describe("Route Parameter Validators Unit Tests", () => {
     { name: "device id", schema: deviceIdParamSchema, key: "deviceId" },
     { name: "target user id", schema: targetUserIdParamSchema, key: "targetUserId" },
     { name: "cover letter id", schema: coverLetterIdParamSchema, key: "id" },
+    { name: "ai resume id", schema: aiResumeIdParamSchema, key: "resumeId" },
+    { name: "ai session id", schema: aiSessionIdParamSchema, key: "sessionId" },
+    { name: "ai match id", schema: aiMatchIdParamSchema, key: "matchId" },
   ] as const;
 
   for (const { name, schema, key } of cases) {
@@ -57,6 +66,24 @@ describe("Route Parameter Validators Unit Tests", () => {
       // request bodies and query strings are left intact.
       assert.equal("body" in parsed.data, false);
       assert.equal("query" in parsed.data, false);
+    }
+  });
+});
+
+describe("AI route parameter wiring", () => {
+  // The AI router validates path ids through router.param so the schemas
+  // above are actually mounted on every endpoint that uses them. This guard
+  // fails if a param registration is dropped and ids silently reach Prisma.
+  it("registers param validation for every AI path id", () => {
+    // Express keeps registered param callbacks on `router.params` at runtime
+    // but the type definitions do not expose it, so read it through a cast.
+    const params = (aiRoutes as unknown as { params: Record<string, unknown> })
+      .params;
+    for (const name of ["resumeId", "sessionId", "matchId", "analysisId", "jobId"]) {
+      assert.ok(
+        name in params,
+        `ai.routes must register param validation for :${name}`,
+      );
     }
   });
 });

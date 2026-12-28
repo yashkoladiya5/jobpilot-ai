@@ -57,6 +57,11 @@ import { authenticate } from "../middleware/auth";
 import { aiLimiter } from "../middleware/rateLimiter";
 import { validate } from "../middleware/validate";
 import {
+  aiJobIdParamSchema,
+  aiListQuerySchema,
+  aiMatchIdParamSchema,
+  aiResumeIdParamSchema,
+  aiSessionIdParamSchema,
   analysisIdParamSchema,
   analyzeJobBodySchema,
   highlightKeywordsSchema,
@@ -79,6 +84,16 @@ const router = Router();
 // Every AI endpoint requires an authenticated user.
 router.use(authenticate);
 
+// Path ids are validated once per parameter name, so a malformed id never
+// reaches a controller or Prisma on any of the ~40 AI endpoints below.
+// `jobId` tolerates an absent value because /interview/generate/:jobId?
+// also accepts the id in the request body for older clients.
+router.param("resumeId", validate(aiResumeIdParamSchema));
+router.param("sessionId", validate(aiSessionIdParamSchema));
+router.param("matchId", validate(aiMatchIdParamSchema));
+router.param("analysisId", validate(analysisIdParamSchema));
+router.param("jobId", validate(aiJobIdParamSchema));
+
 // Resume analysis endpoints
 // Triggers analysis and retrieves past AI evaluations
 // NOTE: the static path /resume/analyses/latest must stay registered before
@@ -88,7 +103,7 @@ router.get("/resume/:resumeId/red-flags", getResumeRedFlags);
 router.get("/resume/:resumeId/keyword-optimization", getResumeKeywordOptimization);
 router.get("/resume/analyses/latest", getLatestResumeAnalysis);
 router.get("/resume/:resumeId/analysis", getResumeAnalysis);
-router.get("/resume/analyses", getResumeAnalyses);
+router.get("/resume/analyses", validate(aiListQuerySchema), getResumeAnalyses);
 router.get("/resume/:resumeId/smart-summary", getSmartResumeSummary);
 router.get("/resume/:resumeId/weak-verbs", rewriteWeakVerbs);
 
@@ -125,7 +140,7 @@ router.post(
   estimateSeniority
 );
 router.get("/job/analysis/:analysisId", getJobAnalysis);
-router.get("/job/analyses", getJobAnalyses);
+router.get("/job/analyses", validate(aiListQuerySchema), getJobAnalyses);
 router.get("/job/analysis-summary", getJobAnalysisSummary);
 router.delete("/job/analysis/:analysisId", deleteJobAnalysis);
 router.delete("/resume/analysis/:analysisId", deleteResumeAnalysis);
@@ -150,8 +165,8 @@ router.post(
 
 // Resume-Job matching
 router.post("/match", aiLimiter, validate(matchResumeJobSchema), matchResumeJob);
-router.get("/match/resume/:resumeId/top", getTopMatches);
-router.get("/match/recent", getRecentMatches);
+router.get("/match/resume/:resumeId/top", validate(aiListQuerySchema), getTopMatches);
+router.get("/match/recent", validate(aiListQuerySchema), getRecentMatches);
 router.get("/match/:matchId", getMatchResult);
 router.get("/match/:matchId/details", getMatchDetails);
 router.post(
@@ -163,17 +178,12 @@ router.post(
 
 // Feedback endpoints for AI improvements
 // Inline stubs: they record nothing yet but must emit the standard envelope.
-router.post(
-  "/resume/analyses/:analysisId/feedback",
-  validate(analysisIdParamSchema),
-  (_req, res) => {
+// The :analysisId param is validated by the router-level param middleware.
+router.post("/resume/analyses/:analysisId/feedback", (_req, res) => {
   res.status(200).json({ success: true, message: "Resume analysis feedback recorded successfully", data: null });
 });
 
-router.post(
-  "/job/analyses/:analysisId/feedback",
-  validate(analysisIdParamSchema),
-  (_req, res) => {
+router.post("/job/analyses/:analysisId/feedback", (_req, res) => {
   res.status(200).json({ success: true, message: "Job analysis feedback recorded successfully", data: null });
 });
 
@@ -181,7 +191,7 @@ router.post(
 // The job id may arrive either as a path segment (mobile client) or in the
 // request body (older clients); the controller accepts both.
 router.post("/interview/generate/:jobId?", aiLimiter, generateInterview);
-router.get("/interview/sessions", getInterviewSessions);
+router.get("/interview/sessions", validate(aiListQuerySchema), getInterviewSessions);
 router.get("/interview/session/:sessionId", getInterviewSession);
 router.post(
   "/interview/session/:sessionId/answer",
@@ -231,7 +241,7 @@ router.get("/interview/performance-summary", getInterviewPerformanceSummary);
 // Career insights
 router.get("/career/insights", getCareerInsights);
 router.post("/career/insights/compute", aiLimiter, computeCareerInsights);
-router.get("/career/insights/history", getCareerInsightsHistory);
+router.get("/career/insights/history", validate(aiListQuerySchema), getCareerInsightsHistory);
 router.delete("/career/insights/history", deleteCareerInsightsHistory);
 router.post(
   "/career/negotiation-plan",

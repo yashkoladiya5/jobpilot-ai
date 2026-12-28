@@ -1,6 +1,12 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { aiListQuerySchema, aiIdParamSchema } from "../src/validators/ai.validator";
+import {
+  aiListQuerySchema,
+  aiJobIdParamSchema,
+  aiMatchIdParamSchema,
+  aiResumeIdParamSchema,
+  aiSessionIdParamSchema,
+} from "../src/validators/ai.validator";
 import { coverLetterListQuerySchema } from "../src/validators/cover-letter.validator";
 import { analyticsRangeQuerySchema } from "../src/validators/analytics.validator";
 import { dashboardStatsQuerySchema } from "../src/validators/dashboard.validator";
@@ -25,11 +31,36 @@ describe("Query schema additions", () => {
     );
   });
 
-  it("aiIdParamSchema requires a non-blank id bounded to 64 chars", () => {
-    assert.equal(aiIdParamSchema.safeParse({ params: { id: "abc" } }).success, true);
-    assert.equal(aiIdParamSchema.safeParse({ params: { id: "  " } }).success, false);
+  it("AI id param schemas require a non-blank id bounded to 64 chars", () => {
+    const cases = [
+      { schema: aiResumeIdParamSchema, key: "resumeId" },
+      { schema: aiSessionIdParamSchema, key: "sessionId" },
+      { schema: aiMatchIdParamSchema, key: "matchId" },
+    ] as const;
+    for (const { schema, key } of cases) {
+      assert.equal(schema.safeParse({ params: { [key]: "abc" } }).success, true);
+      assert.equal(schema.safeParse({ params: { [key]: "  " } }).success, false);
+      assert.equal(
+        schema.safeParse({ params: { [key]: "x".repeat(65) } }).success,
+        false,
+      );
+    }
+  });
+
+  it("aiJobIdParamSchema tolerates an absent id but rejects malformed ones", () => {
+    // The generate-interview route declares :jobId? so body-only clients keep
+    // working; an absent param must pass through untouched.
+    assert.equal(aiJobIdParamSchema.safeParse({ params: {} }).success, true);
     assert.equal(
-      aiIdParamSchema.safeParse({ params: { id: "x".repeat(65) } }).success,
+      aiJobIdParamSchema.safeParse({ params: { jobId: "job-1" } }).success,
+      true,
+    );
+    assert.equal(
+      aiJobIdParamSchema.safeParse({ params: { jobId: "  " } }).success,
+      false,
+    );
+    assert.equal(
+      aiJobIdParamSchema.safeParse({ params: { jobId: "x".repeat(65) } }).success,
       false,
     );
   });

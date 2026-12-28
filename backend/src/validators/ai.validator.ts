@@ -33,10 +33,37 @@ const resignationTone = z.preprocess(
     .optional(),
 );
 
-/** Validates the `:resumeId` / `:id` path parameter for AI endpoints. */
-export const aiIdParamSchema = z.object({
+/** Validates the `:resumeId` path parameter on AI resume endpoints. */
+export const aiResumeIdParamSchema = z.object({
   params: z.object({
-    id: requiredId("ID"),
+    resumeId: requiredId("Resume ID"),
+  }),
+});
+
+/** Validates the `:sessionId` path parameter on interview endpoints. */
+export const aiSessionIdParamSchema = z.object({
+  params: z.object({
+    sessionId: requiredId("Session ID"),
+  }),
+});
+
+/** Validates the `:matchId` path parameter on matching endpoints. */
+export const aiMatchIdParamSchema = z.object({
+  params: z.object({
+    matchId: requiredId("Match ID"),
+  }),
+});
+
+/**
+ * Validates the `:jobId` path parameter. The interview generate route
+ * declares it optional (`:jobId?`) so older clients can post the job id in
+ * the request body instead; an absent parameter passes through untouched and
+ * the controller resolves the id from the body. A present-but-blank id is
+ * still rejected, matching every other id param schema.
+ */
+export const aiJobIdParamSchema = z.object({
+  params: z.object({
+    jobId: requiredId("Job ID").optional(),
   }),
 });
 

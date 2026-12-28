@@ -213,7 +213,12 @@ export const getMatchDetails = asyncHandler(async (req: Request, res: Response) 
 
 export const getRecentMatches = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
-  const parsedLimit = parsePositiveIntOrThrow(req.query.limit, 5, "limit must be a positive integer");
+  // Cap the page size like getTopMatches so a single request cannot ask the
+  // service to serialize an unbounded number of matches.
+  const parsedLimit = Math.min(
+    parsePositiveIntOrThrow(req.query.limit, 5, "limit must be a positive integer"),
+    50
+  );
   const matches = await matchingService.getRecentMatches(userId, parsedLimit);
   ok(res, "Recent matches fetched successfully", matches);
 });
