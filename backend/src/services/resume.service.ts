@@ -1096,7 +1096,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText) {
+    if (!documentText || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to suggest action verbs.");
     }
 
@@ -1150,7 +1150,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText) {
+    if (!documentText || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to generate a summary.");
     }
 
@@ -1181,7 +1181,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!targetRole) {
+    if (!targetRole || targetRole.trim().length === 0) {
       throw ApiError.badRequest("Target role is required to generate an objective statement.");
     }
 
@@ -1207,7 +1207,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText) {
+    if (!documentText || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to calculate a grammar score.");
     }
 
@@ -1245,7 +1245,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText) {
+    if (!documentText || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to extract entities.");
     }
 
@@ -1276,7 +1276,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText) {
+    if (!documentText || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to estimate read time.");
     }
 
