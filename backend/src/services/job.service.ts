@@ -6,7 +6,7 @@ import { stringList } from "../utils/collections";
 import { requireUser } from "../utils/user";
 import { requireOwnedJob } from "../utils/job";
 import { daysAgo, elapsedDays, MS_PER_DAY } from "../utils/dates";
-import { randInt } from "../utils/math";
+import { randInt, percentOf } from "../utils/math";
 import { formatSalaryRange, parseSalaryBounds, parseSalaryFigures } from "../utils/salary";
 
 /**
@@ -273,10 +273,12 @@ export class JobService {
       offers,
       rejected: counts['REJECTED'] || 0,
       withdrawn: counts['WITHDRAWN'] || 0,
-      // Derived funnel rates (0 when the upstream stage is empty).
-      appliedRate: total > 0 ? Math.round((applied / total) * 100) : 0,
-      interviewRate: applied > 0 ? Math.round((interviewing / applied) * 100) : 0,
-      offerRate: interviewing > 0 ? Math.round((offers / interviewing) * 100) : 0,
+      // Derived funnel rates via the shared percentOf zero-guard: each rate
+      // is 0 when its upstream stage is empty, matching the previous
+      // hand-rolled Math.round((part / total) * 100) math.
+      appliedRate: percentOf(applied, total),
+      interviewRate: percentOf(interviewing, applied),
+      offerRate: percentOf(offers, interviewing),
     };
   }
 
@@ -518,6 +520,9 @@ export class JobService {
 
     if (activeJobs.length === 0) {
       return {
+        // Keep the response shape identical to the populated branch so
+        // clients never have to special-case the empty state.
+        totalReminders: 0,
         reminders: [],
         message: "No impending deadlines found for your active applications."
       };
@@ -576,7 +581,10 @@ export class JobService {
 
     return {
       totalReminders: reminders.length,
-      reminders: reminders.slice(0, 5) // Return top 5 urgent reminders
+      reminders: reminders.slice(0, 5), // Return top 5 urgent reminders
+      // Keep the response shape identical to the empty branch so clients
+      // never have to special-case the populated state.
+      message: `${reminders.length} reminder(s) for your active applications.`,
     };
   }
 
