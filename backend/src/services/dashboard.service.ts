@@ -1620,8 +1620,16 @@ export class DashboardService {
   }
 
   async trackWeeklyGoalProgress(userId: string, targetApplications: number) {
-    if (!Number.isFinite(targetApplications) || targetApplications < 1) {
-      throw ApiError.badRequest("targetApplications must be a positive number.");
+    // Match the route schema's bound: a positive whole number up to 1000.
+    // The cap keeps the pace calculation meaningful for internal callers too.
+    if (
+      !Number.isFinite(targetApplications) ||
+      targetApplications < 1 ||
+      targetApplications > 1000
+    ) {
+      throw ApiError.badRequest(
+        "targetApplications must be a positive number up to 1000.",
+      );
     }
 
     const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { idString } from "./shared";
+import { emptyToUndefined, idString } from "./shared";
 
 /**
  * Zod schemas for dashboard preference and notification mutations.
@@ -53,12 +53,21 @@ export const dashboardActivityQuerySchema = z.object({
 });
 
 /**
- * Query schema for the stats endpoint. `range` restricts the reporting window
- * to a known preset so the service never has to guess a default per caller.
+ * GET /weekly-goal-progress — a weekly application goal is a positive whole
+ * number up to 1000; a four-figure weekly goal is a typo, not a target. An
+ * absent target keeps the controller's default of 10.
  */
-export const dashboardStatsQuerySchema = z.object({
+export const weeklyGoalQuerySchema = z.object({
   query: z.object({
-    range: z.enum(["7d", "30d", "90d", "all"]).optional(),
+    target: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number()
+        .int("target must be a whole number")
+        .min(1, "target must be a positive integer.")
+        .max(1000, "target must not exceed 1000")
+        .optional(),
+    ),
   }),
 });
 

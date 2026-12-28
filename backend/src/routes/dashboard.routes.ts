@@ -7,6 +7,7 @@ import {
   notificationPreferencesSchema,
   snoozeNotificationsSchema,
   widgetPreferencesSchema,
+  weeklyGoalQuerySchema,
 } from "../validators/dashboard.validator";
 import {
   getStats,
@@ -148,7 +149,11 @@ router.get("/suggest-motivation", suggestMotivation);
 router.get("/suggest-rest", suggestRest);
 router.get("/suggest-portfolio-update", suggestPortfolioUpdate);
 router.get("/daily-focus", getDailyFocusSuggestion);
-router.get("/weekly-goal-progress", trackWeeklyGoalProgress);
+router.get(
+  "/weekly-goal-progress",
+  validate(weeklyGoalQuerySchema),
+  trackWeeklyGoalProgress,
+);
 router.get("/streak-guardian", getStreakGuardian);
 router.get("/cadence-profile", getApplicationCadenceProfile);
 router.get("/executive-briefing", getExecutiveBriefing);

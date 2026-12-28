@@ -5,6 +5,7 @@ import {
   notificationPreferencesSchema,
   snoozeNotificationsSchema,
   widgetPreferencesSchema,
+  weeklyGoalQuerySchema,
 } from "../src/validators/dashboard.validator";
 
 describe("Dashboard Validators Unit Tests", () => {
@@ -79,5 +80,28 @@ describe("Dashboard Validators Unit Tests", () => {
         .success,
       false
     );
+  });
+
+  it("weeklyGoalQuerySchema coerces the target and keeps it optional", () => {
+    // An absent (or blank) target keeps the controller's default of 10.
+    assert.equal(weeklyGoalQuerySchema.safeParse({ query: {} }).success, true);
+    assert.equal(
+      weeklyGoalQuerySchema.safeParse({ query: { target: "  " } }).success,
+      true,
+    );
+
+    const parsed = weeklyGoalQuerySchema.safeParse({ query: { target: "25" } });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.query.target, 25);
+    }
+
+    for (const bad of ["0", "-5", "1001", "2.5", "abc", ["1", "2"]]) {
+      assert.equal(
+        weeklyGoalQuerySchema.safeParse({ query: { target: bad } }).success,
+        false,
+        `target=${String(bad)} should be rejected`,
+      );
+    }
   });
 });

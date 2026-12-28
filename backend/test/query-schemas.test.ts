@@ -8,7 +8,6 @@ import {
   aiSessionIdParamSchema,
 } from "../src/validators/ai.validator";
 import { coverLetterListQuerySchema } from "../src/validators/cover-letter.validator";
-import { dashboardStatsQuerySchema } from "../src/validators/dashboard.validator";
 
 describe("Query schema additions", () => {
   it("aiListQuerySchema accepts empty and bounded pagination", () => {
@@ -87,17 +86,6 @@ describe("Query schema additions", () => {
     assert.equal(
       coverLetterListQuerySchema.safeParse({ query: { tone: ["formal", "casual"] } })
         .success,
-      false,
-    );
-  });
-
-  it("dashboardStatsQuerySchema only allows known ranges", () => {
-    assert.equal(
-      dashboardStatsQuerySchema.safeParse({ query: { range: "30d" } }).success,
-      true,
-    );
-    assert.equal(
-      dashboardStatsQuerySchema.safeParse({ query: { range: "2y" } }).success,
       false,
     );
   });
