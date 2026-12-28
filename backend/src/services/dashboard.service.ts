@@ -392,8 +392,11 @@ export class DashboardService {
 
     if (recentJobs.length === 0) {
       return {
+        // Keep the response shape identical to the populated branch so
+        // clients never have to special-case the empty state.
+        basedOnRole: null,
         message: "Apply to jobs to see trending skills in your target roles.",
-        trending: []
+        trending: [] as { skill: string; trend: string; priority: string }[],
       };
     }
 
@@ -420,7 +423,10 @@ export class DashboardService {
 
     return {
       basedOnRole: recentJobs[0].role,
-      trending: mockSkills
+      trending: mockSkills,
+      // Keep the response shape identical to the empty branch so clients
+      // never have to special-case the populated state.
+      message: `Trending skills for ${recentJobs[0].role} roles.`,
     };
   }
 
