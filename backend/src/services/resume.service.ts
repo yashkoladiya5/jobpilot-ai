@@ -635,20 +635,26 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       return { count: 0, message: "No matching resumes found to delete." };
     }
 
-    let deletedCount = 0;
-    for (const resume of resumes) {
-      try {
-        await fs.promises.unlink(resume.filePath);
-      } catch {
-        // file may already be deleted, continue
+    // One deleteMany removes every matching row in a single statement instead
+    // of a sequential delete per resume; the database rows are the source of
+    // truth and the ownership filter keeps foreign ids out of the statement.
+    const { count } = await prisma.resume.deleteMany({
+      where: {
+        id: { in: resumes.map((resume) => resume.id) },
+        userId
       }
-      await prisma.resume.delete({ where: { id: resume.id } });
-      deletedCount++;
-    }
+    });
+
+    // File cleanup is best-effort and now runs in parallel: a missing file is
+    // tolerated exactly as before, and allSettled keeps one failed unlink
+    // from skipping the remaining files.
+    await Promise.allSettled(
+      resumes.map((resume) => fs.promises.unlink(resume.filePath))
+    );
 
     return { 
-      count: deletedCount,
-      message: `Successfully deleted ${deletedCount} resumes.`
+      count,
+      message: `Successfully deleted ${count} resumes.`
     };
   }
 

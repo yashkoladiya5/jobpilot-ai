@@ -707,13 +707,16 @@ export class JobService {
   async runAutoArchiving(userId: string) {
     const fortyFiveDaysAgo = daysAgo(45);
 
+    // Bounded scan: auto-archiving is a maintenance job, so one run only
+    // needs to process a bounded batch; a later run picks up the remainder.
     const staleJobs = await prisma.jobApplication.findMany({
       where: {
         userId,
         status: "APPLIED",
         updatedAt: { lte: fortyFiveDaysAgo }
       },
-      select: { id: true, notes: true }
+      select: { id: true, notes: true },
+      take: 500
     });
 
     if (staleJobs.length === 0) {
@@ -725,24 +728,25 @@ export class JobService {
 
     const archivedNotePrefix = `[AUTO-ARCHIVED on ${new Date().toISOString()}] No update for 45+ days.\n`;
 
-    // Bulk update requires individual notes to be preserved but we can't easily append per row in Prisma updateMany
-    // We'll iterate to preserve existing notes securely
-    let archivedCount = 0;
-    for (const job of staleJobs) {
-      const newNote = archivedNotePrefix + (job.notes || '');
-      await prisma.jobApplication.update({
-        where: { id: job.id },
-        data: { 
-          status: "WITHDRAWN",
-          notes: newNote
-        }
-      });
-      archivedCount++;
-    }
+    // One transaction instead of a sequential await per row: updateMany
+    // cannot prepend to an existing notes column, so each row still needs
+    // its own update, but the round trips now run in parallel and commit
+    // atomically rather than leaving a half-archived set on failure.
+    const archived = await prisma.$transaction(
+      staleJobs.map((job) =>
+        prisma.jobApplication.update({
+          where: { id: job.id },
+          data: {
+            status: "WITHDRAWN",
+            notes: archivedNotePrefix + (job.notes || '')
+          }
+        })
+      )
+    );
 
     return {
-      archivedCount,
-      message: `Successfully auto-archived ${archivedCount} stale applications.`
+      archivedCount: archived.length,
+      message: `Successfully auto-archived ${archived.length} stale applications.`
     };
   }
 
@@ -1869,13 +1873,19 @@ ${userName}`;
   async detectDuplicateApplications(userId: string) {
     await requireUser(userId);
 
-    const applications = await prisma.jobApplication.findMany({
-      where: { userId },
-      orderBy: { appliedDate: "asc" },
-      // Pairwise grouping only needs identity fields; loading the full rows
-      // (including the notes Text column) for every application is wasteful.
-      select: { id: true, companyName: true, role: true, status: true, appliedDate: true },
-    });
+    // Bounded scan: pairwise grouping only needs a window of applications,
+    // and the newest ones are the ones a user wants to consolidate. The
+    // reverse restores oldest-first order for the earliest/latest fields.
+    const applications = (
+      await prisma.jobApplication.findMany({
+        where: { userId },
+        orderBy: { appliedDate: "desc" },
+        // Pairwise grouping only needs identity fields; loading the full rows
+        // (including the notes Text column) for every application is wasteful.
+        select: { id: true, companyName: true, role: true, status: true, appliedDate: true },
+        take: 1000,
+      })
+    ).reverse();
 
     const normalize = (value: string) =>
       value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -1922,9 +1932,14 @@ ${userName}`;
   }
 
   async getRecentSalaryInsights(userId: string) {
+    // Bounded, newest-first scan: the report is explicitly about recent
+    // activity, and an unbounded findMany would load the whole pipeline
+    // (including salary strings) on every request.
     const jobs = await prisma.jobApplication.findMany({
       where: { userId },
       select: { salaryRange: true, role: true, companyName: true, status: true },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
     });
 
     const documentedJobs = jobs.filter((j) => j.salaryRange && j.salaryRange.trim().length > 0);
