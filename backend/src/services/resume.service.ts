@@ -612,16 +612,24 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.internal("Failed to generate resume variation file");
     }
 
-    return prisma.resume.create({
-      data: {
-        userId,
-        fileName: newFileName,
-        filePath: newFilePath,
-        fileSize: resume.fileSize,
-        mimeType: resume.mimeType,
-        isPrimary: false,
-      },
-    });
+    try {
+      return await prisma.resume.create({
+        data: {
+          userId,
+          fileName: newFileName,
+          filePath: newFilePath,
+          fileSize: resume.fileSize,
+          mimeType: resume.mimeType,
+          isPrimary: false,
+        },
+      });
+    } catch (e) {
+      // The copied variation already exists on disk; remove it so a failed
+      // record create does not leak storage under an orphaned path.
+      logCaughtError("[resume] variation record create failed; removing copied file", e);
+      await fs.promises.unlink(newFilePath).catch(() => undefined);
+      throw e;
+    }
   }
 
   async bulkDeleteResumes(userId: string, resumeIds: string[]) {
