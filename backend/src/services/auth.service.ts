@@ -582,11 +582,15 @@ export class AuthService {
   }
 
   async verifyEmailDomain(email: string) {
-    if (!email || !email.includes('@')) {
+    // Require exactly one @ with a non-empty local part and domain:
+    // "user@", "@example.com", and "a@b@c" all passed the old loose check
+    // and would otherwise be reported as verified.
+    const parts = email ? email.split('@') : [];
+    if (parts.length !== 2 || !parts[0] || !parts[1]) {
       throw ApiError.badRequest("Invalid email format");
     }
 
-    const domain = email.split('@')[1].toLowerCase();
+    const domain = parts[1].toLowerCase();
     
     // Mock list of known disposable email domains
     const disposableDomains = [
