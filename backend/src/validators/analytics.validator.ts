@@ -10,6 +10,14 @@ import { isValidIsoDateString } from "../utils/dates";
 
 const DATE_PARAM_MAX = 40;
 
+/**
+ * Maximum accepted window for the custom-range report: two years. Wider
+ * windows add no insight for a job search and would let a single request
+ * ask for arbitrarily large aggregations.
+ */
+const MAX_CUSTOM_RANGE_DAYS = 730;
+const MS_PER_DAY_LOCAL = 1000 * 60 * 60 * 24;
+
 /** True when both bounds parse and the window is ordered start <= end. */
 const isOrderedDateRange = (startDate?: string, endDate?: string): boolean => {
   if (!startDate || !endDate) return true;
@@ -19,34 +27,15 @@ const isOrderedDateRange = (startDate?: string, endDate?: string): boolean => {
   return Date.parse(startDate) <= Date.parse(endDate);
 };
 
-/**
- * Optional inclusive date window shared by time-series analytics endpoints.
- * Both bounds are optional; when present they must parse and be ordered so
- * downstream bucketing never receives a reversed range.
- */
-export const analyticsRangeQuerySchema = z
-  .object({
-    query: z.object({
-      startDate: z.string().trim().min(1).max(DATE_PARAM_MAX).optional(),
-      endDate: z.string().trim().min(1).max(DATE_PARAM_MAX).optional(),
-    }),
-  })
-  .refine(
-    (value) =>
-      value.query.startDate === undefined ||
-      isValidIsoDateString(value.query.startDate),
-    { message: "startDate must be a valid date", path: ["query", "startDate"] }
-  )
-  .refine(
-    (value) =>
-      value.query.endDate === undefined ||
-      isValidIsoDateString(value.query.endDate),
-    { message: "endDate must be a valid date", path: ["query", "endDate"] }
-  )
-  .refine(
-    (value) => isOrderedDateRange(value.query.startDate, value.query.endDate),
-    { message: "startDate must be on or before endDate", path: ["query", "endDate"] }
-  );
+/** True when the ordered, valid range spans at most MAX_CUSTOM_RANGE_DAYS. */
+const isWithinCustomRangeWindow = (startDate?: string, endDate?: string): boolean => {
+  if (!startDate || !endDate) return true;
+  if (!isValidIsoDateString(startDate) || !isValidIsoDateString(endDate)) {
+    return true;
+  }
+  const spanDays = (Date.parse(endDate) - Date.parse(startDate)) / MS_PER_DAY_LOCAL;
+  return spanDays <= MAX_CUSTOM_RANGE_DAYS;
+};
 
 /** POST /analytics/monthly-funnel-trend */
 export const monthlyFunnelQuerySchema = z.object({
@@ -99,4 +88,25 @@ export const customRangeQuerySchema = z
   .refine(
     (value) => isOrderedDateRange(value.query.startDate, value.query.endDate),
     { message: "startDate must be on or before endDate", path: ["query", "endDate"] }
+  )
+  .refine(
+    (value) => isWithinCustomRangeWindow(value.query.startDate, value.query.endDate),
+    {
+      message: `Date range must not exceed ${MAX_CUSTOM_RANGE_DAYS} days`,
+      path: ["query", "endDate"],
+    }
   );
+
+/**
+ * POST /analytics/login-duration — a session length is a real JSON number of
+ * seconds, bounded to one year so an absurd value never reaches the tracker.
+ */
+export const loginDurationSchema = z.object({
+  body: z.object({
+    durationSeconds: z
+      .number()
+      .finite("durationSeconds must be a finite number")
+      .min(0, "durationSeconds must be non-negative")
+      .max(31536000, "durationSeconds must not exceed one year (31536000)"),
+  }),
+});

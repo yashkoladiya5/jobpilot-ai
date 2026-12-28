@@ -10,6 +10,12 @@ import { requireUser } from "../utils/user";
 import { startOfWeek } from "date-fns";
 
 /**
+ * Upper bound for a tracked login session: one year in seconds. Matches the
+ * loginDurationSchema bound so the route and service agree on the contract.
+ */
+const MAX_TRACKED_DURATION_SECONDS = 31536000;
+
+/**
  * Service for calculating advanced insights and aggregated metrics
  * used in the user's pipeline and timeline analytics dashboards.
  */
@@ -816,8 +822,16 @@ export class AnalyticsService {
   }
 
   async trackLoginDuration(userId: string, durationSeconds: number) {
-    if (durationSeconds < 0) {
-      throw ApiError.badRequest("Duration must be a positive number.");
+    // Mirror the route schema's bound so internal callers get the same
+    // contract: a real, non-negative number of seconds within one year.
+    if (
+      !Number.isFinite(durationSeconds) ||
+      durationSeconds < 0 ||
+      durationSeconds > MAX_TRACKED_DURATION_SECONDS
+    ) {
+      throw ApiError.badRequest(
+        "Duration must be a non-negative number of seconds within one year.",
+      );
     }
 
     // In a real application, we would insert this into a UserSession or LoginDuration table.

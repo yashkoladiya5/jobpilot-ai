@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   customRangeQuerySchema,
   followUpDueQuerySchema,
+  loginDurationSchema,
   monthlyFunnelQuerySchema,
 } from "../src/validators/analytics.validator";
 
@@ -91,5 +92,52 @@ describe("Analytics Validators Unit Tests", () => {
         `startDate=${bad} should be rejected`
       );
     }
+  });
+
+  it("customRangeQuerySchema caps the window at two years", () => {
+    // 2024-01-01 -> 2025-12-31 spans exactly 730 days (2024 is a leap
+    // year); one day more is rejected.
+    assert.equal(
+      customRangeQuerySchema.safeParse({
+        query: { startDate: "2024-01-01", endDate: "2025-12-31" },
+      }).success,
+      true,
+    );
+    assert.equal(
+      customRangeQuerySchema.safeParse({
+        query: { startDate: "2024-01-01", endDate: "2026-01-01" },
+      }).success,
+      false,
+    );
+    // A reversed range fails the ordering refine before the window check.
+    assert.equal(
+      customRangeQuerySchema.safeParse({
+        query: { startDate: "2026-01-01", endDate: "2020-01-01" },
+      }).success,
+      false,
+    );
+  });
+
+  it("loginDurationSchema requires a bounded non-negative number", () => {
+    assert.equal(
+      loginDurationSchema.safeParse({ body: { durationSeconds: 0 } }).success,
+      true,
+    );
+    assert.equal(
+      loginDurationSchema.safeParse({ body: { durationSeconds: 3600 } }).success,
+      true,
+    );
+    assert.equal(
+      loginDurationSchema.safeParse({ body: { durationSeconds: 31536000 } }).success,
+      true,
+    );
+    for (const bad of [-1, 31536001, Number.POSITIVE_INFINITY, "3600", null, {}]) {
+      assert.equal(
+        loginDurationSchema.safeParse({ body: { durationSeconds: bad } }).success,
+        false,
+        `durationSeconds=${String(bad)} should be rejected`,
+      );
+    }
+    assert.equal(loginDurationSchema.safeParse({ body: {} }).success, false);
   });
 });

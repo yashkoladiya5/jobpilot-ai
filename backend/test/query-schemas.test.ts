@@ -8,7 +8,6 @@ import {
   aiSessionIdParamSchema,
 } from "../src/validators/ai.validator";
 import { coverLetterListQuerySchema } from "../src/validators/cover-letter.validator";
-import { analyticsRangeQuerySchema } from "../src/validators/analytics.validator";
 import { dashboardStatsQuerySchema } from "../src/validators/dashboard.validator";
 
 describe("Query schema additions", () => {
@@ -88,29 +87,6 @@ describe("Query schema additions", () => {
     assert.equal(
       coverLetterListQuerySchema.safeParse({ query: { tone: ["formal", "casual"] } })
         .success,
-      false,
-    );
-  });
-
-  it("analyticsRangeQuerySchema accepts absent bounds and ordered ranges", () => {
-    assert.equal(analyticsRangeQuerySchema.safeParse({ query: {} }).success, true);
-    assert.equal(
-      analyticsRangeQuerySchema.safeParse({
-        query: { startDate: "2025-01-01", endDate: "2025-02-01" },
-      }).success,
-      true,
-    );
-  });
-
-  it("analyticsRangeQuerySchema rejects reversed and malformed ranges", () => {
-    assert.equal(
-      analyticsRangeQuerySchema.safeParse({
-        query: { startDate: "2025-03-01", endDate: "2025-01-01" },
-      }).success,
-      false,
-    );
-    assert.equal(
-      analyticsRangeQuerySchema.safeParse({ query: { startDate: "nope" } }).success,
       false,
     );
   });

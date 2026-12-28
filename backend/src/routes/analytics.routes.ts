@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authenticate } from "../middleware/auth";
 import { apiLimiter } from "../middleware/rateLimiter";
 import { validate } from "../middleware/validate";
-import { customRangeQuerySchema, followUpDueQuerySchema, monthlyFunnelQuerySchema } from "../validators/analytics.validator";
+import { customRangeQuerySchema, followUpDueQuerySchema, loginDurationSchema, monthlyFunnelQuerySchema } from "../validators/analytics.validator";
 import {
   getPipelineAnalytics,
   getTimelineData,
@@ -76,7 +76,7 @@ router.get("/timeline", getTimelineData);
 router.get("/resume", getResumeAnalytics);
 router.get("/weekly-summary", getWeeklyActivitySummary);
 router.get("/custom-range", validate(customRangeQuerySchema), getCustomDateRangeStats);
-router.post("/login-duration", trackLoginDuration);
+router.post("/login-duration", validate(loginDurationSchema), trackLoginDuration);
 router.get("/export", getExportAnalyticsReport);
 router.get("/retention", getUserRetentionStats);
 router.get("/productivity-score", getWeeklyProductivityScore);
