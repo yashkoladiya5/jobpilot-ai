@@ -204,7 +204,9 @@ export class CoverLetterService {
       : new Set<string>();
 
     // Quantified achievements: numbers that are not bare years at sentence starts.
-    const metricMatches = text.match(/\b\d+(\.\d+)?\s?(%|percent|x|k|m|bn|users|clients|projects|hours|days|weeks|months|years|records)\b/gi) ?? [];
+    // The % unit needs no trailing \b: % is a non-word character, so a \b
+    // after it can never match and "35%" would slip through uncounted.
+    const metricMatches = text.match(/\b\d+(?:\.\d+)?\s?(?:%|percent|x\b|k\b|m\b|bn\b|users\b|clients\b|projects\b|hours\b|days\b|weeks\b|months\b|years\b|records\b)/gi) ?? [];
 
     // Generic filler phrases that make letters templated.
     const fillerPhrases = [
