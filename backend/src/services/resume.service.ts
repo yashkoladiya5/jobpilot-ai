@@ -918,8 +918,14 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
 
     const densityReport = targetKeywords.map(keyword => {
       const lowerKeyword = keyword.toLowerCase();
-      // Simple regex to find exact matches of the keyword phrase
-      const regex = new RegExp(`\\b${lowerKeyword}\\b`, 'g');
+      // Escape regex metacharacters: a keyword like "c++" used to throw
+      // "Nothing to repeat" (a 500), and "node.js" matched as a wildcard.
+      const escaped = lowerKeyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      // Word boundaries only make sense next to word characters; a keyword
+      // like "c++" ends in a symbol where \b can never match.
+      const prefix = /^\w/.test(lowerKeyword) ? "\\b" : "";
+      const suffix = /\w$/.test(lowerKeyword) ? "\\b" : "";
+      const regex = new RegExp(`${prefix}${escaped}${suffix}`, "g");
       const matches = lowerText.match(regex);
       const count = matches ? matches.length : 0;
       // Density = (count * words in keyword) / total words
