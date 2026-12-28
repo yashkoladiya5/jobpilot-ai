@@ -4,9 +4,15 @@ import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/domain/entities/user.dart';
 import 'package:jobpilot_ai/domain/repositories/auth_repository.dart';
 import 'package:jobpilot_ai/domain/usecases/auth/login_usecase.dart';
+import 'package:jobpilot_ai/domain/usecases/auth/logout_usecase.dart';
 import 'package:jobpilot_ai/domain/usecases/auth/register_usecase.dart';
 
 class MockAuthRepository implements AuthRepository {
+  /// When set, [logout] fails with this failure instead of succeeding.
+  Failure? logoutFailure;
+
+  int logoutCalls = 0;
+
   @override
   Future<Either<Failure, User>> login(String email, String password) async {
     if (email == 'valid@jobpilot.ai' && password == 'Secret123!') {
@@ -27,6 +33,8 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<Either<Failure, void>> logout() async {
+    logoutCalls++;
+    if (logoutFailure != null) return Left(logoutFailure!);
     return const Right(null);
   }
 
@@ -128,6 +136,27 @@ void main() {
           expect(user.name, equals('Jordan'));
           expect(user.email, equals('newuser@domain.com'));
         },
+      );
+    });
+  });
+
+  group('LogoutUseCase Unit Tests', () {
+    test('delegates to the repository and clears the session', () async {
+      final result = await LogoutUseCase(mockRepo).call();
+
+      expect(result.isRight(), isTrue);
+      expect(mockRepo.logoutCalls, 1);
+    });
+
+    test('surfaces repository failures to the caller', () async {
+      mockRepo.logoutFailure = const Failure.networkFailure(message: 'offline');
+
+      final result = await LogoutUseCase(mockRepo).call();
+
+      expect(result.isLeft(), isTrue);
+      result.fold(
+        (failure) => expect(failure, isA<Failure>()),
+        (_) => fail('Should not succeed'),
       );
     });
   });

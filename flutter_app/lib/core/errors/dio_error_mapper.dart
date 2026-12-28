@@ -155,8 +155,8 @@ bool isRetryableDioError(DioException error) {
     case DioExceptionType.connectionError:
       return true;
     default:
-      final status = error.response?.statusCode;
-      if (status == null) return false;
-      return status == 429 || status >= 500;
+      // Delegate to the shared status policy so both entry points agree;
+      // the hand-rolled copy missed 408 Request Timeout.
+      return isRetryableStatusCode(error.response?.statusCode);
   }
 }

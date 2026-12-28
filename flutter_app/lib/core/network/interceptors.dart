@@ -187,23 +187,28 @@ class LoggingInterceptor extends Interceptor {
 
   static const _maxLoggedStringLength = 500;
 
-  bool _isSensitiveKey(Object? key) {
+  /// True when [key] names a credential-bearing field. Substring matching
+  /// covers variants like `access_token`, `refreshToken`, `x-api-key`, and
+  /// `passwordConfirmation` that exact matching missed.
+  @visibleForTesting
+  bool isSensitiveKey(Object? key) {
     final normalized = key.toString().toLowerCase();
     return _sensitivePatterns.any(normalized.contains);
   }
 
   /// Redacts credential fields and truncates oversized strings so tokens,
   /// passwords, and large bodies never reach logs.
-  dynamic _redact(dynamic data) {
+  @visibleForTesting
+  dynamic redactForLogging(dynamic data) {
     if (data is Map) {
       return data.map(
         (key, value) => MapEntry(
           key,
-          _isSensitiveKey(key) ? '••••••' : _redact(value),
+          isSensitiveKey(key) ? '••••••' : redactForLogging(value),
         ),
       );
     }
-    if (data is List) return data.map(_redact).toList();
+    if (data is List) return data.map(redactForLogging).toList();
     if (data is String && data.length > _maxLoggedStringLength) {
       return '${data.substring(0, _maxLoggedStringLength)}…[truncated]';
     }
@@ -223,10 +228,10 @@ class LoggingInterceptor extends Interceptor {
         '(${_requestId(options)})',
       );
       if (options.queryParameters.isNotEmpty) {
-        developer.log('[HTTP] Query: ${_redact(options.queryParameters)}');
+        developer.log('[HTTP] Query: ${redactForLogging(options.queryParameters)}');
       }
       if (options.data != null) {
-        developer.log('[HTTP] Body: ${_redact(options.data)}');
+        developer.log('[HTTP] Body: ${redactForLogging(options.data)}');
       }
     }
     handler.next(options);

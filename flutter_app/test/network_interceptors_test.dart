@@ -354,4 +354,96 @@ void main() {
       expect(extractBackendMessage(badResponse()), isNull);
     });
   });
+
+  group('LoggingInterceptor', () {
+    test('redacts credential-bearing keys, including case variants', () {
+      final interceptor = LoggingInterceptor();
+      final redacted = interceptor.redactForLogging({
+        'email': 'user@example.com',
+        'password': 'hunter2',
+        'accessToken': 'tok_abc123',
+        'refreshToken': 'tok_def456',
+        'Authorization': 'Bearer secret',
+        'X-Api-Key': 'key-123',
+        'sessionId': 'sess-1',
+        'nested': {'passwordConfirm': 'x', 'city': 'Munich'},
+        'list': ['plain', {'token': 'inner'}],
+      }) as Map;
+
+      expect(redacted['email'], 'user@example.com');
+      expect(redacted['password'], '••••••');
+      expect(redacted['accessToken'], '••••••');
+      expect(redacted['refreshToken'], '••••••');
+      expect(redacted['Authorization'], '••••••');
+      expect(redacted['X-Api-Key'], '••••••');
+      expect(redacted['sessionId'], '••••••');
+      final nested = redacted['nested'] as Map;
+      expect(nested['passwordConfirm'], '••••••');
+      expect(nested['city'], 'Munich');
+      final list = redacted['list'] as List;
+      expect(list[0], 'plain');
+      expect((list[1] as Map)['token'], '••••••');
+    });
+
+    test('truncates oversized strings and passes small values through', () {
+      final interceptor = LoggingInterceptor();
+      final big = 'x' * 600;
+      final redacted = interceptor.redactForLogging({
+        'notes': big,
+        'exact': 'y' * 500,
+        'count': 42,
+        'missing': null,
+      }) as Map;
+
+      expect(redacted['notes'], '${'x' * 500}…[truncated]');
+      expect(redacted['exact'], 'y' * 500);
+      expect(redacted['count'], 42);
+      expect(redacted['missing'], isNull);
+    });
+
+    test('flags sensitive keys for every documented pattern', () {
+      final interceptor = LoggingInterceptor();
+      for (final key in [
+        'password',
+        'passwd',
+        'pwd',
+        'token',
+        'authorization',
+        'secret',
+        'cookie',
+        'api_key',
+        'apikey',
+        'api-key',
+        'credential',
+        'session',
+      ]) {
+        expect(interceptor.isSensitiveKey(key), isTrue, reason: key);
+      }
+      expect(interceptor.isSensitiveKey('email'), isFalse);
+      expect(interceptor.isSensitiveKey('companyName'), isFalse);
+      expect(interceptor.isSensitiveKey(null), isFalse);
+    });
+
+    test('lets requests, responses and errors flow through unchanged',
+        () async {
+      final adapter = FakeAdapter((_) async => jsonBody({'ok': true}, 200));
+      final dio = buildDio(adapter, [LoggingInterceptor()]);
+
+      final response = await dio.post<dynamic>(
+        '/auth/login',
+        data: {'email': 'user@example.com', 'password': 'hunter2'},
+      );
+      expect(response.statusCode, 200);
+      expect(response.data, {'ok': true});
+      expect(adapter.requests.length, 1);
+
+      // A failing response must still surface as a DioException.
+      final failing = FakeAdapter((_) async => jsonBody({'message': 'no'}, 500));
+      final failingDio = buildDio(failing, [LoggingInterceptor()]);
+      await expectLater(
+        failingDio.get<dynamic>('/jobs'),
+        throwsA(isA<DioException>()),
+      );
+    });
+  });
 }

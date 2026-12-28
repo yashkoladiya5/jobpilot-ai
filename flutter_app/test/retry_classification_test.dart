@@ -31,4 +31,35 @@ void main() {
     expect(isRetryableDioError(withStatus(400)), isFalse);
     expect(isRetryableDioError(withStatus(404)), isFalse);
   });
+
+  test('408 Request Timeout responses are retryable', () {
+    // The shared status policy treats 408 as transient; the Dio wrapper must
+    // agree instead of hand-rolling a narrower list.
+    final error = DioException(
+      requestOptions: _options(),
+      type: DioExceptionType.badResponse,
+      response: Response(requestOptions: _options(), statusCode: 408),
+    );
+    expect(isRetryableDioError(error), isTrue);
+  });
+
+  test('a bad response without a status is not retryable', () {
+    final error = DioException(
+      requestOptions: _options(),
+      type: DioExceptionType.badResponse,
+    );
+    expect(isRetryableDioError(error), isFalse);
+  });
+
+  test('isRetryableStatusCode mirrors the Dio wrapper policy', () {
+    expect(isRetryableStatusCode(null), isFalse);
+    expect(isRetryableStatusCode(408), isTrue);
+    expect(isRetryableStatusCode(429), isTrue);
+    expect(isRetryableStatusCode(500), isTrue);
+    expect(isRetryableStatusCode(503), isTrue);
+    expect(isRetryableStatusCode(400), isFalse);
+    expect(isRetryableStatusCode(401), isFalse);
+    expect(isRetryableStatusCode(404), isFalse);
+    expect(isRetryableStatusCode(200), isFalse);
+  });
 }
