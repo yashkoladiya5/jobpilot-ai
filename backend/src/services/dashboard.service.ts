@@ -448,10 +448,17 @@ export class DashboardService {
     if (score >= 80) level = "Expert";
     else if (score >= 50) level = "Intermediate";
     
-    let nextMilestone = "Add a resume to earn points!";
-    if (resumeCount > 0 && totalApplications < 10) nextMilestone = "Apply to 10 jobs to reach the next level.";
-    else if (totalApplications >= 10 && activeInterviews === 0) nextMilestone = "Secure an interview to boost your score.";
-    else nextMilestone = "Keep up the great momentum!";
+    // Ordered so the resume prompt wins for a brand-new account: the old
+    // shape let the final else swallow it, telling a user with no resume at
+    // all to "keep up the great momentum".
+    let nextMilestone = "Keep up the great momentum!";
+    if (resumeCount === 0) {
+      nextMilestone = "Add a resume to earn points!";
+    } else if (totalApplications < 10) {
+      nextMilestone = "Apply to 10 jobs to reach the next level.";
+    } else if (activeInterviews === 0) {
+      nextMilestone = "Secure an interview to boost your score.";
+    }
 
     return {
       score,
