@@ -59,6 +59,19 @@ const indexDeclarations = (body: string): string[][] => [
   ...body.matchAll(/@@index\(\[([^\]]+)\]\)/g),
 ].map((match) => match[1].split(",").map((field) => field.trim()));
 
+/**
+ * Index names Prisma generates for a model's @@index declarations, built
+ * from the mapped DB column names (<table>_<col>[_<col>...]_idx).
+ */
+const declaredIndexNames = (model: { table: string; body: string }): Set<string> => {
+  const names = new Set<string>();
+  for (const fields of indexDeclarations(model.body)) {
+    const columns = fields.map((field) => columnForField(model.body, field));
+    names.add(`${model.table}_${columns.join("_")}_idx`);
+  }
+  return names;
+};
+
 describe("Schema / migration sync", () => {
   it("creates a table in the migration history for every model", () => {
     assert.ok(models.length > 0, "schema should declare models");
@@ -144,5 +157,28 @@ describe("Schema / migration sync", () => {
       // readFileSync throws when the file is missing, which fails the test.
       assert.ok(readFileSync(sqlPath, "utf8").length >= 0);
     }
+  });
+
+  it("keeps every migration index declared in the schema", () => {
+    // Reverse drift guard: an index created by a migration but absent from
+    // the schema would linger in deployed databases forever and silently
+    // diverge from what `prisma migrate` considers the source of truth.
+    const indexPattern = /CREATE INDEX "(\w+)" ON "(\w+)"\(([^)]+)\);/g;
+    let checked = 0;
+    for (const match of migrationSql.matchAll(indexPattern)) {
+      const [, name, table] = match;
+      const model = models.find((candidate) => candidate.table === table);
+      assert.ok(
+        model,
+        `migration creates index "${name}" on unknown table "${table}"`,
+      );
+      const declared = declaredIndexNames(model!);
+      assert.ok(
+        declared.has(name),
+        `migration creates "${name}" on "${table}" but no @@index in ${model!.name} declares it`,
+      );
+      checked++;
+    }
+    assert.ok(checked > 0, "migration history should create indexes");
   });
 });

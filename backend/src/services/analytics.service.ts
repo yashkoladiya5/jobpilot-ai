@@ -23,10 +23,13 @@ export class AnalyticsService {
   async getPipelineAnalytics(userId: string) {
     // Narrow select: the aggregations below only read status, companyName,
     // appliedDate, updatedAt and role, so the heavy columns (notes, jobUrl,
-    // salaryRange) never cross the wire for the whole pipeline.
+    // salaryRange) never cross the wire for the whole pipeline. The scan is
+    // bounded to the newest 1000 applications: the dashboard shows the
+    // current pipeline, and the cap sits far above any realistic set.
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
+      take: 1000,
       select: {
         status: true,
         companyName: true,
@@ -216,14 +219,21 @@ export class AnalyticsService {
    * Only the fields consumed by callers are selected to keep the query light.
    */
   private async getApplicationAnalyticsByStatus(userId: string, status: ApplicationStatus) {
-    const applications = await prisma.jobApplication.findMany({
-      where: { userId, status },
-      orderBy: { updatedAt: "desc" },
-      select: { companyName: true, role: true, updatedAt: true },
-    });
+    // Count the total separately and bound the row fetch: the companies list
+    // and recent slice only need the newest rows, while the headline total
+    // must stay exact for the whole pipeline.
+    const [total, applications] = await Promise.all([
+      prisma.jobApplication.count({ where: { userId, status } }),
+      prisma.jobApplication.findMany({
+        where: { userId, status },
+        orderBy: { updatedAt: "desc" },
+        take: 1000,
+        select: { companyName: true, role: true, updatedAt: true },
+      }),
+    ]);
 
     return {
-      total: applications.length,
+      total,
       companies: applications.map(app => app.companyName),
       recent: applications.slice(0, 5).map(app => ({
         company: app.companyName,
@@ -379,8 +389,13 @@ export class AnalyticsService {
   }
 
   async getJobSourceAnalytics(userId: string) {
+    // Bounded, newest-first scan: source attribution only matters for the
+    // current pipeline, and an unbounded findMany would transfer every
+    // stored job URL on every request.
     const applications = await prisma.jobApplication.findMany({
       where: { userId, jobUrl: { not: null } },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
       select: { jobUrl: true, status: true },
     });
 
@@ -761,8 +776,12 @@ export class AnalyticsService {
   }
 
   async getApplicationGhostingPredictor(userId: string) {
+    // Bounded scan: only active applications can ghost, and the cap sits
+    // far above any realistic active pipeline.
     const applications = await prisma.jobApplication.findMany({
       where: { userId, status: { in: ACTIVE_APPLICATION_STATUSES } },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
       select: { id: true, companyName: true, role: true, status: true, updatedAt: true }
     });
 
@@ -1151,8 +1170,13 @@ export class AnalyticsService {
   }
 
   async getApplicationChannelEffectiveness(userId: string) {
+    // Bounded, newest-first scan: the notes column is a heavy Text field,
+    // so loading it for the entire pipeline history would be the most
+    // expensive query in the service without the cap.
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
       // Only the notes text and status feed the channel buckets; the id was
       // selected but never read.
       select: { status: true, notes: true }
@@ -1794,10 +1818,14 @@ export class AnalyticsService {
   }
 
   async getApplicationStreakReport(userId: string) {
+    // Bounded scan: the streak only needs the recent applied dates (the
+    // JS below re-sorts them), and the cap keeps a years-long history from
+    // crossing the wire on every request.
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
       select: { appliedDate: true },
-      orderBy: { appliedDate: "asc" },
+      orderBy: { appliedDate: "desc" },
+      take: 1000,
     });
 
     const appliedDays = Array.from(new Set(applications.map((a) => dateKey(a.appliedDate)))).sort();
@@ -1850,8 +1878,12 @@ export class AnalyticsService {
   }
 
   async getStageVelocityBreakdown(userId: string) {
+    // Bounded, newest-first scan: stage velocity reflects the current
+    // pipeline, so the cap sits far above any realistic application set.
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
       // The stage breakdown only reads status and the two timestamps; the id
       // column was selected but never used.
       select: { status: true, appliedDate: true, updatedAt: true },
@@ -1895,11 +1927,14 @@ export class AnalyticsService {
   }
 
   async getResponseTimeBenchmark(userId: string) {
+    // Bounded scan: the benchmark only compares recent decided outcomes.
     const applications = await prisma.jobApplication.findMany({
       where: {
         userId,
         status: { in: [ApplicationStatus.INTERVIEW, ApplicationStatus.OFFER, ApplicationStatus.REJECTED] },
       },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
       // Only the company, status and timestamps feed the benchmark; the id
       // column was selected but never read.
       select: { companyName: true, status: true, appliedDate: true, updatedAt: true },
@@ -2074,8 +2109,13 @@ export class AnalyticsService {
   async getApplicationHealthScorecard(userId: string) {
     await requireUser(userId);
 
+    // Bounded, newest-first scan: the scorecard reads the heavy notes and
+    // salary columns, so loading the entire pipeline history would make this
+    // the most expensive read in the service without the cap.
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
       select: {
         status: true,
         salaryRange: true,
@@ -2158,8 +2198,12 @@ export class AnalyticsService {
   }
 
   async getApplicationActivityHeatmap(userId: string) {
+    // Bounded, newest-first scan: the heatmap summarizes recent activity by
+    // weekday, and the cap keeps a years-long history off the wire.
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
       select: { appliedDate: true, status: true },
     });
 

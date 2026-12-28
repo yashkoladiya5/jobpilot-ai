@@ -82,6 +82,7 @@ model JobApplication {
 
   @@index([userId])
   @@index([userId, updatedAt])
+  @@index([userId, status])
   @@index([status])
   @@index([appliedDate])
   @@map("job_applications")
@@ -190,6 +191,7 @@ model InterviewQuestion {
   session         InterviewSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId])
+  @@index([sessionId, orderIndex])
   @@map("interview_questions")
 }
 
@@ -255,5 +257,6 @@ model CoverLetter {
   @@index([userId])
   @@index([userId, createdAt])
   @@index([resumeId])
+  @@index([jobId])
   @@map("cover_letters")
 }
