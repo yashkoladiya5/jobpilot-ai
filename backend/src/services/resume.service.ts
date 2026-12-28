@@ -891,7 +891,10 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.badRequest("Document text is required to calculate keyword density.");
     }
     
-    if (!targetKeywords || targetKeywords.length === 0) {
+    // Array.isArray guards against non-array payloads: the density report
+    // maps over the list directly, so a string or object would crash with a
+    // 500 instead of returning a clean 400.
+    if (!Array.isArray(targetKeywords) || targetKeywords.length === 0) {
       throw ApiError.badRequest("At least one target keyword is required.");
     }
 

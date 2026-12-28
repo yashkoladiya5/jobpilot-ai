@@ -78,6 +78,78 @@ export const translateResumeSchema = z.object({
   }),
 });
 
+/**
+ * Bounded document text shared by the resume/cover-letter analysis
+ * endpoints. These strings feed regex-heavy analysis, so an unbounded body
+ * would let a single request pin the event loop for seconds.
+ */
+const analysisDocumentText = boundedText("Document text", 20000);
+
+/** Bounded keyword phrase list for the density and gap endpoints. */
+const keywordList = (label: string) =>
+  z
+    .array(boundedText(label, 100))
+    .min(1, `At least one ${label.toLowerCase()} is required`)
+    .max(20, `At most 20 ${label.toLowerCase()}s can be analyzed at once`);
+
+/** Validates POST /resumes/:id/track-view; source is optional. */
+export const trackResumeViewSchema = z.object({
+  body: z.object({
+    source: z.preprocess(emptyToUndefined, boundedText("Source", 100).optional()),
+  }),
+});
+
+/** Validates POST /resumes/:id/title-match-report. */
+export const jobTitleMatchSchema = z.object({
+  body: z.object({
+    jobTitle: boundedText("Job title", 200),
+  }),
+});
+
+/**
+ * Validates POST /resumes/:id/grammar-check. The minimum mirrors the
+ * service contract: text shorter than 50 characters cannot be analyzed.
+ */
+export const coverLetterGrammarSchema = z.object({
+  body: z.object({
+    coverLetterText: boundedText("Cover letter text", 50000, 50),
+  }),
+});
+
+/** Validates the documentText-only analysis endpoints (tone, densities, ...). */
+export const documentTextSchema = z.object({
+  body: z.object({
+    documentText: analysisDocumentText,
+  }),
+});
+
+/**
+ * Validates POST /resumes/:id/keyword-density. The keyword array must be a
+ * real array of bounded phrases: the service maps over it directly, so a
+ * string or number payload would otherwise crash with a 500.
+ */
+export const keywordDensitySchema = z.object({
+  body: z.object({
+    documentText: analysisDocumentText,
+    targetKeywords: keywordList("Keyword"),
+  }),
+});
+
+/** Validates POST /resumes/:id/keyword-gap. */
+export const keywordGapSchema = z.object({
+  body: z.object({
+    documentText: analysisDocumentText,
+    jobKeywords: keywordList("Job keyword"),
+  }),
+});
+
+/** Validates POST /resumes/:id/generate-objective. */
+export const targetRoleSchema = z.object({
+  body: z.object({
+    targetRole: boundedText("Target role", 200),
+  }),
+});
+
 export const jobDescriptionBodySchema = z.object({
   body: z.object({
     jobDescription: boundedText("Job description", 20000),

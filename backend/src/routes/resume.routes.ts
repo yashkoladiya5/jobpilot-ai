@@ -53,11 +53,18 @@ import { uploadLimiter } from "../middleware/rateLimiter";
 import { validate } from "../middleware/validate";
 import {
   bulkDeleteResumesSchema,
+  coverLetterGrammarSchema,
+  documentTextSchema,
   jobDescriptionBodySchema,
+  jobTitleMatchSchema,
+  keywordDensitySchema,
+  keywordGapSchema,
   renameResumeSchema,
   resumeIdParamSchema,
   resumeVariationSchema,
   shareResumeSchema,
+  targetRoleSchema,
+  trackResumeViewSchema,
   translateResumeSchema,
 } from "../validators/resume.validator";
 
@@ -108,7 +115,12 @@ router.post(
   validate(translateResumeSchema),
   translateResume,
 );
-router.post("/:id/track-view", authenticate, trackResumeView);
+router.post(
+  "/:id/track-view",
+  authenticate,
+  validate(trackResumeViewSchema),
+  trackResumeView,
+);
 router.post(
   "/:id/share",
   authenticate,
@@ -118,7 +130,12 @@ router.post(
 router.get("/:id/summary", authenticate, generateResumeSummary);
 router.get("/:id/export/json", authenticate, exportResumeAsJson);
 router.get("/:id/export/pdf", authenticate, exportResumeAsPdf);
-router.post("/:id/title-match-report", authenticate, generateJobTitleMatchReport);
+router.post(
+  "/:id/title-match-report",
+  authenticate,
+  validate(jobTitleMatchSchema),
+  generateJobTitleMatchReport,
+);
 
 // -----------------------------------------------------------------------
 // Mutation operations & per-resume analysis actions
@@ -154,23 +171,116 @@ router.post(
 );
 router.get("/:id/parse-sections", authenticate, parseResumeSections);
 router.get("/:id/ats-formatting", authenticate, generateResumeATSFormattingTips);
-router.post("/:id/grammar-check", authenticate, checkCoverLetterGrammar);
-router.post("/:id/analyze-tone", authenticate, analyzeTone);
-router.post("/:id/keyword-density", authenticate, calculateKeywordDensity);
-router.post("/:id/action-verb-density", authenticate, calculateActionVerbDensity);
-router.post("/:id/read-time", authenticate, calculateReadTime);
-router.post("/:id/ats-score", authenticate, estimateATSScore);
-router.post("/:id/suggest-verbs", authenticate, suggestActionVerbs);
-router.post("/:id/suggest-summary", authenticate, suggestSummaryStatement);
-router.post("/:id/generate-objective", authenticate, generateObjectiveStatement);
-router.post("/:id/grammar-score", authenticate, calculateGrammarScore);
-router.post("/:id/extract-entities", authenticate, extractKeyEntities);
-router.post("/:id/estimate-read-time", authenticate, estimateReadTime);
-router.post("/:id/keyword-gap", authenticate, analyzeKeywordGap);
-router.post("/:id/completeness-score", authenticate, scoreResumeCompleteness);
-router.post("/:id/bullet-impact", authenticate, analyzeBulletImpact);
-router.post("/:id/section-balance", authenticate, analyzeSectionBalance);
-router.post("/:id/keyword-heatmap", authenticate, getKeywordDensityHeatmap);
-router.post("/:id/ats-checklist", authenticate, runAtsFormatChecklist);
+// The per-resume analysis actions below all accept a bounded documentText
+// body (or a bounded keyword list); validating once per route keeps oversized
+// or malformed payloads away from the regex-heavy analysis services.
+router.post(
+  "/:id/grammar-check",
+  authenticate,
+  validate(coverLetterGrammarSchema),
+  checkCoverLetterGrammar,
+);
+router.post(
+  "/:id/analyze-tone",
+  authenticate,
+  validate(documentTextSchema),
+  analyzeTone,
+);
+router.post(
+  "/:id/keyword-density",
+  authenticate,
+  validate(keywordDensitySchema),
+  calculateKeywordDensity,
+);
+router.post(
+  "/:id/action-verb-density",
+  authenticate,
+  validate(documentTextSchema),
+  calculateActionVerbDensity,
+);
+router.post(
+  "/:id/read-time",
+  authenticate,
+  validate(documentTextSchema),
+  calculateReadTime,
+);
+router.post(
+  "/:id/ats-score",
+  authenticate,
+  validate(documentTextSchema),
+  estimateATSScore,
+);
+router.post(
+  "/:id/suggest-verbs",
+  authenticate,
+  validate(documentTextSchema),
+  suggestActionVerbs,
+);
+router.post(
+  "/:id/suggest-summary",
+  authenticate,
+  validate(documentTextSchema),
+  suggestSummaryStatement,
+);
+router.post(
+  "/:id/generate-objective",
+  authenticate,
+  validate(targetRoleSchema),
+  generateObjectiveStatement,
+);
+router.post(
+  "/:id/grammar-score",
+  authenticate,
+  validate(documentTextSchema),
+  calculateGrammarScore,
+);
+router.post(
+  "/:id/extract-entities",
+  authenticate,
+  validate(documentTextSchema),
+  extractKeyEntities,
+);
+router.post(
+  "/:id/estimate-read-time",
+  authenticate,
+  validate(documentTextSchema),
+  estimateReadTime,
+);
+router.post(
+  "/:id/keyword-gap",
+  authenticate,
+  validate(keywordGapSchema),
+  analyzeKeywordGap,
+);
+router.post(
+  "/:id/completeness-score",
+  authenticate,
+  validate(documentTextSchema),
+  scoreResumeCompleteness,
+);
+router.post(
+  "/:id/bullet-impact",
+  authenticate,
+  validate(documentTextSchema),
+  analyzeBulletImpact,
+);
+router.post(
+  "/:id/section-balance",
+  authenticate,
+  validate(documentTextSchema),
+  analyzeSectionBalance,
+);
+router.post(
+  "/:id/keyword-heatmap",
+  authenticate,
+  validate(documentTextSchema),
+  getKeywordDensityHeatmap,
+);
+router.post(
+  "/:id/ats-checklist",
+  authenticate,
+  validate(documentTextSchema),
+  runAtsFormatChecklist,
+);
 
 export default router;
