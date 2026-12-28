@@ -214,7 +214,12 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   });
 }
 
-function extractJson(text: string): string | null {
+/**
+ * Extracts the first JSON object from a model response: prefers a fenced
+ * code block, then falls back to the first balanced {...} span so trailing
+ * prose never breaks the parse. Exported for unit testing.
+ */
+export function extractJson(text: string): string | null {
   // Try to extract from markdown code block first
   const codeBlockMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (codeBlockMatch) {
