@@ -1,6 +1,6 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parsePositiveInt, parseIntWithDefault, parsePositiveIntOrThrow, parseBoolean, toFiniteNumber, parseCurrency } from "../src/utils/numbers";
+import { parsePositiveInt, parseIntWithDefault, parsePositiveIntOrThrow, parseBoolean, toFiniteNumber, parseCurrency, roundNumber, parseRange } from "../src/utils/numbers";
 import { ApiError } from "../src/utils/ApiError";
 
 describe("Numbers Utilities Unit Tests", () => {
@@ -76,5 +76,37 @@ describe("Number percentage helper", () => {
     assert.equal(parseCurrency("(42)"), -42);
     assert.equal(parseCurrency("not money", 5), 5);
     assert.equal(parseCurrency(Number.NaN, 5), 5);
+  });
+
+  it("parseCurrency rejects internal dashes and accepts one signed amount", () => {
+    assert.equal(parseCurrency("1-2", 5), 5);
+    assert.equal(parseCurrency("$1-2", 5), 5);
+    assert.equal(parseCurrency("12--3", 5), 5);
+    assert.equal(parseCurrency("12-"), -12);
+    assert.equal(parseCurrency("($1,234)"), -1234);
+    assert.equal(parseCurrency("(-42)"), -42);
+  });
+
+  it("parseIntWithDefault and parsePositiveInt accept MAX_SAFE_INTEGER", () => {
+    const maxSafe = Number.MAX_SAFE_INTEGER;
+    assert.equal(parseIntWithDefault(String(maxSafe), 0), maxSafe);
+    assert.equal(parsePositiveInt(String(maxSafe), undefined), maxSafe);
+    assert.equal(parseIntWithDefault("9007199254740992", 10), 10);
+    assert.equal(parsePositiveInt("99999999999999999", undefined), Number.NaN);
+  });
+
+  it("roundNumber rounds binary-representation edge cases exactly", () => {
+    assert.equal(roundNumber(1.005, 2), 1.01);
+    assert.equal(roundNumber(0.1 + 0.2, 1), 0.3);
+    assert.equal(roundNumber(123.456, 2), 123.46);
+    assert.equal(roundNumber(1.6, -1), 2);
+    assert.equal(Object.is(roundNumber(-0.001, 2), -0), false);
+  });
+
+  it("parseRange only treats the word 'to' as a separator", () => {
+    assert.equal(parseRange("10to20"), null);
+    assert.equal(parseRange("10TO20"), null);
+    assert.deepEqual(parseRange("10 TO 20"), { min: 10, max: 20 });
+    assert.deepEqual(parseRange("10—20"), { min: 10, max: 20 });
   });
 });

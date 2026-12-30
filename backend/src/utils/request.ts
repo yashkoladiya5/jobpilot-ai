@@ -192,7 +192,7 @@ export const sanitizeHeaderValue = (
   maxLength = 512
 ): string => {
   if (typeof value !== "string") return fallback;
-  const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  const cleaned = value.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim();
   if (cleaned.length === 0) return fallback;
   const max = Number.isFinite(maxLength) && maxLength > 0 ? Math.floor(maxLength) : 512;
   const chars = Array.from(cleaned);

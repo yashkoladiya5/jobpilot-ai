@@ -46,8 +46,13 @@ describe("Request enum helper", () => {
   it("sanitizeHeaderValue strips all control characters", () => {
     assert.equal(sanitizeHeaderValue("  hello  "), "hello");
     assert.equal(sanitizeHeaderValue("a\r\nb\u0000c\u0001d\u007fe"), "abcde");
+    assert.equal(sanitizeHeaderValue("a\u0085b\u009fc"), "abc");
     assert.equal(sanitizeHeaderValue("\u0000\r\n", "fallback"), "fallback");
     assert.equal(sanitizeHeaderValue(42, "fallback"), "fallback");
+  });
+  it("sanitizeHeaderValue truncates by code point without splitting surrogates", () => {
+    assert.equal(sanitizeHeaderValue("😀😀😀", "", 2), "😀😀");
+    assert.equal(sanitizeHeaderValue("héllo", "", 3), "hél");
   });
   it("isSafeHttpUrl rejects credentials and control characters", () => {
     assert.equal(isSafeHttpUrl("https://example.com/jobs"), true);

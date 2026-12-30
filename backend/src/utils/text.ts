@@ -255,14 +255,19 @@ export const firstNonBlank = (...values: readonly (string | null | undefined)[])
  * Builds up to two uppercase initials from a person's display name.
  * Falls back to "?" when the name contains no letters or numbers.
  */
+const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
+
 export const initialsFromName = (name: unknown): string => {
-  if (typeof name !== 'string') return '?';
-  const parts = name.trim().split(/\s+/).filter((part) => part.length > 0);
-  if (parts.length === 0) return '?';
-  const first = Array.from(parts[0])[0] ?? '';
-  const last = parts.length > 1 ? Array.from(parts[parts.length - 1])[0] ?? '' : '';
-  const initials = `${first}${last}`.toUpperCase();
-  return initials.length > 0 ? initials : '?';
+  if (typeof name !== "string") return "?";
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .map((part) => Array.from(part).find((char) => LETTER_OR_NUMBER.test(char)) ?? "")
+    .filter((initial) => initial.length > 0);
+  if (initials.length === 0) return "?";
+  const first = initials[0];
+  const last = initials.length > 1 ? initials[initials.length - 1] : "";
+  return `${first}${last}`.toUpperCase();
 };
 
 /** Pluralizes a noun for simple count copy: 1 application, 2 applications. */

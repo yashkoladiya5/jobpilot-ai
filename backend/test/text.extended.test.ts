@@ -4,6 +4,7 @@ import {
   toSingleLinePreview,
   isBlank,
   firstNonBlank,
+  initialsFromName,
 } from "../src/utils/text";
 
 describe("Text extended helpers", () => {
@@ -44,5 +45,17 @@ describe("Text extended helpers", () => {
   it("firstNonBlank returns the first usable trimmed value", () => {
     assert.equal(firstNonBlank(null, "  ", "hello   ", "world"), "hello");
     assert.equal(firstNonBlank("", null), "");
+  });
+
+  it("initialsFromName falls back when the name has no letters or numbers", () => {
+    assert.equal(initialsFromName("Ada Lovelace"), "AL");
+    assert.equal(initialsFromName("grace"), "G");
+    assert.equal(initialsFromName("---"), "?");
+    assert.equal(initialsFromName("..."), "?");
+    assert.equal(initialsFromName("😀"), "?");
+    assert.equal(initialsFromName("42"), "4");
+    assert.equal(initialsFromName("😀 Ada"), "A");
+    assert.equal(initialsFromName("Ada 2"), "A2");
+    assert.equal(initialsFromName(42), "?");
   });
 });

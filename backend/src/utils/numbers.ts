@@ -8,10 +8,11 @@ const DIGITS_ONLY = /^\d+$/;
 
 /**
  * Parses a non-negative safe integer, or returns null when the string is not
- * a plain digit run. Guards against absurdly long inputs before `Number()`.
+ * a plain digit run. Guards against absurdly long inputs before `Number()`;
+ * 16 digits are allowed because MAX_SAFE_INTEGER is 16 digits long.
  */
 const parseDigits = (raw: string): number | null => {
-  if (raw.length === 0 || raw.length > 15) return null;
+  if (raw.length === 0 || raw.length > 16) return null;
   if (!DIGITS_ONLY.test(raw)) return null;
   const parsed = Number(raw);
   return Number.isSafeInteger(parsed) ? parsed : null;
@@ -150,26 +151,46 @@ export const parseCurrency = (value: unknown, fallback = 0): number => {
   if (value === undefined || value === null) return fallback;
   const raw = String(value).trim();
   if (!raw) return fallback;
-  const negative =
-    /^\(.*\)$/.test(raw) ||
-    /^[^0-9(]*-/.test(raw) ||
-    /-\s*[$€£¥₹₩₽]?$/.test(raw);
-  const cleaned = raw
-    .replace(CURRENCY_SYMBOLS, "")
-    .replace(/[\s()]/g, "")
-    .replace(/-/g, "");
+  let cleaned = raw.replace(CURRENCY_SYMBOLS, "").replace(/\s/g, "");
+  let negative = false;
+  if (cleaned.startsWith("(") && cleaned.endsWith(")")) {
+    negative = true;
+    cleaned = cleaned.slice(1, -1);
+  }
+  if (cleaned.startsWith("-")) {
+    negative = true;
+    cleaned = cleaned.slice(1);
+  } else if (cleaned.endsWith("-")) {
+    negative = true;
+    cleaned = cleaned.slice(0, -1);
+  }
+  // Only a single leading or trailing sign is valid; dashes inside the amount
+  // are malformed and must not be silently concatenated into a number.
+  if (cleaned.includes("(") || cleaned.includes(")") || cleaned.includes("-")) {
+    return fallback;
+  }
   if (!CURRENCY_AMOUNT_PATTERN.test(cleaned)) return fallback;
   const parsed = Number(normalizeDecimalSeparators(cleaned));
   if (!Number.isFinite(parsed)) return fallback;
   return negative ? -Math.abs(parsed) : parsed;
 };
 
+const shiftDecimal = (value: number, places: number): number => {
+  const [coefficient, exponent] = value.toExponential().split("e");
+  return Number(`${coefficient}e${Number(exponent) + places}`);
+};
+
 /** Rounds to `decimals` places (clamped to [0, 20]); non-finite input yields 0. */
 export const roundNumber = (value: number, decimals = 0): number => {
   if (!Number.isFinite(value)) return 0;
   const places = Number.isFinite(decimals) ? Math.min(20, Math.max(0, Math.floor(decimals))) : 0;
-  const factor = 10 ** places;
-  const rounded = Math.round(value * factor) / factor;
+  if (places === 0) {
+    const rounded = Math.round(value);
+    return Object.is(rounded, -0) ? 0 : rounded;
+  }
+  const shifted = shiftDecimal(value, places);
+  if (!Number.isFinite(shifted)) return value;
+  const rounded = shiftDecimal(Math.round(shifted), -places);
   return Object.is(rounded, -0) ? 0 : rounded;
 };
 
@@ -197,7 +218,7 @@ export const toOrdinal = (value: number): string => {
  */
 export const parseRange = (value: unknown): { min: number; max: number } | null => {
   if (typeof value !== "string") return null;
-  const match = value.trim().match(/^(-?\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(-?\d+(?:\.\d+)?)$/i);
+  const match = value.trim().match(/^(-?\d+(?:\.\d+)?)\s*(?:-|–|—|\bto\b)\s*(-?\d+(?:\.\d+)?)$/i);
   if (!match) return null;
   const first = Number(match[1]);
   const second = Number(match[2]);
