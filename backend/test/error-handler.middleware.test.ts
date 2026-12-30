@@ -260,3 +260,59 @@ describe("errorHandler middleware", () => {
     assert.equal(envelopeOf(result.response).message, "Internal Server Error");
   });
 });
+describe("errorHandler middleware additional mappings", () => {
+  it("maps every Prisma known code with a mapping and falls back on unknown codes", () => {
+    const missing = new Prisma.PrismaClientKnownRequestError("Missing row", {
+      code: "P2025",
+      clientVersion: "test",
+    });
+    const missingResult = run(missing, makeRequest());
+    assert.equal(missingResult.response.statusCode, 404);
+    assert.match(envelopeOf(missingResult.response).message, /does not exist/);
+
+    const unknown = new Prisma.PrismaClientKnownRequestError("Unknown code", {
+      code: "P9999",
+      clientVersion: "test",
+    });
+    const unknownResult = run(unknown, makeRequest());
+    assert.equal(unknownResult.response.statusCode, 500);
+    assert.equal(envelopeOf(unknownResult.response).message, "Internal Server Error");
+  });
+
+  it("maps malformed URI and named validation errors to 400", () => {
+    const uri = new URIError("URI malformed");
+    const uriResult = run(uri, makeRequest());
+    assert.equal(uriResult.response.statusCode, 400);
+    assert.match(envelopeOf(uriResult.response).message, /malformed/);
+
+    const validation = new Error("schema mismatch");
+    validation.name = "ValidationError";
+    const validationResult = run(validation, makeRequest());
+    assert.equal(validationResult.response.statusCode, 400);
+    assert.equal(envelopeOf(validationResult.response).message, "Validation failed.");
+  });
+
+  it("maps non-size Multer errors with field-specific messages", () => {
+    const unexpected = new MulterError("LIMIT_UNEXPECTED_FILE", "avatar");
+    const unexpectedResult = run(unexpected, makeRequest());
+    assert.equal(unexpectedResult.response.statusCode, 400);
+    assert.match(envelopeOf(unexpectedResult.response).message, /avatar/);
+
+    const tooMany = new MulterError("LIMIT_FILE_COUNT");
+    const tooManyResult = run(tooMany, makeRequest());
+    assert.equal(tooManyResult.response.statusCode, 400);
+    assert.match(envelopeOf(tooManyResult.response).message, /Too many files/);
+
+    const fieldValue = new MulterError("LIMIT_FIELD_VALUE");
+    const fieldValueResult = run(fieldValue, makeRequest());
+    assert.equal(fieldValueResult.response.statusCode, 413);
+  });
+
+  it("maps not-before JWT claims to 401", () => {
+    const notBefore = new Error("jwt not active");
+    notBefore.name = "NotBeforeError";
+    const result = run(notBefore, makeRequest());
+    assert.equal(result.response.statusCode, 401);
+    assert.match(envelopeOf(result.response).message, /Invalid or malformed/);
+  });
+});

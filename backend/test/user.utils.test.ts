@@ -1,6 +1,24 @@
-import test, { describe, it } from "node:test";
+import test, { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { displayNameFor, maskEmail, userCacheKey } from "../src/utils/user";
+import prisma from "../src/config/prisma";
+import { ApiError } from "../src/utils/ApiError";
+import {
+  displayNameFor,
+  maskEmail,
+  requireUser,
+  userCacheKey,
+} from "../src/utils/user";
+
+interface UserDelegate {
+  findUnique: (args: unknown) => Promise<unknown>;
+}
+
+const userDelegate = prisma.user as unknown as UserDelegate;
+const originalFindUnique = userDelegate.findUnique;
+
+afterEach(() => {
+  userDelegate.findUnique = originalFindUnique;
+});
 
 describe("User utility helpers", () => {
   it("maskEmail normalizes case and keeps the domain", () => {
@@ -33,5 +51,63 @@ describe("User utility helpers", () => {
     assert.equal(userCacheKey("  user-1  "), "user:user-1");
     assert.equal(userCacheKey("   "), null);
     assert.equal(userCacheKey(null), null);
+  });
+});
+
+describe("User utility runtime hardening", () => {
+  it("handles missing or non-string names and emails without throwing", () => {
+    assert.equal(displayNameFor(null, null), "JobPilot user");
+    assert.equal(displayNameFor(undefined, undefined), "JobPilot user");
+    assert.equal(displayNameFor(42 as unknown as string, "x@example.com"), "x");
+    assert.equal(displayNameFor(null, "\u0000Ada@example.com"), "Ada");
+    assert.equal(displayNameFor(null, "not-an-email"), "not-an-email");
+    assert.equal(maskEmail(42 as unknown as string), "");
+    assert.equal(userCacheKey(42 as unknown as string), null);
+  });
+});
+
+describe("requireUser helper", () => {
+  it("trims the id before querying and returns the loaded user", async () => {
+    let lookedUpId: string | undefined;
+    userDelegate.findUnique = async (args) => {
+      lookedUpId = (args as { where: { id: string } }).where.id;
+      return { id: "user-1", email: "user@example.com" };
+    };
+
+    const user = await requireUser("  user-1  ");
+    assert.equal(lookedUpId, "user-1");
+    assert.equal(user.id, "user-1");
+  });
+
+  it("rejects blank and non-string ids before touching the database", async () => {
+    let calls = 0;
+    userDelegate.findUnique = async () => {
+      calls += 1;
+      return null;
+    };
+
+    for (const value of ["", "   ", null, 42]) {
+      await assert.rejects(
+        () => requireUser(value as unknown as string),
+        (error: unknown) => {
+          assert.ok(error instanceof ApiError);
+          assert.equal(error.statusCode, 400);
+          return true;
+        },
+      );
+    }
+    assert.equal(calls, 0);
+  });
+
+  it("returns a 404 when the trimmed id does not resolve", async () => {
+    userDelegate.findUnique = async () => null;
+    await assert.rejects(
+      () => requireUser("missing"),
+      (error: unknown) => {
+        assert.ok(error instanceof ApiError);
+        assert.equal(error.statusCode, 404);
+        return true;
+      },
+    );
   });
 });

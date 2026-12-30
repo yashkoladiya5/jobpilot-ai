@@ -97,3 +97,36 @@ describe("Success response envelope", () => {
     assert.deepEqual(ctx.sent.body?.meta, { source: "test" });
   });
 });
+describe("Success response cache options", () => {
+  it("applies no-store headers through ok and created helpers", () => {
+    const okRes = makeRes();
+    ok(okRes.res, "Private", { id: "u1" }, { noStore: true });
+    assert.equal(okRes.sent.status, 200);
+    assert.equal(okRes.headers["cache-control"], CachePresets.noStore);
+    assert.equal(okRes.headers["pragma"], "no-cache");
+    assert.equal(okRes.headers["expires"], "0");
+    assert.match(okRes.headers["vary"] ?? "", /Authorization/);
+
+    const createdRes = makeRes();
+    created(createdRes.res, "Created", { id: "r1" }, { noStore: true });
+    assert.equal(createdRes.sent.status, 201);
+    assert.equal(createdRes.headers["cache-control"], CachePresets.noStore);
+  });
+
+  it("preserves existing Vary tokens without duplicating Authorization", () => {
+    const ctx = makeRes();
+    ctx.headers["vary"] = "Accept-Encoding, authorization";
+    sendSuccess(ctx.res, 200, "Private", {}, { noStore: true });
+    assert.equal(ctx.headers["vary"], "Accept-Encoding, authorization");
+  });
+
+  it("includes an explicit null meta value", () => {
+    const ctx = makeRes();
+    sendSuccess(ctx.res, 200, "Null meta", {}, { meta: null });
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(ctx.sent.body, "meta"),
+      true,
+    );
+    assert.equal(ctx.sent.body?.meta, null);
+  });
+});
