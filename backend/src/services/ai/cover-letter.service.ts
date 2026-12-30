@@ -15,13 +15,16 @@ import { SUPPORTED_COVER_LETTER_TONES } from "../../constants";
  */
 export class CoverLetterService {
   /** Normalizes a requested tone to trimmed lowercase and rejects unsupported values. */
-  private assertSupportedTone(tone: string): string {
-    // Trim as well as lowercase: the route schemas already normalize, but
-    // internal callers (and future routes) must get the same contract.
-    const normalized = tone.trim().toLowerCase();
+  private assertSupportedTone(tone: unknown): string {
     // Widen to readonly string[] so .includes accepts any runtime string;
     // the constant itself stays a literal tuple for z.enum.
     const supported: readonly string[] = SUPPORTED_COVER_LETTER_TONES;
+    if (typeof tone !== "string") {
+      throw ApiError.badRequest(`Unsupported tone. Supported tones: ${supported.join(', ')}`);
+    }
+    // Trim as well as lowercase: the route schemas already normalize, but
+    // internal callers (and future routes) must get the same contract.
+    const normalized = tone.trim().toLowerCase();
     if (!supported.includes(normalized)) {
       throw ApiError.badRequest(`Unsupported tone. Supported tones: ${supported.join(', ')}`);
     }
@@ -35,7 +38,8 @@ export class CoverLetterService {
     jobId?: string,
     tone?: string
   ) {
-    const trimmedDescription = jobDescription?.trim() ?? '';
+    const trimmedDescription =
+      typeof jobDescription === "string" ? jobDescription.trim() : "";
     if (trimmedDescription.length === 0) {
       throw ApiError.badRequest('A job description is required to generate a cover letter.');
     }
@@ -50,7 +54,7 @@ export class CoverLetterService {
     // Only store a jobId that belongs to this user. A stale or foreign id
     // would otherwise fail the foreign-key check (or silently link another
     // user's row on databases without one).
-    const cleanJobId = jobId?.trim() ?? "";
+    const cleanJobId = typeof jobId === "string" ? jobId.trim() : "";
     const linkedJobId =
       cleanJobId && (await jobExistsForUser(userId, cleanJobId))
         ? cleanJobId
@@ -60,7 +64,12 @@ export class CoverLetterService {
     // is the single gate before the tone reaches the prompt and the database,
     // so a future caller cannot bypass the validator and inject arbitrary
     // text into the prompt.
-    const selectedTone = tone ? this.assertSupportedTone(tone) : "professional";
+    const selectedTone =
+      tone === undefined ||
+      tone === null ||
+      (typeof tone === "string" && tone.trim().length === 0)
+        ? "professional"
+        : this.assertSupportedTone(tone);
 
     const coverLetterRecord = await prisma.coverLetter.create({
       data: {

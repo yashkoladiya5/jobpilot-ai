@@ -17,7 +17,7 @@ export const coverLetterSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .pipe(z.union([coverLetterToneSchema, z.string().min(2).max(40)])),
+    .pipe(coverLetterToneSchema),
   wordCount: z.number().int().min(50).max(1000),
 });
 

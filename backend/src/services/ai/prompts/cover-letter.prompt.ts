@@ -1,12 +1,17 @@
 import { normalizeWhitespace, truncateWords } from "../../../utils/text";
+import { SUPPORTED_COVER_LETTER_TONES } from "../../../constants";
 import { JSON_ONLY_RULES, UNTRUSTED_INPUT_GUARD, wrapUntrusted } from "./prompt-guards";
 
 export function buildCoverLetterPrompt(resumeText: string, jobDescription: string, tone: string): string {
   const cleanResume = truncateWords(normalizeWhitespace(resumeText), 1200);
   const cleanJobDescription = truncateWords(normalizeWhitespace(jobDescription), 1800);
+  const normalizedTone =
+    typeof tone === "string" ? normalizeWhitespace(tone).toLowerCase() : "";
+  const supported: readonly string[] = SUPPORTED_COVER_LETTER_TONES;
+  const cleanTone = supported.includes(normalizedTone) ? normalizedTone : "professional";
   return `You are an expert professional cover letter writer with extensive experience crafting compelling, tailored cover letters for top companies. Write a cover letter based on the following resume and job description.
 
-TONE: ${tone}
+TONE: ${cleanTone}
 
 RESPONSE RULES:
 - ${JSON_ONLY_RULES}
@@ -17,7 +22,7 @@ Respond with valid JSON matching this exact schema:
 {
   "coverLetter": "string (the full cover letter text, properly formatted with paragraphs, 250-400 words)",
   "keyHighlights": ["string array of up to 5 key skills or experiences that directly match the job requirements"],
-  "tone": "${tone}",
+  "tone": "${cleanTone}",
   "wordCount": "number (actual word count of the cover letter)"
 }
 
