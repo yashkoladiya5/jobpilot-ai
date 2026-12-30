@@ -5,8 +5,14 @@ import prisma from "../src/config/prisma";
 import {
   getActiveSessions,
   initiateSmsTwoFactor,
+  login,
+  register,
   registerDevice,
+  requirePasswordReset,
+  revokeSession,
   trustDevice,
+  updateEmail,
+  verifyEmailDomain,
   verifyMfaSetup,
 } from "../src/controllers/auth.controller";
 import { ApiError } from "../src/utils/ApiError";
@@ -252,6 +258,74 @@ describe("Auth controller active session metadata", () => {
     assert.equal(
       (dataOf(socket.res) as unknown as Array<{ ipAddress: string }>)[0].ipAddress,
       "198.51.100.7",
+    );
+  });
+});
+
+describe("Auth controller input normalization and identifier guards", () => {
+  it("rejects control characters in normalized email inputs", async () => {
+    const badEmail = "user\u0000@example.com";
+
+    await expectBadRequest(
+      register,
+      makeRequest({
+        body: { email: badEmail, password: "Password123!", name: "User One" },
+      }),
+    );
+    await expectBadRequest(
+      login,
+      makeRequest({ body: { email: badEmail, password: "Password123!" } }),
+    );
+    await expectBadRequest(
+      updateEmail,
+      makeRequest({ body: { newEmail: badEmail } }),
+    );
+    await expectBadRequest(
+      verifyEmailDomain,
+      makeRequest({ body: { email: badEmail } }),
+    );
+  });
+
+  it("rejects weak passwords sent directly to the register controller", async () => {
+    mockUser();
+
+    await expectBadRequest(
+      register,
+      makeRequest({
+        body: { email: "new@example.com", password: "abcdef", name: "User One" },
+      }),
+    );
+  });
+
+  it("trims valid session ids and rejects whitespace or control characters", async () => {
+    mockUser();
+
+    const ok = await invoke(
+      revokeSession,
+      makeRequest({ params: { sessionId: "  sess_2  " } }),
+    );
+    assert.equal(ok.nextCalled, false);
+    assert.equal(dataOf(ok.res).revokedSessionId, "sess_2");
+
+    await expectBadRequest(
+      revokeSession,
+      makeRequest({ params: { sessionId: "sess 2" } }),
+    );
+    await expectBadRequest(
+      revokeSession,
+      makeRequest({ params: { sessionId: "sess\u00002" } }),
+    );
+  });
+
+  it("rejects non-string admin reasons without crashing the service", async () => {
+    mockUser();
+
+    await expectBadRequest(
+      requirePasswordReset,
+      makeRequest({
+        params: { targetUserId: "user-1" },
+        body: { reason: 123 },
+      }),
     );
   });
 });

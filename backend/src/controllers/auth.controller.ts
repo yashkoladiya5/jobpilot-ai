@@ -26,6 +26,7 @@ const normalizeEmailInput = (value: unknown, message: string): string => {
   if (
     normalized.length === 0 ||
     normalized.length > MAX_EMAIL_LENGTH ||
+    /[\u0000-\u001f\u007f]/.test(normalized) ||
     !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalized)
   ) {
     throw ApiError.badRequest(message);
@@ -39,7 +40,11 @@ const requireTrimmedId = (value: unknown, message: string): string => {
     throw ApiError.badRequest(message);
   }
   const trimmed = value.trim();
-  if (trimmed.length === 0 || trimmed.length > 64) {
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > 64 ||
+    /[\s\u0000-\u001f\u007f]/.test(trimmed)
+  ) {
     throw ApiError.badRequest(message);
   }
   return trimmed;
@@ -163,16 +168,12 @@ export const updateEmail = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { newEmail } = req.body;
 
-  const normalizedEmail =
-    typeof newEmail === "string" ? newEmail.trim().toLowerCase() : "";
   // Basic RFC-ish guard for direct callers; the route validator performs the
   // authoritative format check before this handler runs.
-  if (
-    normalizedEmail.length > 254 ||
-    !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalizedEmail)
-  ) {
-    throw ApiError.badRequest("A valid new email address is required");
-  }
+  const normalizedEmail = normalizeEmailInput(
+    newEmail,
+    "A valid new email address is required"
+  );
 
   const user = await authService.updateEmail(userId, normalizedEmail);
 

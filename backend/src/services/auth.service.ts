@@ -17,7 +17,22 @@ const userSelect = {
 /**
  * Handles business logic for user authentication, registration, and profile retrieval.
  */
-const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const normalizeEmail = (email: string): string =>
+  typeof email === "string" ? email.trim().toLowerCase() : "";
+
+const assertValidEmail = (email: string, message: string): string => {
+  const normalized = normalizeEmail(email);
+  if (
+    !normalized ||
+    normalized.length > 254 ||
+    /[\u0000-\u001f\u007f]/.test(normalized) ||
+    !EMAIL_PATTERN.test(normalized)
+  ) {
+    throw ApiError.badRequest(message);
+  }
+  return normalized;
+};
 
 /**
  * bcrypt cost factor. 12 keeps hashing strong on modern hardware; existing
@@ -25,27 +40,30 @@ const normalizeEmail = (email: string): string => email.trim().toLowerCase();
  */
 const BCRYPT_ROUNDS = 12;
 
-/** Mirrors the registration password policy for password-change flows. */
-const assertStrongPassword = (password: string): void => {
-  if (password.length < 8) {
-    throw ApiError.badRequest("New password must be at least 8 characters");
+/** Mirrors the registration password policy for registration and password-change flows. */
+const assertStrongPassword = (password: string, subject = "New password"): void => {
+  if (typeof password !== "string" || password.length < 8) {
+    throw ApiError.badRequest(`${subject} must be at least 8 characters`);
   }
   if (password.length > 128) {
-    throw ApiError.badRequest("New password must not exceed 128 characters");
+    throw ApiError.badRequest(`${subject} must not exceed 128 characters`);
+  }
+  if (/[\u0000-\u001f\u007f]/.test(password)) {
+    throw ApiError.badRequest(`${subject} contains invalid characters`);
   }
   if (password !== password.trim()) {
-    throw ApiError.badRequest("New password must not start or end with spaces");
+    throw ApiError.badRequest(`${subject} must not start or end with spaces`);
   }
   if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
     throw ApiError.badRequest(
-      "New password must contain at least one letter and one number"
+      `${subject} must contain at least one letter and one number`
     );
   }
   // Match the registration schema: a special character is required, otherwise
   // a user could register with a strong password and downgrade it here.
   if (!/[!@#$%^&*(),.?":{}|<>[\]\\/~`_+\-=|;]/.test(password)) {
     throw ApiError.badRequest(
-      "New password must contain at least one special character"
+      `${subject} must contain at least one special character`
     );
   }
 };
@@ -80,7 +98,12 @@ export class AuthService {
   }
 
   async register(email: string, password: string, name: string) {
-    const normalizedEmail = normalizeEmail(email);
+    const normalizedEmail = assertValidEmail(email, "A valid email address is required");
+    const cleanName = typeof name === "string" ? name.trim() : "";
+    if (!cleanName || cleanName.length > 80) {
+      throw ApiError.badRequest("Name is required and cannot be empty");
+    }
+    assertStrongPassword(password, "Password");
 
     // Check if the provided email already exists in the system
     const existingUser = await prisma.user.findUnique({ where: { email: normalizedEmail } });
@@ -92,7 +115,7 @@ export class AuthService {
 
     try {
       const user = await prisma.user.create({
-        data: { email: normalizedEmail, passwordHash, name },
+        data: { email: normalizedEmail, passwordHash, name: cleanName },
         select: userSelect,
       });
       return user;
@@ -111,7 +134,11 @@ export class AuthService {
   }
 
   async login(email: string, password: string) {
-    const user = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
+    const normalizedEmail = assertValidEmail(email, "A valid email address is required for login");
+    if (typeof password !== "string" || password.length === 0) {
+      throw ApiError.badRequest("Password is required for login");
+    }
+    const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
 
     // Always run one bcrypt comparison, even for unknown emails, so response
     // timing does not disclose whether the account exists.
@@ -131,7 +158,10 @@ export class AuthService {
     const user = await this.requireUser(userId, "User not found in the system", userSelect);
 
     // Ensure the user account hasn't been deactivated
-    if (user.email.endsWith('@deactivated.local')) {
+    if (
+      typeof user.email === "string" &&
+      user.email.toLowerCase().endsWith("@deactivated.local")
+    ) {
       throw ApiError.forbidden("Your account has been deactivated. Please contact support.");
     }
 
@@ -152,6 +182,10 @@ export class AuthService {
 
   async updatePassword(userId: string, oldPassword: string, newPassword: string) {
     const user = await this.requireUser(userId);
+
+    if (typeof oldPassword !== "string" || typeof newPassword !== "string") {
+      throw ApiError.badRequest("Both old and new passwords are required");
+    }
 
     const isMatch: boolean = await bcrypt.compare(oldPassword, user.passwordHash);
     if (!isMatch) {
@@ -176,7 +210,7 @@ export class AuthService {
 
   async updateEmail(userId: string, newEmail: string) {
     const user = await this.requireUser(userId);
-    const normalizedEmail = normalizeEmail(newEmail);
+    const normalizedEmail = assertValidEmail(newEmail, "A valid new email address is required");
 
     if (user.email === normalizedEmail) {
       throw ApiError.badRequest("New email must be different from current email");
@@ -207,14 +241,18 @@ export class AuthService {
 
   async updateName(userId: string, newName: string) {
     const user = await this.requireUser(userId);
+    const cleanName = typeof newName === "string" ? newName.trim() : "";
+    if (!cleanName || cleanName.length > 80) {
+      throw ApiError.badRequest("A valid new name is required");
+    }
 
-    if (user.name === newName) {
+    if (user.name === cleanName) {
       throw ApiError.badRequest("New name must be different from current name");
     }
     
     const updatedUser = await prisma.user.update({
       where: { id: userId },
-      data: { name: newName },
+      data: { name: cleanName },
       select: userSelect,
     });
 
@@ -840,34 +878,30 @@ export class AuthService {
   async addEmailAlias(userId: string, aliasEmail: string) {
     await this.requireUser(userId);
 
-    if (!aliasEmail || !aliasEmail.includes('@')) {
-      throw ApiError.badRequest("A valid alias email is required");
-    }
+    const cleanAlias = assertValidEmail(aliasEmail, "A valid alias email is required");
 
     // In a real application we would check if this alias is already in use
     // globally, and then insert it unverified into a UserEmailAlias table.
     
     return {
       userId,
-      addedAlias: aliasEmail,
+      addedAlias: cleanAlias,
       isVerified: false,
-      message: `Verification email sent to ${aliasEmail}. Please verify to start using this alias.`
+      message: `Verification email sent to ${cleanAlias}. Please verify to start using this alias.`
     };
   }
 
   async removeEmailAlias(userId: string, aliasEmail: string) {
     await this.requireUser(userId);
 
-    if (!aliasEmail) {
-      throw ApiError.badRequest("Alias email is required to remove it");
-    }
+    const cleanAlias = assertValidEmail(aliasEmail, "Alias email is required to remove it");
 
     // In a real application we would delete the alias from the UserEmailAlias table.
     
     return {
       userId,
-      removedAlias: aliasEmail,
-      message: `Alias ${aliasEmail} has been successfully removed.`
+      removedAlias: cleanAlias,
+      message: `Alias ${cleanAlias} has been successfully removed.`
     };
   }
 
@@ -930,15 +964,33 @@ export class AuthService {
   async registerDeviceLocation(userId: string, deviceId: string, locationData: { lat: number, lng: number, name: string }) {
     await this.requireUser(userId);
 
-    if (!deviceId) throw ApiError.badRequest("Device ID is required");
+    const cleanDeviceId = typeof deviceId === "string" ? deviceId.trim() : "";
+    const locationName = typeof locationData?.name === "string" ? locationData.name.trim() : "";
+    const lat = locationData?.lat;
+    const lng = locationData?.lng;
+    if (
+      !cleanDeviceId ||
+      typeof lat !== "number" ||
+      !Number.isFinite(lat) ||
+      lat < -90 ||
+      lat > 90 ||
+      typeof lng !== "number" ||
+      !Number.isFinite(lng) ||
+      lng < -180 ||
+      lng > 180 ||
+      !locationName ||
+      locationName.length > 120
+    ) {
+      throw ApiError.badRequest("Device ID and valid locationData (lat, lng, name) are required");
+    }
 
     // In a real application, we would store this in a DeviceLocation table linked to the deviceId
     // Mocking the successful storage of location for the device
     return {
       userId,
-      deviceId,
-      location: locationData.name,
-      coordinates: { lat: locationData.lat, lng: locationData.lng },
+      deviceId: cleanDeviceId,
+      location: locationName,
+      coordinates: { lat, lng },
       registeredAt: new Date().toISOString(),
       message: "Device location registered successfully for security monitoring."
     };
@@ -947,16 +999,18 @@ export class AuthService {
   async renameTrustedDevice(userId: string, deviceId: string, newName: string) {
     await this.requireUser(userId);
 
-    if (!deviceId) throw ApiError.badRequest("Device ID is required");
-    if (!newName || newName.trim().length === 0) throw ApiError.badRequest("New device name is required");
+    const cleanDeviceId = typeof deviceId === "string" ? deviceId.trim() : "";
+    const cleanName = typeof newName === "string" ? newName.trim() : "";
+    if (!cleanDeviceId) throw ApiError.badRequest("Device ID is required");
+    if (!cleanName || cleanName.length > 80) throw ApiError.badRequest("New device name is required");
 
     // In a real application, we would update the Device table record for this deviceId
     return {
       userId,
-      deviceId,
-      newName: newName.trim(),
+      deviceId: cleanDeviceId,
+      newName: cleanName,
       updatedAt: new Date().toISOString(),
-      message: `Device successfully renamed to "${newName.trim()}".`
+      message: `Device successfully renamed to "${cleanName}".`
     };
   }
 
@@ -967,8 +1021,12 @@ export class AuthService {
     const targetUser = await prisma.user.findUnique({ where: { id: targetUserId } });
     if (!targetUser) throw ApiError.notFound("Target user not found");
 
-    if (!reason || reason.trim().length === 0) {
+    const cleanReason = typeof reason === "string" ? reason.trim() : "";
+    if (!cleanReason) {
       throw ApiError.badRequest("A reason must be provided for forcing a password reset.");
+    }
+    if (cleanReason.length > 500) {
+      throw ApiError.badRequest("Reason must not exceed 500 characters.");
     }
 
     // Since we don't have a direct "requiresPasswordReset" column in the current mock schema,
@@ -977,7 +1035,7 @@ export class AuthService {
 
     return {
       targetUserId,
-      reason,
+      reason: cleanReason,
       resetTokenGenerated: true,
       action: "forced_password_reset",
       timestamp: new Date().toISOString(),
@@ -994,8 +1052,12 @@ export class AuthService {
     const targetUser = await prisma.user.findUnique({ where: { id: targetUserId } });
     if (!targetUser) throw ApiError.notFound("Target user not found");
 
-    if (!reason || reason.trim().length === 0) {
+    const cleanReason = typeof reason === "string" ? reason.trim() : "";
+    if (!cleanReason) {
       throw ApiError.badRequest("A reason must be provided for forcing 2FA setup.");
+    }
+    if (cleanReason.length > 500) {
+      throw ApiError.badRequest("Reason must not exceed 500 characters.");
     }
 
     // In a real application, you'd set a flag on the user model like `requires2FASetup: true`
@@ -1003,7 +1065,7 @@ export class AuthService {
     
     return {
       targetUserId,
-      reason,
+      reason: cleanReason,
       action: "forced_2fa_setup",
       timestamp: new Date().toISOString(),
       message: `User ${targetUser.email} has been flagged to configure Two-Factor Authentication on their next login.`

@@ -1,6 +1,7 @@
 import test, { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import bcrypt from "bcryptjs";
+import { Prisma } from "@prisma/client";
 import prisma from "../src/config/prisma";
 import { AuthService } from "../src/services/auth.service";
 import { ApiError } from "../src/utils/ApiError";
@@ -8,17 +9,20 @@ import { MS_PER_DAY } from "../src/utils/dates";
 
 interface UserDelegate {
   findUnique: (args: unknown) => Promise<unknown>;
+  create: (args: unknown) => Promise<unknown>;
   update: (args: unknown) => Promise<unknown>;
   delete: (args: unknown) => Promise<unknown>;
 }
 
 const delegate = prisma.user as unknown as UserDelegate;
 const originalFindUnique = delegate.findUnique;
+const originalCreate = delegate.create;
 const originalUpdate = delegate.update;
 const originalDelete = delegate.delete;
 
 afterEach(() => {
   delegate.findUnique = originalFindUnique;
+  delegate.create = originalCreate;
   delegate.update = originalUpdate;
   delegate.delete = originalDelete;
 });
@@ -455,5 +459,247 @@ describe("AuthService email aliases", () => {
     const removed = await service.removeEmailAlias("user-1", "alt@example.com");
     assert.equal(removed.removedAlias, "alt@example.com");
     assert.match(removed.message, /successfully removed/);
+  });
+});
+describe("AuthService registration and login", () => {
+  it("registers normalized accounts with a strong password", async () => {
+    mockFindUnique(null);
+    let createArgs: { data: { email: string; passwordHash: string; name: string } } | undefined;
+    delegate.create = async (args) => {
+      createArgs = args as typeof createArgs;
+      return { id: "new-1", email: "new@example.com", name: "New User" };
+    };
+
+    const service = new AuthService();
+    const result = await service.register(
+      "  New@Example.COM  ",
+      "Password123!",
+      "  New User  ",
+    );
+
+    assert.equal(createArgs?.data.email, "new@example.com");
+    assert.equal(createArgs?.data.name, "New User");
+    assert.notEqual(createArgs?.data.passwordHash, "Password123!");
+    assert.match(String(createArgs?.data.passwordHash), /^\$2/);
+    assert.equal(result.id, "new-1");
+  });
+
+  it("rejects duplicate, malformed, and weak registrations", async () => {
+    mockFindUnique(userRow(), { emailInUse: true });
+    const service = new AuthService();
+    await expectApiError(
+      () => service.register("user@example.com", "Password123!", "User One"),
+      400,
+    );
+
+    mockFindUnique(null);
+    await expectApiError(
+      () => service.register("not-an-email", "Password123!", "User One"),
+      400,
+    );
+    await expectApiError(
+      () => service.register("new@example.com", "Password123!", "   "),
+      400,
+    );
+    await expectApiError(
+      () => service.register("new@example.com", "Password123", "User One"),
+      400,
+    );
+  });
+
+  it("translates a concurrent registration unique violation into a 400", async () => {
+    mockFindUnique(null);
+    delegate.create = async () => {
+      throw new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "test",
+      });
+    };
+
+    const service = new AuthService();
+    await expectApiError(
+      () => service.register("new@example.com", "Password123!", "User One"),
+      400,
+    );
+  });
+
+  it("logs in an existing account without returning its password hash", async () => {
+    const user = userRow({ passwordHash: bcrypt.hashSync("Secret123!", 4) });
+    delegate.findUnique = async () => user;
+    const service = new AuthService();
+    const result = await service.login("  USER@example.com ", "Secret123!");
+
+    assert.equal(result.id, "user-1");
+    assert.equal(result.email, "user@example.com");
+    assert.equal(Object.prototype.hasOwnProperty.call(result, "passwordHash"), false);
+  });
+
+  it("rejects wrong credentials and malformed login payloads", async () => {
+    delegate.findUnique = async () => userRow();
+    const service = new AuthService();
+    await expectApiError(
+      () => service.login("user@example.com", "WrongPassword1!"),
+      401,
+    );
+    await expectApiError(
+      () => service.login("not-an-email", "OldPass123!"),
+      400,
+    );
+    await expectApiError(
+      () => service.login("user@example.com", ""),
+      400,
+    );
+
+    mockFindUnique(null);
+    await expectApiError(
+      () => service.login("missing@example.com", "OldPass123!"),
+      401,
+    );
+  });
+});
+
+describe("AuthService profile mutation guards", () => {
+  it("trims names and rejects blank or oversized ones", async () => {
+    mockFindUnique(userRow());
+    let updateArgs: { data: { name: string } } | undefined;
+    delegate.update = async (args) => {
+      updateArgs = args as typeof updateArgs;
+      return { id: "user-1", name: "New Name" };
+    };
+
+    const service = new AuthService();
+    await expectApiError(() => service.updateName("user-1", "   "), 400);
+    await expectApiError(() => service.updateName("user-1", "n".repeat(81)), 400);
+    await expectApiError(() => service.updateName("user-1", "  User One  "), 400);
+
+    const result = await service.updateName("user-1", "  New Name  ");
+    assert.equal(updateArgs?.data.name, "New Name");
+    assert.equal(result.name, "New Name");
+  });
+
+  it("rejects malformed direct email updates and translates unique races", async () => {
+    mockFindUnique(userRow());
+    const service = new AuthService();
+    await expectApiError(
+      () => service.updateEmail("user-1", "not-an-email"),
+      400,
+    );
+    await expectApiError(
+      () => service.updateEmail("user-1", "bad\u0000@example.com"),
+      400,
+    );
+
+    delegate.update = async () => {
+      throw new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "test",
+      });
+    };
+    await expectApiError(
+      () => service.updateEmail("user-1", "free@example.com"),
+      400,
+    );
+  });
+
+  it("blocks deactivated accounts and returns active profiles", async () => {
+    mockFindUnique(userRow({ email: "gone@Deactivated.Local" }));
+    const service = new AuthService();
+    await expectApiError(() => service.getMe("user-1"), 403);
+
+    mockFindUnique(userRow());
+    const active = await service.getMe("user-1");
+    assert.equal(active.id, "user-1");
+  });
+
+  it("normalizes aliases and rejects malformed alias operations", async () => {
+    mockFindUnique(userRow());
+    const service = new AuthService();
+
+    await expectApiError(
+      () => service.addEmailAlias("user-1", "a@"),
+      400,
+    );
+    await expectApiError(
+      () => service.removeEmailAlias("user-1", "   "),
+      400,
+    );
+
+    const added = await service.addEmailAlias("user-1", "  Work+Jobs@Example.COM ");
+    assert.equal(added.addedAlias, "work+jobs@example.com");
+    assert.match(added.message, /work\+jobs@example\.com/);
+
+    const removed = await service.removeEmailAlias("user-1", "  Work+Jobs@Example.COM ");
+    assert.equal(removed.removedAlias, "work+jobs@example.com");
+  });
+
+  it("validates device locations and trims device renames", async () => {
+    mockFindUnique(userRow());
+    const service = new AuthService();
+
+    await expectApiError(
+      () => service.registerDeviceLocation("user-1", "   ", { lat: 0, lng: 0, name: "HQ" }),
+      400,
+    );
+    await expectApiError(
+      () => service.registerDeviceLocation("user-1", "dev-1", { lat: 95, lng: 0, name: "HQ" }),
+      400,
+    );
+    await expectApiError(
+      () => service.registerDeviceLocation("user-1", "dev-1", { lat: 0, lng: 0, name: "   " }),
+      400,
+    );
+
+    const location = await service.registerDeviceLocation(
+      "user-1",
+      "  dev-1  ",
+      { lat: 48.1, lng: 11.5, name: "  Munich HQ  " },
+    );
+    assert.equal(location.deviceId, "dev-1");
+    assert.equal(location.location, "Munich HQ");
+    assert.deepEqual(location.coordinates, { lat: 48.1, lng: 11.5 });
+
+    await expectApiError(() => service.renameTrustedDevice("user-1", " ", "Laptop"), 400);
+    await expectApiError(
+      () => service.renameTrustedDevice("user-1", "dev-1", "   "),
+      400,
+    );
+    await expectApiError(
+      () => service.renameTrustedDevice("user-1", "dev-1", "n".repeat(81)),
+      400,
+    );
+    const renamed = await service.renameTrustedDevice(
+      "user-1",
+      "  dev-1  ",
+      "  Work laptop  ",
+    );
+    assert.equal(renamed.deviceId, "dev-1");
+    assert.equal(renamed.newName, "Work laptop");
+  });
+
+  it("requires typed, bounded reasons for admin actions", async () => {
+    mockFindUnique(userRow());
+    const service = new AuthService();
+
+    await expectApiError(
+      () => service.requirePasswordReset("admin-1", "user-1", 123 as unknown as string),
+      400,
+    );
+    await expectApiError(
+      () => service.requirePasswordReset("admin-1", "user-1", "r".repeat(501)),
+      400,
+    );
+    const reset = await service.requirePasswordReset("admin-1", "user-1", "  Abuse report  ");
+    assert.equal(reset.reason, "Abuse report");
+
+    await expectApiError(
+      () => service.requireTwoFactorSetup("admin-1", "user-1", null as unknown as string),
+      400,
+    );
+    await expectApiError(
+      () => service.requireTwoFactorSetup("admin-1", "user-1", "r".repeat(501)),
+      400,
+    );
+    const setup = await service.requireTwoFactorSetup("admin-1", "user-1", "  Policy  ");
+    assert.equal(setup.reason, "Policy");
   });
 });

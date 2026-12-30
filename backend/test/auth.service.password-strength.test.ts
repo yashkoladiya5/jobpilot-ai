@@ -1,7 +1,23 @@
-import test, { describe, it } from "node:test";
+import test, { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import bcrypt from "bcryptjs";
+import prisma from "../src/config/prisma";
 import { AuthService } from "../src/services/auth.service";
 import { ApiError } from "../src/utils/ApiError";
+
+interface UserDelegate {
+  findUnique: (args: unknown) => Promise<unknown>;
+  update: (args: unknown) => Promise<unknown>;
+}
+
+const userDelegate = prisma.user as unknown as UserDelegate;
+const originalFindUnique = userDelegate.findUnique;
+const originalUpdate = userDelegate.update;
+
+afterEach(() => {
+  userDelegate.findUnique = originalFindUnique;
+  userDelegate.update = originalUpdate;
+});
 
 describe("AuthService.checkPasswordStrength", () => {
   it("rejects a missing password", async () => {
@@ -61,5 +77,71 @@ describe("AuthService.checkPasswordStrength", () => {
     // Same character classes; the twelve-character version earns +10.
     assert.equal(twelve.score, eleven.score + 10);
     assert.equal(twelve.strength, "Strong");
+  });
+});
+describe("AuthService.updatePassword policy enforcement", () => {
+  const mockUser = () => {
+    userDelegate.findUnique = async () => ({
+      id: "user-1",
+      email: "user@example.com",
+      passwordHash: bcrypt.hashSync("OldPass123!", 4),
+    });
+  };
+
+  const expectBadRequest = async (run: () => Promise<unknown>) => {
+    await assert.rejects(run, (error: unknown) => {
+      assert.ok(error instanceof ApiError);
+      assert.equal(error.statusCode, 400);
+      return true;
+    });
+  };
+
+  it("applies the registration strength policy to password changes", async () => {
+    mockUser();
+    let updates = 0;
+    userDelegate.update = async () => {
+      updates += 1;
+      return { id: "user-1" };
+    };
+
+    const service = new AuthService();
+    const weakPasswords = [
+      "short1!",
+      "A".repeat(129),
+      " Abcdefg1!",
+      "Abcdefg1! ",
+      "12345678!",
+      "Abcdefgh!",
+      "Abcdefgh1",
+      "Abcdefg1!\u0000",
+      "Abcdefg1!\n",
+      null as unknown as string,
+    ];
+    for (const password of weakPasswords) {
+      await expectBadRequest(() =>
+        service.updatePassword("user-1", "OldPass123!", password),
+      );
+    }
+    assert.equal(updates, 0);
+
+    const result = await service.updatePassword(
+      "user-1",
+      "OldPass123!",
+      "ValidPass123!",
+    );
+    assert.deepEqual(result, { success: true });
+    assert.equal(updates, 1);
+  });
+
+  it("rejects non-string password arguments before hashing", async () => {
+    mockUser();
+    const service = new AuthService();
+    await expectBadRequest(() =>
+      service.updatePassword(
+        "user-1",
+        null as unknown as string,
+        "ValidPass123!",
+      ),
+    );
   });
 });
