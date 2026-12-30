@@ -124,12 +124,16 @@ export class ResumeAnalysisService {
       redFlags.push({ type: "CRITICAL", issue: "Severe ATS parse failure. Use a standard single-column layout." });
     }
 
+    let flaggedProofreading = false;
+    let flaggedContact = false;
     for (const w of stringList(analysis.weaknesses)) {
       const weakPoint = w.toLowerCase();
-      if (weakPoint.includes("typo") || weakPoint.includes("grammar")) {
+      if (!flaggedProofreading && (weakPoint.includes("typo") || weakPoint.includes("grammar"))) {
+        flaggedProofreading = true;
         redFlags.push({ type: "CRITICAL", issue: "Typos or grammatical errors detected. Needs proofreading." });
       }
-      if (weakPoint.includes("contact") || weakPoint.includes("email")) {
+      if (!flaggedContact && (weakPoint.includes("contact") || weakPoint.includes("email"))) {
+        flaggedContact = true;
         redFlags.push({ type: "HIGH", issue: "Contact information may be missing or unreadable." });
       }
     }
@@ -198,10 +202,7 @@ export class ResumeAnalysisService {
 
   async rewriteWeakVerbs(userId: string, resumeId: string) {
     const resume = await requireOwnedResume(userId, resumeId);
-    const text = await readTextFileSafely(
-      resume.filePath,
-      `[Binary file: ${resume.fileName} - text extraction not supported]`,
-    );
+    const text = await readTextFileSafely(resume.filePath, "");
     if (typeof text !== "string" || text.trim().length === 0) {
       throw ApiError.badRequest("Resume text could not be read for verb analysis.");
     }

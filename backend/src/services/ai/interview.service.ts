@@ -773,6 +773,9 @@ export class InterviewService {
     if (!Number.isFinite(totalMinutes) || totalMinutes < 5) {
       throw ApiError.badRequest("totalMinutes must be at least 5.");
     }
+    if (!Number.isInteger(totalMinutes)) {
+      throw ApiError.badRequest("totalMinutes must be a whole number.");
+    }
 
     const session = await this.requireSession(userId, sessionId, {
       questions: { orderBy: { orderIndex: "asc" } },
@@ -799,9 +802,21 @@ export class InterviewService {
     }
 
     const flexible = totalMinutes - guaranteed;
+    // Allocate flexible minutes with the largest-remainder method so rounding
+    // one question down never pushes the total over (or under) the budget.
+    const rawShares = weights.map((weight) => (weight / weightTotal) * flexible);
+    const allocations = rawShares.map((share) => Math.floor(share));
+    const distributed = allocations.reduce((sum, value) => sum + value, 0);
+    const remaining = Math.max(0, flexible - distributed);
+    const remainderOrder = rawShares
+      .map((share, index) => ({ index, fraction: share - Math.floor(share) }))
+      .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
+    for (let step = 0; step < remaining; step += 1) {
+      allocations[remainderOrder[step % remainderOrder.length].index] += 1;
+    }
     let cursor = 0;
     const plan = questions.map((question, index) => {
-      const allocated = MIN_MINUTES_PER_QUESTION + Math.round((weights[index] / weightTotal) * flexible);
+      const allocated = MIN_MINUTES_PER_QUESTION + allocations[index];
       const slot = {
         orderIndex: question.orderIndex,
         question: question.question,

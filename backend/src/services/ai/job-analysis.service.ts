@@ -12,6 +12,7 @@ import { readTextFileSafely } from "../../utils/fs";
 import { requireOwnedJob } from "../../utils/job";
 import { requireOwnedResume } from "../../utils/resume";
 import { stringList } from "../../utils/collections";
+import { SUPPORTED_COVER_LETTER_TONES } from "../../constants";
 import { z } from "zod";
 
 /**
@@ -204,13 +205,13 @@ Return a structured JSON with:
   }
 
   async rewriteCoverLetterTone(userId: string, currentCoverLetter: string, targetTone: string) {
-    if (!currentCoverLetter || currentCoverLetter.trim().length < 50) {
+    if (typeof currentCoverLetter !== "string" || currentCoverLetter.trim().length < 50) {
       throw ApiError.badRequest("Cover letter is too short to rewrite.");
     }
 
-    const validTones = ["professional", "enthusiastic", "direct", "creative", "formal"];
-    const tone = targetTone.toLowerCase();
-    if (!validTones.includes(tone)) {
+    const validTones = SUPPORTED_COVER_LETTER_TONES;
+    const tone = typeof targetTone === "string" ? targetTone.trim().toLowerCase() : "";
+    if (!(validTones as readonly string[]).includes(tone)) {
       throw ApiError.badRequest(`Unsupported tone. Valid tones are: ${validTones.join(', ')}`);
     }
 
@@ -219,8 +220,8 @@ Return a structured JSON with:
     let prefix = "";
     switch (tone) {
       case "enthusiastic": prefix = "I am absolutely thrilled to apply..."; break;
-      case "direct": prefix = "I am applying for this role because I have the exact skills needed..."; break;
-      case "creative": prefix = "Imagine a candidate who not only codes but crafts..."; break;
+      case "confident": prefix = "I am confident that my experience and results make me a strong fit for this role..."; break;
+      case "humorous": prefix = "Let me skip the buzzwords and tell you why this role genuinely made me smile..."; break;
       case "formal": prefix = "Please accept this letter as a formal expression of my interest..."; break;
       case "professional": prefix = "I am writing to express my strong interest..."; break;
     }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import prisma from "../src/config/prisma";
 import { JobAnalysisService } from "../src/services/ai/job-analysis.service";
 import { ApiError } from "../src/utils/ApiError";
+import { SUPPORTED_COVER_LETTER_TONES } from "../src/constants";
 
 interface JobDelegate {
   findFirst: (args: unknown) => Promise<unknown>;
@@ -102,6 +103,50 @@ describe("JobAnalysisService.deleteJobAnalysis", () => {
     await expectApiError(
       () => service.deleteJobAnalysis("ja-missing", "user-1"),
       404,
+    );
+  });
+});
+
+describe("JobAnalysisService.rewriteCoverLetterTone", () => {
+  const letter = "Dear hiring manager, I am excited to apply for the role. ".repeat(3);
+
+  it("accepts every canonical tone the routes allow and normalizes input", async () => {
+    const service = new JobAnalysisService();
+    for (const tone of SUPPORTED_COVER_LETTER_TONES) {
+      const result = await service.rewriteCoverLetterTone(
+        "user-1",
+        letter,
+        `  ${tone.toUpperCase()} `,
+      );
+      assert.equal(result.requestedTone, tone);
+      assert.match(result.message, new RegExp(`in a ${tone} tone`));
+      assert.ok(result.rewrittenCoverLetter.length > 0);
+    }
+  });
+
+  it("rejects legacy tone names and non-string input with a 400", async () => {
+    const service = new JobAnalysisService();
+    for (const tone of ["direct", "creative", "sarcastic", "", undefined, 42]) {
+      await expectApiError(
+        () => service.rewriteCoverLetterTone(
+          "user-1",
+          letter,
+          tone as string,
+        ),
+        400,
+      );
+    }
+  });
+
+  it("rejects letters shorter than the 50-character minimum", async () => {
+    const service = new JobAnalysisService();
+    await expectApiError(
+      () => service.rewriteCoverLetterTone("user-1", "  too short  ", "professional"),
+      400,
+    );
+    await expectApiError(
+      () => service.rewriteCoverLetterTone("user-1", 123 as unknown as string, "professional"),
+      400,
     );
   });
 });

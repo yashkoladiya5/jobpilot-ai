@@ -103,6 +103,55 @@ describe("InterviewService.getPrepTimeBudget", () => {
     assert.equal(result.heaviestPrep, "Tell me about a time you handled conflict");
     assert.match(result.message, /Spread 30 minutes over 2 question\(s\)/);
   });
+
+  it("allocates the exact budget when equal weights round up independently", async () => {
+    const service = new InterviewService();
+    for (const totalMinutes of [10, 11, 12, 13]) {
+      sessionDelegate.findFirst = async () =>
+        sessionWithQuestions([
+          { orderIndex: 1, question: "One" },
+          { orderIndex: 2, question: "Two" },
+          { orderIndex: 3, question: "Three" },
+        ]);
+
+      const result = await service.getPrepTimeBudget(
+        "user-1",
+        "sess-1",
+        totalMinutes,
+      );
+
+      const allocated = result.plan.reduce((sum, slot) => sum + slot.prepMinutes, 0);
+      assert.equal(
+        allocated,
+        totalMinutes,
+        `totalMinutes=${totalMinutes} allocated=${allocated}`,
+      );
+      assert.ok(result.plan.every((slot) => slot.prepMinutes >= 3));
+      assert.equal(result.plan[0].startsAtMinute, 0);
+      assert.equal(result.plan[1].startsAtMinute, result.plan[0].prepMinutes);
+      assert.equal(
+        result.plan[2].startsAtMinute,
+        result.plan[0].prepMinutes + result.plan[1].prepMinutes,
+      );
+    }
+  });
+
+  it("rejects fractional and non-finite budgets before loading the session", async () => {
+    let queried = false;
+    sessionDelegate.findFirst = async () => {
+      queried = true;
+      return sessionWithQuestions([{ orderIndex: 1, question: "One" }]);
+    };
+
+    const service = new InterviewService();
+    for (const bad of [30.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expectApiError(
+        () => service.getPrepTimeBudget("user-1", "sess-1", bad),
+        400,
+      );
+    }
+    assert.equal(queried, false);
+  });
 });
 
 describe("InterviewService.adviseAnswerLength", () => {
