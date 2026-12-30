@@ -94,6 +94,35 @@ describe("CoverLetterService.checkCallToAction", () => {
     assert.deepEqual(result.ctaSignalsFound, []);
     assert.match(result.advice, /never asks for anything/i);
   });
+
+  it("grades explicit next steps without contact details as partial", async () => {
+    mockLetter(
+      "I built the payments platform. I look forward to discussing the role and will follow up next week. Sincerely, Ada",
+    );
+
+    const service = new CoverLetterService();
+    const result = await service.checkCallToAction("user-1", "cl-1");
+
+    assert.equal(result.hasContactDetails, false);
+    assert.ok(result.ctaSignalsFound.length >= 2);
+    assert.equal(result.grade, "partial");
+    // Two asks still cannot be "strong" without a way to reach the writer.
+    assert.match(result.advice, /phone number or email/i);
+  });
+
+  it("asks for a concrete next step when only one closing signal is present", async () => {
+    mockLetter(
+      "I built the payments platform. Please reach out if this sounds useful. ada@example.com",
+    );
+
+    const service = new CoverLetterService();
+    const result = await service.checkCallToAction("user-1", "cl-1");
+
+    assert.equal(result.hasContactDetails, true);
+    assert.equal(result.ctaSignalsFound.length, 1);
+    assert.equal(result.grade, "partial");
+    assert.match(result.advice, /explicit next step/i);
+  });
 });
 
 describe("CoverLetterService.checkLengthConstraints", () => {
@@ -141,6 +170,27 @@ describe("CoverLetterService.checkLengthConstraints", () => {
     assert.equal(result.longSentences.length, 1);
     assert.ok(result.issues.some((issue) => issue.includes("exceed 30 words")));
   });
+
+  it("flags an overlong letter with too many paragraphs", async () => {
+    // 41 sentences of 10 words = 410 words across 6 paragraphs.
+    const sentence = (index: number) =>
+      Array.from({ length: 10 }, (_, i) => `w${index}_${i}`).join(" ") + ".";
+    const paragraphs = Array.from({ length: 6 }, (_, paragraphIndex) => {
+      const count = paragraphIndex === 5 ? 6 : 7;
+      return Array.from({ length: count }, (_, i) =>
+        sentence(paragraphIndex * 7 + i),
+      ).join(" ");
+    });
+    mockLetter(paragraphs.join("\n\n"));
+
+    const service = new CoverLetterService();
+    const result = await service.checkLengthConstraints("user-1", "cl-1");
+
+    assert.equal(result.verdict, "too_long");
+    assert.equal(result.paragraphCount, 6);
+    assert.ok(result.issues.some((issue) => issue.includes("Trim 10 words")));
+    assert.ok(result.issues.some((issue) => issue.includes("5 or fewer")));
+  });
 });
 
 describe("CoverLetterService.scoreOpeningHook", () => {
@@ -173,6 +223,19 @@ describe("CoverLetterService.scoreOpeningHook", () => {
     assert.equal(result.grade, "strong");
     assert.match(result.advice, /leads with proof/i);
   });
+
+  it("penalizes a rambling opener and grades it workable", async () => {
+    const longOpener = Array.from({ length: 50 }, (_, i) => `word${i}`).join(" ");
+    mockLetter(`${longOpener}. Second short sentence.`);
+
+    const service = new CoverLetterService();
+    const result = await service.scoreOpeningHook("user-1", "cl-1");
+
+    // 50 base - 10 for an opener over 45 words + 5 generic-words bonus = 45.
+    assert.equal(result.score, 45);
+    assert.equal(result.grade, "workable");
+    assert.match(result.advice, /Open with a concrete result/i);
+  });
 });
 
 describe("CoverLetterService.auditReadinessScore", () => {
@@ -199,5 +262,17 @@ describe("CoverLetterService.auditReadinessScore", () => {
     assert.equal(result.readinessScore, 50);
     assert.equal(result.verdict, "Needs Review");
     assert.equal(result.isLinkedToJob, false);
+  });
+
+  it("awards a partial size bonus to a letter between 101 and 199 words", async () => {
+    const midText = Array.from({ length: 150 }, (_, i) => `word${i}`).join(" ");
+    mockLetter(midText);
+
+    const service = new CoverLetterService();
+    const result = await service.auditReadinessScore("user-1", "cl-1");
+
+    // 50 base + 10 partial size bonus + 10 completed = 70 -> Needs Review.
+    assert.equal(result.readinessScore, 70);
+    assert.equal(result.verdict, "Needs Review");
   });
 });

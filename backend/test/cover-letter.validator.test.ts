@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   adjustToneSchema,
   coverLetterIdParamSchema,
+  coverLetterListQuerySchema,
   generateCoverLetterSchema,
   updateCoverLetterSchema,
 } from "../src/validators/cover-letter.validator";
@@ -103,5 +104,53 @@ describe("Cover Letter Validators Unit Tests", () => {
         .success,
       false
     );
+  });
+
+  it("coverLetterListQuerySchema normalizes the tone and coerces the bounded limit", () => {
+    const parsed = coverLetterListQuerySchema.safeParse({
+      query: { tone: "  CONFIDENT ", limit: "25" },
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.query.tone, "confident");
+      assert.equal(parsed.data.query.limit, 25);
+    }
+
+    const empty = coverLetterListQuerySchema.safeParse({ query: {} });
+    assert.equal(empty.success, true);
+    if (empty.success) {
+      assert.equal(empty.data.query.tone, undefined);
+      assert.equal(empty.data.query.limit, undefined);
+    }
+  });
+
+  it("coverLetterListQuerySchema rejects unsupported tones and invalid limits", () => {
+    for (const limit of [0, 101, 2.5, "many"]) {
+      assert.equal(
+        coverLetterListQuerySchema.safeParse({ query: { limit } }).success,
+        false,
+        `limit=${String(limit)} should be rejected`
+      );
+    }
+    assert.equal(
+      coverLetterListQuerySchema.safeParse({ query: { tone: "sarcastic" } }).success,
+      false
+    );
+  });
+
+  it("update and adjust-tone schemas normalize the supported tone", () => {
+    const update = updateCoverLetterSchema.safeParse({
+      body: { coverLetterText: "Updated letter body", tone: "  FORMAL " },
+    });
+    assert.equal(update.success, true);
+    if (update.success) {
+      assert.equal(update.data.body.tone, "formal");
+    }
+
+    const adjust = adjustToneSchema.safeParse({ body: { tone: "HUMOROUS" } });
+    assert.equal(adjust.success, true);
+    if (adjust.success) {
+      assert.equal(adjust.data.body.tone, "humorous");
+    }
   });
 });

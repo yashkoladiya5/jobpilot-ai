@@ -82,4 +82,19 @@ describe("CoverLetterService.getUserCoverLetters", () => {
     assert.deepEqual(args?.where, { userId: "user-1", tone: "confident" });
     assert.equal(args?.take, 100);
   });
+
+  it("clamps out-of-range, fractional and non-finite limits into the route bounds", async () => {
+    const takes: unknown[] = [];
+    delegate.findMany = async (a) => {
+      takes.push((a as Record<string, unknown>).take);
+      return [];
+    };
+
+    const service = new CoverLetterService();
+    for (const limit of [0, -5, 12.9, 500, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await service.getUserCoverLetters("user-1", { limit });
+    }
+
+    assert.deepEqual(takes, [1, 1, 12, 100, 100, 100]);
+  });
 });

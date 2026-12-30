@@ -103,6 +103,20 @@ describe("CoverLetterService.updateCoverLetter", () => {
     assert.equal(updated, false);
   });
 
+  it("omits the tone key entirely when no tone is supplied", async () => {
+    delegate.findFirst = async () => completedLetter();
+    let args: { data: Record<string, unknown> } | undefined;
+    delegate.update = async (a) => {
+      args = a as typeof args;
+      return {};
+    };
+
+    const service = new CoverLetterService();
+    await service.updateCoverLetter("user-1", "cl-1", "Fresh text");
+
+    assert.deepEqual(Object.keys(args?.data ?? {}), ["coverLetterText"]);
+  });
+
   it("refuses to update a letter that never finished generating", async () => {
     delegate.findFirst = async () => completedLetter({ status: "PROCESSING" });
 
@@ -170,6 +184,40 @@ describe("CoverLetterService.adjustCoverLetterTone", () => {
     await expectApiError(
       () => service.adjustCoverLetterTone("user-1", "cl-1", "sarcastic"),
       400,
+    );
+  });
+
+  it("rewrites the letter into the confident tone without doubling newlines", async () => {
+    delegate.findFirst = async () => completedLetter();
+    let args: { data: { coverLetterText: string; tone: string } } | undefined;
+    delegate.update = async (a) => {
+      args = a as typeof args;
+      return {};
+    };
+
+    const service = new CoverLetterService();
+    await service.adjustCoverLetterTone("user-1", "cl-1", "  CONFIDENT ");
+
+    assert.equal(args?.data.tone, "confident");
+    assert.match(args?.data.coverLetterText ?? "", /ideal candidate/);
+    assert.match(args?.data.coverLetterText ?? "", /I am confident my skills/);
+  });
+
+  it("updates only the tone metadata for tones without text rewrites", async () => {
+    delegate.findFirst = async () => completedLetter();
+    let args: { data: { coverLetterText: string; tone: string } } | undefined;
+    delegate.update = async (a) => {
+      args = a as typeof args;
+      return {};
+    };
+
+    const service = new CoverLetterService();
+    await service.adjustCoverLetterTone("user-1", "cl-1", "formal");
+
+    assert.equal(args?.data.tone, "formal");
+    assert.equal(
+      args?.data.coverLetterText,
+      "I am writing to express my interest in the role. I believe my skills fit well. Sincerely,",
     );
   });
 });

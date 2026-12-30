@@ -128,12 +128,19 @@ export class CoverLetterService {
       where.tone = this.assertSupportedTone(options.tone);
     }
 
+    // Clamp the requested page size into the same 1..100 range the route
+    // schema enforces: a zero, negative, fractional, or huge value from an
+    // internal caller must not reverse the scan or load unbounded rows.
+    const requestedLimit = options?.limit;
+    const take =
+      typeof requestedLimit === "number" && Number.isFinite(requestedLimit)
+        ? Math.min(100, Math.max(1, Math.trunc(requestedLimit)))
+        : 100;
+
     return prisma.coverLetter.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      // The route schema bounds limit to 1..100; the default keeps the scan
-      // identical to the previous unfiltered behaviour.
-      take: options?.limit ?? 100,
+      take,
       include: {
         resume: {
           select: { id: true, fileName: true },
@@ -285,7 +292,7 @@ export class CoverLetterService {
     const grade =
       foundSignals.length >= 2 && hasAvailability
         ? "strong"
-        : foundSignals.length === 1
+        : foundSignals.length >= 1
           ? "partial"
           : "missing";
 
@@ -298,7 +305,9 @@ export class CoverLetterService {
       advice: grade === "strong"
         ? "Closing clearly invites the next step and gives a way to reach you."
         : grade === "partial"
-          ? "Add one explicit next step, e.g. 'I will follow up next week to schedule a conversation.'"
+          ? foundSignals.length >= 2
+            ? "Add a phone number or email address so the recruiter can reach you."
+            : "Add one explicit next step, e.g. 'I will follow up next week to schedule a conversation.'"
           : "Your letter never asks for anything — end with a concrete next step and your contact details.",
       checkedAt: new Date().toISOString()
     };
