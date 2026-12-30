@@ -14,6 +14,11 @@ import {
  * several resume operations derive on-disk filenames from user input.
  */
 const PATH_SEPARATORS = /[\\/]/;
+// Unlike free-text bodies, names must not contain tabs or newlines either:
+// those characters would survive into a stored display name or log line.
+const NAME_CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+
+const hasNameControlChars = (value: string): boolean => NAME_CONTROL_CHARS.test(value);
 
 const resumeId = idString("Resume ID");
 
@@ -23,7 +28,7 @@ const resumeName = z
   .min(1, "New name is required")
   .max(255, "Name must not exceed 255 characters")
   .refine(
-    (value) => !hasControlChars(value) && !PATH_SEPARATORS.test(value),
+    (value) => !hasNameControlChars(value) && !PATH_SEPARATORS.test(value),
     "Name must not contain path separators or control characters",
   );
 
@@ -41,19 +46,29 @@ export const resumeVariationSchema = z.object({
   }),
 });
 
+// Accept only real numbers or plain digit strings: z.coerce.number() turned
+// booleans and single-element arrays into 1/14, and accepted "0x10" / "1e2".
+const expiryDaysSchema = z.preprocess(
+  (value) => {
+    const normalized = emptyToUndefined(value);
+    if (typeof normalized === "string" && /^\d+$/.test(normalized.trim())) {
+      return Number(normalized.trim());
+    }
+    return normalized;
+  },
+  z
+    .number({ invalid_type_error: "expiresInDays must be a whole number" })
+    .int("expiresInDays must be a whole number")
+    .min(1, "expiresInDays must be at least 1")
+    .max(365, "expiresInDays must not exceed 365")
+    .optional(),
+);
+
 export const shareResumeSchema = z.object({
   // The body is optional: omitting it uses the default seven-day lifetime.
   body: z
     .object({
-      expiresInDays: z.preprocess(
-        emptyToUndefined,
-        z.coerce
-          .number()
-          .int("expiresInDays must be a whole number")
-          .min(1, "expiresInDays must be at least 1")
-          .max(365, "expiresInDays must not exceed 365")
-          .optional(),
-      ),
+      expiresInDays: expiryDaysSchema,
     })
     .optional(),
 });
@@ -179,7 +194,7 @@ export const resumeFileMetadataSchema = z
       .min(1, "File name is required")
       .max(255, "File name must not exceed 255 characters")
       .refine(
-        (value) => !hasControlChars(value) && !PATH_SEPARATORS.test(value),
+        (value) => !hasNameControlChars(value) && !PATH_SEPARATORS.test(value),
         "File name must not contain path separators or control characters",
       )
       .refine(

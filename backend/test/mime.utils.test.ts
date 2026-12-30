@@ -1,6 +1,12 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { RESUME_MIME_ALLOWLIST, RESUME_MIME_EXTENSION_MAP } from "../src/utils/mime";
+import {
+  RESUME_MIME_ALLOWLIST,
+  RESUME_MIME_EXTENSION_MAP,
+  isAllowedResumeFile,
+  isResumeExtension,
+  resumeExtensionOf,
+} from "../src/utils/mime";
 import { resumeFileMetadataSchema } from "../src/validators/resume.validator";
 
 describe("Shared resume MIME allowlist", () => {
@@ -28,5 +34,39 @@ describe("Shared resume MIME allowlist", () => {
       size: 1024,
     });
     assert.equal(mismatch.success, false);
+  });
+
+  it("resumeExtensionOf only accepts a real trailing extension", () => {
+    assert.equal(resumeExtensionOf("resume.PDF"), ".pdf");
+    assert.equal(resumeExtensionOf("  resume.pdf  "), ".pdf");
+    assert.equal(resumeExtensionOf("archive.tar.gz"), ".gz");
+    assert.equal(resumeExtensionOf("a..pdf"), ".pdf");
+    // Hidden dotfiles, trailing dots and missing extensions yield no extension.
+    assert.equal(resumeExtensionOf(".pdf"), "");
+    assert.equal(resumeExtensionOf("resume."), "");
+    assert.equal(resumeExtensionOf("resume"), "");
+    assert.equal(resumeExtensionOf(42 as unknown as string), "");
+  });
+
+  it("isResumeExtension matches allowlisted extensions case-insensitively", () => {
+    for (const valid of ["resume.pdf", "resume.DOCX", "resume.doc", "notes.TXT"]) {
+      assert.equal(isResumeExtension(valid), true, `${valid} should be allowed`);
+    }
+    for (const invalid of ["resume.rtf", ".pdf", "resume", "resume.", ""]) {
+      assert.equal(isResumeExtension(invalid), false, `${invalid} should be rejected`);
+    }
+    assert.equal(isResumeExtension(42 as unknown as string), false);
+  });
+
+  it("isAllowedResumeFile normalizes both inputs and rejects mismatched pairs", () => {
+    assert.equal(isAllowedResumeFile("  APPLICATION/PDF ", "resume.PDF"), true);
+    assert.equal(isAllowedResumeFile("text/plain", "notes.txt"), true);
+
+    assert.equal(isAllowedResumeFile("application/pdf", "resume.doc"), false);
+    assert.equal(isAllowedResumeFile("application/pdf", ".pdf"), false);
+    assert.equal(isAllowedResumeFile("application/pdf", "resume"), false);
+    assert.equal(isAllowedResumeFile("binary/octet-stream", "resume.pdf"), false);
+    assert.equal(isAllowedResumeFile(42 as unknown as string, "resume.pdf"), false);
+    assert.equal(isAllowedResumeFile("application/pdf", null as unknown as string), false);
   });
 });

@@ -22,6 +22,12 @@ export const buildStoredFilename = (originalname: string): string => {
   return `${uuidv4()}${ext}`;
 };
 
+/** Bounds and strips control characters from client-supplied metadata. */
+const sanitizeClientField = (value: unknown, maxLength: number): string =>
+  String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .slice(0, maxLength);
+
 /**
  * Multer file filter: accepts only the resume allowlist and rejects everything
  * else with a 400. Exported for tests.
@@ -35,17 +41,17 @@ export const resumeFileFilter = (
     cb(null, true);
     return;
   }
-  // Log only a bounded, printable form of the client-supplied name so a
-  // hostile upload cannot forge log lines or bloat the log file.
-  const safeName = String(file.originalname ?? "")
-    .replace(/[\u0000-\u001f\u007f]/g, "")
-    .slice(0, 120);
-  const ext = resumeExtensionOf(file.originalname);
+  // Log only a bounded, printable form of every client-supplied field so a
+  // hostile upload cannot forge log lines through the name, mime type, or
+  // extension, or bloat the log file.
+  const safeName = sanitizeClientField(file.originalname, 120);
+  const safeMime = sanitizeClientField(file.mimetype, 120) || "unknown";
+  const ext = sanitizeClientField(resumeExtensionOf(file.originalname), 20);
   logger.warn(
-    `[Upload] Rejected file: ${safeName} (${file.mimetype}${ext ? `, ext ${ext}` : ""}) - Unauthorized format`
+    `[Upload] Rejected file: ${safeName} (${safeMime}${ext ? `, ext ${ext}` : ""}) - Unauthorized format`
   );
   cb(ApiError.badRequest(
-    `Unsupported file format '${file.mimetype}'. Files must be PDF (.pdf), Word (.doc/.docx), or plain text (.txt) and the extension must match the content type`
+    `Unsupported file format '${safeMime}'. Files must be PDF (.pdf), Word (.doc/.docx), or plain text (.txt) and the extension must match the content type`
   ));
 };
 

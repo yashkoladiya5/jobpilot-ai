@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { Request } from "express";
 import { buildStoredFilename, resumeFileFilter } from "../src/middleware/upload";
 import { ApiError } from "../src/utils/ApiError";
+import { logger } from "../src/utils/logger";
 
 const PDF_MIME = "application/pdf";
 const DOCX_MIME =
@@ -44,6 +45,11 @@ describe("Upload stored filenames", () => {
 
   it("lower-cases the extension so case tricks cannot slip through", () => {
     assert.ok(buildStoredFilename("resume.DoCx").endsWith(".docx"));
+  });
+
+  it("leaves dotfiles and extensionless names without an extension", () => {
+    assert.match(buildStoredFilename(".pdf"), /^[0-9a-f-]{36}$/);
+    assert.match(buildStoredFilename("resume"), /^[0-9a-f-]{36}$/);
   });
 });
 
@@ -87,5 +93,34 @@ describe("Upload file filter", () => {
   it("rejects files with no extension", () => {
     const { rejection } = runFilter(PDF_MIME, "resume");
     assert.ok(rejection instanceof ApiError);
+  });
+
+  it("strips control characters from the rejected mime type and extension in the error", () => {
+    const { rejection } = runFilter("image/png\nINJECT", "resume.pd\nf");
+    assert.ok(rejection instanceof ApiError);
+    const message = (rejection as ApiError).message;
+    assert.equal(message.includes("\n"), false);
+    assert.ok(message.includes("image/pngINJECT"));
+  });
+
+  it("sanitizes hostile name, mime and extension values before logging", () => {
+    const logged: string[] = [];
+    const warnHost = logger as unknown as { warn: (message: unknown) => unknown };
+    const originalWarn = warnHost.warn;
+    warnHost.warn = (message: unknown) => {
+      logged.push(String(message));
+      return warnHost;
+    };
+    try {
+      runFilter("image/png\r\nINFO forged", "evil\nname.pd\nf");
+    } finally {
+      warnHost.warn = originalWarn;
+    }
+
+    assert.equal(logged.length, 1);
+    assert.equal(logged[0].includes("\n"), false);
+    assert.equal(logged[0].includes("\r"), false);
+    assert.match(logged[0], /evilname\.pdf/);
+    assert.match(logged[0], /image\/pngINFO forged, ext \.pdf/);
   });
 });

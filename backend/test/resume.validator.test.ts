@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   bulkDeleteResumesSchema,
   renameResumeSchema,
+  resumeFileMetadataSchema,
   resumeVariationSchema,
   shareResumeSchema,
   translateResumeSchema,
@@ -28,6 +29,34 @@ describe("Resume Validators Unit Tests", () => {
           .success,
         false,
         `expiresInDays=${String(invalid)} should be rejected`
+      );
+    }
+  });
+
+  it("shareResumeSchema accepts padded digits and treats a blank value as absent", () => {
+    const padded = shareResumeSchema.safeParse({
+      body: { expiresInDays: " 14 " },
+    });
+    assert.equal(padded.success, true);
+    if (padded.success) {
+      assert.equal(padded.data.body?.expiresInDays, 14);
+    }
+
+    const blank = shareResumeSchema.safeParse({ body: { expiresInDays: "   " } });
+    assert.equal(blank.success, true);
+    if (blank.success) {
+      assert.equal(blank.data.body?.expiresInDays, undefined);
+    }
+  });
+
+  it("shareResumeSchema rejects non-numeric coercions such as booleans, arrays and hex", () => {
+    // z.coerce.number() previously turned true into 1, [14] into 14 and
+    // "0x10" into 16, accepting malformed share-lifetime payloads.
+    for (const invalid of [true, [14], ["14"], "0x10", "1e2"]) {
+      assert.equal(
+        shareResumeSchema.safeParse({ body: { expiresInDays: invalid } }).success,
+        false,
+        `expiresInDays=${JSON.stringify(invalid)} should be rejected`
       );
     }
   });
@@ -100,5 +129,53 @@ describe("Resume Validators Unit Tests", () => {
       }).success,
       false
     );
+    const deduped = bulkDeleteResumesSchema.safeParse({
+      body: { resumeIds: ["resume-1", " resume-1 ", "resume-2"] },
+    });
+    assert.equal(deduped.success, true);
+    if (deduped.success) {
+      assert.deepEqual(deduped.data.body.resumeIds, ["resume-1", "resume-2"]);
+    }
+  });
+
+  it("renameResumeSchema rejects newline, tab and path separator characters", () => {
+    for (const invalid of [
+      "Resume\n.pdf",
+      "Resume\t.pdf",
+      "Resume\r.pdf",
+      "dir/resume.pdf",
+      "dir\\resume.pdf",
+    ]) {
+      assert.equal(
+        renameResumeSchema.safeParse({ body: { newName: invalid } }).success,
+        false,
+        `newName=${JSON.stringify(invalid)} should be rejected`
+      );
+    }
+  });
+
+  it("resumeFileMetadataSchema rejects control characters and separator tricks in names", () => {
+    const base = {
+      originalName: "resume.pdf",
+      mimeType: "application/pdf",
+      size: 1024,
+    };
+    assert.equal(resumeFileMetadataSchema.safeParse(base).success, true);
+
+    const normalized = resumeFileMetadataSchema.safeParse({
+      originalName: "RESUME.PDF",
+      mimeType: "  APPLICATION/PDF ",
+      size: 1024,
+    });
+    assert.equal(normalized.success, true);
+
+    for (const invalid of ["resume\n.pdf", "resume\t.pdf", "../resume.pdf", "dir\\resume.pdf"]) {
+      assert.equal(
+        resumeFileMetadataSchema.safeParse({ ...base, originalName: invalid })
+          .success,
+        false,
+        `originalName=${JSON.stringify(invalid)} should be rejected`
+      );
+    }
   });
 });
