@@ -107,4 +107,23 @@ describe("ResumeService.getRecentResumeActivity", () => {
 
     assert.deepEqual(result, []);
   });
+
+  it("classifies a freshly created duplicate as Duplicated, not Uploaded", async () => {
+    const createdAt = new Date("2026-06-02T09:00:00Z");
+    delegate.findMany = async () => [
+      {
+        id: "r-4",
+        fileName: "Copy of resume.pdf",
+        createdAt,
+        updatedAt: new Date(createdAt),
+      },
+    ];
+
+    const service = new ResumeService();
+    const result = await service.getRecentResumeActivity("user-1");
+
+    // Duplicate rows have matching created/updated timestamps until edited;
+    // the duplicate prefix must win over the fresh-upload heuristic.
+    assert.equal(result[0].activityType, "Duplicated");
+  });
 });

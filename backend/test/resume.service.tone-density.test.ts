@@ -211,6 +211,30 @@ describe("ResumeService.calculateReadTime", () => {
     assert.match(short.advice, /might be too short/);
   });
 
+  it("promotes a rounded 60 seconds into one minute", async () => {
+    mockOwnedResume();
+
+    const service = new ResumeService();
+    // 237 words is 0.996 minutes -> rounds to 60 seconds.
+    const result = (await service.calculateReadTime(
+      "user-1",
+      "resume-1",
+      words(237),
+    )) as { formattedTime: string; estimatedReadTimeSeconds: number };
+
+    assert.equal(result.estimatedReadTimeSeconds, 60);
+    assert.equal(result.formattedTime, "1 min 0 sec");
+
+    // 476 words is exactly 120 seconds, which is still inside the ideal band.
+    const ideal = (await service.calculateReadTime(
+      "user-1",
+      "resume-1",
+      words(476),
+    )) as { formattedTime: string; advice: string };
+    assert.equal(ideal.formattedTime, "2 min 0 sec");
+    assert.match(ideal.advice, /ideal for a quick scan/);
+  });
+
   it("rejects empty text", async () => {
     mockOwnedResume();
     const service = new ResumeService();

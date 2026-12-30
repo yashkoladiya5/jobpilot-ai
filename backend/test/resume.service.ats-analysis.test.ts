@@ -67,6 +67,22 @@ describe("ResumeService.estimateATSScore", () => {
     assert.ok(unlinked.deductions.some((d) => d.includes("LinkedIn")));
   });
 
+  it("grades a resume missing all standard sections as Medium", async () => {
+    mockOwnedResume();
+
+    const service = new ResumeService();
+    // 100 - 30 (three missing sections) = 70 -> Medium.
+    const result = await service.estimateATSScore(
+      "user-1",
+      "resume-1",
+      "alpha ".repeat(100),
+    );
+
+    assert.equal(result.atsScore, 70);
+    assert.equal(result.rating, "Medium");
+    assert.equal(result.deductions.length, 3);
+  });
+
   it("rejects empty text", async () => {
     mockOwnedResume();
     const service = new ResumeService();
@@ -182,6 +198,23 @@ describe("ResumeService.suggestActionVerbs", () => {
     assert.equal(result.findingsCount, 0);
     assert.deepEqual(result.replacements, []);
     assert.match(result.message, /Great job!/);
+  });
+
+  it("maps the did, made and assisted verb groups", async () => {
+    mockOwnedResume();
+
+    const service = new ResumeService();
+    const result = await service.suggestActionVerbs(
+      "user-1",
+      "resume-1",
+      "Did reports, made dashboards and assisted customers.",
+    );
+
+    assert.equal(result.findingsCount, 3);
+    const byVerb = new Map(result.replacements.map((r) => [r.weakVerb, r.suggestedReplacements]));
+    assert.deepEqual(byVerb.get("did"), ["Executed", "Operated", "Spearheaded", "Directed"]);
+    assert.deepEqual(byVerb.get("made"), ["Developed", "Engineered", "Constructed", "Formulated"]);
+    assert.deepEqual(byVerb.get("assisted"), ["Facilitated", "Collaborated", "Supported", "Guided"]);
   });
 
   it("rejects whitespace-only text", async () => {

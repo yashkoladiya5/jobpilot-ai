@@ -235,10 +235,13 @@ export class ResumeService {
 
     return resumes.map(r => {
       let activityType = "Updated";
-      if (r.createdAt.getTime() === r.updatedAt.getTime()) {
-        activityType = "Uploaded";
-      } else if (r.fileName.startsWith("Copy of")) {
+      // Check the duplicate naming before the timestamp equality check: a
+      // freshly duplicated row has createdAt === updatedAt just like a fresh
+      // upload, but it was still created by duplicating an existing resume.
+      if (r.fileName.startsWith("Copy of")) {
         activityType = "Duplicated";
+      } else if (r.createdAt.getTime() === r.updatedAt.getTime()) {
+        activityType = "Uploaded";
       }
       
       return {
@@ -1024,8 +1027,10 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
     const readTimeMinutes = totalWords / WPM;
     const readTimeSeconds = Math.round(readTimeMinutes * 60);
 
-    const formattedTime = readTimeMinutes >= 1 
-      ? `${Math.floor(readTimeMinutes)} min ${readTimeSeconds % 60} sec`
+    // Format from the rounded second count: 237 words is 0.996 minutes but
+    // rounds to 60 seconds, which should read "1 min 0 sec", not "60 sec".
+    const formattedTime = readTimeSeconds >= 60
+      ? `${Math.floor(readTimeSeconds / 60)} min ${readTimeSeconds % 60} sec`
       : `${readTimeSeconds} sec`;
 
     // Recruiters typically spend 6-7 seconds on a first pass.
@@ -1370,7 +1375,17 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
 
     const text = documentText.toLowerCase();
     const sections: { name: string; weight: number; patterns: RegExp[] }[] = [
-      { name: "contact", weight: 20, patterns: [/@\w+.\w+|\+\d[\d\s()-]{7,}/] },
+      {
+        name: "contact",
+        weight: 20,
+        // Require a literal dot in the email domain and accept plain phone
+        // numbers without a leading plus; the old /@\w+.\w+/ matched any
+        // character as the dot and treated "ada@examplecom" as valid.
+        patterns: [
+          /[\w.+-]+@[\w-]+\.[\w.-]+/,
+          /\+?\d[\d\s().-]{7,}\d/,
+        ],
+      },
       { name: "summary", weight: 10, patterns: [/summary|profile|objective/] },
       { name: "experience", weight: 30, patterns: [/experience|employment|work history/] },
       { name: "education", weight: 15, patterns: [/education|bachelor|master|b\.?tech|university|college/] },

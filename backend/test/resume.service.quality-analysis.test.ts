@@ -67,6 +67,37 @@ describe("ResumeService.scoreResumeCompleteness", () => {
     assert.deepEqual(result.absentSections, ["contact", "summary", "education", "projects"]);
     assert.match(result.message, /Add these missing section\(s\)/);
   });
+
+  it("does not count a malformed email as contact information", async () => {
+    mockOwnedResume();
+
+    const service = new ResumeService();
+    const result = await service.scoreResumeCompleteness(
+      "user-1",
+      "resume-1",
+      "Reach me at ada@examplecom. Experience: built systems. Skills: TypeScript.",
+    );
+
+    // The old unescaped dot matched "ada@examplecom" as an email address.
+    assert.equal(result.presentSections.includes("contact"), false);
+    assert.equal(result.absentSections.includes("contact"), true);
+  });
+
+  it("accepts a plain phone number without a leading plus as contact", async () => {
+    mockOwnedResume();
+
+    const service = new ResumeService();
+    const result = await service.scoreResumeCompleteness(
+      "user-1",
+      "resume-1",
+      "Call (555) 123-4567. Experience: built systems. Skills: TypeScript.",
+    );
+
+    assert.equal(result.presentSections.includes("contact"), true);
+    // contact (20) + experience (30) + skills (15) = 65 -> needs work.
+    assert.equal(result.score, 65);
+    assert.equal(result.grade, "needs work");
+  });
 });
 
 describe("ResumeService.analyzeBulletImpact", () => {
@@ -100,6 +131,20 @@ describe("ResumeService.analyzeBulletImpact", () => {
     assert.equal(result.strongBullets, 2);
     assert.equal(result.impactPercent, 100);
     assert.match(result.message, /100% of bullets are strong/);
+  });
+
+  it("flags bullets that pair a verb and metric but run past 40 words", async () => {
+    mockOwnedResume();
+    const longBullet =
+      "- Built a 30% faster pipeline " + Array.from({ length: 40 }, (_, i) => `detail${i}`).join(" ");
+
+    const service = new ResumeService();
+    const result = await service.analyzeBulletImpact("user-1", "resume-1", longBullet);
+
+    assert.equal(result.totalBullets, 1);
+    assert.equal(result.strongBullets, 0);
+    assert.equal(result.impactPercent, 0);
+    assert.equal(result.weakest.length, 0);
   });
 
   it("rejects text without bullets", async () => {
@@ -294,6 +339,22 @@ describe("ResumeService.runAtsFormatChecklist", () => {
     assert.ok(failedNames.includes("No decorative glyphs"));
     assert.ok(failedNames.includes("Standard section headings"));
     assert.match(result.message, /5 of 6 checks failed/);
+  });
+
+  it("grades a single failed check as ats-risky", async () => {
+    mockOwnedResume();
+    const text =
+      "Ada Lovelace ★\nada@example.com | +1 555 123 4567\nExperience: Built APIs from 2021-2024\n" +
+      "Education: B.Tech Computer Science\nSkills: TypeScript SQL Docker";
+
+    const service = new ResumeService();
+    const result = await service.runAtsFormatChecklist("user-1", "resume-1", text);
+
+    // Only the decorative-glyph check fails: round(5/6*100) = 83.
+    assert.equal(result.passed, 5);
+    assert.equal(result.score, 83);
+    assert.equal(result.verdict, "ats-risky");
+    assert.match(result.message, /1 of 6 checks failed/);
   });
 
   it("rejects empty text", async () => {
