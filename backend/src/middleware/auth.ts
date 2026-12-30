@@ -29,7 +29,8 @@ export const isTokenExpiringSoon = (
  * Callers should only use this within routes protected by `authenticate`.
  */
 export const getUserId = (req: Request): string => {
-  const userId = (req as AuthenticatedRequest).user?.id?.trim();
+  const rawUserId = (req as AuthenticatedRequest).user?.id;
+  const userId = typeof rawUserId === "string" ? rawUserId.trim() : "";
   if (!userId) {
     throw ApiError.unauthorized("Unauthorized access: user ID is missing");
   }
@@ -176,7 +177,10 @@ export const inspectToken = (
   token: string
 ): { decoded: string | jwt.JwtPayload | null; isValid: boolean; expired: boolean } => {
   try {
-    const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"] });
+    const decoded = jwt.verify(token, config.jwtSecret, {
+      algorithms: ["HS256"],
+      clockTolerance: 5,
+    });
     return { decoded, isValid: true, expired: false };
   } catch (error) {
     return {
@@ -196,7 +200,8 @@ export const isAdminUser = (
   userId: string,
   allowlist: readonly string[] = config.adminUserIds
 ): boolean => {
-  const cleanUserId = userId?.trim();
+  if (typeof userId !== "string") return false;
+  const cleanUserId = userId.trim();
   return Boolean(cleanUserId) && allowlist.includes(cleanUserId);
 };
 
@@ -221,7 +226,8 @@ export const requireAdmin = (
   _res: Response,
   next: NextFunction
 ): void => {
-  const userId = (req as AuthenticatedRequest).user?.id?.trim();
+  const rawUserId = (req as AuthenticatedRequest).user?.id;
+  const userId = typeof rawUserId === "string" ? rawUserId.trim() : "";
   if (!userId) {
     return next(ApiError.unauthorized("Authentication required."));
   }

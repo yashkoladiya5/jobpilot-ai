@@ -76,6 +76,15 @@ const sendFailedAuth = async (ip: string): Promise<void> => {
   await flush();
 };
 
+/** Simulates a successful login attempt that must not consume quota. */
+const sendSuccessfulAuth = async (ip: string): Promise<void> => {
+  const response = new FakeResponse();
+  response.statusCode = 200;
+  await runRequest(makeRequest({ ip }), response);
+  response.emit("finish");
+  await flush();
+};
+
 describe("Auth rate limiter middleware", () => {
   it("blocks the request after the quota is exhausted", async () => {
     const ip = "10.0.0.1";
@@ -165,6 +174,42 @@ describe("Auth rate limiter middleware", () => {
       response,
     );
     assert.equal(passed, true);
+  });
+
+  it("does not count successful responses against the auth quota", async () => {
+    const ip = "10.0.0.6";
+    for (let i = 0; i < RATE_LIMITS.auth.max * 2; i++) {
+      await sendSuccessfulAuth(ip);
+    }
+
+    for (let i = 0; i < RATE_LIMITS.auth.max; i++) {
+      await sendFailedAuth(ip);
+    }
+    const response = new FakeResponse();
+    assert.equal(await runRequest(makeRequest({ ip }), response), false);
+  });
+
+  it("shares a quota across whitespace-padded variants of the same user id", async () => {
+    const ip = "10.0.0.7";
+    for (let i = 0; i < RATE_LIMITS.auth.max; i++) {
+      const response = new FakeResponse();
+      response.statusCode = 401;
+      await runRequest(
+        makeRequest({ ip, user: { id: ` ${"user-trim"} ` } }),
+        response,
+      );
+      response.emit("finish");
+      await flush();
+    }
+
+    const response = new FakeResponse();
+    assert.equal(
+      await runRequest(
+        makeRequest({ ip, user: { id: "user-trim" } }),
+        response,
+      ),
+      false,
+    );
   });
 
   it("never consumes quota for health probe requests", async () => {

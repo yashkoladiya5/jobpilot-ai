@@ -26,6 +26,15 @@ describe("Admin Middleware Unit Tests", () => {
     assert.equal(isAdminUser("", []), false);
   });
 
+  it("rejects non-string ids without throwing", () => {
+    for (const value of [undefined, null, 42, { id: "admin-1" }]) {
+      assert.equal(
+        isAdminUser(value as unknown as string, ["admin-1"]),
+        false,
+      );
+    }
+  });
+
   it("rejects unauthenticated requests with a 401", () => {
     let received: unknown;
     requireAdmin(makeRequest(), makeResponse(), ((error?: unknown) => {
@@ -66,6 +75,51 @@ describe("Admin Middleware Unit Tests", () => {
       );
 
       assert.deepEqual(nextArgs, []);
+    } finally {
+      config.adminUserIds = previous;
+    }
+  });
+
+  it("trims the authenticated id before allowlist matching", () => {
+    const previous = config.adminUserIds;
+    config.adminUserIds = ["admin-1"];
+    try {
+      let nextArgs: unknown[] | undefined;
+      requireAdmin(
+        makeRequest("  admin-1  "),
+        makeResponse(),
+        ((...args: unknown[]) => {
+          nextArgs = args;
+        }) as NextFunction
+      );
+      assert.deepEqual(nextArgs, []);
+    } finally {
+      config.adminUserIds = previous;
+    }
+  });
+
+  it("returns 401 for non-string user ids and 403 when the allowlist is empty", () => {
+    const previous = config.adminUserIds;
+    config.adminUserIds = ["admin-1"];
+    try {
+      const malformed = {
+        headers: {},
+        user: { id: 42 },
+      } as unknown as Request;
+      let received: unknown;
+      requireAdmin(malformed, makeResponse(), ((error?: unknown) => {
+        received = error;
+      }) as NextFunction);
+      assert.ok(received instanceof ApiError);
+      assert.equal((received as ApiError).statusCode, 401);
+
+      config.adminUserIds = [];
+      let denied: unknown;
+      requireAdmin(makeRequest("admin-1"), makeResponse(), ((error?: unknown) => {
+        denied = error;
+      }) as NextFunction);
+      assert.ok(denied instanceof ApiError);
+      assert.equal((denied as ApiError).statusCode, 403);
     } finally {
       config.adminUserIds = previous;
     }

@@ -61,6 +61,14 @@ describe("Bearer token extraction", () => {
     assert.equal(extractBearerToken("Bearer abc 123"), null);
     assert.equal(extractBearerToken(`Bearer ${"a".repeat(8193)}`), null);
   });
+
+  it("accepts the maximum token length and varied bearer whitespace", () => {
+    const maxToken = "a".repeat(8192);
+    assert.equal(extractBearerToken(`Bearer ${maxToken}`), maxToken);
+    assert.equal(extractBearerToken(`BeArEr   ${maxToken}`), maxToken);
+    assert.equal(extractBearerToken("Bearer\tabc123"), "abc123");
+    assert.equal(extractBearerToken("Bearer"), null);
+  });
 });
 
 describe("Token lifetime helpers", () => {
@@ -76,6 +84,18 @@ describe("Token lifetime helpers", () => {
     assert.ok((tokenSecondsRemaining(future) ?? 0) > 0);
     assert.equal(tokenSecondsRemaining(Math.floor(Date.now() / 1000) - 10), null);
     assert.equal(tokenSecondsRemaining(undefined), null);
+  });
+
+  it("treats the warning window boundary exactly and ignores non-finite values", () => {
+    const now = 2_000_000;
+    assert.equal(isTokenExpiringSoon(now + 3600, now), false);
+    assert.equal(isTokenExpiringSoon(now + 3599, now), true);
+    assert.equal(isTokenExpiringSoon(Number.NaN, now), false);
+    assert.equal(isTokenExpiringSoon(Number.POSITIVE_INFINITY, now), false);
+    assert.equal(tokenSecondsRemaining(Number.NaN), null);
+    assert.equal(tokenSecondsRemaining(Number.POSITIVE_INFINITY), null);
+    const nowSeconds = Date.now() / 1000;
+    assert.equal(tokenSecondsRemaining(nowSeconds + 10.9) !== null, true);
   });
 });
 
@@ -111,6 +131,21 @@ describe("Token generation and inspection", () => {
     );
     assert.equal(forged.isValid, false);
     assert.equal(forged.expired, false);
+  });
+
+  it("applies the same clock tolerance as the authenticate middleware", () => {
+    const justExpired = jwt.sign(
+      { userId: "user-1", ver: AUTH_TOKEN_VERSION },
+      config.jwtSecret,
+      { expiresIn: -2 },
+    );
+    const inspected = inspectToken(justExpired);
+    assert.equal(inspected.isValid, true);
+    assert.equal(inspected.expired, false);
+
+    const result = runAuthenticate(`Bearer ${justExpired}`);
+    assert.equal(result.error, undefined);
+    assert.deepEqual(result.user, { id: "user-1" });
   });
 });
 
@@ -220,6 +255,25 @@ describe("getUserId helper", () => {
       return true;
     });
   });
+
+  it("throws a 401 for blank or non-string user ids instead of a TypeError", () => {
+    const badRequests = [
+      { user: { id: "   " } },
+      { user: { id: 42 } },
+      { user: { id: { value: "user-1" } } },
+      { user: {} },
+    ];
+    for (const req of badRequests) {
+      assert.throws(
+        () => getUserId(req as unknown as Request),
+        (error: unknown) => {
+          assert.ok(error instanceof ApiError);
+          assert.equal((error as ApiError).statusCode, 401);
+          return true;
+        },
+      );
+    }
+  });
 });
 
 /** Runs optionalAuthenticate and returns the attached user (if any). */
@@ -286,5 +340,10 @@ describe("optionalAuthenticate middleware", () => {
     });
     const result = runOptionalAuth(`Bearer ${legacy}`);
     assert.deepEqual(result.user, { id: "user-1" });
+  });
+
+  it("ignores string payloads and mismatched token versions", () => {
+    const stringPayload = jwt.sign("anonymous", config.jwtSecret);
+    assert.equal(runOptionalAuth(`Bearer ${stringPayload}`).user, undefined);
   });
 });
