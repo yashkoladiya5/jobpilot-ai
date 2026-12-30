@@ -36,20 +36,28 @@ export class JobService {
       where.status = query.status as $Enums.ApplicationStatus;
     }
     if (query?.dateFrom || query?.dateTo) {
-      const start = query.dateFrom ? new Date(query.dateFrom) : null;
-      const endExclusive = query.dateTo ? new Date(query.dateTo) : null;
-      if (start === null || Number.isNaN(start.getTime()) || endExclusive === null || Number.isNaN(endExclusive.getTime())) {
-        throw ApiError.badRequest("dateFrom and dateTo must be valid dates.");
+      const appliedDate: Prisma.DateTimeFilter = {};
+      if (query.dateFrom) {
+        const start = new Date(query.dateFrom);
+        if (Number.isNaN(start.getTime())) {
+          throw ApiError.badRequest("dateFrom and dateTo must be valid dates.");
+        }
+        appliedDate.gte = start;
       }
-      where.appliedDate = {};
-      where.appliedDate.gte = start;
-      // Include the whole end day, not just midnight of it. Filter dates parse
-      // as UTC (date-only strings carry no timezone), so the end of day must
-      // be extended in UTC as well — a local setHours would shrink the window
-      // by the server's offset from UTC on non-UTC hosts.
-      const end = new Date(endExclusive);
-      end.setUTCHours(23, 59, 59, 999);
-      where.appliedDate.lte = end;
+      if (query.dateTo) {
+        const endExclusive = new Date(query.dateTo);
+        if (Number.isNaN(endExclusive.getTime())) {
+          throw ApiError.badRequest("dateFrom and dateTo must be valid dates.");
+        }
+        // Include the whole end day, not just midnight of it. Filter dates parse
+        // as UTC (date-only strings carry no timezone), so the end of day must
+        // be extended in UTC as well — a local setHours would shrink the window
+        // by the server's offset from UTC on non-UTC hosts.
+        const end = new Date(endExclusive);
+        end.setUTCHours(23, 59, 59, 999);
+        appliedDate.lte = end;
+      }
+      where.appliedDate = appliedDate;
     }
     if (query?.search) {
       where.OR = [
@@ -78,12 +86,18 @@ export class JobService {
       const existingAnd = Array.isArray(where.AND) ? where.AND : [];
       where.AND = [...existingAnd, ...locationFilters];
     }
-    const orderBy: Prisma.JobApplicationOrderByWithRelationInput = { appliedDate: "desc" };
+    let orderBy: Prisma.JobApplicationOrderByWithRelationInput = { appliedDate: "desc" };
     if (query?.sortBy) {
       const validSortFields = ["appliedDate", "companyName", "status", "createdAt"] as const;
       if (validSortFields.includes(query.sortBy as (typeof validSortFields)[number])) {
-        orderBy[query.sortBy as keyof typeof orderBy] =
+        // Replace the default sort rather than adding a second key: keeping
+        // appliedDate as the primary key would silently override the requested
+        // sort field.
+        const direction: Prisma.SortOrder =
           query.sortOrder === "asc" ? "asc" : "desc";
+        orderBy = {
+          [query.sortBy]: direction,
+        } as Prisma.JobApplicationOrderByWithRelationInput;
       }
     }
     // Bounded scan: the list endpoint feeds a scrolling UI, and applications

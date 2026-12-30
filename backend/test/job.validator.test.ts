@@ -107,9 +107,34 @@ describe("Job List Date Filter Validation", () => {
     );
   });
 
-  it("rejects unparseable dates and inverted ranges", () => {
+  it("accepts either date bound on its own", () => {
+    const fromOnly = jobListQuerySchema.safeParse({
+      query: { dateFrom: "2026-01-01" },
+    });
+    assert.equal(fromOnly.success, true);
+    if (fromOnly.success) {
+      assert.equal(fromOnly.data.query.dateFrom, "2026-01-01");
+      assert.equal(fromOnly.data.query.dateTo, undefined);
+    }
+
+    const toOnly = jobListQuerySchema.safeParse({
+      query: { dateTo: "2026-02-01" },
+    });
+    assert.equal(toOnly.success, true);
+    if (toOnly.success) {
+      assert.equal(toOnly.data.query.dateFrom, undefined);
+      assert.equal(toOnly.data.query.dateTo, "2026-02-01");
+    }
+  });
+
+  it("rejects unparseable dates, impossible calendar dates, and inverted ranges", () => {
     assert.equal(
       jobListQuerySchema.safeParse({ query: { dateFrom: "not-a-date" } })
+        .success,
+      false
+    );
+    assert.equal(
+      jobListQuerySchema.safeParse({ query: { dateTo: "2026-02-31" } })
         .success,
       false
     );
@@ -117,6 +142,39 @@ describe("Job List Date Filter Validation", () => {
       jobListQuerySchema.safeParse({
         query: { dateFrom: "2026-02-01", dateTo: "2026-01-01" },
       }).success,
+      false
+    );
+  });
+
+  it("normalizes status casing and whitespace in list queries", () => {
+    const parsed = jobListQuerySchema.safeParse({
+      query: { status: "  interview  " },
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.query.status, ApplicationStatus.INTERVIEW);
+    }
+  });
+
+  it("enforces the page and limit bounds", () => {
+    const maxed = jobListQuerySchema.safeParse({
+      query: { page: "500", limit: "100" },
+    });
+    assert.equal(maxed.success, true);
+    if (maxed.success) {
+      assert.equal(maxed.data.query.page, 500);
+      assert.equal(maxed.data.query.limit, 100);
+    }
+    assert.equal(
+      jobListQuerySchema.safeParse({ query: { page: "0" } }).success,
+      false
+    );
+    assert.equal(
+      jobListQuerySchema.safeParse({ query: { page: "501" } }).success,
+      false
+    );
+    assert.equal(
+      jobListQuerySchema.safeParse({ query: { limit: "101" } }).success,
       false
     );
   });

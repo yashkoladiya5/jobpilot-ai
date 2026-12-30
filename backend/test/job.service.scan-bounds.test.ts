@@ -94,6 +94,24 @@ describe("JobService.detectDuplicateApplications", () => {
   });
 });
 
+describe("JobService.getJobs", () => {
+  it("caps the job list scan at 500 rows and defaults to newest first", async () => {
+    let args: Record<string, unknown> | undefined;
+    jobDelegate.findMany = async (a) => {
+      args = a as Record<string, unknown>;
+      return [];
+    };
+
+    const service = new JobService();
+    const result = await service.getJobs("user-1");
+
+    assert.equal(args?.take, 500);
+    assert.deepEqual(args?.orderBy, { appliedDate: "desc" });
+    assert.deepEqual(args?.where, { userId: "user-1" });
+    assert.deepEqual(result, []);
+  });
+});
+
 describe("JobService.getRecentSalaryInsights", () => {
   it("scans only the newest 1000 rows", async () => {
     let args: Record<string, unknown> | undefined;
