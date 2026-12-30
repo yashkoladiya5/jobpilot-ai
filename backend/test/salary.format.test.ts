@@ -22,6 +22,18 @@ describe("Salary display formatting", () => {
   it("returns an empty string for absent bounds", () => {
     assert.equal(formatSalaryRange(null), "");
   });
+
+  it("collapses equal sub-thousand bounds and zero bounds", () => {
+    assert.equal(formatSalaryRange({ min: 950, max: 950 }), "$950");
+    assert.equal(formatSalaryRange({ min: 0, max: 0 }), "$0");
+  });
+
+  it("renders fractional thousands on both sides", () => {
+    assert.equal(
+      formatSalaryRange({ min: 12_500, max: 17_500 }),
+      "$12.5k – $17.5k",
+    );
+  });
 });
 
 describe("Salary range overlap", () => {
@@ -37,15 +49,18 @@ describe("Salary range overlap", () => {
 
   it("rejects disjoint ranges", () => {
     assert.equal(salaryRangesOverlap(range(100, 200), range(201, 300)), false);
+    assert.equal(salaryRangesOverlap(range(201, 300), range(100, 200)), false);
   });
 
   it("rejects containment-aware comparisons symmetrically", () => {
     assert.equal(salaryRangesOverlap(range(50, 500), range(200, 210)), true);
     assert.equal(salaryRangesOverlap(range(200, 210), range(50, 500)), true);
+    assert.equal(salaryRangesOverlap(range(100, 200), range(100, 200)), true);
   });
 
   it("returns false when either side is missing", () => {
     assert.equal(salaryRangesOverlap(range(100, 200), null), false);
     assert.equal(salaryRangesOverlap(null, range(100, 200)), false);
+    assert.equal(salaryRangesOverlap(null, null), false);
   });
 });

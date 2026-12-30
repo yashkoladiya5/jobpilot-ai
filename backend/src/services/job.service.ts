@@ -605,21 +605,18 @@ export class JobService {
   async getSalaryNegotiationPrep(userId: string, jobId: string) {
     const job = await this.getJobById(userId, jobId);
     
-    // Fallbacks if salary range isn't provided
-    const hasSalaryInfo = !!job.salaryRange;
-    const baseRole = job.role || "Software Engineer";
+    // Fallbacks if no numeric salary range can be parsed.
+    const salaryBounds = job.salaryRange
+      ? parseSalaryBounds(job.salaryRange)
+      : null;
+    const hasSalaryInfo = salaryBounds !== null;
     
     let lowEnd = 90000;
     let highEnd = 130000;
-    let salaryBounds: { min: number; max: number } | null = null;
 
-    // Attempt basic parsing of salary range if it exists
-    if (hasSalaryInfo && job.salaryRange) {
-      salaryBounds = parseSalaryBounds(job.salaryRange);
-      if (salaryBounds) {
-        lowEnd = salaryBounds.min;
-        highEnd = salaryBounds.max;
-      }
+    if (salaryBounds) {
+      lowEnd = salaryBounds.min;
+      highEnd = salaryBounds.max;
     }
 
     const marketAverage = Math.round((lowEnd + highEnd) / 2);
@@ -1105,20 +1102,14 @@ ${userName}`;
   async getJobSalaryInsights(userId: string, id: string) {
     const job = await this.getJobById(userId, id);
     
-    // Fallbacks if salary range isn't provided
-    const hasSalaryInfo = !!job.salaryRange;
-    
-    let lowEnd = 0;
-    let highEnd = 0;
-    
-    // Attempt basic parsing of salary range if it exists
-    if (hasSalaryInfo && job.salaryRange) {
-      const bounds = parseSalaryBounds(job.salaryRange);
-      if (bounds) {
-        lowEnd = bounds.min;
-        highEnd = bounds.max;
-      }
-    }
+    const salaryBounds = job.salaryRange
+      ? parseSalaryBounds(job.salaryRange)
+      : null;
+    // A range with no parseable figures (e.g. "Competitive") must not fall
+    // through as a zero-dollar offer rated "Below Market".
+    const hasSalaryInfo = salaryBounds !== null;
+    const lowEnd = salaryBounds?.min ?? 0;
+    const highEnd = salaryBounds?.max ?? 0;
     
     // Market average logic based on role
     const roleLower = (job.role || "").toLowerCase();
@@ -1127,7 +1118,7 @@ ${userName}`;
     else if (roleLower.includes("junior")) marketAverage = 80000;
     else if (roleLower.includes("staff")) marketAverage = 200000;
     
-    const offerAverage = lowEnd > 0 ? (lowEnd + highEnd) / 2 : 0;
+    const offerAverage = hasSalaryInfo ? (lowEnd + highEnd) / 2 : 0;
     
     let evaluation = "Unknown";
     if (hasSalaryInfo) {
@@ -1141,7 +1132,7 @@ ${userName}`;
       company: job.companyName,
       role: job.role,
       hasSalaryInfo,
-      providedRange: job.salaryRange || "Not provided",
+      providedRange: job.salaryRange?.trim() || "Not provided",
       marketAverage: `$${marketAverage.toLocaleString()}`,
       evaluation,
       message: hasSalaryInfo 

@@ -124,6 +124,29 @@ describe("JobService.getJobSalaryInsights", () => {
     assert.equal(result.providedRange, "Not provided");
     assert.match(result.message, /No salary data provided/);
   });
+
+  it("treats non-numeric salary text as unknown instead of below market", async () => {
+    mockJob(ownedJob({ role: "Senior Engineer", salaryRange: "Competitive" }));
+
+    const service = new JobService();
+    const result = await service.getJobSalaryInsights("user-1", "job-1");
+
+    assert.equal(result.hasSalaryInfo, false);
+    assert.equal(result.evaluation, "Unknown");
+    assert.equal(result.providedRange, "Competitive");
+    assert.match(result.message, /No salary data provided/);
+  });
+
+  it("treats a whitespace salary range as not provided", async () => {
+    mockJob(ownedJob({ salaryRange: "   " }));
+
+    const service = new JobService();
+    const result = await service.getJobSalaryInsights("user-1", "job-1");
+
+    assert.equal(result.hasSalaryInfo, false);
+    assert.equal(result.evaluation, "Unknown");
+    assert.equal(result.providedRange, "Not provided");
+  });
 });
 
 describe("JobService.getJobMarketTrends", () => {
@@ -233,6 +256,17 @@ describe("JobService.compareJobOfferWithMarket", () => {
     assert.equal(result.marketAverage, "$160,000");
     assert.equal(result.percentageDifference, 0);
     assert.match(result.comparisonMessage, /right at the market average/);
+  });
+
+  it("treats an unparseable salary range as the market average", async () => {
+    mockJob(ownedJob({ status: "OFFER", role: "Engineer", salaryRange: "DOE" }));
+
+    const service = new JobService();
+    const result = await service.compareJobOfferWithMarket("user-1", "job-1");
+
+    assert.equal(result.offerValue, "$110,000");
+    assert.equal(result.marketAverage, "$110,000");
+    assert.equal(result.percentageDifference, 0);
   });
 
   it("flags a below-market offer for negotiation", async () => {

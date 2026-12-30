@@ -12,13 +12,33 @@ describe("Salary parsing helpers", () => {
 
   it("ignores blank, malformed, and zero figures", () => {
     assert.deepEqual(parseSalaryFigures(""), []);
+    assert.deepEqual(parseSalaryFigures("   "), []);
     assert.deepEqual(parseSalaryFigures(null), []);
+    assert.deepEqual(parseSalaryFigures(undefined), []);
+    assert.deepEqual(parseSalaryFigures(123 as unknown as string), []);
     assert.deepEqual(parseSalaryFigures("Competitive"), []);
     assert.deepEqual(parseSalaryFigures("$0 - $0"), []);
+  });
+
+  it("extracts decimal-thousands and figures embedded in prose", () => {
+    assert.deepEqual(parseSalaryFigures("1.25k"), [1250]);
+    assert.deepEqual(
+      parseSalaryFigures("Base $120,000 plus a $15k annual bonus"),
+      [120000, 15000],
+    );
   });
 
   it("returns ordered bounds regardless of range direction", () => {
     assert.deepEqual(parseSalaryBounds("$150k - $120k"), { min: 120000, max: 150000 });
     assert.equal(parseSalaryBounds("Competitive"), null);
+  });
+
+  it("bounds single-figure and multi-figure inputs", () => {
+    assert.deepEqual(parseSalaryBounds("$120k"), { min: 120000, max: 120000 });
+    assert.deepEqual(parseSalaryBounds("$150k, $110k, $130k"), {
+      min: 110000,
+      max: 150000,
+    });
+    assert.equal(parseSalaryBounds(undefined), null);
   });
 });
