@@ -53,6 +53,16 @@ describe("DashboardService notification guards", () => {
     const pinned = await service.pinAlert("user-1", "alert-2");
     assert.equal(pinned.isPinned, true);
   });
+
+  it("rejects whitespace-only alert ids and accepts the one-year snooze boundary", async () => {
+    const service = new DashboardService();
+    await expectBadRequest(() => service.dismissAlert("user-1", "   "));
+    await expectBadRequest(() => service.pinAlert("user-1", "\t\n"));
+
+    const snoozed = await service.snoozeNotifications("user-1", 365);
+    assert.equal(snoozed.snoozed, true);
+    assert.equal(snoozed.snoozeDays, 365);
+  });
 });
 
 describe("DashboardService.trackWeeklyGoalProgress", () => {

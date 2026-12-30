@@ -103,6 +103,21 @@ describe("DashboardService.getDailyGoals", () => {
     // 10/3 * 50 = 167 before clamping.
     assert.equal(result.overallProgress, 100);
   });
+
+  it("returns both daily goals with an incomplete practice goal", async () => {
+    mockCount(1);
+
+    const service = new DashboardService();
+    const result = await service.getDailyGoals("user-1");
+
+    assert.ok(!Number.isNaN(Date.parse(result.date)));
+    assert.equal(result.goals.length, 2);
+    const practiceGoal = result.goals.find((goal) => goal.id === "goal_2");
+    assert.equal(practiceGoal?.current, 0);
+    assert.equal(practiceGoal?.target, 1);
+    assert.equal(practiceGoal?.isCompleted, false);
+    assert.equal(practiceGoal?.type, "PRACTICE");
+  });
 });
 
 describe("DashboardService.getRecommendedJobs", () => {

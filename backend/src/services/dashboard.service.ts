@@ -493,15 +493,6 @@ export class DashboardService {
       take: 500
     });
 
-    if (applications.length < 5) {
-      return {
-        riskLevel: "Low",
-        score: 10,
-        message: "You have a light application load. No signs of burnout.",
-        recommendation: "If you have the capacity, try setting a goal to apply to 2-3 jobs a week."
-      };
-    }
-
     // Check for clustering (doing too much in too few days) vs sustained pace
     const appsPerDay = countBy(applications, (app) => dateKey(app.createdAt));
 
@@ -510,6 +501,22 @@ export class DashboardService {
     Object.values(appsPerDay).forEach(count => {
       if (count > maxAppsInOneDay) maxAppsInOneDay = count;
     });
+
+    if (applications.length < 5) {
+      return {
+        riskLevel: "Low",
+        score: 10,
+        // Keep the response shape identical to the full-analysis branch so
+        // clients never have to special-case the light-load state.
+        metrics: {
+          totalLast4Weeks: applications.length,
+          activeDaysLast4Weeks: daysActive,
+          maxAppsInOneDay
+        },
+        message: "You have a light application load. No signs of burnout.",
+        recommendation: "If you have the capacity, try setting a goal to apply to 2-3 jobs a week."
+      };
+    }
 
     let score = 0;
     
@@ -732,7 +739,7 @@ export class DashboardService {
   }
 
   async dismissAlert(userId: string, alertId: string) {
-    if (!alertId) {
+    if (typeof alertId !== "string" || alertId.trim().length === 0) {
       throw ApiError.badRequest("Alert ID is required to dismiss.");
     }
     
@@ -748,7 +755,7 @@ export class DashboardService {
   }
 
   async pinAlert(userId: string, alertId: string) {
-    if (!alertId) {
+    if (typeof alertId !== "string" || alertId.trim().length === 0) {
       throw ApiError.badRequest("Alert ID is required to pin.");
     }
     

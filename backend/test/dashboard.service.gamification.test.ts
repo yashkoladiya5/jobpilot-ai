@@ -70,6 +70,17 @@ describe("DashboardService.getGamificationScore", () => {
     assert.equal(result.nextMilestone, "Apply to 10 jobs to reach the next level.");
   });
 
+  it("caps the score at one hundred for extreme activity", async () => {
+    mockState({ applications: 500, resumes: 10, interviews: 50 });
+
+    const service = new DashboardService();
+    const result = await service.getGamificationScore("user-1");
+
+    assert.equal(result.score, 100);
+    assert.equal(result.maxScore, 100);
+    assert.equal(result.level, "Expert");
+  });
+
   it("reaches intermediate and asks for an interview", async () => {
     mockState({ applications: 15, resumes: 1, interviews: 0 });
 
