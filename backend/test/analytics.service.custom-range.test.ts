@@ -43,6 +43,31 @@ describe("AnalyticsService.getCustomDateRangeStats", () => {
     assert.equal(queried, false);
   });
 
+  it("rejects invalid dates before querying", async () => {
+    let queried = false;
+    delegate.count = async () => {
+      queried = true;
+      return 0;
+    };
+    delegate.groupBy = async () => [];
+
+    const service = new AnalyticsService();
+    for (const [start, end] of [
+      [new Date("invalid"), new Date("2026-01-01T00:00:00Z")],
+      [new Date("2026-01-01T00:00:00Z"), new Date(Number.NaN)],
+    ]) {
+      await assert.rejects(
+        () => service.getCustomDateRangeStats("user-1", start, end),
+        (error: unknown) => {
+          assert.ok(error instanceof ApiError);
+          assert.equal(error.statusCode, 400);
+          return true;
+        },
+      );
+    }
+    assert.equal(queried, false);
+  });
+
   it("maps the grouped statuses and the window counters", async () => {
     const countArgs: Record<string, unknown>[] = [];
     delegate.count = async (a) => {

@@ -96,6 +96,26 @@ describe("AnalyticsService.getResumeAnalytics", () => {
     // No analyzed resumes means no improvement signal either way.
     assert.equal(result.needsImprovement, false);
   });
+
+  it("counts a completed zero ATS score as an analyzed resume", async () => {
+    resumeDelegate.findMany = async () => [
+      {
+        id: "r-zero",
+        fileName: "zero.pdf",
+        updatedAt: new Date(),
+        resumeAnalyses: [{ atsScore: 0 }],
+      },
+    ];
+
+    const service = new AnalyticsService();
+    const result = await service.getResumeAnalytics("user-1");
+
+    // Zero is a real score, not the same thing as an unanalyzed resume.
+    assert.equal(result.totalResumes, 1);
+    assert.equal(result.analyzedResumes, 1);
+    assert.equal(result.averageResumeScore, 0);
+    assert.equal(result.needsImprovement, true);
+  });
 });
 
 describe("AnalyticsService.getInterviewTrends", () => {

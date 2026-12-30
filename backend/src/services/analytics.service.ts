@@ -314,7 +314,7 @@ export class AnalyticsService {
     for (const resume of resumes) {
       // The included analyses are pre-sorted newest first, so index 0 is the latest.
       const latestAnalysis = resume.resumeAnalyses[0];
-      if (latestAnalysis?.atsScore) {
+      if (latestAnalysis?.atsScore != null) {
         totalScore += latestAnalysis.atsScore;
         analyzedResumes++;
       }
@@ -866,6 +866,9 @@ export class AnalyticsService {
   }
 
   async getCustomDateRangeStats(userId: string, startDate: Date, endDate: Date) {
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      throw ApiError.badRequest("Start date and end date must be valid dates");
+    }
     if (startDate > endDate) {
       throw ApiError.badRequest("Start date cannot be after end date");
     }
@@ -1943,9 +1946,11 @@ export class AnalyticsService {
     if (applications.length === 0) {
       return {
         userId,
+        decidedApplications: 0,
         message: "No decided applications yet — interview/reject outcomes give the benchmark data.",
         buckets: { under3Days: 0, threeToTenDays: 0, overTenDays: 0 },
-        medianDays: null,
+        medianResponseDays: null,
+        fastestDecisions: [],
         generatedAt: new Date().toISOString()
       };
     }
@@ -1984,14 +1989,18 @@ export class AnalyticsService {
   async getMonthlyFunnelTrend(userId: string, months = 3) {
     await requireUser(userId);
 
-    if (!Number.isFinite(months) || months < 1 || months > 12) {
-      throw ApiError.badRequest("months must be between 1 and 12.");
+    if (!Number.isInteger(months) || months < 1 || months > 24) {
+      throw ApiError.badRequest("months must be an integer between 1 and 24.");
     }
 
     const now = new Date();
     // The trend only counts the months it renders, so bound the scan to the
-    // window start; older rows were skipped by the month filter anyway.
-    const windowStart = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
+    // window start; older rows were skipped by the month filter anyway. Month
+    // buckets are UTC keys, so build the window on the UTC calendar to avoid
+    // shifting the first/last month for servers east or west of UTC.
+    const windowStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1), 1)
+    );
 
     const applications = await prisma.jobApplication.findMany({
       where: { userId, appliedDate: { gte: windowStart } },
@@ -2000,7 +2009,7 @@ export class AnalyticsService {
 
     const windowKeys: string[] = [];
     for (let i = months - 1; i >= 0; i -= 1) {
-      windowKeys.push(monthKey(new Date(now.getFullYear(), now.getMonth() - i, 1)));
+      windowKeys.push(monthKey(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1))));
     }
 
     const byMonth = new Map<string, { applied: number; interviews: number; offers: number }>();
@@ -2054,17 +2063,23 @@ export class AnalyticsService {
     await requireUser(userId);
 
     const now = new Date();
-    const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const currentMonthStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
+    );
+    const prevMonthDate = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)
+    );
 
     // Only the two compared months can contribute to the mix, so bound the
     // scan to the previous month's start; the month filter in mixFor would
-    // skip anything older anyway.
+    // skip anything older anyway. Buckets use UTC month keys, so the bounds
+    // must use the UTC calendar too.
     const applications = await prisma.jobApplication.findMany({
       where: { userId, appliedDate: { gte: prevMonthDate } },
       select: { status: true, appliedDate: true },
     });
 
-    const currentMonthKey = monthKey(now);
+    const currentMonthKey = monthKey(currentMonthStart);
     const prevMonthKey = monthKey(prevMonthDate);
 
     const mixFor = (monthKeyStr: string) => {
@@ -2131,9 +2146,10 @@ export class AnalyticsService {
         healthScore: 0,
         healthGrade: "Needs Initialization",
         metrics: {
+          totalApplications: 0,
           documentationCompleteness: 0,
-          responseRate: 0,
-          activeApplicationShare: 0,
+          responseRatePercent: 0,
+          activeApplicationSharePercent: 0,
         },
         recommendations: [
           "Log your active job applications to build visibility into your pipeline.",
