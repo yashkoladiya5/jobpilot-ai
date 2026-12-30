@@ -43,18 +43,24 @@ export class ResumeService {
       .trim()
       .slice(0, 255) || "resume";
 
-    const resume = await prisma.resume.create({
-      data: {
-        userId,
-        fileName: displayName,
-        filePath: file.path,
-        fileSize: file.size,
-        mimeType: file.mimetype,
-        isPrimary: count === 0,
-      },
-    });
-
-    return resume;
+    try {
+      return await prisma.resume.create({
+        data: {
+          userId,
+          fileName: displayName,
+          filePath: file.path,
+          fileSize: file.size,
+          mimeType: file.mimetype,
+          isPrimary: count === 0,
+        },
+      });
+    } catch (e) {
+      // Multer already wrote the upload to disk; remove it so a failed record
+      // create does not leave an orphaned file under the generated path.
+      logCaughtError("[resume] upload record create failed; removing uploaded file", e);
+      await fs.promises.unlink(file.path).catch(() => undefined);
+      throw e;
+    }
   }
 
   async getResumes(userId: string) {
@@ -77,12 +83,6 @@ export class ResumeService {
   async deleteResume(userId: string, id: string) {
     const resume = await requireOwnedResume(userId, id);
 
-    try {
-      await fs.promises.unlink(resume.filePath);
-    } catch {
-      // file may already be deleted, continue
-    }
-
     await prisma.$transaction(async (tx) => {
       await tx.resume.delete({ where: { id } });
       // Promote the most recent remaining resume when the primary is removed
@@ -100,6 +100,14 @@ export class ResumeService {
         }
       }
     });
+
+    // Remove the file only after the row deletion commits: if the transaction
+    // fails, the surviving row must still point at an existing file.
+    try {
+      await fs.promises.unlink(resume.filePath);
+    } catch {
+      // file may already be deleted, continue
+    }
   }
 
   async setPrimaryResume(userId: string, id: string) {
@@ -640,29 +648,54 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.badRequest("No resume IDs provided for bulk deletion");
     }
 
-    // Only the id and stored filePath are consumed below (delete + unlink),
-    // so the heavy content columns never need to cross the wire.
+    // Only the id, stored filePath and primary flag are consumed below
+    // (delete + unlink + optional promotion), so the heavy content columns
+    // never need to cross the wire.
     const resumes = await prisma.resume.findMany({
       where: {
         id: { in: resumeIds },
         userId
       },
-      select: { id: true, filePath: true }
+      select: { id: true, filePath: true, isPrimary: true }
     });
 
     if (resumes.length === 0) {
       return { count: 0, message: "No matching resumes found to delete." };
     }
 
+    const deletingPrimary = resumes.some((resume) => resume.isPrimary);
+
     // One deleteMany removes every matching row in a single statement instead
     // of a sequential delete per resume; the database rows are the source of
     // truth and the ownership filter keeps foreign ids out of the statement.
-    const { count } = await prisma.resume.deleteMany({
+    const deleteArgs = {
       where: {
         id: { in: resumes.map((resume) => resume.id) },
         userId
       }
-    });
+    };
+    let count: number;
+    if (deletingPrimary) {
+      // Match the single-delete contract: removing the primary resume must
+      // promote the newest remaining resume atomically with the deletion.
+      count = await prisma.$transaction(async (tx) => {
+        const deleted = await tx.resume.deleteMany(deleteArgs);
+        const next = await tx.resume.findFirst({
+          where: { userId },
+          orderBy: { createdAt: "desc" },
+        });
+        if (next) {
+          await tx.resume.update({
+            where: { id: next.id },
+            data: { isPrimary: true },
+          });
+        }
+        return deleted.count;
+      });
+    } else {
+      const deleted = await prisma.resume.deleteMany(deleteArgs);
+      count = deleted.count;
+    }
 
     // File cleanup is best-effort and now runs in parallel: a missing file is
     // tolerated exactly as before, and allSettled keeps one failed unlink

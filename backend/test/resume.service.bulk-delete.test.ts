@@ -10,14 +10,21 @@ interface ResumeDelegate {
   deleteMany: (args: unknown) => Promise<{ count: number }>;
 }
 
+interface TransactionHost {
+  $transaction: (callback: (tx: unknown) => Promise<unknown>) => Promise<unknown>;
+}
+
 const delegate = prisma.resume as unknown as ResumeDelegate;
+const transactionHost = prisma as unknown as TransactionHost;
 const originalFindMany = delegate.findMany;
 const originalDeleteMany = delegate.deleteMany;
+const originalTransaction = transactionHost.$transaction;
 const originalUnlink = fs.promises.unlink;
 
 afterEach(() => {
   delegate.findMany = originalFindMany;
   delegate.deleteMany = originalDeleteMany;
+  transactionHost.$transaction = originalTransaction;
   fs.promises.unlink = originalUnlink;
 });
 
@@ -96,5 +103,73 @@ describe("ResumeService.bulkDeleteResumes", () => {
       },
     );
     assert.equal(queried, false);
+  });
+
+  it("promotes the newest remaining resume when the primary is bulk deleted", async () => {
+    const unlinked: string[] = [];
+    const txCalls: unknown[] = [];
+    delegate.findMany = async () => [
+      { id: "r-1", filePath: "/tmp/a.pdf", isPrimary: true },
+      { id: "r-2", filePath: "/tmp/b.pdf", isPrimary: false },
+    ];
+    delegate.deleteMany = async () => {
+      throw new Error("direct deleteMany should not run for primary deletes");
+    };
+    transactionHost.$transaction = async (callback) =>
+      callback({
+        resume: {
+          deleteMany: async (args: unknown) => {
+            txCalls.push(args);
+            return { count: 2 };
+          },
+          findFirst: async (args: unknown) => {
+            txCalls.push(args);
+            return { id: "r-3", userId: "user-1" };
+          },
+          update: async (args: unknown) => {
+            txCalls.push(args);
+            return {};
+          },
+        },
+      });
+    fs.promises.unlink = async (path) => {
+      unlinked.push(String(path));
+    };
+
+    const service = new ResumeService();
+    const result = await service.bulkDeleteResumes("user-1", ["r-1", "r-2"]);
+
+    assert.equal(result.count, 2);
+    assert.deepEqual(txCalls, [
+      { where: { id: { in: ["r-1", "r-2"] }, userId: "user-1" } },
+      { where: { userId: "user-1" }, orderBy: { createdAt: "desc" } },
+      { where: { id: "r-3" }, data: { isPrimary: true } },
+    ]);
+    assert.deepEqual(unlinked.sort(), ["/tmp/a.pdf", "/tmp/b.pdf"]);
+  });
+
+  it("deletes a primary resume without promoting when no resumes remain", async () => {
+    let updated = false;
+    delegate.findMany = async () => [
+      { id: "r-1", filePath: "/tmp/a.pdf", isPrimary: true },
+    ];
+    transactionHost.$transaction = async (callback) =>
+      callback({
+        resume: {
+          deleteMany: async () => ({ count: 1 }),
+          findFirst: async () => null,
+          update: async () => {
+            updated = true;
+            return {};
+          },
+        },
+      });
+    fs.promises.unlink = async () => undefined;
+
+    const service = new ResumeService();
+    const result = await service.bulkDeleteResumes("user-1", ["r-1"]);
+
+    assert.equal(result.count, 1);
+    assert.equal(updated, false);
   });
 });

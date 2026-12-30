@@ -140,4 +140,42 @@ describe("ResumeService.duplicateResume and cloneResume", () => {
     );
     assert.equal(copied, false);
   });
+
+  it("reports a clone-specific failure when the file copy fails", async () => {
+    fs.promises.copyFile = async () => {
+      throw new Error("ENOSPC");
+    };
+    delegate.findFirst = async () => ownedResume;
+
+    const service = new ResumeService();
+    await assert.rejects(
+      () => service.cloneResume("user-1", "r-1"),
+      (error: unknown) => {
+        assert.ok(error instanceof ApiError);
+        assert.equal(error.statusCode, 500);
+        assert.match(error.message, /Failed to clone resume file/);
+        return true;
+      },
+    );
+  });
+
+  it("removes the cloned file when the record create fails", async () => {
+    const unlinked: string[] = [];
+    fs.promises.copyFile = async () => undefined;
+    fs.promises.unlink = async (path) => {
+      unlinked.push(String(path));
+    };
+    delegate.findFirst = async () => ownedResume;
+    delegate.create = async () => {
+      throw new Error("db write failed");
+    };
+
+    const service = new ResumeService();
+    await assert.rejects(
+      () => service.cloneResume("user-1", "r-1"),
+      /db write failed/,
+    );
+    assert.equal(unlinked.length, 1);
+    assert.match(unlinked[0], /\/tmp\/resume\.pdf_clone_\d+$/);
+  });
 });

@@ -154,6 +154,30 @@ describe("ResumeService.deleteResume", () => {
     assert.deepEqual(txCalls, ["delete:r-3"]);
   });
 
+  it("keeps the file on disk when the delete transaction fails", async () => {
+    const unlinked: string[] = [];
+    fs.promises.unlink = async (path) => {
+      unlinked.push(String(path));
+    };
+    delegate.findFirst = async () => ({
+      id: "r-1",
+      userId: "user-1",
+      filePath: "/tmp/keep.pdf",
+      isPrimary: false,
+    });
+    transactionHost.$transaction = async () => {
+      throw new Error("db unavailable");
+    };
+
+    const service = new ResumeService();
+    await assert.rejects(
+      () => service.deleteResume("user-1", "r-1"),
+      /db unavailable/,
+    );
+    // The row still exists, so its file must not have been removed first.
+    assert.deepEqual(unlinked, []);
+  });
+
   it("tolerates a missing file and still deletes the row", async () => {
     fs.promises.unlink = async () => {
       throw new Error("ENOENT");
