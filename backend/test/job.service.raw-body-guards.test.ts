@@ -75,6 +75,24 @@ describe("JobService raw-body guards", () => {
     );
   });
 
+  it("rejects fractional interview ratings that bypass the route schema", async () => {
+    let updated = false;
+    delegate.findFirst = async () => ownedJob();
+    delegate.update = async () => {
+      updated = true;
+      return {};
+    };
+
+    const service = new JobService();
+    await expectBadRequest(() =>
+      service.submitInterviewFeedback("user-1", "job-1", {
+        rating: 4.5,
+        notes: "Almost perfect",
+      }),
+    );
+    assert.equal(updated, false);
+  });
+
   it("appends a valid feedback entry to the job notes", async () => {
     let args: { data: { notes: string } } | undefined;
     delegate.findFirst = async () => ownedJob();
@@ -165,5 +183,58 @@ describe("JobService raw-body guards", () => {
         link: {},
       } as unknown as ScheduleInput),
     );
+  });
+
+  it("rejects loose dates and blank interview types before updating", async () => {
+    let updated = false;
+    delegate.findFirst = async () => ownedJob();
+    delegate.update = async () => {
+      updated = true;
+      return {};
+    };
+
+    const service = new JobService();
+    await expectBadRequest(() =>
+      service.scheduleInterview("user-1", "job-1", {
+        date: "March 5",
+        type: "phone",
+      }),
+    );
+    await expectBadRequest(() =>
+      service.scheduleInterview("user-1", "job-1", {
+        date: "2026-02-30",
+        type: "phone",
+      }),
+    );
+    await expectBadRequest(() =>
+      service.scheduleInterview("user-1", "job-1", {
+        date: "2026-01-15",
+        type: "   ",
+      }),
+    );
+    assert.equal(updated, false);
+  });
+
+  it("schedules a valid interview with trimmed details appended to notes", async () => {
+    let args: { data: { status: string; notes: string } } | undefined;
+    delegate.findFirst = async () => ownedJob();
+    delegate.update = async (a) => {
+      args = a as { data: { status: string; notes: string } };
+      return {};
+    };
+
+    const service = new JobService();
+    await service.scheduleInterview("user-1", "job-1", {
+      date: " 2026-01-15 ",
+      type: "  onsite  ",
+      interviewer: "  Ada  ",
+      link: "  https://meet.example.com/room  ",
+    });
+
+    assert.equal(args?.data.status, "INTERVIEW");
+    assert.match(args?.data.notes ?? "", /\[INTERVIEW SCHEDULED\]/);
+    assert.match(args?.data.notes ?? "", /Type: onsite/);
+    assert.match(args?.data.notes ?? "", /Interviewer: Ada/);
+    assert.match(args?.data.notes ?? "", /Link: https:\/\/meet\.example\.com\/room/);
   });
 });

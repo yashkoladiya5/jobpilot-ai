@@ -9,17 +9,27 @@ interface Delegate {
   findFirst: (args: unknown) => Promise<unknown>;
   update: (args: unknown) => Promise<unknown>;
   delete: (args: unknown) => Promise<unknown>;
+  create: (args: unknown) => Promise<unknown>;
+}
+
+interface ResumeDelegate {
+  findFirst: (args: unknown) => Promise<unknown>;
 }
 
 const delegate = prisma.jobApplication as unknown as Delegate;
+const resumeDelegate = prisma.resume as unknown as ResumeDelegate;
 const originalFindFirst = delegate.findFirst;
 const originalUpdate = delegate.update;
 const originalDelete = delegate.delete;
+const originalCreate = delegate.create;
+const originalResumeFindFirst = resumeDelegate.findFirst;
 
 afterEach(() => {
   delegate.findFirst = originalFindFirst;
   delegate.update = originalUpdate;
   delegate.delete = originalDelete;
+  delegate.create = originalCreate;
+  resumeDelegate.findFirst = originalResumeFindFirst;
 });
 
 const ownedJob = (overrides: Record<string, unknown> = {}) => ({
@@ -40,6 +50,142 @@ const expectApiError = async (
     return true;
   });
 };
+
+describe("JobService.createJob", () => {
+  it("creates a job with trimmed fields and the default status", async () => {
+    let args: { data: Record<string, unknown> } | undefined;
+    delegate.create = async (a) => {
+      args = a as typeof args;
+      return { id: "job-1" };
+    };
+
+    const service = new JobService();
+    await service.createJob("user-1", {
+      companyName: "  Acme  ",
+      role: "  Engineer  ",
+      jobUrl: "  https://acme.example/jobs/1  ",
+      salaryRange: "  $100k - $120k  ",
+      location: "  Remote  ",
+      notes: "  referred by Ada  ",
+    });
+
+    assert.equal(args?.data.userId, "user-1");
+    assert.equal(args?.data.companyName, "Acme");
+    assert.equal(args?.data.role, "Engineer");
+    assert.equal(args?.data.jobUrl, "https://acme.example/jobs/1");
+    assert.equal(args?.data.salaryRange, "$100k - $120k");
+    assert.equal(args?.data.location, "Remote");
+    assert.equal(args?.data.notes, "referred by Ada");
+    assert.equal(args?.data.status, "SAVED");
+    assert.equal(args?.data.resumeId, null);
+  });
+
+  it("validates and trims a linked resume id", async () => {
+    const lookups: unknown[] = [];
+    let args: { data: Record<string, unknown> } | undefined;
+    resumeDelegate.findFirst = async (a) => {
+      lookups.push(a);
+      return { id: "res-1" };
+    };
+    delegate.create = async (a) => {
+      args = a as typeof args;
+      return { id: "job-1" };
+    };
+
+    const service = new JobService();
+    await service.createJob("user-1", {
+      companyName: "Acme",
+      role: "Engineer",
+      resumeId: "  res-1  ",
+    });
+
+    assert.deepEqual(
+      (lookups[0] as { where: unknown }).where,
+      { id: "res-1", userId: "user-1" },
+    );
+    assert.equal(args?.data.resumeId, "res-1");
+  });
+
+  it("rejects a resume that belongs to another user before creating", async () => {
+    let created = false;
+    resumeDelegate.findFirst = async () => null;
+    delegate.create = async () => {
+      created = true;
+      return {};
+    };
+
+    const service = new JobService();
+    await expectApiError(
+      () =>
+        service.createJob("user-1", {
+          companyName: "Acme",
+          role: "Engineer",
+          resumeId: "res-foreign",
+        }),
+      400,
+    );
+    assert.equal(created, false);
+  });
+});
+
+describe("JobService.updateJob", () => {
+  it("stores null when optional fields are cleared with blank strings", async () => {
+    let args: { data: Record<string, unknown> } | undefined;
+    delegate.findFirst = async () => ownedJob();
+    delegate.update = async (a) => {
+      args = a as typeof args;
+      return { id: "job-1" };
+    };
+
+    const service = new JobService();
+    await service.updateJob("user-1", "job-1", {
+      jobUrl: "   ",
+      salaryRange: "  ",
+      location: "",
+      notes: "   ",
+    });
+
+    assert.equal(args?.data.jobUrl, null);
+    assert.equal(args?.data.salaryRange, null);
+    assert.equal(args?.data.location, null);
+    assert.equal(args?.data.notes, null);
+  });
+
+  it("trims provided fields and rejects an invalid status before loading the job", async () => {
+    let args: { data: Record<string, unknown> } | undefined;
+    let queried = false;
+    delegate.findFirst = async () => {
+      queried = true;
+      return ownedJob();
+    };
+    delegate.update = async (a) => {
+      args = a as typeof args;
+      return { id: "job-1" };
+    };
+
+    const service = new JobService();
+    await service.updateJob("user-1", "job-1", {
+      companyName: "  Acme  ",
+      role: "  Staff Engineer  ",
+      status: ApplicationStatus.OFFER,
+    });
+    assert.equal(args?.data.companyName, "Acme");
+    assert.equal(args?.data.role, "Staff Engineer");
+    assert.equal(args?.data.status, "OFFER");
+
+    queried = false;
+    args = undefined;
+    await expectApiError(
+      () =>
+        service.updateJob("user-1", "job-1", {
+          status: "NOT_A_STATUS" as unknown as ApplicationStatus,
+        }),
+      400,
+    );
+    assert.equal(queried, false);
+    assert.equal(args, undefined);
+  });
+});
 
 describe("JobService.updateJobStatus", () => {
   it("rejects an unknown status before touching the database", async () => {

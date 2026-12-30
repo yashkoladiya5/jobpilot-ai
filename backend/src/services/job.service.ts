@@ -5,7 +5,7 @@ import { ApiError } from "../utils/ApiError";
 import { stringList } from "../utils/collections";
 import { requireUser } from "../utils/user";
 import { requireOwnedJob } from "../utils/job";
-import { daysAgo, elapsedDays, MS_PER_DAY } from "../utils/dates";
+import { daysAgo, elapsedDays, isValidIsoDateString, MS_PER_DAY } from "../utils/dates";
 import { randInt, percentOf } from "../utils/math";
 import { formatSalaryRange, parseSalaryBounds, parseSalaryFigures } from "../utils/salary";
 
@@ -176,18 +176,24 @@ export class JobService {
       resumeId: string;
     }>
   ) {
+    if (data.status !== undefined) {
+      this.assertValidStatus(data.status);
+    }
     await this.getJobById(userId, id);
     await this.assertResumeOwnedByUser(userId, data.resumeId);
+
+    const blankToNull = (value: string | undefined): string | null | undefined =>
+      value === undefined ? undefined : value.trim() || null;
 
     return prisma.jobApplication.update({
       where: { id },
       data: {
         companyName: data.companyName?.trim(),
         role: data.role?.trim(),
-        jobUrl: data.jobUrl?.trim(),
-        salaryRange: data.salaryRange?.trim(),
-        location: data.location?.trim(),
-        notes: data.notes?.trim(),
+        jobUrl: blankToNull(data.jobUrl),
+        salaryRange: blankToNull(data.salaryRange),
+        location: blankToNull(data.location),
+        notes: blankToNull(data.notes),
         ...(data.status ? { status: data.status } : {}),
         ...(data.resumeId !== undefined
           ? { resumeId: data.resumeId.trim() || null }
@@ -776,7 +782,9 @@ export class JobService {
   ) {
     const job = await this.getJobById(userId, id);
 
-    if (!data.date || !data.type) {
+    const cleanDate = typeof data.date === "string" ? data.date.trim() : "";
+    const cleanType = typeof data.type === "string" ? data.type.trim() : "";
+    if (!cleanDate || !cleanType) {
       throw ApiError.badRequest("Interview date and type are required.");
     }
 
@@ -789,15 +797,17 @@ export class JobService {
       throw ApiError.badRequest("Interview link must be a string.");
     }
 
-    const interviewDate = new Date(data.date);
-    if (isNaN(interviewDate.getTime())) {
+    if (!isValidIsoDateString(cleanDate)) {
       throw ApiError.badRequest("Invalid date format.");
     }
+    const interviewDate = new Date(cleanDate);
 
+    const interviewer = data.interviewer?.trim();
+    const link = data.link?.trim();
     const formattedDate = interviewDate.toLocaleString();
-    let interviewNote = `\n[INTERVIEW SCHEDULED]\nDate: ${formattedDate}\nType: ${data.type}`;
-    if (data.interviewer) interviewNote += `\nInterviewer: ${data.interviewer}`;
-    if (data.link) interviewNote += `\nLink: ${data.link}`;
+    let interviewNote = `\n[INTERVIEW SCHEDULED]\nDate: ${formattedDate}\nType: ${cleanType}`;
+    if (interviewer) interviewNote += `\nInterviewer: ${interviewer}`;
+    if (link) interviewNote += `\nLink: ${link}`;
 
     const updatedNotes = (job.notes || "") + "\n" + interviewNote;
 
@@ -822,6 +832,7 @@ export class JobService {
     if (
       typeof feedback.rating !== "number" ||
       !Number.isFinite(feedback.rating) ||
+      !Number.isInteger(feedback.rating) ||
       feedback.rating < 1 ||
       feedback.rating > 5
     ) {

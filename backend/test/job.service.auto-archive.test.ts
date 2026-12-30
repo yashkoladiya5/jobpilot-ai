@@ -6,6 +6,7 @@ import { JobService } from "../src/services/job.service";
 interface Delegate {
   findMany: (args: unknown) => Promise<unknown[]>;
   update: (args: unknown) => Promise<unknown>;
+  updateMany: (args: unknown) => Promise<{ count: number }>;
 }
 
 interface TransactionHost {
@@ -16,11 +17,13 @@ const delegate = prisma.jobApplication as unknown as Delegate;
 const transactionHost = prisma as unknown as TransactionHost;
 const originalFindMany = delegate.findMany;
 const originalUpdate = delegate.update;
+const originalUpdateMany = delegate.updateMany;
 const originalTransaction = transactionHost.$transaction;
 
 afterEach(() => {
   delegate.findMany = originalFindMany;
   delegate.update = originalUpdate;
+  delegate.updateMany = originalUpdateMany;
   transactionHost.$transaction = originalTransaction;
 });
 
@@ -102,5 +105,61 @@ describe("JobService.runAutoArchiving", () => {
       () => service.runAutoArchiving("user-1"),
       /update failed/,
     );
+  });
+});
+
+describe("JobService.archiveOldApplications", () => {
+  it("archives old non-terminal applications scoped to the owner", async () => {
+    let findArgs: Record<string, unknown> | undefined;
+    let updateArgs: Record<string, unknown> | undefined;
+    delegate.findMany = async (args) => {
+      findArgs = args as Record<string, unknown>;
+      return [{ id: "job-1" }, { id: "job-2" }];
+    };
+    delegate.updateMany = async (args) => {
+      updateArgs = args as Record<string, unknown>;
+      return { count: 2 };
+    };
+
+    const service = new JobService();
+    const result = await service.archiveOldApplications("user-1", 60);
+
+    const where = findArgs?.where as {
+      userId?: string;
+      updatedAt?: { lte?: Date };
+      status?: { notIn?: string[] };
+    };
+    assert.equal(where.userId, "user-1");
+    assert.ok(where.updatedAt?.lte instanceof Date);
+    assert.deepEqual(where.status?.notIn, ["REJECTED", "WITHDRAWN", "OFFER"]);
+    assert.deepEqual(findArgs?.select, { id: true });
+
+    const updateWhere = updateArgs?.where as {
+      id?: { in?: string[] };
+      userId?: string;
+    };
+    assert.deepEqual(updateWhere.id?.in, ["job-1", "job-2"]);
+    assert.equal(updateWhere.userId, "user-1");
+    assert.deepEqual(updateArgs?.data, { status: "WITHDRAWN" });
+
+    assert.equal(result.count, 2);
+    assert.deepEqual(result.jobIds, ["job-1", "job-2"]);
+    assert.match(result.message, /older than 60 days/);
+  });
+
+  it("returns a zero result without updating when nothing is old enough", async () => {
+    let updated = false;
+    delegate.findMany = async () => [];
+    delegate.updateMany = async () => {
+      updated = true;
+      return { count: 0 };
+    };
+
+    const service = new JobService();
+    const result = await service.archiveOldApplications("user-1");
+
+    assert.equal(result.count, 0);
+    assert.equal(result.message, "No old applications found to archive.");
+    assert.equal(updated, false);
   });
 });
