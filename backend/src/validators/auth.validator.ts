@@ -27,7 +27,8 @@ const nameSchema = z
   .trim()
   .min(2, "Name must be at least 2 characters")
   .max(80, "Name must not exceed 80 characters")
-  .refine((value) => NAME_PATTERN.test(value), "Name contains invalid characters");
+  .refine((value) => NAME_PATTERN.test(value), "Name contains invalid characters")
+  .refine((value) => !/[\r\n\t]/.test(value), "Name contains invalid characters");
 
 export const passwordSchema = z
   .string()
@@ -37,6 +38,7 @@ export const passwordSchema = z
   .regex(/[0-9]/, "Password must contain at least one number")
   .regex(/[!@#$%^&*(),.?":{}|<>[\]\\\/~`_+\-=|;]/, "Password must contain at least one special character")
   .refine((value) => !hasControlChars(value), "Password contains invalid characters")
+  .refine((value) => !/[\r\n\t]/.test(value), "Password contains invalid characters")
   .refine((value) => value === value.trim(), "Password must not start or end with spaces");
 
 /** Schema for validating user registration payloads. */
@@ -162,7 +164,10 @@ const boundedDeviceId = (label: string) =>
     .trim()
     .min(1, `${label} is required`)
     .max(64, `${label} is invalid`)
-    .refine((value) => !hasControlChars(value), `${label} contains invalid characters`);
+    .refine(
+      (value) => !hasControlChars(value) && !/\s/.test(value),
+      `${label} contains invalid characters`,
+    );
 
 const optionalDeviceName = () =>
   z.preprocess(
@@ -243,7 +248,11 @@ export const smsTwoFactorSchema = z.object({
       .regex(
         /^\+?[0-9 ()\-.]+$/,
         "Phone number contains invalid characters",
-      ),
+      )
+      .refine((value) => {
+        const digits = (value.match(/\d/g) ?? []).length;
+        return digits >= 7 && digits <= 15;
+      }, "Phone number must contain between 7 and 15 digits"),
   }),
 });
 
@@ -261,17 +270,27 @@ export const toggleTwoFactorSchema = z.object({
  * Validates DELETE /auth/sessions/idle. The threshold is a whole number of
  * minutes capped at one year; an absent value keeps the service default.
  */
+const idleThresholdInput = z.preprocess(
+  (value) => {
+    if (value === undefined) return undefined;
+    if (typeof value === "number") return value;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      return trimmed === "" ? undefined : trimmed;
+    }
+    return Number.NaN;
+  },
+  z.coerce
+    .number()
+    .int("idleThresholdMinutes must be a whole number of minutes")
+    .min(1, "idleThresholdMinutes must be a positive number")
+    .max(525600, "idleThresholdMinutes must not exceed 525600")
+    .optional(),
+);
+
 export const idleSessionsSchema = z.object({
   body: z.object({
-    idleThresholdMinutes: z.preprocess(
-      emptyToUndefined,
-      z.coerce
-        .number()
-        .int("idleThresholdMinutes must be a whole number of minutes")
-        .min(1, "idleThresholdMinutes must be a positive number")
-        .max(525600, "idleThresholdMinutes must not exceed 525600")
-        .optional(),
-    ),
+    idleThresholdMinutes: idleThresholdInput,
   }),
 });
 

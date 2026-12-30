@@ -44,6 +44,17 @@ describe("Device body validators", () => {
       }).success,
       false,
     );
+    const blankName = registerDeviceSchema.safeParse({
+      body: { fingerprint: "abc-123", deviceName: "   " },
+    });
+    assert.equal(blankName.success, true);
+    if (blankName.success) assert.equal(blankName.data.body.deviceName, undefined);
+    assert.equal(
+      registerDeviceSchema.safeParse({
+        body: { fingerprint: "abc-123", deviceName: "bad\u0001name" },
+      }).success,
+      false,
+    );
   });
 
   it("trustDeviceSchema bounds the device id and rejects oversized names", () => {
@@ -75,6 +86,17 @@ describe("Device body validators", () => {
     assert.equal(
       trustDeviceSchema.safeParse({ body: { deviceId: { id: "x" } } }).success,
       false,
+    );
+    // Opaque device ids may contain punctuation but never embedded whitespace.
+    assert.equal(
+      trustDeviceSchema.safeParse({
+        body: { deviceId: "device-42 9f3a", deviceName: "Work laptop" },
+      }).success,
+      false,
+    );
+    assert.equal(
+      trustDeviceSchema.safeParse({ body: { deviceId: "dev_uuid.42:abc" } }).success,
+      true,
     );
   });
 

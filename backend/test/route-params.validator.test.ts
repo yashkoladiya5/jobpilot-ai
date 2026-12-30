@@ -15,6 +15,7 @@ import {
   aiSessionIdParamSchema,
 } from "../src/validators/ai.validator";
 import aiRoutes from "../src/routes/ai.routes";
+import authRoutes from "../src/routes/auth.routes";
 
 describe("Route Parameter Validators Unit Tests", () => {
   const cases = [
@@ -53,6 +54,22 @@ describe("Route Parameter Validators Unit Tests", () => {
     });
   }
 
+  it("auth param schemas reject traversal, control characters, and embedded spaces", () => {
+    for (const [schema, key] of [
+      [sessionIdParamSchema, "sessionId"],
+      [deviceIdParamSchema, "deviceId"],
+      [targetUserIdParamSchema, "targetUserId"],
+    ] as const) {
+      for (const value of ["../other", "abc\u0000", "has space", "a/b"]) {
+        assert.equal(
+          schema.safeParse({ params: { [key]: value } }).success,
+          false,
+          `${key}=${JSON.stringify(value)} should be rejected`,
+        );
+      }
+    }
+  });
+
   it("param schemas do not declare body or query replacements", () => {
     const parsed = resumeIdParamSchema.safeParse({
       params: { id: "resume-1" },
@@ -83,6 +100,19 @@ describe("AI route parameter wiring", () => {
       assert.ok(
         name in params,
         `ai.routes must register param validation for :${name}`,
+      );
+    }
+  });
+});
+
+describe("Auth route parameter wiring", () => {
+  it("registers param validation for every dynamic auth path id", () => {
+    const params = (authRoutes as unknown as { params: Record<string, unknown> })
+      .params;
+    for (const name of ["sessionId", "deviceId", "targetUserId"]) {
+      assert.ok(
+        name in params,
+        `auth.routes must register param validation for :${name}`,
       );
     }
   });

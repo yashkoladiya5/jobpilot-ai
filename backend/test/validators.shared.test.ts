@@ -122,6 +122,14 @@ describe("Shared validator primitives: blanks, ids, and URLs", () => {
     assert.equal(isHttpUrl("https://sub.domain.co.uk/x"), true);
   });
 
+  it("isHttpUrl rejects surrounding or embedded whitespace and newlines", () => {
+    assert.equal(isHttpUrl(" https://example.com"), false);
+    assert.equal(isHttpUrl("https://example.com "), false);
+    assert.equal(isHttpUrl("https://example.com\n"), false);
+    assert.equal(isHttpUrl("https://example.com\t/path"), false);
+    assert.equal(isHttpUrl("https://example.com/a b"), false);
+  });
+
   it("isHttpUrl rejects non-http schemes, missing hosts, and credentials", () => {
     assert.equal(isHttpUrl("ftp://example.com"), false);
     assert.equal(isHttpUrl("javascript:alert(1)"), false);

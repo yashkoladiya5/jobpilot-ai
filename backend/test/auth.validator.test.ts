@@ -172,6 +172,24 @@ describe("Password whitespace rule", () => {
       true,
     );
   });
+
+  it("registerSchema rejects control separators inside passwords and names", () => {
+    const base = { email: "alex@example.com", password: "Password123!", name: "Alex Smith" };
+    for (const password of ["Pass\nword123!", "Pass\tword123!", "Pass\rword123!"]) {
+      assert.equal(
+        registerSchema.safeParse({ body: { ...base, password } }).success,
+        false,
+        `${JSON.stringify(password)} should be rejected`,
+      );
+    }
+    for (const name of ["Alex\nSmith", "Alex\tSmith", "Alex\rSmith"]) {
+      assert.equal(
+        registerSchema.safeParse({ body: { ...base, name } }).success,
+        false,
+        `${JSON.stringify(name)} should be rejected`,
+      );
+    }
+  });
 });
 
 describe("MFA and session body validators", () => {
@@ -224,6 +242,19 @@ describe("MFA and session body validators", () => {
       smsTwoFactorSchema.safeParse({ body: { phoneNumber: "+49 30 123456\x00" } }).success,
       false,
     );
+    // Punctuation-only strings and digitless/oversized digit runs are not phone numbers.
+    assert.equal(
+      smsTwoFactorSchema.safeParse({ body: { phoneNumber: "----------" } }).success,
+      false,
+    );
+    assert.equal(
+      smsTwoFactorSchema.safeParse({ body: { phoneNumber: "1".repeat(16) } }).success,
+      false,
+    );
+    assert.equal(
+      smsTwoFactorSchema.safeParse({ body: { phoneNumber: "12-34" } }).success,
+      false,
+    );
   });
 
   it("toggleTwoFactorSchema requires a real boolean", () => {
@@ -272,6 +303,24 @@ describe("MFA and session body validators", () => {
       idleSessionsSchema.safeParse({ body: { idleThresholdMinutes: 525601 } }).success,
       false,
     );
+    // Non-scalar and boolean values must not be coerced into a minute count.
+    assert.equal(
+      idleSessionsSchema.safeParse({ body: { idleThresholdMinutes: true } }).success,
+      false,
+    );
+    assert.equal(
+      idleSessionsSchema.safeParse({ body: { idleThresholdMinutes: ["30"] } }).success,
+      false,
+    );
+    assert.equal(
+      idleSessionsSchema.safeParse({ body: { idleThresholdMinutes: null } }).success,
+      false,
+    );
+    const trimmed = idleSessionsSchema.safeParse({
+      body: { idleThresholdMinutes: " 45 " },
+    });
+    assert.equal(trimmed.success, true);
+    if (trimmed.success) assert.equal(trimmed.data.body.idleThresholdMinutes, 45);
   });
 
   it("passwordlessInitiateSchema normalizes the email like registration", () => {

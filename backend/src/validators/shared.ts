@@ -43,7 +43,7 @@ export const boundedText = (label: string, max: number, min = 1) =>
 
 /** True for absolute http(s) URLs with a host and no embedded credentials. */
 export const isHttpUrl = (value: string): boolean => {
-  if (typeof value !== "string" || hasControlChars(value)) return false;
+  if (typeof value !== "string" || /\s/.test(value) || hasControlChars(value)) return false;
   try {
     const url = new URL(value);
     return (
