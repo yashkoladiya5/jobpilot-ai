@@ -118,6 +118,33 @@ describe("Analytics Validators Unit Tests", () => {
     );
   });
 
+  it("customRangeQuerySchema compares offset-less timestamps as UTC", () => {
+    // 2026-01-01 and 2026-01-01 00:00 denote the same UTC instant.
+    assert.equal(
+      customRangeQuerySchema.safeParse({
+        query: { startDate: "2026-01-01", endDate: "2026-01-01 00:00" },
+      }).success,
+      true,
+    );
+    // 2024-01-01 -> 2026-01-01 00:00 is 731 UTC days, so it exceeds the cap.
+    assert.equal(
+      customRangeQuerySchema.safeParse({
+        query: { startDate: "2024-01-01", endDate: "2026-01-01 00:00" },
+      }).success,
+      false,
+    );
+    // 11:00 UTC is earlier than 12:00 UTC even without an offset suffix.
+    assert.equal(
+      customRangeQuerySchema.safeParse({
+        query: {
+          startDate: "2026-01-01T12:00:00Z",
+          endDate: "2026-01-01 11:00",
+        },
+      }).success,
+      false,
+    );
+  });
+
   it("loginDurationSchema requires a bounded non-negative number", () => {
     assert.equal(
       loginDurationSchema.safeParse({ body: { durationSeconds: 0 } }).success,

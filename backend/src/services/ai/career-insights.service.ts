@@ -141,11 +141,11 @@ export class CareerInsightsService {
       rejectionRate,
       totalResumes,
       analyzedResumes,
-      averageAtsScore: avgAts._avg.atsScore || null,
+      averageAtsScore: avgAts._avg.atsScore ?? null,
       matchedJobsCount: matchedJobs,
-      averageMatchScore: avgMatch._avg.resumeMatchScore || null,
+      averageMatchScore: avgMatch._avg.resumeMatchScore ?? null,
       completedInterviews,
-      averageInterviewScore: avgInterviewScore._avg.overallScore || null,
+      averageInterviewScore: avgInterviewScore._avg.overallScore ?? null,
     };
 
     const prompt = buildCareerInsightsPrompt(careerData);
@@ -155,8 +155,8 @@ export class CareerInsightsService {
       return {
         careerScore: this.computeFallbackScore(careerData),
         interviewReadiness: completedInterviews > 0 ? clampNumber(completedInterviews * 20, 0, 100) : 20,
-        resumeStrength: avgAts._avg.atsScore || 50,
-        jobMatchQuality: avgMatch._avg.resumeMatchScore || 50,
+        resumeStrength: avgAts._avg.atsScore ?? 50,
+        jobMatchQuality: avgMatch._avg.resumeMatchScore ?? 50,
         applicationSuccessRate: percentOf(offersThisMonth, totalApplications),
         skillGaps: [],
         recommendations: ["Upload and analyze your resume to get personalized recommendations."],
@@ -217,8 +217,8 @@ export class CareerInsightsService {
     if (data.interviewsThisMonth > 0) score += 10;
     if (data.offersThisMonth > 0) score += 15;
     if (data.analyzedResumes > 0) score += 10;
-    if (data.averageAtsScore && data.averageAtsScore > 70) score += 10;
-    if (data.averageMatchScore && data.averageMatchScore > 70) score += 10;
+    if (data.averageAtsScore !== null && data.averageAtsScore > 70) score += 10;
+    if (data.averageMatchScore !== null && data.averageMatchScore > 70) score += 10;
     return clampNumber(score, 0, 100);
   }
 

@@ -47,6 +47,20 @@ describe("errorMapping helpers", () => {
     );
     // Non-retryable errors carry no header value at all.
     assert.equal(retryAfterHeaderValue(ApiError.badRequest("nope")), null);
+    // Even an explicit hint must not add Retry-After to a non-retryable error.
+    assert.equal(retryAfterHeaderValue(ApiError.badRequest("nope"), 7), null);
+    assert.equal(retryAfterHeaderValue(ApiError.notFound("missing"), 12), null);
+    // An explicit zero delay is valid for a retryable error.
+    assert.equal(retryAfterHeaderValue(ApiError.tooManyRequests("slow"), 0), "0");
+  });
+
+  it("statusCodeFor reads framework status fields and rejects invalid ones", () => {
+    assert.equal(statusCodeFor({ statusCode: 503 }), 503);
+    assert.equal(statusCodeFor({ status: 404 }), 404);
+    // A valid status field is used when statusCode is outside the HTTP range.
+    assert.equal(statusCodeFor({ statusCode: 200, status: 409 }), 409);
+    // Non-numeric or out-of-range values fall through to 500.
+    assert.equal(statusCodeFor({ statusCode: "503", status: 700 }), 500);
   });
 
   it("retryHintsFor marks validation errors as not retryable", () => {

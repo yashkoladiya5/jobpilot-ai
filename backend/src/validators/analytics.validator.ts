@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidIsoDateString } from "../utils/dates";
+import { isValidIsoDateString, parseIsoDate } from "../utils/dates";
 
 /**
  * Query schemas for analytics endpoints that accept parameters. Reads without
@@ -18,13 +18,23 @@ const DATE_PARAM_MAX = 40;
 const MAX_CUSTOM_RANGE_DAYS = 730;
 const MS_PER_DAY_LOCAL = 1000 * 60 * 60 * 24;
 
+/** Parses a bound through the same UTC-normalizing parser the service uses. */
+const timestampFor = (value?: string): number | null => {
+  if (!value) return null;
+  const parsed = parseIsoDate(value);
+  return parsed ? parsed.getTime() : null;
+};
+
 /** True when both bounds parse and the window is ordered start <= end. */
 const isOrderedDateRange = (startDate?: string, endDate?: string): boolean => {
   if (!startDate || !endDate) return true;
   if (!isValidIsoDateString(startDate) || !isValidIsoDateString(endDate)) {
     return true;
   }
-  return Date.parse(startDate) <= Date.parse(endDate);
+  const start = timestampFor(startDate);
+  const end = timestampFor(endDate);
+  if (start === null || end === null) return true;
+  return start <= end;
 };
 
 /** True when the ordered, valid range spans at most MAX_CUSTOM_RANGE_DAYS. */
@@ -33,7 +43,10 @@ const isWithinCustomRangeWindow = (startDate?: string, endDate?: string): boolea
   if (!isValidIsoDateString(startDate) || !isValidIsoDateString(endDate)) {
     return true;
   }
-  const spanDays = (Date.parse(endDate) - Date.parse(startDate)) / MS_PER_DAY_LOCAL;
+  const start = timestampFor(startDate);
+  const end = timestampFor(endDate);
+  if (start === null || end === null) return true;
+  const spanDays = (end - start) / MS_PER_DAY_LOCAL;
   return spanDays <= MAX_CUSTOM_RANGE_DAYS;
 };
 

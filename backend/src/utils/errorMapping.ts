@@ -64,7 +64,8 @@ export const retryAfterHeaderValue = (
   retryAfterSeconds?: number,
 ): string | null => {
   const hints = retryHintsFor(error, retryAfterSeconds);
-  return hints.retryAfterSeconds === null ? null : String(hints.retryAfterSeconds);
+  if (!hints.retryable || hints.retryAfterSeconds === null) return null;
+  return String(hints.retryAfterSeconds);
 };
 
 /** Node system error codes that mean a dependency could not be reached. */
