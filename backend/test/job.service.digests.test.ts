@@ -168,4 +168,36 @@ describe("JobService.getJobApplicationVelocity", () => {
     assert.deepEqual(result.weeklyVelocity, [0, 0, 0, 0]);
     assert.equal(result.trend, "stable");
   });
+
+  it("counts an application at the exact four-week boundary in the oldest week", async () => {
+    delegate.findMany = async () => [
+      { createdAt: new Date(Date.now() - 28 * MS_PER_DAY) },
+    ];
+
+    const service = new JobService();
+    const result = await service.getJobApplicationVelocity("user-1");
+
+    assert.equal(result.totalLast4Weeks, 1);
+    assert.deepEqual(result.weeklyVelocity, [1, 0, 0, 0]);
+    assert.equal(
+      result.weeklyVelocity.reduce((sum, count) => sum + count, 0),
+      result.totalLast4Weeks,
+    );
+  });
+
+  it("reports a decreasing trend when the current week trails last week", async () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * MS_PER_DAY);
+    delegate.findMany = async () => [
+      { createdAt: daysAgo(9) },
+      { createdAt: daysAgo(11) },
+    ];
+
+    const service = new JobService();
+    const result = await service.getJobApplicationVelocity("user-1");
+
+    assert.deepEqual(result.weeklyVelocity, [0, 0, 2, 0]);
+    assert.equal(result.currentPace, 0);
+    assert.equal(result.trend, "decreasing");
+    assert.match(result.message, /velocity has dropped/);
+  });
 });

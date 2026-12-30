@@ -149,4 +149,53 @@ describe("JobService.getRecentSalaryInsights", () => {
     assert.equal(result.coveragePercent, 0);
     assert.deepEqual(result.recentOffersWithSalary, []);
   });
+
+  it("excludes offers with blank salary text from salary-backed offers", async () => {
+    jobDelegate.findMany = async () => [
+      {
+        salaryRange: "   ",
+        role: "Engineer",
+        companyName: "Acme",
+        status: "OFFER",
+      },
+      {
+        salaryRange: "$100k",
+        role: "Designer",
+        companyName: "Beta",
+        status: "OFFER",
+      },
+      {
+        salaryRange: "$120k",
+        role: "Manager",
+        companyName: "Gamma",
+        status: "APPLIED",
+      },
+    ];
+
+    const service = new JobService();
+    const result = await service.getRecentSalaryInsights("user-1");
+
+    assert.equal(result.totalApplications, 3);
+    assert.equal(result.salaryDocumentedCount, 2);
+    assert.equal(result.coveragePercent, 67);
+    assert.deepEqual(result.recentOffersWithSalary, [
+      { company: "Beta", role: "Designer", compensation: "$100k" },
+    ]);
+    assert.match(result.advice, /Adding compensation figures/);
+  });
+
+  it("reports positive transparency advice once three salaries are documented", async () => {
+    jobDelegate.findMany = async () => [
+      { salaryRange: "$90k", role: "Engineer", companyName: "A", status: "APPLIED" },
+      { salaryRange: "$100k", role: "Engineer", companyName: "B", status: "INTERVIEW" },
+      { salaryRange: "$110k", role: "Engineer", companyName: "C", status: "OFFER" },
+    ];
+
+    const service = new JobService();
+    const result = await service.getRecentSalaryInsights("user-1");
+
+    assert.equal(result.salaryDocumentedCount, 3);
+    assert.equal(result.coveragePercent, 100);
+    assert.match(result.advice, /Good salary transparency/);
+  });
 });

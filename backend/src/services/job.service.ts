@@ -499,7 +499,10 @@ export class JobService {
       if (applicationAgeInDays < 7) weeklyVelocity[3]++;
       else if (applicationAgeInDays < 14) weeklyVelocity[2]++;
       else if (applicationAgeInDays < 21) weeklyVelocity[1]++;
-      else if (applicationAgeInDays < 28) weeklyVelocity[0]++;
+      // The query already excludes anything older than the 4-week window, so
+      // any remaining row belongs in the oldest bucket even if elapsed time
+      // rounds it to exactly 28 days.
+      else weeklyVelocity[0]++;
     }
 
     const currentPace = weeklyVelocity[3];
@@ -1768,7 +1771,13 @@ ${userName}`;
     // Typical listing lifecycle: ~30 days open, responses land within 21 days.
     const estimatedExpiry = new Date(application.appliedDate.getTime() + 30 * MS_PER_DAY);
     const likelyExpired = !isTerminal && daysSinceApplied > 30;
-    const silenceRisk = !isTerminal && daysSinceApplied > 21 ? "high" : daysSinceApplied > 14 ? "medium" : "low";
+    const silenceRisk = isTerminal
+      ? "low"
+      : daysSinceApplied > 21
+        ? "high"
+        : daysSinceApplied > 14
+          ? "medium"
+          : "low";
 
     return {
       applicationId: application.id,
@@ -1966,16 +1975,23 @@ ${userName}`;
       take: 1000,
     });
 
-    const documentedJobs = jobs.filter((j) => j.salaryRange && j.salaryRange.trim().length > 0);
+    const hasDocumentedSalary = (salaryRange: string | null): salaryRange is string =>
+      typeof salaryRange === "string" && salaryRange.trim().length > 0;
+    const documentedJobs = jobs.filter((j) => hasDocumentedSalary(j.salaryRange));
+    const offerJobsWithSalary = jobs.filter(
+      (j) => j.status === "OFFER" && hasDocumentedSalary(j.salaryRange),
+    );
 
     return {
       userId,
       totalApplications: jobs.length,
       salaryDocumentedCount: documentedJobs.length,
       coveragePercent: jobs.length > 0 ? Math.round((documentedJobs.length / jobs.length) * 100) : 0,
-      recentOffersWithSalary: jobs
-        .filter((j) => j.status === "OFFER" && j.salaryRange)
-        .map((j) => ({ company: j.companyName, role: j.role, compensation: j.salaryRange })),
+      recentOffersWithSalary: offerJobsWithSalary.map((j) => ({
+        company: j.companyName,
+        role: j.role,
+        compensation: j.salaryRange,
+      })),
       advice: documentedJobs.length < 3
         ? "Adding compensation figures to your job applications will help benchmark market value and negotiate effectively."
         : "Good salary transparency recorded across your pipeline.",

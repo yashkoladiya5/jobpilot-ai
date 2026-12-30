@@ -350,6 +350,30 @@ describe("JobService.estimateListingExpiry", () => {
     assert.match(result.recommendation, /final state/);
   });
 
+  it("keeps silence risk low for old terminal applications", async () => {
+    const service = new JobService();
+    for (const status of ["REJECTED", "OFFER", "WITHDRAWN"]) {
+      mockApplication({
+        status,
+        appliedDate: new Date(Date.now() - 45 * MS_PER_DAY),
+      });
+      const result = await service.estimateListingExpiry("user-1", "job-1");
+      assert.equal(result.silenceRisk, "low", `${status} should have low silence risk`);
+      assert.equal(result.likelyExpired, false);
+    }
+  });
+
+  it("reports medium silence risk between two and three weeks", async () => {
+    mockApplication({ appliedDate: new Date(Date.now() - 17 * MS_PER_DAY) });
+
+    const service = new JobService();
+    const result = await service.estimateListingExpiry("user-1", "job-1");
+
+    assert.equal(result.likelyExpired, false);
+    assert.equal(result.silenceRisk, "medium");
+    assert.match(result.recommendation, /hold tight/);
+  });
+
   it("keeps fresh applications in the hold-tight window", async () => {
     mockApplication({ appliedDate: new Date(Date.now() - 5 * MS_PER_DAY) });
 
