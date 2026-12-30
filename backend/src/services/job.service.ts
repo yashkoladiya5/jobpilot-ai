@@ -660,19 +660,19 @@ export class JobService {
       "Research the company's recent news or product launches"
     ];
 
-    if (roleLower.includes("engineer") || roleLower.includes("developer")) {
-      technicalTasks = [
-        ...technicalTasks,
-        "Practice 2-3 LeetCode medium questions",
-        "Review system design basics (Load balancers, Caching, Databases)",
-        "Prepare questions about their tech stack and deployment process"
-      ];
-    } else if (roleLower.includes("manager") || roleLower.includes("lead")) {
+    if (roleLower.includes("manager") || roleLower.includes("lead")) {
       technicalTasks = [
         ...technicalTasks,
         "Prepare examples of how you resolve team conflicts",
         "Review project management methodologies you've used",
         "Formulate questions about team structure and current challenges"
+      ];
+    } else if (roleLower.includes("engineer") || roleLower.includes("developer")) {
+      technicalTasks = [
+        ...technicalTasks,
+        "Practice 2-3 LeetCode medium questions",
+        "Review system design basics (Load balancers, Caching, Databases)",
+        "Prepare questions about their tech stack and deployment process"
       ];
     }
 
@@ -1265,19 +1265,19 @@ ${userName}`;
       "Where do you see your career progressing in the next 3-5 years?"
     ];
 
-    if (role.includes("engineer") || role.includes("developer")) {
-      questions = [
-        ...questions,
-        "Can you describe a complex system you designed or helped architect?",
-        "How do you ensure code quality and maintainability in your projects?",
-        "Explain a difficult bug you tracked down and fixed."
-      ];
-    } else if (role.includes("manager") || role.includes("lead")) {
+    if (role.includes("manager") || role.includes("lead")) {
       questions = [
         ...questions,
         "How do you handle underperforming team members?",
         "Describe your approach to prioritizing multiple critical projects.",
         "How do you foster a positive and inclusive team culture?"
+      ];
+    } else if (role.includes("engineer") || role.includes("developer")) {
+      questions = [
+        ...questions,
+        "Can you describe a complex system you designed or helped architect?",
+        "How do you ensure code quality and maintainability in your projects?",
+        "Explain a difficult bug you tracked down and fixed."
       ];
     }
 
@@ -1315,7 +1315,8 @@ ${userName}`;
     }
     
     // Check salary if provided in the app
-    if (job.salaryRange && (job.salaryRange.includes("competitive") || job.salaryRange.includes("DOE"))) {
+    const salaryRangeLower = (job.salaryRange || "").toLowerCase();
+    if (salaryRangeLower.includes("competitive") || salaryRangeLower.includes("doe")) {
        flags.push({ severity: "Low", issue: "Opaque Compensation", description: "The stated salary range is vague ('Competitive' or 'DOE'), which may indicate a lower-than-market offer." });
     }
 
@@ -1519,7 +1520,9 @@ ${userName}`;
   }
 
   async checkApplicationDuplication(userId: string, companyName: string, role: string) {
-    if (!companyName || !role) {
+    const cleanCompanyName = typeof companyName === "string" ? companyName.trim() : "";
+    const cleanRole = typeof role === "string" ? role.trim() : "";
+    if (!cleanCompanyName || !cleanRole) {
       throw ApiError.badRequest("Company name and role are required to check for duplicates.");
     }
 
@@ -1532,11 +1535,11 @@ ${userName}`;
     const duplicateWhere: Prisma.JobApplicationWhereInput = {
       userId,
       companyName: {
-        equals: companyName,
+        equals: cleanCompanyName,
         mode: 'insensitive'
       },
       role: {
-        equals: role,
+        equals: cleanRole,
         mode: 'insensitive'
       },
       createdAt: {
@@ -1563,7 +1566,7 @@ ${userName}`;
     if (hasDuplicate && recentApp) {
       const daysSince = Math.floor((Date.now() - recentApp.createdAt.getTime()) / MS_PER_DAY);
       
-      message = `You already applied for ${role} at ${companyName} ${daysSince} days ago (Status: ${recentApp.status}).`;
+      message = `You already applied for ${cleanRole} at ${cleanCompanyName} ${daysSince} days ago (Status: ${recentApp.status}).`;
       warningLevel = daysSince < 30 ? "High" : "Medium";
     }
 
@@ -1626,17 +1629,14 @@ ${userName}`;
 
     const missingFields: string[] = [];
 
-    // Assuming we have fields like salaryRange, location, notes, and contactInfo on the actual schema
-    // We check common tracking fields to see if the application record is complete
-    
-    // In our mock, let's just simulate some checks
     if (!application.role) missingFields.push("Role Title");
     if (!application.companyName) missingFields.push("Company Name");
     if (!application.status) missingFields.push("Status");
     
-    // Simulating missing fields that are good for tracking
-    if (Math.random() > 0.5) missingFields.push("Salary Expectation");
-    if (Math.random() > 0.5) missingFields.push("Contact Email");
+    // Check the optional tracking fields that actually exist on the record so
+    // repeated requests return the same completion status.
+    if (!application.salaryRange) missingFields.push("Salary Expectation");
+    if (!application.location) missingFields.push("Location");
 
     const isComplete = missingFields.length === 0;
 

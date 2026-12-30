@@ -43,6 +43,74 @@ describe("JobService.checkApplicationDuplication", () => {
     assert.equal(queried, false);
   });
 
+  it("rejects whitespace-only company or role before querying", async () => {
+    let queried = false;
+    delegate.count = async () => {
+      queried = true;
+      return 0;
+    };
+    delegate.findMany = async () => {
+      queried = true;
+      return [];
+    };
+
+    const service = new JobService();
+    for (const [companyName, role] of [
+      ["   ", "Engineer"],
+      ["Acme", "   "],
+    ]) {
+      await assert.rejects(
+        () => service.checkApplicationDuplication("user-1", companyName, role),
+        (error: unknown) => {
+          assert.ok(error instanceof ApiError);
+          assert.equal(error.statusCode, 400);
+          return true;
+        },
+      );
+    }
+    assert.equal(queried, false);
+  });
+
+  it("trims company and role before querying and reporting", async () => {
+    let countArgs: Record<string, unknown> | undefined;
+    let findArgs: Record<string, unknown> | undefined;
+    delegate.count = async (args) => {
+      countArgs = args as Record<string, unknown>;
+      return 1;
+    };
+    delegate.findMany = async (args) => {
+      findArgs = args as Record<string, unknown>;
+      return [
+        {
+          id: "job-dup",
+          createdAt: new Date(Date.now() - 5 * MS_PER_DAY),
+          status: "APPLIED",
+        },
+      ];
+    };
+
+    const service = new JobService();
+    const result = await service.checkApplicationDuplication(
+      "user-1",
+      "  Acme  ",
+      "  Engineer  ",
+    );
+
+    const countWhere = countArgs?.where as {
+      companyName?: { equals?: string };
+      role?: { equals?: string };
+    };
+    const findWhere = findArgs?.where as {
+      companyName?: { equals?: string };
+      role?: { equals?: string };
+    };
+    assert.equal(countWhere.companyName?.equals, "Acme");
+    assert.equal(countWhere.role?.equals, "Engineer");
+    assert.equal(findWhere.companyName?.equals, "Acme");
+    assert.equal(findWhere.role?.equals, "Engineer");
+    assert.match(result.message, /You already applied for Engineer at Acme/);
+  });
+
   it("reports a clean result when no recent duplicate exists", async () => {
     let countArgs: Record<string, unknown> | undefined;
     let findArgs: Record<string, unknown> | undefined;
