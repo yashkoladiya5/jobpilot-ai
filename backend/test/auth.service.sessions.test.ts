@@ -79,6 +79,52 @@ describe("AuthService session and device guards", () => {
     assert.ok(expiry < now + 31 * 24 * 60 * 60 * 1000);
   });
 
+  it("trims trusted device ids and treats whitespace names as absent", async () => {
+    const service = new AuthService();
+
+    const trimmed = await service.trustDevice(
+      "user-1",
+      "  device-42  ",
+      "  Work laptop  ",
+    );
+    assert.equal(trimmed.deviceId, "device-42");
+    assert.equal(trimmed.deviceName, "Work laptop");
+    assert.match(trimmed.message, /Device Work laptop/);
+
+    const blankName = await service.trustDevice("user-1", "device-43", "   ");
+    assert.equal(blankName.deviceId, "device-43");
+    assert.equal(blankName.deviceName, "Unknown Device");
+  });
+
+  it("rejects blank alternative-session ids after trimming", async () => {
+    mockUser();
+
+    const service = new AuthService();
+    await expectApiError(
+      () => service.revokeOtherSessions("user-1", "   "),
+      400,
+    );
+
+    const result = await service.revokeOtherSessions("user-1", "  sess_2  ");
+    assert.equal(result.retainedSessionId, "sess_2");
+  });
+
+  it("validates idle session thresholds before computing dates", async () => {
+    mockUser();
+
+    const service = new AuthService();
+    for (const threshold of [Number.NaN, Number.POSITIVE_INFINITY, 4, 30.5, 525601]) {
+      await expectApiError(
+        () => service.terminateIdleSessions("user-1", threshold),
+        400,
+      );
+    }
+
+    const result = await service.terminateIdleSessions("user-1", 30);
+    assert.equal(result.idleThresholdMinutes, 30);
+    assert.equal(Number.isFinite(Date.parse(result.terminatedBefore)), true);
+  });
+
   it("toggles two-factor auth with matching messages", async () => {
     mockUser();
 

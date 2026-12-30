@@ -286,7 +286,14 @@ export class AuthService {
   async registerDeviceFingerprint(userId: string, fingerprint: string, deviceName: string) {
     await this.requireUser(userId);
 
-    if (!fingerprint || !deviceName) {
+    const cleanFingerprint = typeof fingerprint === "string" ? fingerprint.trim() : "";
+    const cleanDeviceName = typeof deviceName === "string" ? deviceName.trim() : "";
+    if (
+      !cleanFingerprint ||
+      cleanFingerprint.length > 256 ||
+      !cleanDeviceName ||
+      cleanDeviceName.length > 120
+    ) {
       throw ApiError.badRequest("Fingerprint and deviceName are required.");
     }
 
@@ -296,8 +303,8 @@ export class AuthService {
     
     return {
       userId,
-      deviceId: `dev_${fingerprint.substring(0, 8)}`,
-      deviceName,
+      deviceId: `dev_${cleanFingerprint.substring(0, 8)}`,
+      deviceName: cleanDeviceName,
       registeredAt: new Date(),
       isNewDevice,
       message: isNewDevice ? "New device registered successfully. Security alert triggered if enabled." : "Device recognized."
@@ -328,7 +335,7 @@ export class AuthService {
   async verifyMfaSetup(userId: string, code: string) {
     const user = await this.requireUser(userId);
 
-    if (!code || code.length !== 6) {
+    if (typeof code !== "string" || !/^\d{6}$/.test(code)) {
       throw ApiError.badRequest("Invalid TOTP code format");
     }
 
@@ -393,8 +400,15 @@ export class AuthService {
   async initiateSmsTwoFactor(userId: string, phoneNumber: string) {
     const user = await this.requireUser(userId);
 
-    // Basic validation of phone number
-    if (!phoneNumber || phoneNumber.length < 10) {
+    const cleanPhone = typeof phoneNumber === "string" ? phoneNumber.trim() : "";
+    const digitCount = (cleanPhone.match(/\d/g) ?? []).length;
+    if (
+      cleanPhone.length < 10 ||
+      cleanPhone.length > 20 ||
+      !/^\+?[0-9 ()\-.]+$/.test(cleanPhone) ||
+      digitCount < 7 ||
+      digitCount > 15
+    ) {
       throw ApiError.badRequest("A valid phone number is required for SMS 2FA");
     }
 
@@ -408,7 +422,7 @@ export class AuthService {
     
     return {
       userId: user.id,
-      phoneNumberPreview: `+** *******${phoneNumber.slice(-4)}`,
+      phoneNumberPreview: `+** *******${cleanPhone.slice(-4)}`,
       mockSmsCodeSent: smsCode, // Returning for testing purposes
       expiresIn: "5 minutes",
       message: "SMS verification code sent successfully. Please check your messages."
@@ -534,9 +548,12 @@ export class AuthService {
   }
 
   async trustDevice(userId: string, deviceId: string, deviceName: string) {
-    if (!deviceId || deviceId.trim().length === 0) {
+    const cleanDeviceId = typeof deviceId === "string" ? deviceId.trim() : "";
+    if (!cleanDeviceId) {
       throw ApiError.badRequest("Device ID is required to trust a device.");
     }
+    const cleanDeviceName = typeof deviceName === "string" ? deviceName.trim() : "";
+    const displayName = cleanDeviceName || "Unknown Device";
 
     // Since we don't have a TrustedDevice model, we'll mock saving it to the database
     // by returning a structured success response. In a real scenario we'd insert this
@@ -544,11 +561,11 @@ export class AuthService {
 
     return {
       userId,
-      deviceId,
-      deviceName: deviceName || "Unknown Device",
+      deviceId: cleanDeviceId,
+      deviceName: displayName,
       trustedAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 30 * MS_PER_DAY).toISOString(), // 30 days
-      message: `Device ${deviceName || deviceId} has been trusted for 30 days. You will not be prompted for 2FA on this device.`
+      message: `Device ${displayName} has been trusted for 30 days. You will not be prompted for 2FA on this device.`
     };
   }
 
@@ -689,7 +706,8 @@ export class AuthService {
   async revokeOtherSessions(userId: string, currentSessionId: string) {
     await this.requireUser(userId);
 
-    if (!currentSessionId) {
+    const cleanSessionId = typeof currentSessionId === "string" ? currentSessionId.trim() : "";
+    if (!cleanSessionId) {
       throw ApiError.badRequest("Current session ID is required to revoke other sessions.");
     }
 
@@ -698,7 +716,7 @@ export class AuthService {
 
     return {
       userId,
-      retainedSessionId: currentSessionId,
+      retainedSessionId: cleanSessionId,
       revokedAt: new Date(),
       message: "All other active sessions have been revoked successfully."
     };
@@ -707,8 +725,15 @@ export class AuthService {
   async terminateIdleSessions(userId: string, idleThresholdMinutes: number = 60) {
     await this.requireUser(userId);
 
-    if (idleThresholdMinutes < 5) {
+    if (
+      !Number.isFinite(idleThresholdMinutes) ||
+      !Number.isInteger(idleThresholdMinutes) ||
+      idleThresholdMinutes < 5
+    ) {
       throw ApiError.badRequest("Idle threshold must be at least 5 minutes.");
+    }
+    if (idleThresholdMinutes > 525600) {
+      throw ApiError.badRequest("Idle threshold must not exceed 525600 minutes.");
     }
 
     // In a real application, we would look up sessions that have a lastActive time

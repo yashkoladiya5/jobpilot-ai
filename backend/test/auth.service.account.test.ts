@@ -216,6 +216,36 @@ describe("AuthService device and MFA setup", () => {
     assert.equal(result.isNewDevice, true);
   });
 
+  it("trims device registration inputs and rejects blank or oversized values", async () => {
+    mockFindUnique(userRow());
+
+    const service = new AuthService();
+    await expectApiError(
+      () => service.registerDeviceFingerprint("user-1", "   ", "Phone"),
+      400,
+    );
+    await expectApiError(
+      () => service.registerDeviceFingerprint("user-1", "   ", "   "),
+      400,
+    );
+    await expectApiError(
+      () => service.registerDeviceFingerprint("user-1", "f".repeat(257), "Phone"),
+      400,
+    );
+    await expectApiError(
+      () => service.registerDeviceFingerprint("user-1", "abcdef123456", "n".repeat(121)),
+      400,
+    );
+
+    const result = await service.registerDeviceFingerprint(
+      "user-1",
+      "  abcdef123456  ",
+      "  Work phone  ",
+    );
+    assert.equal(result.deviceId, "dev_abcdef12");
+    assert.equal(result.deviceName, "Work phone");
+  });
+
   it("builds the TOTP provisioning URI for MFA setup", async () => {
     mockFindUnique(userRow());
 
@@ -238,6 +268,41 @@ describe("AuthService device and MFA setup", () => {
     const result = await service.verifyMfaSetup("user-1", "123456");
     assert.equal(result.mfaEnabled, true);
     assert.match(result.message, /successfully enabled/);
+  });
+
+  it("rejects MFA codes containing non-digits even at the right length", async () => {
+    mockFindUnique(userRow());
+
+    const service = new AuthService();
+    await expectApiError(() => service.verifyMfaSetup("user-1", "abcdef"), 400);
+    await expectApiError(() => service.verifyMfaSetup("user-1", "12345a"), 400);
+  });
+
+  it("sanitizes SMS phone numbers and rejects digitless input", async () => {
+    mockFindUnique(userRow());
+
+    const service = new AuthService();
+    await expectApiError(() => service.initiateSmsTwoFactor("user-1", ""), 400);
+    await expectApiError(
+      () => service.initiateSmsTwoFactor("user-1", "----------"),
+      400,
+    );
+    await expectApiError(
+      () => service.initiateSmsTwoFactor("user-1", "1".repeat(16)),
+      400,
+    );
+    await expectApiError(
+      () => service.initiateSmsTwoFactor("user-1", "+1 555"),
+      400,
+    );
+
+    const result = await service.initiateSmsTwoFactor(
+      "user-1",
+      "  +1 555 123 4567  ",
+    );
+    assert.equal(result.userId, "user-1");
+    assert.equal(result.phoneNumberPreview, "+** *******4567");
+    assert.match(result.mockSmsCodeSent, /^\d{6}$/);
   });
 
   it("generates ten cryptographically formatted backup codes", async () => {

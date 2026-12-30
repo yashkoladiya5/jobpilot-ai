@@ -225,17 +225,22 @@ export const registerDevice = asyncHandler(async (req: Request, res: Response) =
   const userId = getUserId(req);
   const { fingerprint, deviceName } = req.body;
 
-  if (typeof fingerprint !== "string" || fingerprint.trim().length === 0 || fingerprint.length > 256) {
+  const cleanFingerprint = typeof fingerprint === "string" ? fingerprint.trim() : "";
+  if (cleanFingerprint.length === 0 || cleanFingerprint.length > 256) {
     throw ApiError.badRequest("A device fingerprint is required");
   }
-  if (deviceName !== undefined && (typeof deviceName !== "string" || deviceName.length > 120)) {
+  if (
+    deviceName !== undefined &&
+    (typeof deviceName !== "string" || deviceName.trim().length > 120)
+  ) {
     throw ApiError.badRequest("A valid device name is required");
   }
+  const cleanDeviceName = typeof deviceName === "string" ? deviceName.trim() : "";
 
   const result = await authService.registerDeviceFingerprint(
     userId,
-    fingerprint.trim(),
-    deviceName?.trim()
+    cleanFingerprint,
+    cleanDeviceName || "Unknown Device"
   );
   
   ok(res, "Device fingerprint registered successfully", result);
@@ -334,11 +339,19 @@ export const trustDevice = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { deviceId, deviceName } = req.body;
 
-  if (!deviceId || typeof deviceId !== "string") {
-    throw ApiError.badRequest("A deviceId is required to trust a device");
+  const cleanDeviceId = requireTrimmedId(
+    deviceId,
+    "A deviceId is required to trust a device"
+  );
+  if (
+    deviceName !== undefined &&
+    (typeof deviceName !== "string" || deviceName.trim().length > 120)
+  ) {
+    throw ApiError.badRequest("A valid device name is required");
   }
+  const cleanDeviceName = typeof deviceName === "string" ? deviceName.trim() : "";
 
-  const result = await authService.trustDevice(userId, deviceId, deviceName);
+  const result = await authService.trustDevice(userId, cleanDeviceId, cleanDeviceName);
   
   ok(res, "Device trusted successfully", result);
 });
@@ -496,7 +509,7 @@ export const registerDeviceLocation = asyncHandler(async (req: Request, res: Res
     lng > 180 ||
     typeof name !== "string" ||
     name.trim().length === 0 ||
-    name.length > 120
+    name.trim().length > 120
   ) {
     throw ApiError.badRequest("Device ID and valid locationData (lat, lng, name) are required");
   }
