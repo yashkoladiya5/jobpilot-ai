@@ -122,6 +122,23 @@ describe("ResumeService.duplicateResume and cloneResume", () => {
     assert.match(unlinked[0], /^\/tmp\/resume\.pdf_copy_\d+$/);
   });
 
+  it("still surfaces the database error when cleanup unlink also fails", async () => {
+    fs.promises.copyFile = async () => undefined;
+    fs.promises.unlink = async () => {
+      throw new Error("EBUSY");
+    };
+    delegate.findFirst = async () => ownedResume;
+    delegate.create = async () => {
+      throw new Error("db write failed");
+    };
+
+    const service = new ResumeService();
+    await assert.rejects(
+      () => service.duplicateResume("user-1", "r-1"),
+      /db write failed/,
+    );
+  });
+
   it("does not copy a resume owned by someone else", async () => {
     let copied = false;
     fs.promises.copyFile = async () => {

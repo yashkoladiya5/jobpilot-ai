@@ -44,6 +44,17 @@ describe("ResumeService.getResumeStats", () => {
     }
   });
 
+  it("rounds fractional storage usage to two decimal places", async () => {
+    delegate.count = async () => 1;
+    delegate.aggregate = async () => ({ _sum: { fileSize: 1234567 } });
+
+    const service = new ResumeService();
+    const result = await service.getResumeStats("user-1");
+
+    assert.equal(result.totalStorageBytes, 1234567);
+    assert.equal(result.storageUsedMb, 1.18);
+  });
+
   it("reports zero storage when no resume records exist", async () => {
     delegate.count = async () => 0;
     delegate.aggregate = async () => ({ _sum: { fileSize: null } });

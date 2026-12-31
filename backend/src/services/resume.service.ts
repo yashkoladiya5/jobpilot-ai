@@ -1486,7 +1486,8 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       .split("\n")
       .map((line) => line.trim())
       .filter((line) => /^[-•*▪‣]/.test(line))
-      .map((line) => line.replace(/^[-•*▪‣]\s*/, ""));
+      .map((line) => line.replace(/^[-•*▪‣]\s*/, ""))
+      .filter((line) => line.length > 0);
 
     if (bullets.length === 0) {
       throw ApiError.badRequest("No bullet points detected in the provided text.");

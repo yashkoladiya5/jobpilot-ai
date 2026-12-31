@@ -147,6 +147,27 @@ describe("ResumeService.analyzeBulletImpact", () => {
     assert.equal(result.weakest.length, 0);
   });
 
+  it("ignores empty bullet markers instead of scoring them as weak bullets", async () => {
+    mockOwnedResume();
+
+    const service = new ResumeService();
+    const result = await service.analyzeBulletImpact(
+      "user-1",
+      "resume-1",
+      "- Built 5 services\n-\n•   \n* Reduced costs by 20%",
+    );
+
+    assert.equal(result.totalBullets, 2);
+    assert.equal(result.strongBullets, 2);
+    assert.equal(result.impactPercent, 100);
+    assert.deepEqual(result.weakest, []);
+
+    await expectApiError(
+      () => service.analyzeBulletImpact("user-1", "resume-1", "-\n•  "),
+      400,
+    );
+  });
+
   it("rejects text without bullets", async () => {
     mockOwnedResume();
     const service = new ResumeService();

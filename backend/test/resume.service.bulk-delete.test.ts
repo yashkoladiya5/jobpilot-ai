@@ -105,6 +105,26 @@ describe("ResumeService.bulkDeleteResumes", () => {
     assert.equal(queried, false);
   });
 
+  it("leaves files on disk when the database delete fails", async () => {
+    const unlinked: string[] = [];
+    delegate.findMany = async () => [
+      { id: "r-1", filePath: "/tmp/a.pdf", isPrimary: false },
+    ];
+    delegate.deleteMany = async () => {
+      throw new Error("db unavailable");
+    };
+    fs.promises.unlink = async (path) => {
+      unlinked.push(String(path));
+    };
+
+    const service = new ResumeService();
+    await assert.rejects(
+      () => service.bulkDeleteResumes("user-1", ["r-1"]),
+      /db unavailable/,
+    );
+    assert.deepEqual(unlinked, []);
+  });
+
   it("promotes the newest remaining resume when the primary is bulk deleted", async () => {
     const unlinked: string[] = [];
     const txCalls: unknown[] = [];

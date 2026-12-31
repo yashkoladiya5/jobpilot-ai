@@ -178,6 +178,36 @@ describe("ResumeService.deleteResume", () => {
     assert.deepEqual(unlinked, []);
   });
 
+  it("keeps the file when promotion fails inside the delete transaction", async () => {
+    const unlinked: string[] = [];
+    fs.promises.unlink = async (path) => {
+      unlinked.push(String(path));
+    };
+    delegate.findFirst = async () => ({
+      id: "r-1",
+      userId: "user-1",
+      filePath: "/tmp/keep.pdf",
+      isPrimary: true,
+    });
+    transactionHost.$transaction = async (callback) =>
+      callback({
+        resume: {
+          delete: async () => ({}),
+          findFirst: async () => ({ id: "r-2", userId: "user-1" }),
+          update: async () => {
+            throw new Error("promotion failed");
+          },
+        },
+      });
+
+    const service = new ResumeService();
+    await assert.rejects(
+      () => service.deleteResume("user-1", "r-1"),
+      /promotion failed/,
+    );
+    assert.deepEqual(unlinked, []);
+  });
+
   it("tolerates a missing file and still deletes the row", async () => {
     fs.promises.unlink = async () => {
       throw new Error("ENOENT");
