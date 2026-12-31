@@ -21,6 +21,52 @@ const SALARY_PATTERN = /^[\p{L}\p{N}\s$€£¥₹.,+\-/()%]+$/u;
 const normalizeStatus = (value: unknown): unknown =>
   typeof value === "string" ? value.trim().toUpperCase() : value;
 
+/**
+ * Accepts a real number or a plain decimal string. Rejects booleans, arrays,
+ * hex/exponent strings, and other values that z.coerce.number() silently
+ * converts into surprising integers.
+ */
+const parseStrictNumeric = (value: unknown): unknown => {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (/^-?\d+(?:\.\d+)?$/.test(trimmed)) return Number(trimmed);
+  }
+  return value;
+};
+
+const requiredInt = (
+  min: number,
+  max: number,
+  wholeMessage: string,
+  minMessage = wholeMessage,
+  maxMessage = wholeMessage,
+) =>
+  z.preprocess(
+    parseStrictNumeric,
+    z
+      .number({ invalid_type_error: wholeMessage })
+      .int(wholeMessage)
+      .min(min, minMessage)
+      .max(max, maxMessage),
+  );
+
+const optionalInt = (
+  min: number,
+  max: number,
+  wholeMessage: string,
+  minMessage = wholeMessage,
+  maxMessage = wholeMessage,
+) =>
+  z.preprocess(
+    (value) => parseStrictNumeric(emptyToUndefined(value)),
+    z
+      .number({ invalid_type_error: wholeMessage })
+      .int(wholeMessage)
+      .min(min, minMessage)
+      .max(max, maxMessage)
+      .optional(),
+  );
+
 const jobStatusValue = z.preprocess(normalizeStatus, jobStatusEnum);
 
 const optionalId = () =>
@@ -220,8 +266,8 @@ export const jobListQuerySchema = z.object({
       dateTo: optionalDateFilter("dateTo"),
       sortBy: z.enum(["appliedDate", "companyName", "status", "createdAt"]).optional(),
       sortOrder: z.enum(["asc", "desc"]).optional(),
-      page: z.coerce.number().int().min(1).max(500).optional(),
-      limit: z.coerce.number().int().min(1).max(100).optional(),
+      page: optionalInt(1, 500, "page must be a whole number"),
+      limit: optionalInt(1, 100, "limit must be a whole number"),
     })
     .refine(
       (query) => {
@@ -266,14 +312,12 @@ export const bulkJobIdsSchema = z.object({
 /** Validates the archive-old-applications window (bounded to ten years). */
 export const archiveOldApplicationsSchema = z.object({
   body: z.object({
-    olderThanDays: z.preprocess(
-      emptyToUndefined,
-      z.coerce
-        .number()
-        .int("olderThanDays must be a whole number")
-        .min(1, "olderThanDays must be at least 1")
-        .max(3650, "olderThanDays must not exceed 3650")
-        .optional(),
+    olderThanDays: optionalInt(
+      1,
+      3650,
+      "olderThanDays must be a whole number",
+      "olderThanDays must be at least 1",
+      "olderThanDays must not exceed 3650",
     ),
   }),
 });
@@ -288,20 +332,14 @@ export const salaryEstimatesQuerySchema = z.object({
 /** Validates GET /jobs/skills/demand-report; matches the controller cap. */
 export const demandedSkillsQuerySchema = z.object({
   query: z.object({
-    limit: z.preprocess(
-      emptyToUndefined,
-      z.coerce.number().int().min(1).max(50).optional(),
-    ),
+    limit: optionalInt(1, 50, "limit must be a whole number"),
   }),
 });
 
 /** Validates GET /jobs/follow-up-digest; matches the controller cap. */
 export const followUpDigestQuerySchema = z.object({
   query: z.object({
-    quietDays: z.preprocess(
-      emptyToUndefined,
-      z.coerce.number().int().min(1).max(365).optional(),
-    ),
+    quietDays: optionalInt(1, 365, "quietDays must be a whole number"),
   }),
 });
 
@@ -349,11 +387,13 @@ export const scheduleInterviewSchema = z.object({
 /** Validates POST /jobs/:id/interview-feedback; notes are appended to the job. */
 export const interviewFeedbackSchema = z.object({
   body: z.object({
-    rating: z.coerce
-      .number()
-      .int("Rating must be a whole number")
-      .min(1, "Rating must be between 1 and 5")
-      .max(5, "Rating must be between 1 and 5"),
+    rating: requiredInt(
+      1,
+      5,
+      "Rating must be a whole number",
+      "Rating must be between 1 and 5",
+      "Rating must be between 1 and 5",
+    ),
     notes: boundedText("Feedback notes", 2000),
   }),
 });

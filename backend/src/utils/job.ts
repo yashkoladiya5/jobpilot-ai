@@ -25,8 +25,8 @@ export async function requireOwnedJob<T extends Prisma.JobApplicationInclude>(
   include?: T,
   message = "Job application not found",
 ) {
-  const cleanUserId = userId?.trim();
-  const cleanJobId = jobId?.trim();
+  const cleanUserId = typeof userId === "string" ? userId.trim() : "";
+  const cleanJobId = typeof jobId === "string" ? jobId.trim() : "";
   if (!cleanUserId || !cleanJobId) {
     throw ApiError.badRequest("Job id and user id are required");
   }
@@ -45,8 +45,8 @@ export async function requireOwnedJob<T extends Prisma.JobApplicationInclude>(
  * callers the findFirst + null-check boilerplate. A blank id is absent.
  */
 export async function jobExistsForUser(userId: string, jobId: string): Promise<boolean> {
-  const cleanUserId = userId?.trim();
-  const cleanJobId = jobId?.trim();
+  const cleanUserId = typeof userId === "string" ? userId.trim() : "";
+  const cleanJobId = typeof jobId === "string" ? jobId.trim() : "";
   if (!cleanUserId || !cleanJobId) return false;
   const job = await prisma.jobApplication.findFirst({
     where: { id: cleanJobId, userId: cleanUserId },

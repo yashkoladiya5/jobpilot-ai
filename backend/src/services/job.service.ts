@@ -24,6 +24,24 @@ const appendNoteEntry = (
   return `${base}\n${addition}`;
 };
 
+const requireNonBlankString = (value: unknown, message: string): string => {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw ApiError.badRequest(message);
+  }
+  return value.trim();
+};
+
+const optionalNullableString = (
+  value: unknown,
+  label: string,
+): string | null | undefined => {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string") {
+    throw ApiError.badRequest(`${label} must be a string`);
+  }
+  return value.trim() || null;
+};
+
 /**
  * Service handling all business logic and database interactions for Job Applications.
  */
@@ -136,7 +154,7 @@ export class JobService {
     userId: string,
     resumeId?: string
   ): Promise<void> {
-    const cleanId = resumeId?.trim();
+    const cleanId = typeof resumeId === "string" ? resumeId.trim() : "";
     if (!cleanId) return;
     const resume = await prisma.resume.findFirst({
       where: { id: cleanId, userId },
@@ -160,28 +178,29 @@ export class JobService {
       resumeId?: string;
     }
   ) {
-    if (typeof data.companyName !== "string" || data.companyName.trim() === "") {
-      throw ApiError.badRequest("Company name is required");
-    }
-    if (typeof data.role !== "string" || data.role.trim() === "") {
-      throw ApiError.badRequest("Role is required");
-    }
+    const companyName = requireNonBlankString(data.companyName, "Company name is required");
+    const role = requireNonBlankString(data.role, "Role is required");
     if (data.status !== undefined) {
       this.assertValidStatus(data.status);
     }
-    await this.assertResumeOwnedByUser(userId, data.resumeId);
+    const jobUrl = optionalNullableString(data.jobUrl, "Job URL") ?? null;
+    const salaryRange = optionalNullableString(data.salaryRange, "Salary range") ?? null;
+    const location = optionalNullableString(data.location, "Location") ?? null;
+    const notes = optionalNullableString(data.notes, "Notes") ?? null;
+    const resumeId = optionalNullableString(data.resumeId, "Resume id") ?? null;
+    await this.assertResumeOwnedByUser(userId, resumeId ?? undefined);
 
     return prisma.jobApplication.create({
       data: {
         userId,
-        companyName: data.companyName.trim(),
-        role: data.role.trim(),
-        jobUrl: data.jobUrl?.trim() || null,
-        salaryRange: data.salaryRange?.trim() || null,
-        location: data.location?.trim() || null,
+        companyName,
+        role,
+        jobUrl,
+        salaryRange,
+        location,
         status: data.status ?? "SAVED",
-        notes: data.notes?.trim() || null,
-        resumeId: data.resumeId?.trim() || null,
+        notes,
+        resumeId,
       },
     });
   }
@@ -203,24 +222,35 @@ export class JobService {
     if (data.status !== undefined) {
       this.assertValidStatus(data.status);
     }
-    const job = await this.getJobById(userId, id);
-    await this.assertResumeOwnedByUser(userId, data.resumeId);
+    const companyName =
+      data.companyName === undefined
+        ? undefined
+        : requireNonBlankString(data.companyName, "Company name is required");
+    const role =
+      data.role === undefined
+        ? undefined
+        : requireNonBlankString(data.role, "Role is required");
+    const jobUrl = optionalNullableString(data.jobUrl, "Job URL");
+    const salaryRange = optionalNullableString(data.salaryRange, "Salary range");
+    const location = optionalNullableString(data.location, "Location");
+    const notes = optionalNullableString(data.notes, "Notes");
+    const resumeId = optionalNullableString(data.resumeId, "Resume id");
 
-    const blankToNull = (value: string | undefined): string | null | undefined =>
-      value === undefined ? undefined : value.trim() || null;
+    const job = await this.getJobById(userId, id);
+    await this.assertResumeOwnedByUser(userId, resumeId ?? undefined);
 
     return prisma.jobApplication.update({
       where: { id: job.id },
       data: {
-        companyName: data.companyName?.trim(),
-        role: data.role?.trim(),
-        jobUrl: blankToNull(data.jobUrl),
-        salaryRange: blankToNull(data.salaryRange),
-        location: blankToNull(data.location),
-        notes: blankToNull(data.notes),
-        ...(data.status ? { status: data.status } : {}),
+        companyName,
+        role,
+        jobUrl,
+        salaryRange,
+        location,
+        notes,
+        ...(data.status !== undefined ? { status: data.status } : {}),
         ...(data.resumeId !== undefined
-          ? { resumeId: data.resumeId.trim() || null }
+          ? { resumeId: resumeId ?? null }
           : {}),
       },
     });

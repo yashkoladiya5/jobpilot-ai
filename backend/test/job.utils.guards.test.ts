@@ -52,3 +52,29 @@ describe("jobExistsForUser guard branches", () => {
     assert.equal(await jobExistsForUser("  ", "  "), false);
   });
 });
+describe("job ownership helpers reject non-string ids", () => {
+  it("requireOwnedJob rejects non-string ids with a 400 instead of throwing", async () => {
+    const cases: [unknown, unknown][] = [
+      [42, "job-1"],
+      ["user-1", { id: "job-1" }],
+      [true, "job-1"],
+      ["user-1", ["job-1"]],
+    ];
+    for (const [userId, jobId] of cases) {
+      await assert.rejects(
+        () => requireOwnedJob(userId as string, jobId as string),
+        (error: unknown) => {
+          assert.ok(error instanceof ApiError);
+          assert.equal(error.statusCode, 400);
+          return true;
+        },
+      );
+    }
+  });
+
+  it("jobExistsForUser reports non-string ids as absent", async () => {
+    assert.equal(await jobExistsForUser(42 as unknown as string, "job-1"), false);
+    assert.equal(await jobExistsForUser("user-1", { id: "job-1" } as unknown as string), false);
+    assert.equal(await jobExistsForUser(true as unknown as string, "job-1"), false);
+  });
+});
