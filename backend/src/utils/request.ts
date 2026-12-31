@@ -81,7 +81,10 @@ export const parsePagination = (
   const safeMax = Number.isFinite(maxLimit) ? Math.max(1, Math.floor(maxLimit)) : 100;
   const safeDefault = Math.min(safeMax, Number.isFinite(defaultLimit) ? Math.max(1, Math.floor(defaultLimit)) : 20);
   const parsePositive = (value: unknown, fallback: number): number => {
-    const raw = String(value ?? "").trim();
+    // Repeated query params arrive as arrays; use the last value like the
+    // other query helpers instead of stringifying a comma-joined list.
+    const candidate = Array.isArray(value) ? value[value.length - 1] : value;
+    const raw = String(candidate ?? "").trim();
     if (!/^\d+$/.test(raw)) return fallback;
     const parsed = Number(raw);
     return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : fallback;

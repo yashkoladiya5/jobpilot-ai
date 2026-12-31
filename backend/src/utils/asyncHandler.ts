@@ -10,9 +10,11 @@ const SLOW_REQUEST_THRESHOLD_MS = 2000;
  * search terms), removes control characters, and bounds the length.
  */
 const safeRequestPath = (req: Request): string => {
-  const raw = `${req.method ?? "?"} ${req.originalUrl || req.url || ""}`;
-  const [path] = raw.split("?");
-  return path.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 200);
+  const method = req.method || "?";
+  const [path] = (req.originalUrl || req.url || "").split("?");
+  return `${method} ${path}`
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .slice(0, 200);
 };
 
 /**

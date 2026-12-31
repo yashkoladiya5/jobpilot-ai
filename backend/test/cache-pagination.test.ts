@@ -139,3 +139,45 @@ describe("Pagination window", () => {
     assert.equal(totalPages(5, 0), 1);
   });
 });
+
+describe("Cache Vary header robustness", () => {
+  it("merges array-valued Vary headers without dropping tokens", () => {
+    const headers: Record<string, string | string[]> = {
+      vary: ["Accept-Encoding", "Origin"],
+    };
+    const res = {
+      setHeader: (name: string, value: string) => {
+        headers[name.toLowerCase()] = value;
+      },
+      getHeader: (name: string) => headers[name.toLowerCase()],
+    } as unknown as Response;
+
+    applyNoStore(res);
+    assert.equal(headers["vary"], "Accept-Encoding, Origin, Authorization");
+  });
+
+  it("preserves a wildcard Vary header instead of appending a token", () => {
+    const res = makeVaryRes("*");
+    applyNoStore(res.res);
+    assert.equal(res.headers["vary"], "*");
+
+    const spaced = makeVaryRes("Accept-Encoding, *");
+    applyNoStore(spaced.res);
+    assert.equal(spaced.headers["vary"], "*");
+  });
+
+  it("normalizes empty Vary tokens and skips missing getHeader", () => {
+    const res = makeVaryRes(" , , ");
+    applyNoStore(res.res);
+    assert.equal(res.headers["vary"], "Authorization");
+
+    const headers: Record<string, string> = {};
+    const minimal = {
+      setHeader: (name: string, value: string) => {
+        headers[name.toLowerCase()] = value;
+      },
+    } as unknown as Response;
+    applyNoStore(minimal);
+    assert.equal(headers["vary"], "Authorization");
+  });
+});

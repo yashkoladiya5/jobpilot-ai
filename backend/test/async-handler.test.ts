@@ -190,6 +190,64 @@ describe("asyncHandler logging branches", () => {
     }
   });
 
+  it("logs 5xx ApiErrors by default even when logErrors is false", async () => {
+    const errors: unknown[][] = [];
+    const originalError = logger.error;
+    logger.error = ((...args: unknown[]) => {
+      errors.push(args);
+    }) as typeof logger.error;
+    try {
+      const failure = ApiError.internal("database down");
+      let received: unknown;
+      const handler = asyncHandler(async () => {
+        throw failure;
+      });
+      handler(
+        makeRequest(),
+        makeResponse(),
+        ((error: unknown) => {
+          received = error;
+        }) as NextFunction,
+      );
+      await tick();
+      assert.equal(received, failure);
+      assert.equal(errors.length, 1);
+      assert.equal(errors[0][1], failure);
+    } finally {
+      logger.error = originalError;
+    }
+  });
+
+  it("uses url fallback, missing method, and bounds long paths", async () => {
+    const warns: unknown[][] = [];
+    const originalWarn = logger.warn;
+    const originalNow = Date.now;
+    let clock = 10_000;
+    logger.warn = ((...args: unknown[]) => {
+      warns.push(args);
+    }) as typeof logger.warn;
+    Date.now = () => clock;
+    try {
+      const longPath = `/api/${"a".repeat(300)}?token=secret`;
+      const request = {
+        url: longPath,
+      } as unknown as Request;
+      const handler = asyncHandler(async () => {
+        clock += 2001;
+      });
+      handler(request, makeResponse(), (() => {}) as NextFunction);
+      await tick();
+      assert.equal(warns.length, 1);
+      const line = String(warns[0][0]);
+      assert.match(line, /^\[AsyncHandler\] Slow request \? \/api\//);
+      assert.ok(!line.includes("token=secret"));
+      assert.ok(!line.includes("a".repeat(201)));
+    } finally {
+      Date.now = originalNow;
+      logger.warn = originalWarn;
+    }
+  });
+
   it("does not log fast requests", async () => {
     const warns: unknown[][] = [];
     const originalWarn = logger.warn;

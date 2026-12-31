@@ -33,6 +33,12 @@ const appendVary = (res: Response, field: string): void => {
     .split(",")
     .map((token) => token.trim())
     .filter((token) => token.length > 0);
+  // `Vary: *` already covers every request header; appending another token
+  // would turn it into an invalid field-name list.
+  if (tokens.includes("*")) {
+    res.setHeader("Vary", "*");
+    return;
+  }
   const alreadyPresent = tokens.some(
     (token) => token.toLowerCase() === field.toLowerCase()
   );
