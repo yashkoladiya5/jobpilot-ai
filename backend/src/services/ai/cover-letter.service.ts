@@ -466,7 +466,7 @@ export class CoverLetterService {
 
     let score = 50;
     if (words >= 200 && words <= 450) score += 25;
-    else if (words > 100) score += 10;
+    else if (words > 100 && words < 200) score += 10;
 
     if (hasJobId) score += 15;
     if (isCompleted) score += 10;
