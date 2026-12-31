@@ -10,6 +10,7 @@ import {
   salaryCompetitivenessSchema,
   salaryEstimatesQuerySchema,
   scheduleInterviewSchema,
+  updateJobSchema,
 } from "../src/validators/job.validator";
 
 describe("Job endpoint query schemas", () => {
@@ -226,6 +227,26 @@ describe("Job endpoint body schemas", () => {
       detectRedFlagsSchema.safeParse({
         body: { jobDescriptionText: "x".repeat(20001) },
       }).success,
+      false,
+    );
+  });
+
+  it("updateJobSchema clears blank nullable fields without accepting blank required ones", () => {
+    const cleared = updateJobSchema.safeParse({
+      body: { jobUrl: "  ", location: "", salaryRange: "", notes: "  ", resumeId: " " },
+    });
+    assert.equal(cleared.success, true);
+    if (cleared.success) {
+      assert.equal(cleared.data.body.jobUrl, "");
+      assert.equal(cleared.data.body.salaryRange, "");
+    }
+    assert.equal(updateJobSchema.safeParse({ body: {} }).success, false);
+    assert.equal(
+      updateJobSchema.safeParse({ body: { companyName: "   " } }).success,
+      false,
+    );
+    assert.equal(
+      updateJobSchema.safeParse({ body: { location: "loc\u0007" } }).success,
       false,
     );
   });

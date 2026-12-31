@@ -4,6 +4,7 @@ import { ApplicationStatus } from "@prisma/client";
 import prisma from "../src/config/prisma";
 import { JobService } from "../src/services/job.service";
 import { ApiError } from "../src/utils/ApiError";
+import { updateJobSchema } from "../src/validators/job.validator";
 
 interface Delegate {
   findFirst: (args: unknown) => Promise<unknown>;
@@ -188,6 +189,33 @@ describe("JobService.createJob", () => {
 });
 
 describe("JobService.updateJob", () => {
+  it("clears every nullable field from a validated blank-only update payload", async () => {
+    let args: { data: Record<string, unknown> } | undefined;
+    delegate.findFirst = async () => ownedJob();
+    delegate.update = async (a) => {
+      args = a as typeof args;
+      return { id: "job-1" };
+    };
+    const parsed = updateJobSchema.parse({
+      body: {
+        jobUrl: "   ",
+        salaryRange: "",
+        location: "  ",
+        notes: " ",
+        resumeId: "  ",
+      },
+    });
+
+    const service = new JobService();
+    await service.updateJob("user-1", "job-1", parsed.body);
+
+    assert.equal(args?.data.jobUrl, null);
+    assert.equal(args?.data.salaryRange, null);
+    assert.equal(args?.data.location, null);
+    assert.equal(args?.data.notes, null);
+    assert.equal(args?.data.resumeId, null);
+  });
+
   it("stores null when optional fields are cleared with blank strings", async () => {
     let args: { data: Record<string, unknown> } | undefined;
     delegate.findFirst = async () => ownedJob();

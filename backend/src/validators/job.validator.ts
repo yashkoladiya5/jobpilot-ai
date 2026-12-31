@@ -61,6 +61,50 @@ const optionalSalaryRange = () =>
   );
 
 /**
+ * Update payload variants of the optional fields. Unlike create, an explicit
+ * blank string is meaningful on update: the service maps it to null so a
+ * client can clear a stored URL, salary range, note, location, or resume link.
+ */
+const clearableHttpUrl = () =>
+  z
+    .string()
+    .trim()
+    .max(2048, "URL must not exceed 2048 characters")
+    .refine((value) => !hasControlChars(value), "URL contains invalid characters")
+    .refine(
+      (value) => value === "" || isHttpUrl(value),
+      "Job URL must be a valid http:// or https:// URL",
+    )
+    .optional();
+
+const clearableSalaryRange = () =>
+  z
+    .string()
+    .trim()
+    .max(100, "Salary range must not exceed 100 characters")
+    .refine(
+      (value) => value === "" || (!hasControlChars(value) && SALARY_PATTERN.test(value)),
+      "Salary range contains invalid characters",
+    )
+    .optional();
+
+const clearableTrimmedText = (max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${label} must not exceed ${max} characters`)
+    .refine((value) => !hasControlChars(value), `${label} contains invalid characters`)
+    .optional();
+
+const clearableId = () =>
+  z
+    .string()
+    .trim()
+    .max(64, "ID is invalid")
+    .refine((value) => value === "" || ID_PATTERN.test(value), "ID is invalid")
+    .optional();
+
+/**
  * Optional date filter. Empty values are treated as "no filter"; any other
  * value must be a real ISO 8601 date so typos such as `2026-02-31` are rejected
  * instead of being silently normalized by the Date parser. The strict
@@ -118,12 +162,12 @@ export const updateJobSchema = z.object({
         .max(120, "Role must not exceed 120 characters")
         .refine((value) => !hasControlChars(value), "Role contains invalid characters")
         .optional(),
-      jobUrl: optionalHttpUrl(),
-      salaryRange: optionalSalaryRange(),
-      location: optionalTrimmedText(160, "Location"),
+      jobUrl: clearableHttpUrl(),
+      salaryRange: clearableSalaryRange(),
+      location: clearableTrimmedText(160, "Location"),
       status: jobStatusValue.optional(),
-      notes: optionalTrimmedText(2000, "Notes"),
-      resumeId: optionalId(),
+      notes: clearableTrimmedText(2000, "Notes"),
+      resumeId: clearableId(),
     })
     .refine((body) => Object.values(body).some((value) => value !== undefined), {
       message: "At least one field must be provided for update",

@@ -61,6 +61,30 @@ describe("Job Validators Unit Tests", () => {
     assert.equal(updateJobSchema.safeParse({ body: {} }).success, false);
   });
 
+  it("updateJobSchema accepts blank clearable fields but still validates required ones", () => {
+    const cleared = updateJobSchema.safeParse({
+      body: { jobUrl: "", salaryRange: "  ", location: "", notes: " ", resumeId: "" },
+    });
+    assert.equal(cleared.success, true);
+    if (cleared.success) {
+      assert.equal(cleared.data.body.jobUrl, "");
+      assert.equal(cleared.data.body.location, "");
+      assert.equal(cleared.data.body.resumeId, "");
+    }
+    assert.equal(
+      updateJobSchema.safeParse({ body: { companyName: "  " } }).success,
+      false,
+    );
+    assert.equal(
+      updateJobSchema.safeParse({ body: { jobUrl: "ftp://example.com" } }).success,
+      false,
+    );
+    assert.equal(
+      updateJobSchema.safeParse({ body: { resumeId: "../bad" } }).success,
+      false,
+    );
+  });
+
   it("jobListQuerySchema accepts the filters the controller reads", () => {
     const parsed = jobListQuerySchema.safeParse({
       query: {
