@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { ZodError, ZodIssue, ZodObject, ZodSchema } from "zod";
+import { ZodEffects, ZodError, ZodIssue, ZodObject, ZodSchema } from "zod";
 import { applyNoStore } from "../utils/cache";
 import { errorEnvelope } from "../utils/envelope";
 
@@ -79,9 +79,18 @@ export const formatZodIssues = (
   return { errors, totalIssues: flattened.length };
 };
 
+const unwrapEffects = (schema: ZodSchema): ZodSchema => {
+  let current: ZodSchema = schema;
+  while (current instanceof ZodEffects) {
+    current = current._def.schema;
+  }
+  return current;
+};
+
 const declaredSections = (schema: ZodSchema): readonly RequestSection[] => {
-  if (schema instanceof ZodObject) {
-    const shape = schema.shape as Record<string, unknown>;
+  const unwrapped = unwrapEffects(schema);
+  if (unwrapped instanceof ZodObject) {
+    const shape = unwrapped.shape as Record<string, unknown>;
     return REQUEST_SECTIONS.filter((section) => section in shape);
   }
   return REQUEST_SECTIONS;

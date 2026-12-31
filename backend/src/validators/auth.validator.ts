@@ -104,12 +104,26 @@ const routeId = (label: string) =>
     .max(64, `${label} is invalid.`)
     .regex(ID_PATTERN, `${label} is invalid.`);
 
+const isSafeDeviceId = (value: string): boolean =>
+  !/[\u0000-\u001f\u007f-\u009f]/.test(value) &&
+  !/\s/.test(value) &&
+  !/[\/\\]/.test(value) &&
+  !value.includes("..");
+
+const devicePathId = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `${label} is required.`)
+    .max(64, `${label} is invalid.`)
+    .refine(isSafeDeviceId, `${label} is invalid.`);
+
 export const sessionIdParamSchema = z.object({
   params: z.object({ sessionId: routeId("Session ID") }),
 });
 
 export const deviceIdParamSchema = z.object({
-  params: z.object({ deviceId: routeId("Device ID") }),
+  params: z.object({ deviceId: devicePathId("Device ID") }),
 });
 
 export const targetUserIdParamSchema = z.object({
@@ -154,9 +168,10 @@ export const emailAliasSchema = z.object({
 
 /**
  * Bounded identifier that keeps the routeId length cap and control-character
- * guard but allows characters beyond the URL-safe id whitelist: device ids
- * are opaque client values (hashes, uuids with punctuation) that never travel
- * in a path segment.
+ * guard but allows characters beyond the URL-safe id whitelist: device ids are
+ * opaque client values (hashes, uuids with punctuation). Path separators and
+ * traversal sequences are still rejected because the rename route passes the
+ * same id in a path segment.
  */
 const boundedDeviceId = (label: string) =>
   z
@@ -165,7 +180,7 @@ const boundedDeviceId = (label: string) =>
     .min(1, `${label} is required`)
     .max(64, `${label} is invalid`)
     .refine(
-      (value) => !hasControlChars(value) && !/\s/.test(value),
+      (value) => !hasControlChars(value) && isSafeDeviceId(value),
       `${label} contains invalid characters`,
     );
 
@@ -183,7 +198,13 @@ export const registerDeviceSchema = z.object({
       .trim()
       .min(1, "A device fingerprint is required")
       .max(256, "Device fingerprint must not exceed 256 characters")
-      .refine((value) => !hasControlChars(value), "Device fingerprint contains invalid characters"),
+      .refine(
+        (value) =>
+          !hasControlChars(value) &&
+          !/[\u0000-\u001f\u007f-\u009f]/.test(value) &&
+          !/\s/.test(value),
+        "Device fingerprint contains invalid characters",
+      ),
     deviceName: optionalDeviceName(),
   }),
 });

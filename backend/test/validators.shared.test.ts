@@ -141,6 +141,12 @@ describe("Shared validator primitives: blanks, ids, and URLs", () => {
     assert.equal(isHttpUrl("https://example.com\u0000"), false);
   });
 
+  it("isHttpUrl rejects C1 control characters in the path and host", () => {
+    assert.equal(isHttpUrl("https://example.com/\u0085"), false);
+    assert.equal(isHttpUrl("https://example.com/\u009f"), false);
+    assert.equal(isHttpUrl("https://exam\u0085ple.com"), false);
+  });
+
   it("MAX_ID_LENGTH is the shared id bound used by idString", () => {
     assert.equal(MAX_ID_LENGTH, 64);
   });
