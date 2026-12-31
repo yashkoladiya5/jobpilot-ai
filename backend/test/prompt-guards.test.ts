@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   JSON_ONLY_RULES,
   UNTRUSTED_INPUT_GUARD,
+  capUntrustedWords,
   wrapUntrusted,
 } from "../src/services/ai/prompts/prompt-guards";
 
@@ -55,5 +56,31 @@ describe("AI prompt guards", () => {
   it("strips C1 control characters before wrapping", () => {
     const wrapped = wrapUntrusted("resume", "a\u0085b\u009fc");
     assert.equal(wrapped, "<resume>\nabc\n</resume>");
+  });
+
+  it("falls back to the untrusted tag when the requested tag contains no safe characters", () => {
+    assert.equal(wrapUntrusted("", "body"), "<untrusted>\nbody\n</untrusted>");
+    assert.equal(wrapUntrusted("!!!", "body"), "<untrusted>\nbody\n</untrusted>");
+    assert.equal(
+      wrapUntrusted("bad tag", "body"),
+      "<badtag>\nbody\n</badtag>",
+    );
+  });
+
+  it("neutralizes self-closing and padded opening delimiter variants", () => {
+    const wrapped = wrapUntrusted("resume", "<resume/> and < resume > inside");
+    assert.ok(wrapped.includes("&lt;resume/&gt;"));
+    assert.ok(wrapped.includes("&lt; resume &gt;"));
+    assert.equal(wrapped.match(/<resume>/g)?.length, 1);
+  });
+
+  it("strips C0 controls while preserving tabs and newlines", () => {
+    const wrapped = wrapUntrusted("resume", "a\u0000b\tc\nd\u001fe\u007fg");
+    assert.equal(wrapped, "<resume>\nab\tc\ndeg\n</resume>");
+  });
+
+  it("caps untrusted words at a fractional budget and handles non-finite budgets", () => {
+    assert.equal(capUntrustedWords("one two three four", 2.9), "one two\n\n[content truncated to 2 words]");
+    assert.equal(capUntrustedWords("one two", Number.POSITIVE_INFINITY), "");
   });
 });
