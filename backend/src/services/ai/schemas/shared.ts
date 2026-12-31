@@ -15,7 +15,6 @@ export const dedupedStrings = (
 ) =>
   z
     .array(z.string().trim().min(minLength).max(maxLength))
-    .max(maxItems)
     .transform((items) => {
       const seen = new Set<string>();
       const result: string[] = [];
@@ -26,6 +25,11 @@ export const dedupedStrings = (
         result.push(item);
       }
       return result;
+    })
+    // Apply the item cap after deduplication: repeated entries from the model
+    // collapse to one item, so counting raw input would reject valid payloads.
+    .refine((items) => items.length <= maxItems, {
+      message: `Too many items: maximum ${maxItems} allowed`,
     });
 
 /** Reusable 0-100 score schema for every AI-generated metric. */

@@ -2,12 +2,12 @@ import dotenv from 'dotenv';
 import { HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 dotenv.config();
 
-const envInt = (value: string | undefined, fallback: number): number => {
+const envInt = (value: string | undefined, fallback: number, min = 1): number => {
   const raw = (value ?? '').trim();
   if (raw.length === 0) return fallback;
   // Strict full-string parse: "12abc" must not silently become 12.
   const parsed = Number(raw);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+  return Number.isSafeInteger(parsed) && parsed >= min ? parsed : fallback;
 };
 
 /** Parses a finite float env value, falling back when out of [min, max]. */
@@ -46,7 +46,8 @@ export const geminiConfig = {
     { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_NONE },
     { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_NONE },
   ],
-  maxRetries: envInt(process.env.GEMINI_MAX_RETRIES, 2),
+  // Zero is a valid retry budget (single attempt, no retries).
+  maxRetries: envInt(process.env.GEMINI_MAX_RETRIES, 2, 0),
   retryDelayMs: envInt(process.env.GEMINI_RETRY_DELAY_MS, 1000),
   timeoutMs: envInt(process.env.GEMINI_TIMEOUT_MS, 30000),
 };

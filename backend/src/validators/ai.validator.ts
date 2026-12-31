@@ -123,10 +123,13 @@ export const resignationLetterSchema = z.object({
         "lastDay contains invalid characters",
       )
       .refine(
-        (value) =>
-          /^\d{4}-\d{2}-\d{2}$/.test(value)
-            ? isValidIsoDateString(value)
-            : !Number.isNaN(Date.parse(value)),
+        (value) => {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return isValidIsoDateString(value);
+          // Date.parse accepts bare digit runs like "1" or "2025" as dates;
+          // those are not meaningful last-day values.
+          if (/^\d+$/.test(value)) return false;
+          return !Number.isNaN(Date.parse(value));
+        },
         "lastDay must be a valid date",
       ),
     reason: optionalText("Reason", 500),
