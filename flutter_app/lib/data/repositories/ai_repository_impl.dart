@@ -385,6 +385,14 @@ class AiRepositoryImpl implements AiRepository {
         ),
       );
     }
+    if (description.length > _maxDescriptionLength) {
+      return const Left(
+        Failure.validationFailure(
+          message: 'Job description is too long. Trim it below 50,000 '
+              'characters before generating a cover letter.',
+        ),
+      );
+    }
     final cleanTone = cleanOptionalString(tone);
     return guardRepositoryCall(() async {
       final response = await _remoteDataSource.generateCoverLetter(
