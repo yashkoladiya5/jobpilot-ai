@@ -109,7 +109,13 @@ class ResumeCard extends StatelessWidget {
   /// True when the upload carries a recognizable document type. Analysis
   /// requires a parseable type, so screens can warn before the user starts.
   static bool isAnalyzable(Resume resume) {
-    if (AppConstants.isAllowedResumeMimeType(resume.mimeType)) return true;
+    final normalized = AppConstants.normalizeResumeMimeType(resume.mimeType);
+    // An explicit disallowed MIME type wins over a supported extension so a
+    // renamed archive/image cannot be treated as a parseable document. Missing
+    // or generic bytes still fall back to the extension check.
+    if (normalized.isNotEmpty && normalized != 'application/octet-stream') {
+      return AppConstants.isAllowedResumeMimeType(normalized);
+    }
     return resume.isSupportedType;
   }
 
@@ -232,12 +238,9 @@ class ResumeCard extends StatelessWidget {
     }
     if (mimeType.contains('text') || mimeType.contains('plain')) return 'TXT';
     // Fall back to the file extension when the MIME type is missing or
-    // generic (e.g. application/octet-stream).
-    final name = resume.fileName.toLowerCase();
-    final dot = name.lastIndexOf('.');
-    if (dot >= 0 && dot < name.length - 1) {
-      return name.substring(dot + 1).toUpperCase();
-    }
-    return null;
+    // generic (e.g. application/octet-stream). Hidden dotfiles have no real
+    // extension, matching Resume.fileExtension.
+    final extension = resume.fileExtension;
+    return extension.isEmpty ? null : extension.toUpperCase();
   }
 }

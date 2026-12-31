@@ -145,20 +145,36 @@ class JobFilterOptions {
 /// "$120k - $150k", "120,000-150,000", and "£90K". Returns null when no
 /// number can be read.
 double? _parseSalaryToken(String raw) {
-  if (!raw.contains(',')) return double.tryParse(raw);
-  final parts = raw.split(',');
+  final token = raw.trim();
+  if (token.isEmpty) return null;
+  if (!token.contains(',')) return double.tryParse(token);
+  final lastComma = token.lastIndexOf(',');
+  final lastDot = token.lastIndexOf('.');
+  if (token.contains('.')) {
+    // Both separators appear: whichever comes last is the decimal mark.
+    if (lastComma > lastDot) {
+      return double.tryParse(
+        token.replaceAll('.', '').replaceAll(',', '.'),
+      );
+    }
+    return double.tryParse(token.replaceAll(',', ''));
+  }
+  final parts = token.split(',');
   // Three digits after the comma means a thousands separator ("90,000");
   // one or two digits mean a decimal comma ("1,5k").
-  if (parts.length == 2 && parts[1].length == 3) {
-    return double.tryParse('${parts[0]}${parts[1]}');
+  if (parts.length == 2 && parts[1].length == 3 && parts[0].isNotEmpty) {
+    return double.tryParse(parts.join());
   }
-  return double.tryParse(raw.replaceAll(',', '.'));
+  if (parts.length > 2 && parts.skip(1).every((p) => p.length == 3)) {
+    return double.tryParse(parts.join());
+  }
+  return double.tryParse(token.replaceAll(',', '.'));
 }
 
 double? salaryFloorInThousands(String? raw) {
   final text = raw?.trim();
   if (text == null || text.isEmpty) return null;
-  final matches = RegExp(r'(\d+(?:[.,]\d+)?)\s*([kK])?')
+  final matches = RegExp(r'(\d(?:[\d.,]*\d)?)\s*([kK])?')
       .allMatches(text)
       .map((match) {
         final value = _parseSalaryToken(match.group(1)!);
