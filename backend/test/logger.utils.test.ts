@@ -77,3 +77,53 @@ describe("Logger Sanitization Unit Tests", () => {
     assert.ok(serialized.includes("[truncated]"));
   });
 });
+
+describe("Logger sanitization boundary branches", () => {
+  it("preserves primitives, nulls, and mixed arrays element-by-element", () => {
+    const sanitized = sanitizeLogMeta({
+      nil: null,
+      count: 3,
+      ok: true,
+      list: ["a", 2, null, false],
+      nested: [new Date("2026-01-02T03:04:05.000Z"), new Error("boom")],
+    });
+
+    assert.equal(sanitized.nil, null);
+    assert.equal(sanitized.count, 3);
+    assert.equal(sanitized.ok, true);
+    assert.deepEqual(sanitized.list, ["a", 2, null, false]);
+    assert.deepEqual(sanitized.nested, [
+      "2026-01-02T03:04:05.000Z",
+      { name: "Error", message: "boom" },
+    ]);
+  });
+
+  it("truncates exactly beyond the sixth nested level", () => {
+    const chain = (levels: number) => {
+      let value: Record<string, unknown> = { leaf: "kept" };
+      for (let i = 0; i < levels; i += 1) {
+        value = { child: value };
+      }
+      return value;
+    };
+
+    const atLimit = JSON.stringify(sanitizeLogMeta({ root: chain(4) }));
+    assert.ok(atLimit.includes('"leaf":"kept"'));
+    assert.ok(!atLimit.includes("[truncated]"));
+
+    const beyondLimit = JSON.stringify(sanitizeLogMeta({ root: chain(5) }));
+    assert.ok(beyondLimit.includes('"leaf":"[truncated]"'));
+  });
+
+  it("redacts non-string sensitive values and additional credential stems", () => {
+    const sanitized = sanitizeLogMeta({
+      passcode: 123456,
+      nested: { myPrivateKey: { pem: "x" }, userOtp: [1, 2, 3], safe: "keep" },
+    });
+    assert.equal(sanitized.passcode, "[redacted]");
+    const nested = sanitized.nested as Record<string, unknown>;
+    assert.equal(nested.myPrivateKey, "[redacted]");
+    assert.equal(nested.userOtp, "[redacted]");
+    assert.equal(nested.safe, "keep");
+  });
+});

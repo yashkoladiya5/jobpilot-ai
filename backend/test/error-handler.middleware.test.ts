@@ -316,3 +316,66 @@ describe("errorHandler middleware additional mappings", () => {
     assert.match(envelopeOf(result.response).message, /Invalid or malformed/);
   });
 });
+
+describe("errorHandler middleware remaining edge mappings", () => {
+  it("maps Prisma validation errors to 400 and initialization errors to 503", () => {
+    const validation = new Prisma.PrismaClientValidationError("bad query", {
+      clientVersion: "test",
+    });
+    const validationResult = run(validation, makeRequest());
+    assert.equal(validationResult.response.statusCode, 400);
+    assert.equal(envelopeOf(validationResult.response).message, "Invalid request data.");
+
+    const init = new Prisma.PrismaClientInitializationError("db unavailable", "test");
+    const initResult = run(init, makeRequest());
+    assert.equal(initResult.response.statusCode, 503);
+    assert.match(
+      envelopeOf(initResult.response).message,
+      /temporarily unavailable/,
+    );
+  });
+
+  it("reports truncation metadata for wide Zod errors", () => {
+    const schema = z.object(
+      Object.fromEntries(
+        Array.from({ length: 30 }, (_, index) => [
+          `field${index}`,
+          z.string().min(1, `field${index} required`),
+        ]),
+      ),
+    );
+    const parse = schema.safeParse({});
+    const result = run(parse.error!, makeRequest());
+    assert.equal(result.response.statusCode, 400);
+    const envelope = envelopeOf(result.response);
+    assert.equal((envelope.errors as unknown[]).length, 25);
+    assert.deepEqual(envelope.meta, { truncated: true, totalIssues: 30 });
+  });
+
+  it("does not emit Retry-After for non-retryable ApiErrors and rejects oversized request ids", () => {
+    const notFound = run(ApiError.notFound("Missing"), makeRequest());
+    assert.equal(notFound.response.headers["retry-after"], undefined);
+
+    const result = run(
+      ApiError.notFound("Missing"),
+      makeRequest({ headers: { "x-request-id": "r".repeat(129) } }),
+    );
+    assert.notEqual(result.response.headers["x-request-id"], "r".repeat(129));
+    assert.match(result.response.headers["x-request-id"]!, /^[A-Za-z0-9._:-]{36}$/);
+  });
+
+  it("maps uncommon Multer codes with their own message and fallback field name", () => {
+    const generic = new MulterError("LIMIT_PART_COUNT");
+    const genericResult = run(generic, makeRequest());
+    assert.equal(genericResult.response.statusCode, 400);
+    assert.equal(envelopeOf(genericResult.response).message, generic.message);
+
+    const missingField = new MulterError("LIMIT_UNEXPECTED_FILE");
+    const missingResult = run(missingField, makeRequest());
+    assert.equal(missingResult.response.statusCode, 400);
+    assert.match(
+      envelopeOf(missingResult.response).message,
+      /"unknown"/,
+    );
+  });
+});
