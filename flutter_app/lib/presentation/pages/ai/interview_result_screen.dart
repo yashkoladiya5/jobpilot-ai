@@ -38,6 +38,11 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
     context.read<InterviewBloc>().add(LoadInterviewResult(widget.sessionId));
   }
 
+  double _safeScore(double score) {
+    if (!score.isFinite) return 0;
+    return score.clamp(0, 100).toDouble();
+  }
+
   Future<void> _copySummary() async {
     final state = context.read<InterviewBloc>().state;
     if (state is! InterviewResultLoaded) return;
@@ -45,11 +50,13 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
     final session = state.session;
     final buffer = StringBuffer()
       ..writeln('Interview results — ${session.companyName} · ${session.role}')
-      ..writeln('Overall score: ${result.overallScore.round()}/100');
+      ..writeln('Overall score: ${_safeScore(result.overallScore).round()}/100');
     if (result.categoryScores.isNotEmpty) {
       buffer.writeln('Category scores:');
       for (final entry in result.categoryScores.entries) {
-        buffer.writeln('- ${entry.key}: ${entry.value.round()}/100');
+        buffer.writeln(
+          '- ${entry.key}: ${_safeScore(entry.value).round()}/100',
+        );
       }
     }
     if (result.strengths.isNotEmpty) {
@@ -503,19 +510,23 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
   }
 
   Widget _buildOverallScore(double score) {
-    final color = AppColors.scoreColorFor(Theme.of(context).brightness, score);
-    final rating = score >= 80
+    final safeScore = _safeScore(score);
+    final color = AppColors.scoreColorFor(
+      Theme.of(context).brightness,
+      safeScore,
+    );
+    final rating = safeScore >= 80
         ? 'Excellent!'
-        : score >= 50
+        : safeScore >= 50
         ? 'Good Progress'
         : 'Needs Practice';
 
     return Center(
       child: Semantics(
-        label: 'Overall score: ${score.round()} out of 100, $rating',
+        label: 'Overall score: ${safeScore.round()} out of 100, $rating',
         excludeSemantics: true,
         child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: score / 100),
+          tween: Tween(begin: 0, end: safeScore / 100),
           duration: const Duration(milliseconds: 1500),
           curve: Curves.easeOutCubic,
           builder: (context, value, _) {
@@ -590,7 +601,11 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
   }
 
   Widget _buildCategoryBar(String category, double score) {
-    final color = AppColors.scoreColorFor(Theme.of(context).brightness, score);
+    final safeScore = _safeScore(score);
+    final color = AppColors.scoreColorFor(
+      Theme.of(context).brightness,
+      safeScore,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -609,7 +624,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
               ],
             ),
             Text(
-              '${score.round()}%',
+              '${safeScore.round()}%',
               style: TextStyle(fontWeight: FontWeight.w600, color: color),
             ),
           ],
@@ -618,7 +633,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
-            value: score / 100,
+            value: safeScore / 100,
             minHeight: 10,
             backgroundColor: Theme.of(context).dividerColor,
             valueColor: AlwaysStoppedAnimation(color),
