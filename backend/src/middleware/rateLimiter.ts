@@ -18,7 +18,9 @@ const quotaKey = (req: Request): string => {
   const rawUserId = (req as Request & { user?: { id?: unknown } }).user?.id;
   const userId = typeof rawUserId === "string" ? rawUserId.trim() : "";
   if (userId) return `user:${userId}`;
-  return `ip:${ipKeyGenerator(req.ip ?? "unknown")}`;
+  const rawIp = req.ip;
+  const ip = typeof rawIp === "string" && rawIp.trim() ? rawIp.trim() : "unknown";
+  return `ip:${ipKeyGenerator(ip)}`;
 };
 
 const createLimiter = ({

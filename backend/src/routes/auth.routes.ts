@@ -120,8 +120,8 @@ router.delete("/me", authenticate, deleteAccount);
 // not be able to brute-force the current password.
 router.patch(
   "/password",
-  authLimiter,
   authenticate,
+  authLimiter,
   validate(changePasswordSchema),
   updatePassword
 );
@@ -176,10 +176,17 @@ router.post("/mfa/initiate", authenticate, initiateMfaSetup);
 router.post(
   "/mfa/sms/initiate",
   authenticate,
+  authLimiter,
   validate(smsTwoFactorSchema),
   initiateSmsTwoFactor
 );
-router.post("/mfa/verify", authenticate, validate(verifyMfaSchema), verifyMfaSetup);
+router.post(
+  "/mfa/verify",
+  authenticate,
+  authLimiter,
+  validate(verifyMfaSchema),
+  verifyMfaSetup
+);
 router.patch(
   "/mfa/toggle",
   authenticate,

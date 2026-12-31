@@ -233,3 +233,29 @@ describe("Auth rate limiter middleware", () => {
     assert.equal(passed, false);
   });
 });
+
+describe("Auth rate limiter unknown IP handling", () => {
+  it("shares one quota bucket for blank and missing IP addresses", async () => {
+    for (let i = 0; i < RATE_LIMITS.auth.max; i++) {
+      await sendFailedAuth("");
+    }
+
+    const blankResponse = new FakeResponse();
+    assert.equal(
+      await runRequest(makeRequest({ ip: "   " }), blankResponse),
+      false,
+      "whitespace-only IPs must share the unknown-IP bucket",
+    );
+
+    const missingRequest = {
+      ...(makeRequest({ ip: "" }) as unknown as Record<string, unknown>),
+      ip: undefined,
+    };
+    const missingResponse = new FakeResponse();
+    assert.equal(
+      await runRequest(missingRequest as never, missingResponse),
+      false,
+      "a missing req.ip must not create a separate quota bucket",
+    );
+  });
+});
