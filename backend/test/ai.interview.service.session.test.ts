@@ -23,6 +23,14 @@ interface ResultDelegate {
 const sessionDelegate = prisma.interviewSession as unknown as SessionDelegate;
 const questionDelegate = prisma.interviewQuestion as unknown as QuestionDelegate;
 const resultDelegate = prisma.interviewResult as unknown as ResultDelegate;
+interface GeminiModule {
+  generateStructuredResponse: (
+    prompt: string,
+    schema: unknown,
+  ) => Promise<{ success: boolean; data?: unknown; error?: string }>;
+}
+const geminiClient = require("../src/services/ai/gemini.client") as GeminiModule;
+const originalGenerate = geminiClient.generateStructuredResponse;
 const originalSessionFindFirst = sessionDelegate.findFirst;
 const originalSessionFindMany = sessionDelegate.findMany;
 const originalSessionUpdate = sessionDelegate.update;
@@ -39,6 +47,7 @@ afterEach(() => {
   questionDelegate.update = originalQuestionUpdate;
   questionDelegate.count = originalQuestionCount;
   resultDelegate.findFirst = originalResultFindFirst;
+  geminiClient.generateStructuredResponse = originalGenerate;
 });
 
 const expectApiError = async (
@@ -203,6 +212,36 @@ describe("InterviewService.submitAnswer", () => {
       result.feedback,
       "Good answer. Consider providing more specific examples from your experience.",
     );
+  });
+
+  it("returns the model's score and feedback when AI evaluation succeeds", async () => {
+    questionDelegate.findUnique = async () => questionRow();
+    const updates: Record<string, unknown>[] = [];
+    questionDelegate.update = async (a) => {
+      updates.push((a as { data: Record<string, unknown> }).data);
+      return {};
+    };
+    questionDelegate.count = async () => 1;
+    sessionDelegate.update = async () => ({});
+    geminiClient.generateStructuredResponse = async () => ({
+      success: true,
+      data: {
+        feedback: "Excellent, concrete example.",
+        score: 9,
+        improvementTip: "Add measurable impact.",
+      },
+    });
+
+    const service = new InterviewService();
+    const result = await service.submitAnswer("q-1", "A short answer", "user-1");
+
+    // The heuristic first stored 4 for the short answer, then the model's
+    // score replaced it; the response must reflect the persisted score.
+    assert.equal(updates[0]?.score, 4);
+    assert.equal(updates[1]?.score, 9);
+    assert.equal(updates[1]?.feedback, "Excellent, concrete example.");
+    assert.equal(result.score, 9);
+    assert.equal(result.feedback, "Excellent, concrete example.");
   });
 });
 

@@ -113,6 +113,20 @@ describe("InterviewService.getDifficultyCurve", () => {
     assert.equal(result.shape, "front-loaded");
     assert.match(result.message, /hardest questions come early/i);
   });
+
+  it("does not report a single-question curve as front-loaded", async () => {
+    sessionDelegate.findFirst = async () => ownedSession;
+    questionDelegate.findMany = async () => [
+      { orderIndex: 1, question: "Design a distributed cache" },
+    ];
+
+    const service = new InterviewService();
+    const result = await service.getDifficultyCurve("user-1", "sess-1");
+
+    assert.equal(result.curve.length, 1);
+    assert.equal(result.shape, "progressive-ramp");
+    assert.equal(result.firstHalfAvgDifficulty, result.secondHalfAvgDifficulty);
+  });
 });
 
 describe("InterviewService.getInterviewPerformanceSummary", () => {

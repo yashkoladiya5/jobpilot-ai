@@ -189,7 +189,7 @@ export class InterviewService {
 
     const session = question.session;
 
-    const score = trimmedAnswer.length > 50 ? 8 : trimmedAnswer.length > 20 ? 6 : 4;
+    let score = trimmedAnswer.length > 50 ? 8 : trimmedAnswer.length > 20 ? 6 : 4;
 
     await prisma.interviewQuestion.update({
       where: { id: questionId },
@@ -229,9 +229,10 @@ export class InterviewService {
       );
       if (feedbackResult.success && feedbackResult.data) {
         feedback = feedbackResult.data.feedback;
+        score = feedbackResult.data.score;
         await prisma.interviewQuestion.update({
           where: { id: questionId },
-          data: { feedback, score: feedbackResult.data.score },
+          data: { feedback, score },
         });
       }
     } catch {
@@ -752,8 +753,15 @@ export class InterviewService {
     });
 
     // A good ramp keeps early questions approachable and saves hard ones for last.
-    const firstHalfAvg = curve.slice(0, Math.ceil(curve.length / 2)).reduce((s, c) => s + c.level, 0) / Math.ceil(curve.length / 2);
-    const secondHalfAvg = curve.slice(Math.ceil(curve.length / 2)).reduce((s, c) => s + c.level, 0) / Math.max(curve.length - Math.ceil(curve.length / 2), 1);
+    const midpoint = Math.ceil(curve.length / 2);
+    const firstHalf = curve.slice(0, midpoint);
+    const secondHalf = curve.slice(midpoint);
+    const firstHalfAvg = firstHalf.reduce((s, c) => s + c.level, 0) / midpoint;
+    // A single-question curve has no second half to be "front-loaded"; mirror
+    // the first half so it is not misclassified as a descending curve.
+    const secondHalfAvg = secondHalf.length > 0
+      ? secondHalf.reduce((s, c) => s + c.level, 0) / secondHalf.length
+      : firstHalfAvg;
     const isRamping = secondHalfAvg >= firstHalfAvg;
 
     return {
