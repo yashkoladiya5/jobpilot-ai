@@ -157,6 +157,7 @@ describe("Auth controller device registration", () => {
   });
 
   it("trims trusted device values and validates their bounds", async () => {
+    mockUser();
     const ok = await invoke(
       trustDevice,
       makeRequest({

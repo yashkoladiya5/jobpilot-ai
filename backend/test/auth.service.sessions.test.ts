@@ -63,6 +63,7 @@ describe("AuthService session and device guards", () => {
   });
 
   it("trusts a device for 30 days with a bounded name fallback", async () => {
+    mockUser();
     const service = new AuthService();
     await expectApiError(() => service.trustDevice("user-1", "  ", "name"), 400);
 
@@ -80,6 +81,7 @@ describe("AuthService session and device guards", () => {
   });
 
   it("trims trusted device ids and treats whitespace names as absent", async () => {
+    mockUser();
     const service = new AuthService();
 
     const trimmed = await service.trustDevice(

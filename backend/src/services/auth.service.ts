@@ -418,7 +418,8 @@ export class AuthService {
   }
 
   async initiatePasswordlessLogin(email: string) {
-    const user = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
+    const normalizedEmail = assertValidEmail(email, "A valid email address is required");
+    const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (!user) {
       // Return a generic message even if user is not found to prevent email enumeration
       return {
@@ -593,6 +594,8 @@ export class AuthService {
   }
 
   async trustDevice(userId: string, deviceId: string, deviceName: string) {
+    await this.requireUser(userId);
+
     const cleanDeviceId = typeof deviceId === "string" ? deviceId.trim() : "";
     if (!cleanDeviceId) {
       throw ApiError.badRequest("Device ID is required to trust a device.");
@@ -1169,6 +1172,8 @@ export class AuthService {
   }
 
   async analyzeAuthenticationPatterns(userId: string) {
+    await this.requireUser(userId);
+
     // In a real application, we would query the database for the user's login history.
     // Here we simulate the analysis for demonstration purposes.
 
