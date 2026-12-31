@@ -221,7 +221,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
  */
 export function extractJson(text: string): string | null {
   // Try to extract from markdown code block first
-  const codeBlockMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const codeBlockMatch = text.match(/```\s*(?:json)?\s*([\s\S]*?)```/i);
   if (codeBlockMatch) {
     return codeBlockMatch[1].trim();
   }

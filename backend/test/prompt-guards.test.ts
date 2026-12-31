@@ -35,4 +35,25 @@ describe("AI prompt guards", () => {
     const wrapped = wrapUntrusted("job_description", "text < / JOB_DESCRIPTION > end");
     assert.equal(wrapped.match(/<\/job_description>/gi)?.length, 1);
   });
+
+  it("neutralizes delimiter tags carrying attributes", () => {
+    const wrapped = wrapUntrusted(
+      "resume",
+      "before <resume data-x='1'>inside</resume data-x='1'> after",
+    );
+    assert.ok(wrapped.includes("&lt;resume data-x='1'&gt;"));
+    assert.ok(wrapped.includes("&lt;/resume data-x='1'&gt;"));
+    assert.equal(wrapped.match(/<\/resume>/g)?.length, 1);
+    assert.equal(wrapped.match(/<resume>/g)?.length, 1);
+  });
+
+  it("does not treat longer tag names as the delimiter", () => {
+    const wrapped = wrapUntrusted("resume", "text <resume-extra> stays");
+    assert.ok(wrapped.includes("<resume-extra>"));
+  });
+
+  it("strips C1 control characters before wrapping", () => {
+    const wrapped = wrapUntrusted("resume", "a\u0085b\u009fc");
+    assert.equal(wrapped, "<resume>\nabc\n</resume>");
+  });
 });

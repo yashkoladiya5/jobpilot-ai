@@ -23,11 +23,13 @@ export const JSON_ONLY_RULES =
  */
 export const wrapUntrusted = (tag: string, text: string): string => {
   const safeTag = tag.replace(/[^A-Za-z0-9_-]/g, "") || "untrusted";
-  const delimiter = new RegExp(`<\\s*/?\\s*${safeTag}\\s*>`, "gi");
-  // Strip C0 control characters (except newlines/tabs) so invisible bytes
+  // Match open/close variants including attributes and internal padding, so
+  // "<resume foo=bar>" cannot pass through as if it were a trusted delimiter.
+  const delimiter = new RegExp(`<\\s*/?\\s*${safeTag}(?=[\\s/>])[^>]*>`, "gi");
+  // Strip C0/C1 control characters (except newlines/tabs) so invisible bytes
   // cannot split a delimiter or inject hidden instructions, then escape every
   // opening/closing tag variant for this delimiter.
-  const cleaned = text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
+  const cleaned = text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, "");
   const safeText = cleaned.replace(delimiter, (match) =>
     match.replace(/</g, "&lt;").replace(/>/g, "&gt;")
   );
