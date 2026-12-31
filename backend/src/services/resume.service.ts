@@ -385,7 +385,10 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
   async analyzeMissingKeywords(userId: string, id: string, targetJobDescription: string) {
     const resume = await requireOwnedResume(userId, id);
 
-    if (!targetJobDescription || targetJobDescription.trim().length < 50) {
+    if (
+      typeof targetJobDescription !== "string" ||
+      targetJobDescription.trim().length < 50
+    ) {
       throw ApiError.badRequest("Target job description is too short to analyze.");
     }
 
@@ -544,7 +547,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
   async generateJobTitleMatchReport(userId: string, id: string, jobTitle: string) {
     const resume = await requireOwnedResume(userId, id);
 
-    if (!jobTitle || jobTitle.trim().length === 0) {
+    if (typeof jobTitle !== "string" || jobTitle.trim().length === 0) {
       throw ApiError.badRequest("Job title is required for a match report.");
     }
 
@@ -751,7 +754,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
   async matchResumeKeywords(userId: string, id: string, jobDescription: string) {
     const resume = await requireOwnedResume(userId, id);
 
-    if (!jobDescription || jobDescription.trim().length < 50) {
+    if (typeof jobDescription !== "string" || jobDescription.trim().length < 50) {
       throw ApiError.badRequest("Job description is too short to analyze.");
     }
 
@@ -853,7 +856,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
   async checkCoverLetterGrammar(userId: string, id: string, coverLetterText: string) {
     const resume = await requireOwnedResume(userId, id);
 
-    if (!coverLetterText || coverLetterText.trim().length < 50) {
+    if (typeof coverLetterText !== "string" || coverLetterText.trim().length < 50) {
       throw ApiError.badRequest("Cover letter text is too short to analyze for grammar.");
     }
 
@@ -890,7 +893,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length < 20) {
+    if (typeof documentText !== "string" || documentText.trim().length < 20) {
       throw ApiError.badRequest("Document text is too short to analyze tone.");
     }
 
@@ -946,7 +949,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to calculate keyword density.");
     }
     
@@ -1010,7 +1013,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to calculate action verb density.");
     }
 
@@ -1055,7 +1058,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to calculate read time.");
     }
 
@@ -1099,7 +1102,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to estimate ATS score.");
     }
 
@@ -1152,7 +1155,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to suggest action verbs.");
     }
 
@@ -1207,7 +1210,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to generate a summary.");
     }
 
@@ -1238,7 +1241,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!targetRole || targetRole.trim().length === 0) {
+    if (typeof targetRole !== "string" || targetRole.trim().length === 0) {
       throw ApiError.badRequest("Target role is required to generate an objective statement.");
     }
 
@@ -1264,12 +1267,12 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to calculate a grammar score.");
     }
 
     // Mock logic to calculate a grammar score based on text length and structure
-    const wordCount = documentText.split(/\s+/).length;
+    const wordCount = countWords(documentText);
     let score = 100;
     let suggestions = [];
 
@@ -1302,7 +1305,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to extract entities.");
     }
 
@@ -1333,7 +1336,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to estimate read time.");
     }
 
@@ -1361,7 +1364,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to analyze keyword gap.");
     }
 
@@ -1374,6 +1377,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
     const missing: string[] = [];
 
     for (const keyword of jobKeywords) {
+      if (typeof keyword !== "string") continue;
       const needle = keyword.trim().toLowerCase();
       if (needle.length === 0) continue;
 
@@ -1413,7 +1417,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to score completeness.");
     }
 
@@ -1472,7 +1476,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       throw ApiError.notFound("Resume not found");
     }
 
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to analyze bullets.");
     }
 
@@ -1528,7 +1532,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
     if (!resume || resume.userId !== userId) {
       throw ApiError.notFound("Resume not found");
     }
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to analyze section balance.");
     }
 
@@ -1594,7 +1598,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
 
   async getKeywordDensityHeatmap(userId: string, id: string, documentText: string) {
     const resume = await requireOwnedResume(userId, id);
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required to build a keyword heatmap.");
     }
 
@@ -1630,7 +1634,7 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
 
   async runAtsFormatChecklist(userId: string, id: string, documentText: string) {
     const resume = await requireOwnedResume(userId, id);
-    if (!documentText || documentText.trim().length === 0) {
+    if (typeof documentText !== "string" || documentText.trim().length === 0) {
       throw ApiError.badRequest("Document text is required for the ATS format checklist.");
     }
 
