@@ -2,7 +2,8 @@ import { Request, Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler";
 import { getUserId } from "../middleware/auth";
 import { ApiError } from "../utils/ApiError";
-import { parsePositiveIntOrThrow } from "../utils/numbers";
+import { parsePositiveInt, parsePositiveIntOrThrow } from "../utils/numbers";
+import { parseIsoDate } from "../utils/dates";
 import { ok } from "../utils/response";
 import { AnalyticsService } from "../services/analytics.service";
 
@@ -142,10 +143,12 @@ export const getCustomDateRangeStats = asyncHandler(async (req: Request, res: Re
     throw ApiError.badRequest("startDate and endDate queries are required.");
   }
 
-  const start = new Date(String(startDate));
-  const end = new Date(String(endDate));
+  // Use the same UTC-normalizing parser as the route validator: offset-less
+  // timestamps must not be reinterpreted in the server's local timezone.
+  const start = parseIsoDate(startDate);
+  const end = parseIsoDate(endDate);
 
-  if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+  if (!start || !end) {
     throw ApiError.badRequest("startDate and endDate must be valid dates.");
   }
 
@@ -346,9 +349,13 @@ export const getApplicationDayOfWeekHeatmap = asyncHandler(async (req: Request, 
 
 export const getFollowUpDueReport = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
+  // Coerce query-string values too so direct controller calls (without the
+  // route validator) keep the caller's requested window instead of silently
+  // falling back to the default.
+  const parsedDays = parsePositiveInt(req.query.days, undefined);
   const staleAfterDays =
-    typeof req.query.days === "number" && Number.isFinite(req.query.days)
-      ? req.query.days
+    typeof parsedDays === "number" && Number.isFinite(parsedDays) && parsedDays >= 1
+      ? parsedDays
       : undefined;
   const result = await analyticsService.getFollowUpDueReport(userId, staleAfterDays);
   ok(res, "Follow-up due report generated successfully", result);
