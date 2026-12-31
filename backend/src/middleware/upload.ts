@@ -22,10 +22,10 @@ export const buildStoredFilename = (originalname: string): string => {
   return `${uuidv4()}${ext}`;
 };
 
-/** Bounds and strips control characters from client-supplied metadata. */
+/** Bounds and strips C0/C1 control characters from client-supplied metadata. */
 const sanitizeClientField = (value: unknown, maxLength: number): string =>
   String(value ?? "")
-    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
     .slice(0, maxLength);
 
 /**

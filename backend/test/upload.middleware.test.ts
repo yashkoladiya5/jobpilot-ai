@@ -95,6 +95,35 @@ describe("Upload file filter", () => {
     assert.ok(rejection instanceof ApiError);
   });
 
+  it("rejects prototype-key mime values with a 400 instead of crashing", () => {
+    for (const mime of ["constructor", "__proto__", "toString"]) {
+      const { accepted, rejection } = runFilter(mime, "resume.pdf");
+      assert.equal(accepted, undefined);
+      assert.ok(rejection instanceof ApiError, `${mime} should be rejected`);
+      assert.equal((rejection as ApiError).statusCode, 400);
+    }
+  });
+
+  it("strips C1 control characters from logged client fields", () => {
+    const logged: string[] = [];
+    const warnHost = logger as unknown as { warn: (message: unknown) => unknown };
+    const originalWarn = warnHost.warn;
+    warnHost.warn = (message: unknown) => {
+      logged.push(String(message));
+      return warnHost;
+    };
+    try {
+      runFilter("image/png\u009b31m", "evil\u009bname.pdf");
+    } finally {
+      warnHost.warn = originalWarn;
+    }
+
+    assert.equal(logged.length, 1);
+    assert.equal(logged[0].includes("\u009b"), false);
+    assert.match(logged[0], /evilname\.pdf/);
+    assert.match(logged[0], /image\/png31m/);
+  });
+
   it("strips control characters from the rejected mime type and extension in the error", () => {
     const { rejection } = runFilter("image/png\nINJECT", "resume.pd\nf");
     assert.ok(rejection instanceof ApiError);

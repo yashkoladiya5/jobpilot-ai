@@ -51,6 +51,9 @@ export const isResumeExtension = (fileName: string): boolean => {
 export const isAllowedResumeFile = (mimeType: string, fileName: string): boolean => {
   if (typeof mimeType !== "string") return false;
   const normalizedMime = mimeType.trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(RESUME_MIME_EXTENSION_MAP, normalizedMime)) {
+    return false;
+  }
   const allowedExtensions =
     RESUME_MIME_EXTENSION_MAP[normalizedMime as ResumeMimeType];
   if (!allowedExtensions) return false;

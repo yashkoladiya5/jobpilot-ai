@@ -69,4 +69,17 @@ describe("Shared resume MIME allowlist", () => {
     assert.equal(isAllowedResumeFile(42 as unknown as string, "resume.pdf"), false);
     assert.equal(isAllowedResumeFile("application/pdf", null as unknown as string), false);
   });
+
+  it("rejects inherited object keys as mime types instead of throwing", () => {
+    // A plain-object lookup hits Object.prototype for these keys; the helper
+    // must treat them as unknown formats, not crash with a TypeError.
+    for (const mime of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+      assert.equal(
+        isAllowedResumeFile(mime, "resume.pdf"),
+        false,
+        `${mime} should be rejected`,
+      );
+    }
+    assert.equal(isAllowedResumeFile("  CONSTRUCTOR  ", "resume.pdf"), false);
+  });
 });

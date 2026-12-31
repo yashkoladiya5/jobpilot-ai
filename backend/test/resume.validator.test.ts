@@ -178,4 +178,34 @@ describe("Resume Validators Unit Tests", () => {
       );
     }
   });
+
+  it("resumeFileMetadataSchema reports extension mismatches and enforces size bounds", () => {
+    const base = {
+      originalName: "resume.pdf",
+      mimeType: "application/pdf",
+      size: 1024,
+    };
+
+    const mismatch = resumeFileMetadataSchema.safeParse({
+      ...base,
+      originalName: "resume.doc",
+    });
+    assert.equal(mismatch.success, false);
+    if (!mismatch.success) {
+      const issue = mismatch.error.issues.find(
+        (entry) =>
+          entry.path[0] === "mimeType" &&
+          /extension does not match/i.test(entry.message),
+      );
+      assert.ok(issue, "mismatch should surface on the mimeType field");
+    }
+
+    for (const size of [0, -1, 2.5, Number.MAX_SAFE_INTEGER]) {
+      assert.equal(
+        resumeFileMetadataSchema.safeParse({ ...base, size }).success,
+        false,
+        `size=${String(size)} should be rejected`,
+      );
+    }
+  });
 });
