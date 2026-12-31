@@ -49,15 +49,16 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
           return RefreshIndicator(
             onRefresh: () async {
               final bloc = context.read<CoverLetterBloc>();
-              // Fire the reload first, then await its resulting state with a
-              // timeout so the spinner cannot hang if the bloc never settles.
+              // Subscribe before dispatching so a fast emission cannot be
+              // missed, then bound the wait so the spinner cannot hang.
+              final terminal = bloc.stream
+                  .firstWhere(
+                    (s) => s is CoverLettersLoaded || s is CoverLetterError,
+                  )
+                  .timeout(const Duration(seconds: 30));
               bloc.add(const LoadCoverLetters());
               try {
-                await bloc.stream
-                    .firstWhere(
-                      (s) => s is CoverLettersLoaded || s is CoverLetterError,
-                    )
-                    .timeout(const Duration(seconds: 30));
+                await terminal;
               } on TimeoutException {
                 return;
               }
@@ -172,7 +173,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
         ? ordered
         : ordered
               .where(
-                (l) => l.tone.toLowerCase() == activeFilter.toLowerCase(),
+                (l) => l.tone.trim().toLowerCase() == activeFilter.toLowerCase(),
               )
               .toList();
 
@@ -253,7 +254,9 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
     final completedCount = letters.where((l) => l.status == 'COMPLETED').length;
     final toneMap = <String, int>{};
     for (final l in letters) {
-      toneMap[l.tone.toLowerCase()] = (toneMap[l.tone.toLowerCase()] ?? 0) + 1;
+      final tone = l.tone.trim().toLowerCase();
+      if (tone.isEmpty) continue;
+      toneMap[tone] = (toneMap[tone] ?? 0) + 1;
     }
     String topTone = 'None';
     int maxToneCount = 0;
@@ -388,6 +391,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
   Widget _buildLetterCard(CoverLetter letter) {
     final theme = Theme.of(context);
     final toneColor = _toneColor(letter.tone);
+    final toneLabel = _capitalize(letter.tone.trim());
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -395,7 +399,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
         button: true,
         label:
             '${letter.resumeFileName.isNotEmpty ? letter.resumeFileName : 'Cover letter'}, '
-            '${_capitalize(letter.tone)} tone, status: ${_statusLabel(letter.status)}',
+            '$toneLabel tone, status: ${_statusLabel(letter.status)}',
         hint: 'Double tap to open this cover letter',
         child: InkWell(
           onTap: () {
@@ -440,7 +444,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${_capitalize(letter.tone)} tone',
+                        '$toneLabel tone',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Theme.of(
                             context,
@@ -489,7 +493,7 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
   }
 
   Color _toneColor(String tone) {
-    switch (tone) {
+    switch (tone.trim().toLowerCase()) {
       case 'professional':
         return AppColors.primary;
       case 'enthusiastic':
@@ -526,8 +530,10 @@ class _CoverLettersListScreenState extends State<CoverLettersListScreen> {
   }
 
   String _capitalize(String s) {
-    if (s.isEmpty) return s;
-    return s[0].toUpperCase() + s.substring(1);
+    final trimmed = s.trim();
+    if (trimmed.isEmpty) return '';
+    final normalized = trimmed.toLowerCase();
+    return normalized[0].toUpperCase() + normalized.substring(1);
   }
 
   Widget _buildStatusBadge(String status) {

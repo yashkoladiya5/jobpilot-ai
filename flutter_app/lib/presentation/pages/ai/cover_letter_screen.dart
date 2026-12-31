@@ -99,6 +99,22 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
     }
   }
 
+  /// Keeps the dropdown value in sync with the latest resume list so a
+  /// deleted/refreshed resume never leaves a stale selection that the
+  /// dropdown cannot render.
+  void _syncSelectedResume(List<Resume> resumes) {
+    final selected = _selectedResume;
+    if (selected != null) {
+      for (final resume in resumes) {
+        if (resume.id == selected.id) {
+          _selectedResume = resume;
+          return;
+        }
+      }
+    }
+    _selectedResume = resumes.isNotEmpty ? resumes.first : null;
+  }
+
   void _clearForm() {
     _descriptionController.clear();
     _jobUrlController.clear();
@@ -323,7 +339,7 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
     String? generatedText,
     String? errorMessage,
   }) {
-    _selectedResume ??= resumes.isNotEmpty ? resumes.first : null;
+    _syncSelectedResume(resumes);
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -456,6 +472,7 @@ class _CoverLetterScreenState extends State<CoverLetterScreen> {
     String coverLetterText,
   ) {
     _generatedText = coverLetterText;
+    _syncSelectedResume(resumes);
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
