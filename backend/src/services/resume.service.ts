@@ -558,10 +558,10 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
     let matchScore = randInt(50, 94); // 50-95
     
     const keySkillsExpected = ["Communication", "Problem Solving"];
-    if (titleLower.includes("engineer") || titleLower.includes("developer")) {
-      keySkillsExpected.push("Coding", "System Design", "Version Control");
-    } else if (titleLower.includes("manager")) {
+    if (titleLower.includes("manager")) {
       keySkillsExpected.push("Leadership", "Project Management", "Agile");
+    } else if (titleLower.includes("engineer") || titleLower.includes("developer")) {
+      keySkillsExpected.push("Coding", "System Design", "Version Control");
     }
 
     return {
