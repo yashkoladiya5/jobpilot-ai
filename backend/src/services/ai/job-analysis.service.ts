@@ -286,11 +286,18 @@ ${wrapUntrusted("job_description", jobDescription)}`;
     // These values are interpolated into a prompt, so strip control characters
     // and bound each one; callers can also bypass route validation.
     const clean = (value: string, max: number): string =>
-      value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+      (typeof value === "string" ? value : "")
+        .replace(/[\u0000-\u001f\u007f]/g, " ")
+        .trim()
+        .slice(0, max)
+        .trim();
     const safeCompany = clean(companyName, 200);
     const safeLastDay = clean(lastDay, 40);
     const safeReason = reason ? clean(reason, 500) : "";
-    const safeTone = /^[A-Za-z ]{2,40}$/.test(tone) ? tone : "professional";
+    const candidateTone = typeof tone === "string" ? tone.trim() : "";
+    const safeTone = /^[A-Za-z][A-Za-z ]{1,39}$/.test(candidateTone)
+      ? candidateTone
+      : "professional";
     if (!safeCompany || !safeLastDay) {
       throw ApiError.badRequest("companyName and lastDay are required.");
     }
@@ -405,7 +412,7 @@ Format the output as a clean, ready-to-use email template.`;
       }
     }
 
-    const yearsMatches = [...text.matchAll(/(\d{1,2})\+?\s*(?:\+\s*)?years/g)].map((m) => Number(m[1]));
+    const yearsMatches = [...text.matchAll(/(\d{1,2})\+?\s*(?:\+\s*)?years?\b/g)].map((m) => Number(m[1]));
     const maxYears = yearsMatches.length > 0 ? Math.max(...yearsMatches) : null;
 
     const avgWeight = matched > 0 ? score / matched : 2.5;
@@ -443,7 +450,9 @@ Format the output as a clean, ready-to-use email template.`;
 
     let totalScore = 0;
     let scoredCount = 0;
-    const skillCounts: Record<string, number> = {};
+    // A Map keeps skill names like "constructor" or "__proto__" from colliding
+    // with inherited Object properties.
+    const skillCounts = new Map<string, number>();
 
     for (const a of completedAnalyses) {
       if (typeof a.resumeMatchScore === "number") {
@@ -453,13 +462,13 @@ Format the output as a clean, ready-to-use email template.`;
       for (const skill of stringList(a.requiredSkills)) {
         const normalized = skill.trim();
         if (normalized) {
-          skillCounts[normalized] = (skillCounts[normalized] || 0) + 1;
+          skillCounts.set(normalized, (skillCounts.get(normalized) ?? 0) + 1);
         }
       }
     }
 
     const averageMatchScore = scoredCount > 0 ? Math.round(totalScore / scoredCount) : null;
-    const topInDemandSkills = Object.entries(skillCounts)
+    const topInDemandSkills = Array.from(skillCounts.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
       .map(([skill, count]) => ({ skill, count }));

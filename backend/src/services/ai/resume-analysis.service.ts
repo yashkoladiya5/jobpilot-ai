@@ -153,8 +153,11 @@ export class ResumeAnalysisService {
     const analysis = await this.getAnalysisByResume(resumeId, userId);
 
     // Simulate keyword optimization feature where we recommend
-    // industry standard keywords based on the resume's missing keywords
-    const missingKeywords = stringList(analysis.missingKeywords);
+    // industry standard keywords based on the resume's missing keywords.
+    // Drop blank entries so they cannot produce empty recommendations.
+    const missingKeywords = stringList(analysis.missingKeywords)
+      .map((keyword) => keyword.trim())
+      .filter((keyword) => keyword.length > 0);
 
     if (missingKeywords.length === 0) {
       return {

@@ -213,9 +213,11 @@ export class MatchingService {
       fitPercent,
       alignedDimensions: aligned,
       scores,
-      message: gaps.length === 0
-        ? `Strong work-style overlap — ${aligned}/${dimensions.length} dimensions align.`
-        : `Company emphasizes ${gaps.map((g) => g.dimension).join(", ")} which your resume does not evidence yet.`,
+      message: gaps.length > 0
+        ? `Company emphasizes ${gaps.map((g) => g.dimension).join(", ")} which your resume does not evidence yet.`
+        : aligned > 0
+          ? `Strong work-style overlap — ${aligned}/${dimensions.length} dimensions align.`
+          : "No clear work-style signals were detected in the resume or company values yet.",
       predictedAt: new Date().toISOString()
     };
   }
