@@ -84,7 +84,26 @@ export class CoverLetterService {
     });
 
     const prompt = buildCoverLetterPrompt(resumeText, trimmedDescription, selectedTone);
-    const result = await generateStructuredResponse(prompt, coverLetterSchema);
+    const result = await generateStructuredResponse(prompt, coverLetterSchema).catch(
+      async (error: unknown) => {
+        const errorMessage =
+          error instanceof Error && error.message
+            ? error.message
+            : "Cover letter generation failed";
+        try {
+          await prisma.coverLetter.update({
+            where: { id: coverLetterRecord.id },
+            data: {
+              status: AnalysisStatus.FAILED,
+              errorMessage,
+            },
+          });
+        } catch {
+          // Preserve the original generation error if the failure update fails.
+        }
+        throw error;
+      },
+    );
 
     return prisma.coverLetter.update({
       where: { id: coverLetterRecord.id },
@@ -284,7 +303,10 @@ export class CoverLetterService {
       "reach out",
       "call",
     ];
-    const foundSignals = ctaSignals.filter((s) => closing.includes(s));
+    const foundSignals = ctaSignals.filter((signal) => {
+      const escaped = signal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`\\b${escaped}\\b`).test(closing);
+    });
 
     const hasAvailability = /\d{3}[-.)]\s?\d{3}[-.]\d{4}|[\w.+-]+@[\w-]+\.[\w.-]+/.test(text);
     const confidentClosing = /(sincerely|best regards|thank you)/i.test(closing);

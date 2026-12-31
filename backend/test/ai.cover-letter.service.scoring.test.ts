@@ -110,6 +110,20 @@ describe("CoverLetterService.checkCallToAction", () => {
     assert.match(result.advice, /phone number or email/i);
   });
 
+  it("does not treat substrings like 'specifically' or 'recall' as call signals", async () => {
+    mockLetter(
+      "I built the payments platform specifically for scale. " +
+        "I installed recall tooling for the team. Thanks for reading.",
+    );
+
+    const service = new CoverLetterService();
+    const result = await service.checkCallToAction("user-1", "cl-1");
+
+    assert.equal(result.grade, "missing");
+    assert.deepEqual(result.ctaSignalsFound, []);
+    assert.match(result.advice, /never asks for anything/i);
+  });
+
   it("asks for a concrete next step when only one closing signal is present", async () => {
     mockLetter(
       "I built the payments platform. Please reach out if this sounds useful. ada@example.com",

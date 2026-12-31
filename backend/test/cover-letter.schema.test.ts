@@ -81,4 +81,30 @@ describe("coverLetterSchema output contract", () => {
       false,
     );
   });
+
+  it("rejects fractional word counts, malformed highlights and oversized letters", () => {
+    assert.equal(
+      coverLetterSchema.safeParse({ ...baseLetter(), wordCount: 120.5 }).success,
+      false,
+    );
+    assert.equal(
+      coverLetterSchema.safeParse({ ...baseLetter(), keyHighlights: ["a", "SQL"] })
+        .success,
+      false,
+    );
+    assert.equal(
+      coverLetterSchema.safeParse({
+        ...baseLetter(),
+        keyHighlights: ["SQL", "x".repeat(201)],
+      }).success,
+      false,
+    );
+    assert.equal(
+      coverLetterSchema.safeParse({
+        ...baseLetter(),
+        coverLetter: "a".repeat(5001),
+      }).success,
+      false,
+    );
+  });
 });

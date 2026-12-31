@@ -103,6 +103,22 @@ describe("CoverLetterService.updateCoverLetter", () => {
     assert.equal(updated, false);
   });
 
+  it("rejects a whitespace-only tone before updating", async () => {
+    delegate.findFirst = async () => completedLetter();
+    let updated = false;
+    delegate.update = async () => {
+      updated = true;
+      return {};
+    };
+
+    const service = new CoverLetterService();
+    await expectApiError(
+      () => service.updateCoverLetter("user-1", "cl-1", "text", "   "),
+      400,
+    );
+    assert.equal(updated, false);
+  });
+
   it("omits the tone key entirely when no tone is supplied", async () => {
     delegate.findFirst = async () => completedLetter();
     let args: { data: Record<string, unknown> } | undefined;
@@ -185,6 +201,10 @@ describe("CoverLetterService.adjustCoverLetterTone", () => {
       () => service.adjustCoverLetterTone("user-1", "cl-1", "sarcastic"),
       400,
     );
+    await expectApiError(
+      () => service.adjustCoverLetterTone("user-1", "cl-1", "   "),
+      400,
+    );
   });
 
   it("rewrites the letter into the confident tone without doubling newlines", async () => {
@@ -258,5 +278,21 @@ describe("CoverLetterService.getCoverLetterStatistics", () => {
     assert.equal(result.averageWordCount, 0);
     assert.equal(result.mostUsedTone, "professional");
     assert.match(result.summary, /No cover letters generated yet/);
+  });
+
+  it("reports the most used non-default tone", async () => {
+    delegate.findMany = async () => [
+      { tone: "confident", coverLetterText: "one two" },
+      { tone: "confident", coverLetterText: "three" },
+      { tone: "formal", coverLetterText: "four five six" },
+    ];
+
+    const service = new CoverLetterService();
+    const result = await service.getCoverLetterStatistics("user-1");
+
+    assert.equal(result.totalGenerated, 3);
+    assert.deepEqual(result.toneDistribution, { confident: 2, formal: 1 });
+    assert.equal(result.mostUsedTone, "confident");
+    assert.equal(result.averageWordCount, 2);
   });
 });

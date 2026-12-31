@@ -220,6 +220,33 @@ describe("CoverLetterService.generateCoverLetter", () => {
     assert.equal(created, false);
   });
 
+  it("marks the row FAILED and rethrows when the generator throws", async () => {
+    resumeDelegate.findFirst = async () => ownedResume;
+    jobDelegate.findFirst = async () => null;
+    coverLetterDelegate.create = async () => ({ id: "cl-throw" });
+
+    let updateArgs:
+      | { where: { id: string }; data: Record<string, unknown> }
+      | undefined;
+    coverLetterDelegate.update = async (args) => {
+      updateArgs = args as typeof updateArgs;
+      return { id: "cl-throw", status: "FAILED" };
+    };
+    geminiClient.generateStructuredResponse = async () => {
+      throw new Error("socket hang up");
+    };
+
+    const service = new CoverLetterService();
+    await assert.rejects(
+      () => service.generateCoverLetter("user-1", "resume-1", "Hiring an engineer."),
+      /socket hang up/,
+    );
+
+    assert.deepEqual(updateArgs?.where, { id: "cl-throw" });
+    assert.equal(updateArgs?.data.status, "FAILED");
+    assert.equal(updateArgs?.data.errorMessage, "socket hang up");
+  });
+
   it("returns 404 for a resume owned by another user", async () => {
     resumeDelegate.findFirst = async () => null;
     let created = false;
