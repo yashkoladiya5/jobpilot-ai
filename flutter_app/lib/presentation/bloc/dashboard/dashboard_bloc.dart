@@ -55,6 +55,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
     _exportInFlight = true;
     emit(const DashboardLoading());
+    var exportSucceeded = false;
     try {
       // Simulate an export processing delay
       await Future.delayed(const Duration(seconds: 2));
@@ -63,22 +64,24 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
         currentState.stats,
         'Data exported successfully to ${event.format} format'
       ));
+      exportSucceeded = true;
     } catch (e) {
       if (!emit.isDone) {
         emit(DashboardError('Failed to export data: ${e.toString()}'));
       }
     } finally {
       _exportInFlight = false;
-      // Restore the loaded state (with fresh stats) so the UI returns to
-      // normal, unless the bloc was closed while the export was running.
+    }
+    // Restore the loaded state (with fresh stats) only after a successful
+    // export. A failed export keeps its error state, and a failed refresh
+    // keeps the success state instead of replacing it with an error.
+    if (exportSucceeded && !emit.isDone) {
+      final result = await getStatsUseCase();
       if (!emit.isDone) {
-        final result = await getStatsUseCase();
-        if (!emit.isDone) {
-          result.fold(
-            (failure) => emit(DashboardError(failure.userMessage)),
-            (stats) => emit(DashboardLoaded(stats)),
-          );
-        }
+        result.fold(
+          (_) {},
+          (stats) => emit(DashboardLoaded(stats)),
+        );
       }
     }
   }
