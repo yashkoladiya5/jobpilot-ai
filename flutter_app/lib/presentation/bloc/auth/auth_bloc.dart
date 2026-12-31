@@ -68,11 +68,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(const AuthError(message: 'All fields are required to register'));
       return;
     }
-    if (name.length < 2) {
+    final nameLength = name.runes.length;
+    if (nameLength < 2) {
       emit(const AuthError(message: 'Name must be at least 2 characters'));
       return;
     }
-    if (name.length > 100 || email.length > 254 || event.password.length > 128) {
+    if (nameLength > 80 || email.length > 254 || event.password.length > 128) {
       emit(const AuthError(message: 'One or more fields are too long'));
       return;
     }

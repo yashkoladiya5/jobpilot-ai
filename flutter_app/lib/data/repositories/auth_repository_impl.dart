@@ -31,6 +31,16 @@ class AuthRepositoryImpl implements AuthRepository {
       return await _persistSession(response);
     } on DioException catch (e) {
       return Left(mapDioError(e, fallbackMessage: 'An unexpected network error occurred'));
+    } on FormatException catch (e) {
+      return Left(
+        Failure.serverFailure(
+          message: 'Invalid authentication response: ${e.message}',
+        ),
+      );
+    } on TypeError {
+      return const Left(
+        Failure.serverFailure(message: 'Malformed authentication response'),
+      );
     }
   }
 
@@ -46,6 +56,16 @@ class AuthRepositoryImpl implements AuthRepository {
       return await _persistSession(response);
     } on DioException catch (e) {
       return Left(mapDioError(e, fallbackMessage: 'An unexpected network error occurred'));
+    } on FormatException catch (e) {
+      return Left(
+        Failure.serverFailure(
+          message: 'Invalid authentication response: ${e.message}',
+        ),
+      );
+    } on TypeError {
+      return const Left(
+        Failure.serverFailure(message: 'Malformed authentication response'),
+      );
     }
   }
 
@@ -77,8 +97,19 @@ class AuthRepositoryImpl implements AuthRepository {
         ));
       }
       final user = User.fromJson(Map<String, dynamic>.from(userJson));
-      await _localDataSource.saveToken(trimmedToken);
-      await _localDataSource.saveUserData(jsonEncode(user.toJson()));
+      try {
+        await _localDataSource.saveToken(trimmedToken);
+        await _localDataSource.saveUserData(jsonEncode(user.toJson()));
+      } catch (_) {
+        // Never leave a half-written session behind: if the profile cannot be
+        // stored, drop the token too so the user is not treated as signed in.
+        try {
+          await _localDataSource.deleteToken();
+        } catch (_) {}
+        return const Left(
+          Failure.cacheFailure(message: 'Failed to save session data'),
+        );
+      }
       return Right(user);
     } on FormatException catch (e) {
       return Left(
@@ -125,6 +156,10 @@ class AuthRepositoryImpl implements AuthRepository {
     } on TypeError {
       return const Left(
         Failure.serverFailure(message: 'Malformed profile response'),
+      );
+    } catch (_) {
+      return const Left(
+        Failure.cacheFailure(message: 'Failed to cache profile data'),
       );
     }
   }

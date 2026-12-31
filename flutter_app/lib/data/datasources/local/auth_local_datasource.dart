@@ -67,10 +67,25 @@ class AuthLocalDataSource {
       (await getToken()) != null && (await getRefreshToken()) != null;
 
   /// Clears every auth-related entry in one call so a failed or partial
-  /// logout cannot leave stale credentials behind.
+  /// logout cannot leave stale credentials behind. Every key is attempted even
+  /// when one delete fails; the first error is rethrown afterward.
   Future<void> clearSession() async {
-    await deleteToken();
-    await deleteRefreshToken();
-    await deleteUserData();
+    Object? firstError;
+    StackTrace? firstStack;
+    for (final delete in <Future<void> Function()>[
+      deleteToken,
+      deleteRefreshToken,
+      deleteUserData,
+    ]) {
+      try {
+        await delete();
+      } catch (error, stackTrace) {
+        firstError ??= error;
+        firstStack ??= stackTrace;
+      }
+    }
+    if (firstError != null) {
+      Error.throwWithStackTrace(firstError, firstStack!);
+    }
   }
 }
