@@ -162,6 +162,9 @@ export const toTitleCase = (text: string): string => {
 const decodeNumericEntity = (match: string, decimal: string, hex?: string): string => {
   const parsed = Number.parseInt(hex ?? decimal, hex ? 16 : 10);
   if (!Number.isFinite(parsed) || parsed < 0 || parsed > 0x10ffff) return match;
+  // Surrogate code points are not valid Unicode scalar values; fromCodePoint
+  // would happily return a lone surrogate that corrupts downstream encoding.
+  if (parsed >= 0xd800 && parsed <= 0xdfff) return match;
   try {
     return String.fromCodePoint(parsed);
   } catch {
@@ -173,8 +176,8 @@ const decodeNumericEntity = (match: string, decimal: string, hex?: string): stri
 export const stripHtml = (text: string): string =>
   text
     // Drop script/style bodies first; removing only the tags would leave raw
-    // JavaScript or CSS in the prompt.
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
+    // JavaScript or CSS in the prompt. An unclosed block runs to end of input.
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&mdash;/gi, "—")
@@ -187,7 +190,6 @@ export const stripHtml = (text: string): string =>
     .replace(/&copy;/gi, "©")
     .replace(/&reg;/gi, "®")
     .replace(/&trade;/gi, "™")
-    .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
@@ -198,6 +200,9 @@ export const stripHtml = (text: string): string =>
     .replace(/&#(\d+);/g, (match, decimal: string) =>
       decodeNumericEntity(match, decimal)
     )
+    // Decode ampersands last so "&amp;lt;" becomes "&lt;" (one level of
+    // decoding), never "<" and never a second round of entity expansion.
+    .replace(/&amp;/gi, "&")
     .replace(/\s+/g, " ")
     .trim();
 

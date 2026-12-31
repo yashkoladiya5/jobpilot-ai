@@ -147,7 +147,10 @@ const normalizeDecimalSeparators = (raw: string): string => {
  * input returns `fallback` instead of NaN.
  */
 export const parseCurrency = (value: unknown, fallback = 0): number => {
-  if (typeof value === "number") return Number.isFinite(value) ? value : fallback;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return fallback;
+    return Object.is(value, -0) ? 0 : value;
+  }
   if (value === undefined || value === null) return fallback;
   const raw = String(value).trim();
   if (!raw) return fallback;
@@ -172,6 +175,7 @@ export const parseCurrency = (value: unknown, fallback = 0): number => {
   if (!CURRENCY_AMOUNT_PATTERN.test(cleaned)) return fallback;
   const parsed = Number(normalizeDecimalSeparators(cleaned));
   if (!Number.isFinite(parsed)) return fallback;
+  if (parsed === 0) return 0;
   return negative ? -Math.abs(parsed) : parsed;
 };
 
