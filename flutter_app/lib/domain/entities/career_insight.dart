@@ -21,13 +21,25 @@ class CareerHistoryPoint {
   @override
   int get hashCode => Object.hash(date, score, label);
 
-  factory CareerHistoryPoint.fromJson(Map<String, dynamic> json) =>
-      CareerHistoryPoint(
-        date: DateTime.tryParse(json['date'] as String? ?? '') ??
-            DateTime.now(),
-        score: (json['score'] as num?)?.toDouble() ?? 0,
-        label: json['label'] as String? ?? '',
-      );
+  factory CareerHistoryPoint.fromJson(Map<String, dynamic> json) {
+    final rawDate = json['date'];
+    final rawLabel = json['label'];
+    return CareerHistoryPoint(
+      date: (rawDate is String ? DateTime.tryParse(rawDate.trim()) : null) ??
+          DateTime.now(),
+      score: _parseScore(json['score']),
+      label: rawLabel is String ? rawLabel : '',
+    );
+  }
+}
+
+double _parseScore(Object? value) {
+  if (value is num) return value.isFinite ? value.toDouble() : 0;
+  if (value is String) {
+    final parsed = double.tryParse(value.trim());
+    if (parsed != null && parsed.isFinite) return parsed;
+  }
+  return 0;
 }
 
 /// Represents holistic AI-driven career insights.
@@ -54,22 +66,32 @@ class CareerInsight {
   });
 
   factory CareerInsight.fromJson(Map<String, dynamic> json) => CareerInsight(
-        careerScore: (json['careerScore'] as num?)?.toDouble() ?? 0,
-        interviewReadiness:
-            (json['interviewReadiness'] as num?)?.toDouble() ?? 0,
-        resumeStrength: (json['resumeStrength'] as num?)?.toDouble() ?? 0,
-        jobMatchQuality: (json['jobMatchQuality'] as num?)?.toDouble() ?? 0,
-        applicationSuccessRate:
-            (json['applicationSuccessRate'] as num?)?.toDouble() ?? 0,
+        careerScore: _parseScore(json['careerScore']),
+        interviewReadiness: _parseScore(json['interviewReadiness']),
+        resumeStrength: _parseScore(json['resumeStrength']),
+        jobMatchQuality: _parseScore(json['jobMatchQuality']),
+        applicationSuccessRate: _parseScore(json['applicationSuccessRate']),
         skillGaps: _stringList(json['skillGaps']),
         recommendations: _stringList(json['recommendations']),
-        history: (json['weeklyProgress'] as List?)
-                ?.whereType<Map>()
-                .map((e) =>
-                    CareerHistoryPoint.fromJson(Map<String, dynamic>.from(e)))
-                .toList() ??
-            [],
+        history: _parseHistory(json['weeklyProgress']),
       );
+
+  static List<CareerHistoryPoint> _parseHistory(Object? raw) {
+    if (raw is! List) return const <CareerHistoryPoint>[];
+    final points = <CareerHistoryPoint>[];
+    for (final entry in raw) {
+      if (entry is! Map) continue;
+      try {
+        points.add(
+          CareerHistoryPoint.fromJson(Map<String, dynamic>.from(entry)),
+        );
+      } on TypeError {
+        // Skip history entries with non-string keys instead of dropping the
+        // whole insight payload.
+      }
+    }
+    return points;
+  }
 
   /// Normalizes the backend's loosely-typed string arrays: drops non-string
   /// entries, trims blanks, and removes duplicates while preserving order.

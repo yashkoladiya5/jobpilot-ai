@@ -51,10 +51,12 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
     }
   }
 
-  String _clampScore(double score) {
-    if (!score.isFinite) return '0';
-    return score.clamp(0, 100).round().toString();
+  double _safeScore(double score) {
+    if (!score.isFinite) return 0;
+    return score.clamp(0, 100).toDouble();
   }
+
+  String _clampScore(double score) => _safeScore(score).round().toString();
 
   void _copyInsights(CareerInsight insight) {
     final buffer = StringBuffer()
@@ -255,11 +257,12 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
   }
 
   Widget _buildCareerScore(double score) {
-    final color = _scoreColor(score);
+    final safeScore = _safeScore(score);
+    final color = _scoreColor(safeScore);
 
     return Center(
       child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: score / 100),
+        tween: Tween(begin: 0, end: safeScore / 100),
         duration: const Duration(milliseconds: 1200),
         curve: Curves.easeOutCubic,
         builder: (context, value, _) {
@@ -359,7 +362,8 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
     required String label,
     required double score,
   }) {
-    final color = _scoreColor(score);
+    final safeScore = _safeScore(score);
+    final color = _scoreColor(safeScore);
 
     return Card(
       margin: EdgeInsets.zero,
@@ -380,7 +384,7 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
                 ),
                 const Spacer(),
                 Text(
-                  '${score.round()}',
+                  '${safeScore.round()}',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: color,
@@ -401,7 +405,7 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
-                value: score / 100,
+                value: safeScore / 100,
                 minHeight: 6,
                 backgroundColor: Theme.of(context).dividerColor,
                 valueColor: AlwaysStoppedAnimation(color),
@@ -622,8 +626,9 @@ class _CareerInsightsScreenState extends State<CareerInsightsScreen> {
   }
 
   Color _scoreColor(double score) {
-    if (score >= 75) return AppColors.success;
-    if (score >= 50) return AppColors.warning;
+    final safeScore = _safeScore(score);
+    if (safeScore >= 75) return AppColors.success;
+    if (safeScore >= 50) return AppColors.warning;
     return AppColors.error;
   }
 }
@@ -635,7 +640,8 @@ class _HistoryChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (points.isEmpty) return;
+    final finitePoints = points.where((p) => p.score.isFinite).toList();
+    if (finitePoints.isEmpty) return;
 
     final paint = Paint()
       ..color = AppColors.primary
@@ -647,29 +653,40 @@ class _HistoryChartPainter extends CustomPainter {
       ..color = AppColors.primary
       ..style = PaintingStyle.fill;
 
+    if (finitePoints.length == 1) {
+      // A single sample has no line to draw; center it instead of dividing
+      // by zero, which would place the dot at NaN coordinates.
+      canvas.drawCircle(Offset(size.width / 2, size.height / 2), 3, dotPaint);
+      return;
+    }
+
     const padding = Offset(30, 20);
     final chartWidth = size.width - padding.dx * 2;
     final chartHeight = size.height - padding.dy * 2;
 
-    final minScore = points.map((p) => p.score).reduce((a, b) => a < b ? a : b);
-    final maxScore = points.map((p) => p.score).reduce((a, b) => a > b ? a : b);
+    final minScore =
+        finitePoints.map((p) => p.score).reduce((a, b) => a < b ? a : b);
+    final maxScore =
+        finitePoints.map((p) => p.score).reduce((a, b) => a > b ? a : b);
     final scoreRange = (maxScore - minScore).clamp(10, double.infinity);
 
-    for (var i = 0; i < points.length; i++) {
-      final x = padding.dx + (i / (points.length - 1)) * chartWidth;
+    for (var i = 0; i < finitePoints.length; i++) {
+      final x = padding.dx + (i / (finitePoints.length - 1)) * chartWidth;
       final y =
           padding.dy +
           chartHeight -
-          ((points[i].score - minScore) / scoreRange) * chartHeight;
+          ((finitePoints[i].score - minScore) / scoreRange) * chartHeight;
 
       if (i == 0) {
         canvas.drawCircle(Offset(x, y), 3, dotPaint);
       } else {
-        final prevX = padding.dx + ((i - 1) / (points.length - 1)) * chartWidth;
+        final prevX =
+            padding.dx + ((i - 1) / (finitePoints.length - 1)) * chartWidth;
         final prevY =
             padding.dy +
             chartHeight -
-            ((points[i - 1].score - minScore) / scoreRange) * chartHeight;
+            ((finitePoints[i - 1].score - minScore) / scoreRange) *
+                chartHeight;
         canvas.drawLine(Offset(prevX, prevY), Offset(x, y), paint);
         canvas.drawCircle(Offset(x, y), 3, dotPaint);
       }
