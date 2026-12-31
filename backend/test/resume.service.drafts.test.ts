@@ -127,12 +127,24 @@ describe("ResumeService.trackResumeView and translateResume", () => {
     const french = await service.translateResume("user-1", "resume-1", "french");
     assert.match(french.translatedContent, /^RÉSUMÉ:/);
 
+    const padded = await service.translateResume("user-1", "resume-1", "  Spanish  ");
+    assert.equal(padded.targetLanguage, "Spanish");
+    assert.match(padded.translatedContent, /^RESUMEN:/);
+    assert.match(padded.message, /translated into Spanish/);
+
+    const upper = await service.translateResume("user-1", "resume-1", "GERMAN");
+    assert.match(upper.translatedContent, /^\[Translated to GERMAN\]:/);
+
     await expectApiError(
       () => service.translateResume("user-1", "resume-1", "klingon"),
       400,
     );
     await expectApiError(
       () => service.translateResume("user-1", "resume-1", "   "),
+      400,
+    );
+    await expectApiError(
+      () => service.translateResume("user-1", "resume-1", 42 as unknown as string),
       400,
     );
   });

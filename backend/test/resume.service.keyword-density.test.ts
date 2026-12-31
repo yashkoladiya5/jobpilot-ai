@@ -69,6 +69,35 @@ describe("ResumeService.calculateKeywordDensity", () => {
     assert.equal(result.averageDensityPercent, 18.75);
   });
 
+  it("trims padded keywords, ignores blank ones and flags keyword stuffing", async () => {
+    delegate.findUnique = async () => ownedResume();
+
+    const service = new ResumeService();
+    const result = await service.calculateKeywordDensity(
+      "user-1",
+      "resume-1",
+      "react react react build app with react",
+      [" React ", "   "],
+    ) as {
+      densityReport: { keyword: string; count: number; densityPercent: number }[];
+      averageDensityPercent: number;
+      advice: string;
+    };
+
+    const react = result.densityReport[0];
+    assert.equal(react.keyword, "React");
+    assert.equal(react.count, 4);
+    assert.equal(react.densityPercent, 57.14);
+
+    const blank = result.densityReport[1];
+    assert.equal(blank.keyword, "");
+    assert.equal(blank.count, 0);
+    assert.equal(blank.densityPercent, 0);
+
+    assert.equal(result.averageDensityPercent, 28.57);
+    assert.match(result.advice, /keyword stuffing/);
+  });
+
   it("returns not found for a resume owned by someone else", async () => {
     delegate.findUnique = async () => ({ id: "resume-1", userId: "other-user" });
 

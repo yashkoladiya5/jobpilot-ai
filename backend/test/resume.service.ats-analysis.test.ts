@@ -83,6 +83,20 @@ describe("ResumeService.estimateATSScore", () => {
     assert.equal(result.deductions.length, 3);
   });
 
+  it("recognizes LinkedIn links case-insensitively", async () => {
+    mockOwnedResume();
+
+    const service = new ResumeService();
+    const result = await service.estimateATSScore(
+      "user-1",
+      "resume-1",
+      `Experience education skills. https://LinkedIn.com/in/ada ${"x ".repeat(300)}`,
+    );
+
+    assert.equal(result.atsScore, 100);
+    assert.equal(result.deductions.some((d) => d.includes("LinkedIn")), false);
+  });
+
   it("rejects empty text", async () => {
     mockOwnedResume();
     const service = new ResumeService();
@@ -215,6 +229,23 @@ describe("ResumeService.suggestActionVerbs", () => {
     assert.deepEqual(byVerb.get("did"), ["Executed", "Operated", "Spearheaded", "Directed"]);
     assert.deepEqual(byVerb.get("made"), ["Developed", "Engineered", "Constructed", "Formulated"]);
     assert.deepEqual(byVerb.get("assisted"), ["Facilitated", "Collaborated", "Supported", "Guided"]);
+  });
+
+  it("does not flag weak verbs hidden inside longer words", async () => {
+    mockOwnedResume();
+
+    const service = new ResumeService();
+    const result = await service.suggestActionVerbs(
+      "user-1",
+      "resume-1",
+      "Candidate networked with stakeholders and madeleine recipes.",
+    );
+
+    // "candidate", "networked" and "madeleine" contain did/worked/made as
+    // substrings but are not weak verbs.
+    assert.equal(result.findingsCount, 0);
+    assert.deepEqual(result.replacements, []);
+    assert.match(result.message, /Great job!/);
   });
 
   it("rejects whitespace-only text", async () => {

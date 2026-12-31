@@ -423,12 +423,13 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
   async translateResume(userId: string, id: string, targetLanguage: string) {
     const resume = await requireOwnedResume(userId, id);
 
-    if (!targetLanguage || targetLanguage.trim() === "") {
+    if (typeof targetLanguage !== "string" || targetLanguage.trim() === "") {
       throw ApiError.badRequest("Target language is required");
     }
+    const trimmedLanguage = targetLanguage.trim();
 
     const validLanguages = ["spanish", "french", "german", "mandarin", "japanese"];
-    const lang = targetLanguage.toLowerCase();
+    const lang = trimmedLanguage.toLowerCase();
     
     if (!validLanguages.includes(lang)) {
       throw ApiError.badRequest(`Unsupported language. Supported languages: ${validLanguages.join(', ')}`);
@@ -438,14 +439,14 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
     let translatedSnippet = "";
     if (lang === "spanish") translatedSnippet = "RESUMEN: Ingeniero de software experimentado con 5 años...";
     else if (lang === "french") translatedSnippet = "RÉSUMÉ: Ingénieur logiciel expérimenté avec 5 ans...";
-    else translatedSnippet = `[Translated to ${targetLanguage}]: Experienced software engineer...`;
+    else translatedSnippet = `[Translated to ${trimmedLanguage}]: Experienced software engineer...`;
 
     return {
       resumeId: resume.id,
       originalFileName: resume.fileName,
-      targetLanguage,
+      targetLanguage: trimmedLanguage,
       translatedContent: translatedSnippet,
-      message: `Resume successfully translated into ${targetLanguage}.`
+      message: `Resume successfully translated into ${trimmedLanguage}.`
     };
   }
 
@@ -857,15 +858,15 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
     }
 
     // Mock grammar analysis
-    const wordCount = coverLetterText.split(/\s+/).length;
+    const wordCount = countWords(coverLetterText);
     const errors = [];
     
     // Simulate finding common grammar mistakes
     const lowerText = coverLetterText.toLowerCase();
-    if (lowerText.includes("their is")) {
+    if (/\btheir is\b/.test(lowerText)) {
       errors.push({ type: "Grammar", suggestion: "Change 'their is' to 'there is'." });
     }
-    if (lowerText.includes("i seen")) {
+    if (/\bi seen\b/.test(lowerText)) {
       errors.push({ type: "Grammar", suggestion: "Change 'I seen' to 'I saw' or 'I have seen'." });
     }
     if (wordCount > 300) {
@@ -961,7 +962,15 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
     const totalWords = words.length;
 
     const densityReport = targetKeywords.map(keyword => {
-      const lowerKeyword = keyword.toLowerCase();
+      const keywordText = typeof keyword === "string" ? keyword.trim() : "";
+      if (!keywordText) {
+        return {
+          keyword: "",
+          count: 0,
+          densityPercent: 0
+        };
+      }
+      const lowerKeyword = keywordText.toLowerCase();
       // Escape regex metacharacters: a keyword like "c++" used to throw
       // "Nothing to repeat" (a 500), and "node.js" matched as a wildcard.
       const escaped = lowerKeyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -973,11 +982,11 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
       const matches = lowerText.match(regex);
       const count = matches ? matches.length : 0;
       // Density = (count * words in keyword) / total words
-      const keywordWordCount = lowerKeyword.split(/\s+/).length;
+      const keywordWordCount = lowerKeyword.split(/\s+/).filter(Boolean).length;
       const density = totalWords > 0 ? ((count * keywordWordCount) / totalWords) * 100 : 0;
       
       return {
-        keyword,
+        keyword: keywordText,
         count,
         densityPercent: parseFloat(density.toFixed(2))
       };
@@ -1097,9 +1106,10 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
     let score = 100;
     const deductions: string[] = [];
     const suggestions: string[] = [];
+    const lowerDocument = documentText.toLowerCase();
 
     // Simple heuristic checks
-    if (documentText.includes("http") && !documentText.includes("linkedin.com")) {
+    if (lowerDocument.includes("http") && !lowerDocument.includes("linkedin.com")) {
        score -= 5;
        deductions.push("Missing LinkedIn profile link.");
        suggestions.push("Add a link to your LinkedIn profile in the header.");
@@ -1152,7 +1162,8 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
     const replacements = [];
     
     for (const weakVerb of weakVerbs) {
-      if (textLower.includes(weakVerb)) {
+      const escapedVerb = weakVerb.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (new RegExp(`\\b${escapedVerb}\\b`).test(textLower)) {
         let suggestedReplacements: string[] = [];
         
         switch(weakVerb) {
