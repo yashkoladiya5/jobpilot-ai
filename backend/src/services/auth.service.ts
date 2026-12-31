@@ -103,6 +103,9 @@ export class AuthService {
     if (!cleanName || cleanName.length > 80) {
       throw ApiError.badRequest("Name is required and cannot be empty");
     }
+    if (/[\u0000-\u001f\u007f]/.test(cleanName)) {
+      throw ApiError.badRequest("Name contains invalid characters");
+    }
     assertStrongPassword(password, "Password");
 
     // Check if the provided email already exists in the system
@@ -243,6 +246,9 @@ export class AuthService {
     const user = await this.requireUser(userId);
     const cleanName = typeof newName === "string" ? newName.trim() : "";
     if (!cleanName || cleanName.length > 80) {
+      throw ApiError.badRequest("A valid new name is required");
+    }
+    if (/[\u0000-\u001f\u007f]/.test(cleanName)) {
       throw ApiError.badRequest("A valid new name is required");
     }
 
@@ -496,7 +502,8 @@ export class AuthService {
   async revokeSession(userId: string, sessionId: string) {
     await this.requireUser(userId);
 
-    if (!sessionId) {
+    const cleanSessionId = typeof sessionId === "string" ? sessionId.trim() : "";
+    if (!cleanSessionId) {
       throw ApiError.badRequest("Session ID is required to revoke a session.");
     }
 
@@ -507,13 +514,13 @@ export class AuthService {
     // Mocking the revocation process
     const mockActiveSessions = ["sess_1", "sess_2", "sess_3"];
     
-    if (!mockActiveSessions.includes(sessionId)) {
+    if (!mockActiveSessions.includes(cleanSessionId)) {
       throw ApiError.notFound("Session not found or already inactive.");
     }
 
     return {
       userId,
-      revokedSessionId: sessionId,
+      revokedSessionId: cleanSessionId,
       revokedAt: new Date(),
       message: "Session revoked successfully. The device has been logged out."
     };
@@ -637,15 +644,16 @@ export class AuthService {
   }
 
   async verifyEmailDomain(email: string) {
-    // Require exactly one @ with a non-empty local part and domain:
-    // "user@", "@example.com", and "a@b@c" all passed the old loose check
-    // and would otherwise be reported as verified.
-    const parts = email ? email.split('@') : [];
-    if (parts.length !== 2 || !parts[0] || !parts[1]) {
+    // Normalize and validate first so non-strings, surrounding whitespace,
+    // control characters, and malformed addresses are rejected consistently
+    // instead of crashing or being reported as verified.
+    const normalizedEmail = assertValidEmail(email, "Invalid email format");
+    const [localPart, rawDomain] = normalizedEmail.split("@");
+    if (!localPart || !rawDomain) {
       throw ApiError.badRequest("Invalid email format");
     }
 
-    const domain = parts[1].toLowerCase();
+    const domain = rawDomain.toLowerCase();
     
     // Mock list of known disposable email domains
     const disposableDomains = [
@@ -659,7 +667,7 @@ export class AuthService {
 
     if (disposableDomains.includes(domain)) {
       return {
-        email,
+        email: normalizedEmail,
         domain,
         isDisposable: true,
         isValid: false,
@@ -671,7 +679,7 @@ export class AuthService {
     // e.g. using `dns.resolveMx(domain, ...)`
     
     return {
-      email,
+      email: normalizedEmail,
       domain,
       isDisposable: false,
       isValid: true,
@@ -1073,7 +1081,7 @@ export class AuthService {
   }
 
   async checkPasswordStrength(password: string) {
-    if (!password) {
+    if (typeof password !== "string" || password.length === 0) {
       throw ApiError.badRequest("Password must be provided for strength checking.");
     }
 
@@ -1131,7 +1139,7 @@ export class AuthService {
 
 
   async checkPasswordBreach(password: string) {
-    if (!password) {
+    if (typeof password !== "string" || password.length === 0) {
       throw ApiError.badRequest("Password is required for breach check.");
     }
 
@@ -1360,7 +1368,11 @@ export class AuthService {
   }
 
   async getPasswordExpiryReminder(userId: string, rotationDays: number = 90) {
-    if (!Number.isFinite(rotationDays) || rotationDays < 1) {
+    if (
+      !Number.isFinite(rotationDays) ||
+      !Number.isInteger(rotationDays) ||
+      rotationDays < 1
+    ) {
       throw ApiError.badRequest("rotationDays must be a positive number.");
     }
 
