@@ -32,15 +32,16 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
 
   Future<void> _refresh() async {
     final bloc = context.read<AiResumeBloc>();
-    // Fire the event first, then await the resulting terminal state with a
-    // timeout so the spinner cannot hang if the bloc never settles.
+    // Subscribe before dispatching so a fast emission cannot be missed, then
+    // bound the wait so the spinner cannot hang if the bloc never settles.
+    final terminal = bloc.stream
+        .firstWhere(
+          (s) => s is AiResumeLoaded || s is AiResumeError,
+        )
+        .timeout(const Duration(seconds: 30));
     bloc.add(LoadResumeAnalysis(widget.resumeId));
     try {
-      await bloc.stream
-          .firstWhere(
-            (s) => s is AiResumeLoaded || s is AiResumeError,
-          )
-          .timeout(const Duration(seconds: 30));
+      await terminal;
     } on TimeoutException {
       return;
     }
@@ -227,7 +228,7 @@ class _ResumeAnalysisScreenState extends State<ResumeAnalysisScreen> {
           _buildAnalyzingBanner(),
           const SizedBox(height: 16),
         ],
-        _buildScoreCircle(analysis.atsScore),
+        _buildScoreCircle(analysis.clampedScore),
         const SizedBox(height: 28),
         _buildSectionHeader(theme, 'Strengths', Icons.check_circle_outline),
         const SizedBox(height: 10),
