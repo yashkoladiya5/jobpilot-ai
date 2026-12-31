@@ -10,6 +10,21 @@ import { randInt, percentOf } from "../utils/math";
 import { formatSalaryRange, parseSalaryBounds, parseSalaryFigures } from "../utils/salary";
 
 /**
+ * Appends a structured note entry to existing notes with a single newline
+ * between them, trimming blanks so repeated edits never stack empty lines.
+ */
+const appendNoteEntry = (
+  existing: string | null | undefined,
+  entry: string,
+): string => {
+  const base = (existing || "").trim();
+  const addition = entry.trim();
+  if (!base) return addition;
+  if (!addition) return base;
+  return `${base}\n${addition}`;
+};
+
+/**
  * Service handling all business logic and database interactions for Job Applications.
  */
 export class JobService {
@@ -817,17 +832,17 @@ export class JobService {
     const interviewer = data.interviewer?.trim();
     const link = data.link?.trim();
     const formattedDate = interviewDate.toLocaleString();
-    let interviewNote = `\n[INTERVIEW SCHEDULED]\nDate: ${formattedDate}\nType: ${cleanType}`;
+    let interviewNote = `[INTERVIEW SCHEDULED]\nDate: ${formattedDate}\nType: ${cleanType}`;
     if (interviewer) interviewNote += `\nInterviewer: ${interviewer}`;
     if (link) interviewNote += `\nLink: ${link}`;
 
-    const updatedNotes = (job.notes || "") + "\n" + interviewNote;
+    const updatedNotes = appendNoteEntry(job.notes, interviewNote);
 
     return prisma.jobApplication.update({
       where: { id: job.id },
       data: {
         status: "INTERVIEW",
-        notes: updatedNotes.trim()
+        notes: updatedNotes
       }
     });
   }
@@ -855,13 +870,13 @@ export class JobService {
       throw ApiError.badRequest("Feedback notes are required.");
     }
 
-    const feedbackEntry = `\n[INTERVIEW FEEDBACK - Rating: ${feedback.rating}/5]\nDate: ${new Date().toLocaleDateString()}\nNotes: ${feedback.notes}`;
-    const updatedNotes = (job.notes || "") + "\n" + feedbackEntry;
+    const feedbackEntry = `[INTERVIEW FEEDBACK - Rating: ${feedback.rating}/5]\nDate: ${new Date().toLocaleDateString()}\nNotes: ${feedback.notes.trim()}`;
+    const updatedNotes = appendNoteEntry(job.notes, feedbackEntry);
 
     return prisma.jobApplication.update({
       where: { id: job.id },
       data: {
-        notes: updatedNotes.trim()
+        notes: updatedNotes
       }
     });
   }
@@ -894,13 +909,17 @@ export class JobService {
     }
 
     // Since we don't have a separate Contacts table, we will append it to notes securely
-    const contactInfo = `\n[CONTACT ADDED]\nName: ${contactData.name}\nRole: ${contactData.role}\nEmail: ${contactData.email || 'N/A'}\nLinkedIn: ${contactData.linkedin || 'N/A'}`;
-    const updatedNotes = (job.notes || "") + "\n" + contactInfo;
+    const cleanName = contactData.name.trim();
+    const cleanRole = contactData.role.trim();
+    const cleanEmail = (contactData.email ?? "").trim() || "N/A";
+    const cleanLinkedin = (contactData.linkedin ?? "").trim() || "N/A";
+    const contactInfo = `[CONTACT ADDED]\nName: ${cleanName}\nRole: ${cleanRole}\nEmail: ${cleanEmail}\nLinkedIn: ${cleanLinkedin}`;
+    const updatedNotes = appendNoteEntry(job.notes, contactInfo);
 
     return prisma.jobApplication.update({
       where: { id: job.id },
       data: {
-        notes: updatedNotes.trim()
+        notes: updatedNotes
       }
     });
   }

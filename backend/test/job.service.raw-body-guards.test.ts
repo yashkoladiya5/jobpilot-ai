@@ -215,6 +215,34 @@ describe("JobService raw-body guards", () => {
     assert.equal(updated, false);
   });
 
+  it("trims padded feedback notes and contact fields before appending", async () => {
+    const notes: string[] = [];
+    delegate.findFirst = async () => ownedJob();
+    delegate.update = async (a) => {
+      notes.push((a as { data: { notes: string } }).data.notes);
+      return {};
+    };
+
+    const service = new JobService();
+    await service.submitInterviewFeedback("user-1", "job-1", {
+      rating: 4,
+      notes: "  strong systems answer  ",
+    });
+    await service.addJobContact("user-1", "job-1", {
+      name: "  Ada Lovelace  ",
+      email: "  ada@example.com  ",
+      role: "  Recruiter  ",
+      linkedin: "  https://linkedin.com/in/ada  ",
+    });
+
+    assert.match(notes[0], /\nNotes: strong systems answer$/);
+    assert.doesNotMatch(notes[0], /strong systems answer\s+$/);
+    assert.match(notes[1], /\nName: Ada Lovelace\n/);
+    assert.match(notes[1], /\nRole: Recruiter\n/);
+    assert.match(notes[1], /\nEmail: ada@example\.com\n/);
+    assert.match(notes[1], /\nLinkedIn: https:\/\/linkedin\.com\/in\/ada$/);
+  });
+
   it("schedules a valid interview with trimmed details appended to notes", async () => {
     let args: { data: { status: string; notes: string } } | undefined;
     delegate.findFirst = async () => ownedJob();

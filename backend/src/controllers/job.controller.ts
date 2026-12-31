@@ -53,7 +53,7 @@ export const updateJobNote = asyncHandler(async (req: Request, res: Response) =>
   const { id } = req.params;
   const { notes } = req.body;
   
-  if (notes === undefined) {
+  if (typeof notes !== "string") {
     throw ApiError.badRequest("Notes content is required.");
   }
   
