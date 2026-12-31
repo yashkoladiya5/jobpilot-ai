@@ -33,6 +33,21 @@ describe("Salary parsing helpers", () => {
     assert.equal(parseSalaryBounds("Competitive"), null);
   });
 
+  it("supports uppercase K and rejects figures that overflow after scaling", () => {
+    assert.deepEqual(parseSalaryFigures("$120K - $150K"), [120000, 150000]);
+    assert.deepEqual(parseSalaryFigures("9".repeat(400)), []);
+    assert.deepEqual(parseSalaryFigures("9".repeat(308) + "k"), []);
+    assert.deepEqual(parseSalaryFigures("1" + "0".repeat(308) + "k"), []);
+    assert.equal(parseSalaryBounds("9".repeat(308) + "k"), null);
+  });
+
+  it("keeps valid figures alongside an overflowing k figure", () => {
+    assert.deepEqual(
+      parseSalaryFigures("$120k - " + "9".repeat(308) + "k"),
+      [120000],
+    );
+  });
+
   it("bounds single-figure and multi-figure inputs", () => {
     assert.deepEqual(parseSalaryBounds("$120k"), { min: 120000, max: 120000 });
     assert.deepEqual(parseSalaryBounds("$150k, $110k, $130k"), {

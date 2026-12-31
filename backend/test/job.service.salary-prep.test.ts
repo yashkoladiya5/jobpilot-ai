@@ -44,6 +44,18 @@ describe("JobService.getSalaryNegotiationPrep", () => {
     );
   });
 
+  it("formats rounded thousands without a trailing .0 in the display range", async () => {
+    mockJob({ salaryRange: "$120,040 - $150,000" });
+
+    const service = new JobService();
+    const result = await service.getSalaryNegotiationPrep("user-1", "job-1");
+
+    assert.equal(result.hasSalaryInfo, true);
+    assert.equal(result.salaryRangeDisplay, "$120k – $150k");
+    assert.equal(result.marketAverage, "$135,020");
+    assert.equal(result.recommendedTargetAsk, "$157,500");
+  });
+
   it("uses compact display for a single parsed figure", async () => {
     mockJob({ salaryRange: "$120k" });
 

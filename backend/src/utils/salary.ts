@@ -8,8 +8,11 @@ const SALARY_FIGURE_PATTERN = /(\d[\d,]*(?:\.\d+)?)\s*([kK])?/g;
 const parseFigure = (raw: string, hasK: boolean): number | null => {
   const value = Number(raw.replace(/,/g, ""));
   if (!Number.isFinite(value) || value < 0) return null;
-  if (hasK) return Math.round(value * 1000);
-  return value < 1000 ? Math.round(value * 1000) : Math.round(value);
+  const scaled = hasK ? value * 1000 : value < 1000 ? value * 1000 : value;
+  // A finite source figure can still overflow to Infinity after the k/unit
+  // scaling; reject it instead of letting Infinity pollute bounds and formatting.
+  if (!Number.isFinite(scaled)) return null;
+  return Math.round(scaled);
 };
 
 /** Returns every salary figure in [text], normalized to annual units. */
@@ -36,7 +39,9 @@ export const parseSalaryBounds = (
 const formatOneFigure = (value: number): string => {
   if (value < 1000) return `$${Math.round(value)}`;
   const thousands = value / 1000;
-  const label = Number.isInteger(thousands) ? thousands : thousands.toFixed(1);
+  const label = Number.isInteger(thousands)
+    ? String(thousands)
+    : thousands.toFixed(1).replace(/\.0$/, "");
   return `$${label}k`;
 };
 

@@ -150,6 +150,17 @@ describe("JobService.getJobSalaryInsights", () => {
     assert.match(result.message, /No salary data provided/);
   });
 
+  it("treats an overflowing k figure as not provided instead of infinite market data", async () => {
+    mockJob(ownedJob({ role: "Senior Engineer", salaryRange: "9".repeat(308) + "k" }));
+
+    const service = new JobService();
+    const result = await service.getJobSalaryInsights("user-1", "job-1");
+
+    assert.equal(result.hasSalaryInfo, false);
+    assert.equal(result.evaluation, "Unknown");
+    assert.match(result.message, /No salary data provided/);
+  });
+
   it("treats a whitespace salary range as not provided", async () => {
     mockJob(ownedJob({ salaryRange: "   " }));
 

@@ -28,6 +28,16 @@ describe("Salary display formatting", () => {
     assert.equal(formatSalaryRange({ min: 0, max: 0 }), "$0");
   });
 
+  it("drops a trailing .0 when rounded thousands land on a whole number", () => {
+    assert.equal(formatSalaryRange({ min: 120_040, max: 150_040 }), "$120k – $150k");
+    assert.equal(formatSalaryRange({ min: 12_040, max: 12_040 }), "$12k");
+  });
+
+  it("rounds fractional thousands at one decimal without leaving .0", () => {
+    assert.equal(formatSalaryRange({ min: 120_060, max: 120_060 }), "$120.1k");
+    assert.equal(formatSalaryRange({ min: 95_540, max: 95_540 }), "$95.5k");
+  });
+
   it("renders fractional thousands on both sides", () => {
     assert.equal(
       formatSalaryRange({ min: 12_500, max: 17_500 }),
