@@ -359,7 +359,11 @@ export class JobService {
   async bulkUpdateJobStatus(userId: string, jobIds: string[], status: $Enums.ApplicationStatus) {
     this.assertValidStatus(status);
 
-    if (!jobIds || jobIds.length === 0) {
+    if (
+      !Array.isArray(jobIds) ||
+      jobIds.length === 0 ||
+      jobIds.some((id) => typeof id !== "string")
+    ) {
       throw ApiError.badRequest("No job IDs provided for bulk update");
     }
 
@@ -375,7 +379,11 @@ export class JobService {
   }
 
   async bulkDeleteJobs(userId: string, jobIds: string[]) {
-    if (!jobIds || jobIds.length === 0) {
+    if (
+      !Array.isArray(jobIds) ||
+      jobIds.length === 0 ||
+      jobIds.some((id) => typeof id !== "string")
+    ) {
       throw ApiError.badRequest("No job IDs provided for bulk deletion");
     }
 
@@ -390,7 +398,11 @@ export class JobService {
   }
 
   async bulkArchiveJobs(userId: string, jobIds: string[]) {
-    if (!jobIds || jobIds.length === 0) {
+    if (
+      !Array.isArray(jobIds) ||
+      jobIds.length === 0 ||
+      jobIds.some((id) => typeof id !== "string")
+    ) {
       throw ApiError.badRequest("No job IDs provided for bulk archive");
     }
 

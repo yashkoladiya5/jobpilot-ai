@@ -110,6 +110,36 @@ describe("JobService bulk operations", () => {
     assert.equal(args?.data.status, "WITHDRAWN");
     assert.equal(args?.where.userId, "user-1");
   });
+  it("rejects non-array and non-string id lists before any bulk statement", async () => {
+    let queried = false;
+    delegate.updateMany = async () => {
+      queried = true;
+      return { count: 0 };
+    };
+    delegate.deleteMany = async () => {
+      queried = true;
+      return { count: 0 };
+    };
+
+    const service = new JobService();
+    const badLists: unknown[] = ["job-1", 42, null, { id: "job-1" }, ["job-1", 5]];
+    for (const bad of badLists) {
+      await expectBadRequest(() =>
+        service.bulkUpdateJobStatus(
+          "user-1",
+          bad as unknown as string[],
+          ApplicationStatus.INTERVIEW,
+        ),
+      );
+      await expectBadRequest(() =>
+        service.bulkDeleteJobs("user-1", bad as unknown as string[]),
+      );
+      await expectBadRequest(() =>
+        service.bulkArchiveJobs("user-1", bad as unknown as string[]),
+      );
+    }
+    assert.equal(queried, false);
+  });
 });
 
 describe("JobService.duplicateJobApplication", () => {

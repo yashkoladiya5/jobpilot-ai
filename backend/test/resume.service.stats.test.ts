@@ -119,6 +119,23 @@ describe("ResumeService.getRecentResumeActivity", () => {
     assert.deepEqual(result, []);
   });
 
+  it("classifies a freshly created clone as Duplicated, not Uploaded", async () => {
+    const createdAt = new Date("2026-06-03T09:00:00Z");
+    delegate.findMany = async () => [
+      {
+        id: "r-5",
+        fileName: "resume.pdf (Clone)",
+        createdAt,
+        updatedAt: new Date(createdAt),
+      },
+    ];
+
+    const service = new ResumeService();
+    const result = await service.getRecentResumeActivity("user-1");
+
+    assert.equal(result[0].activityType, "Duplicated");
+  });
+
   it("classifies a freshly created duplicate as Duplicated, not Uploaded", async () => {
     const createdAt = new Date("2026-06-02T09:00:00Z");
     delegate.findMany = async () => [

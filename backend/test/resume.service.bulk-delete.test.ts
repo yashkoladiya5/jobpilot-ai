@@ -86,6 +86,32 @@ describe("ResumeService.bulkDeleteResumes", () => {
     assert.equal(deleted, false);
   });
 
+  it("rejects non-array and non-string id lists before touching the database", async () => {
+    let queried = false;
+    delegate.findMany = async () => {
+      queried = true;
+      return [];
+    };
+    delegate.deleteMany = async () => {
+      queried = true;
+      return { count: 0 };
+    };
+
+    const service = new ResumeService();
+    for (const bad of ["r-1", 42, null, { id: "r-1" }, ["r-1", 2]]) {
+      await assert.rejects(
+        () => service.bulkDeleteResumes("user-1", bad as unknown as string[]),
+        (error: unknown) => {
+          assert.ok(error instanceof ApiError);
+          assert.equal(error.statusCode, 400);
+          return true;
+        },
+        `ids=${JSON.stringify(bad)} should be rejected`,
+      );
+    }
+    assert.equal(queried, false);
+  });
+
   it("rejects an empty id list before touching the database", async () => {
     let queried = false;
     delegate.findMany = async () => {

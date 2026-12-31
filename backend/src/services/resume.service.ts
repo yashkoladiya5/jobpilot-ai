@@ -246,7 +246,7 @@ export class ResumeService {
       // Check the duplicate naming before the timestamp equality check: a
       // freshly duplicated row has createdAt === updatedAt just like a fresh
       // upload, but it was still created by duplicating an existing resume.
-      if (r.fileName.startsWith("Copy of")) {
+      if (r.fileName.startsWith("Copy of") || r.fileName.endsWith(" (Clone)")) {
         activityType = "Duplicated";
       } else if (r.createdAt.getTime() === r.updatedAt.getTime()) {
         activityType = "Uploaded";
@@ -648,7 +648,11 @@ JavaScript, TypeScript, React, Node.js, SQL, AWS`;
   }
 
   async bulkDeleteResumes(userId: string, resumeIds: string[]) {
-    if (!resumeIds || resumeIds.length === 0) {
+    if (
+      !Array.isArray(resumeIds) ||
+      resumeIds.length === 0 ||
+      resumeIds.some((id) => typeof id !== "string")
+    ) {
       throw ApiError.badRequest("No resume IDs provided for bulk deletion");
     }
 
