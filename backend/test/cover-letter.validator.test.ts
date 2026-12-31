@@ -138,6 +138,36 @@ describe("Cover Letter Validators Unit Tests", () => {
     );
   });
 
+  it("coverLetterListQuerySchema treats blank filters as absent and trims padded digits", () => {
+    const blank = coverLetterListQuerySchema.safeParse({
+      query: { tone: "   ", limit: "   " },
+    });
+    assert.equal(blank.success, true);
+    if (blank.success) {
+      assert.equal(blank.data.query.tone, undefined);
+      assert.equal(blank.data.query.limit, undefined);
+    }
+
+    const padded = coverLetterListQuerySchema.safeParse({
+      query: { tone: "  CONFIDENT ", limit: " 25 " },
+    });
+    assert.equal(padded.success, true);
+    if (padded.success) {
+      assert.equal(padded.data.query.tone, "confident");
+      assert.equal(padded.data.query.limit, 25);
+    }
+  });
+
+  it("coverLetterListQuerySchema rejects non-decimal limit coercions", () => {
+    for (const limit of ["0x10", "1e2", true, [25], null]) {
+      assert.equal(
+        coverLetterListQuerySchema.safeParse({ query: { limit } }).success,
+        false,
+        `limit=${JSON.stringify(limit)} should be rejected`,
+      );
+    }
+  });
+
   it("update and adjust-tone schemas normalize the supported tone", () => {
     const update = updateCoverLetterSchema.safeParse({
       body: { coverLetterText: "Updated letter body", tone: "  FORMAL " },

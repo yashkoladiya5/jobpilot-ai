@@ -87,7 +87,7 @@ export const translateResumeSchema = z.object({
       .min(2, "Target language is required")
       .max(50, "Target language must not exceed 50 characters")
       .refine(
-        (value) => !hasControlChars(value) && /^[\p{L}\p{M}\s().-]+$/u.test(value),
+        (value) => !hasControlChars(value) && /^[\p{L}\p{M} ().-]+$/u.test(value),
         "Target language contains invalid characters",
       ),
   }),

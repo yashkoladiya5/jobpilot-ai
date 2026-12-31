@@ -18,8 +18,8 @@ export async function requireOwnedResume<T extends Prisma.ResumeInclude>(
   resumeId: string,
   include?: T,
 ) {
-  const cleanUserId = userId?.trim();
-  const cleanResumeId = resumeId?.trim();
+  const cleanUserId = typeof userId === "string" ? userId.trim() : "";
+  const cleanResumeId = typeof resumeId === "string" ? resumeId.trim() : "";
   if (!cleanUserId || !cleanResumeId) {
     throw ApiError.badRequest("Resume id and user id are required");
   }

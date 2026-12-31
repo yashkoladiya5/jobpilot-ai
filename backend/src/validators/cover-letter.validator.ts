@@ -46,13 +46,33 @@ export const coverLetterIdParamSchema = z.object({
   }),
 });
 
+const optionalToneQuery = z.preprocess(emptyToUndefined, toneSchema.optional());
+
+// Accept only real numbers or plain digit strings: z.coerce.number() turned
+// booleans, arrays and hex/exponent strings into surprising page sizes.
+const queryLimitSchema = z.preprocess(
+  (value) => {
+    const normalized = emptyToUndefined(value);
+    if (typeof normalized === "string" && /^\d+$/.test(normalized.trim())) {
+      return Number(normalized.trim());
+    }
+    return normalized;
+  },
+  z
+    .number({ invalid_type_error: "limit must be a whole number" })
+    .int("limit must be a whole number")
+    .min(1, "limit must be at least 1")
+    .max(100, "limit must not exceed 100")
+    .optional(),
+);
+
 /**
  * Optional filters for the cover-letter list endpoint. An unknown tone is
  * rejected up front so callers get a precise 400 instead of an empty list.
  */
 export const coverLetterListQuerySchema = z.object({
   query: z.object({
-    tone: toneSchema.optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional(),
+    tone: optionalToneQuery,
+    limit: queryLimitSchema,
   }),
 });

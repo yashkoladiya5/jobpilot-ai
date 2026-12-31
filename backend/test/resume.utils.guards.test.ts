@@ -38,6 +38,28 @@ describe("requireOwnedResume guard branches", () => {
     );
   });
 
+  it("rejects non-string ids with a 400 instead of throwing a TypeError", async () => {
+    const cases: [unknown, unknown][] = [
+      [42, "resume-1"],
+      ["user-1", { id: "resume-1" }],
+      [true, "resume-1"],
+    ];
+    for (const [userId, resumeId] of cases) {
+      await assert.rejects(
+        () =>
+          requireOwnedResume(
+            userId as string,
+            resumeId as string,
+          ),
+        (error: unknown) => {
+          assert.ok(error instanceof ApiError);
+          assert.equal(error.statusCode, 400);
+          return true;
+        },
+      );
+    }
+  });
+
   it("trims surrounding whitespace before validating", async () => {
     // A whitespace-padded id is treated as blank, not silently accepted.
     await assert.rejects(
