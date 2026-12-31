@@ -3,11 +3,10 @@ import { ApplicationStatus } from "@prisma/client";
 import { ACTIVE_APPLICATION_STATUSES } from "../constants";
 import { ApiError } from "../utils/ApiError";
 import { countBy } from "../utils/collections";
-import { MS_PER_DAY, addUtcDays, dateKey, daysAgo, daysUntil, elapsedDays, monthKey } from "../utils/dates";
+import { MS_PER_DAY, addUtcDays, dateKey, daysAgo, daysUntil, elapsedDays, monthKey, startOfWeekUtc } from "../utils/dates";
 import { clampNumber, percentOf, randInt } from "../utils/math";
 import { pluralize } from "../utils/text";
 import { requireUser } from "../utils/user";
-import { startOfWeek } from "date-fns";
 
 /**
  * Upper bound for a tracked login session: one year in seconds. Matches the
@@ -110,14 +109,20 @@ export class AnalyticsService {
   }
 
   async getTimelineData(userId: string) {
-    const twelveWeeksAgo = daysAgo(84);
+    // Buckets use Monday-start UTC weeks so labels never shift with the
+    // server's local timezone, and the window is exactly the 12 rendered weeks.
+    const currentWeekStart = startOfWeekUtc(new Date());
+    const weekStarts = Array.from({ length: 12 }, (_, index) =>
+      addUtcDays(currentWeekStart, (index - 11) * 7)
+    );
+    const windowStart = weekStarts[0];
 
     // Only the two columns the week buckets need, biased to the newest rows
     // so a 12-week chart never loads an unbounded history.
     const applications = await prisma.jobApplication.findMany({
       where: {
         userId,
-        createdAt: { gte: twelveWeeksAgo },
+        createdAt: { gte: windowStart },
       },
       orderBy: { createdAt: "desc" },
       select: { createdAt: true, status: true },
@@ -126,19 +131,18 @@ export class AnalyticsService {
 
     const weekMap: Record<string, { count: number; statuses: Record<string, number> }> = {};
 
-    for (let i = 0; i < 12; i++) {
-      const weekKey = dateKey(startOfWeek(daysAgo((11 - i) * 7), { weekStartsOn: 1 }));
-      weekMap[weekKey] = { count: 0, statuses: {} };
+    for (const weekStart of weekStarts) {
+      weekMap[dateKey(weekStart)] = { count: 0, statuses: {} };
     }
 
     for (const app of applications) {
-      const weekKey = dateKey(startOfWeek(app.createdAt, { weekStartsOn: 1 }));
-
-      if (!weekMap[weekKey]) {
-        weekMap[weekKey] = { count: 0, statuses: {} };
-      }
-      weekMap[weekKey].count++;
-      weekMap[weekKey].statuses[app.status] = (weekMap[weekKey].statuses[app.status] || 0) + 1;
+      const weekKey = dateKey(startOfWeekUtc(app.createdAt));
+      const bucket = weekMap[weekKey];
+      // Rows outside the rendered window (or future-dated rows) must not
+      // expand the chart with phantom week buckets.
+      if (!bucket) continue;
+      bucket.count++;
+      bucket.statuses[app.status] = (bucket.statuses[app.status] || 0) + 1;
     }
 
     const timeline = Object.entries(weekMap)
@@ -549,6 +553,15 @@ export class AnalyticsService {
       nextLevel = "Staff/Lead Level";
     }
 
+    // Strip junior/entry markers first so promoted titles never stack levels
+    // such as "Senior Senior Engineer" for an already-senior application.
+    const baseRole = applications[0].role.replace(/junior |entry /gi, "").trim();
+    const cleanRole = baseRole || applications[0].role;
+    const roleWithoutLevel = cleanRole.replace(/^(senior|staff|lead|principal)\s+/i, "").trim() || cleanRole;
+    const seniorTitle = currentLevel === "Senior Level"
+      ? `Staff ${roleWithoutLevel}`
+      : `Senior ${cleanRole}`;
+
     return {
       hasData: true,
       currentEstimatedLevel: currentLevel,
@@ -557,8 +570,8 @@ export class AnalyticsService {
       readinessMessage: `You are 78% ready for ${nextLevel} roles.`,
       recommendedSkillsToLevelUp: ["System Design", "Cloud Architecture", "Leadership/Mentorship"],
       nextLevelRoles: [
-        `Senior ${applications[0].role.replace(/junior |entry /gi, '')}`,
-        `Lead ${applications[0].role.replace(/junior |entry /gi, '')}`
+        seniorTitle,
+        `Lead ${roleWithoutLevel}`
       ]
     };
   }
@@ -1484,10 +1497,12 @@ export class AnalyticsService {
     }> = [];
 
     applications.forEach(app => {
-      // Create weekly buckets
+      // Bucket by the Sunday of the UTC calendar week so the key is stable
+      // regardless of the server's local timezone.
       const weekStart = new Date(app.createdAt);
-      weekStart.setDate(weekStart.getDate() - weekStart.getDay()); // Start of week (Sunday)
-      const weekKey = weekStart.toISOString().split('T')[0];
+      weekStart.setUTCDate(weekStart.getUTCDate() - weekStart.getUTCDay());
+      weekStart.setUTCHours(0, 0, 0, 0);
+      const weekKey = dateKey(weekStart);
       
       weeklyVelocity[weekKey] = (weeklyVelocity[weekKey] || 0) + 1;
 
@@ -1505,7 +1520,7 @@ export class AnalyticsService {
     return {
       userId,
       totalRecentApplications: applications.length,
-      weeklyVelocity: Object.keys(weeklyVelocity).map(week => ({
+      weeklyVelocity: Object.keys(weeklyVelocity).sort().map(week => ({
         weekOf: week,
         applicationsSubmitted: weeklyVelocity[week]
       })),
