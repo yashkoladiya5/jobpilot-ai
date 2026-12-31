@@ -113,11 +113,11 @@ export const createJob = asyncHandler(async (req: Request, res: Response) => {
   const userId = getUserId(req);
   const { companyName, role } = req.body;
   
-  if (!companyName || companyName.trim() === "") {
+  if (typeof companyName !== "string" || companyName.trim() === "") {
     throw ApiError.badRequest("Company name is required.");
   }
   
-  if (!role || role.trim() === "") {
+  if (typeof role !== "string" || role.trim() === "") {
     throw ApiError.badRequest("Role is required.");
   }
 

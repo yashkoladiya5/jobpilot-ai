@@ -126,6 +126,65 @@ describe("JobService.createJob", () => {
     );
     assert.equal(created, false);
   });
+
+  it("rejects non-string or blank company and role before touching the database", async () => {
+    let touched = false;
+    resumeDelegate.findFirst = async () => {
+      touched = true;
+      return { id: "res-1" };
+    };
+    delegate.create = async () => {
+      touched = true;
+      return {};
+    };
+
+    const service = new JobService();
+    await expectApiError(
+      () =>
+        service.createJob("user-1", {
+          companyName: 123 as unknown as string,
+          role: "Engineer",
+        }),
+      400,
+    );
+    await expectApiError(
+      () => service.createJob("user-1", { companyName: "  ", role: "Engineer" }),
+      400,
+    );
+    await expectApiError(
+      () =>
+        service.createJob("user-1", {
+          companyName: "Acme",
+          role: ["Engineer"] as unknown as string,
+        }),
+      400,
+    );
+    await expectApiError(
+      () => service.createJob("user-1", { companyName: "Acme", role: "   " }),
+      400,
+    );
+    assert.equal(touched, false);
+  });
+
+  it("rejects an unknown initial status before looking up the resume", async () => {
+    let touched = false;
+    resumeDelegate.findFirst = async () => {
+      touched = true;
+      return { id: "res-1" };
+    };
+
+    const service = new JobService();
+    await expectApiError(
+      () =>
+        service.createJob("user-1", {
+          companyName: "Acme",
+          role: "Engineer",
+          status: "NOT_A_STATUS" as unknown as ApplicationStatus,
+        }),
+      400,
+    );
+    assert.equal(touched, false);
+  });
 });
 
 describe("JobService.updateJob", () => {

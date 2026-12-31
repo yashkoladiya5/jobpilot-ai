@@ -145,6 +145,15 @@ export class JobService {
       resumeId?: string;
     }
   ) {
+    if (typeof data.companyName !== "string" || data.companyName.trim() === "") {
+      throw ApiError.badRequest("Company name is required");
+    }
+    if (typeof data.role !== "string" || data.role.trim() === "") {
+      throw ApiError.badRequest("Role is required");
+    }
+    if (data.status !== undefined) {
+      this.assertValidStatus(data.status);
+    }
     await this.assertResumeOwnedByUser(userId, data.resumeId);
 
     return prisma.jobApplication.create({
@@ -179,14 +188,14 @@ export class JobService {
     if (data.status !== undefined) {
       this.assertValidStatus(data.status);
     }
-    await this.getJobById(userId, id);
+    const job = await this.getJobById(userId, id);
     await this.assertResumeOwnedByUser(userId, data.resumeId);
 
     const blankToNull = (value: string | undefined): string | null | undefined =>
       value === undefined ? undefined : value.trim() || null;
 
     return prisma.jobApplication.update({
-      where: { id },
+      where: { id: job.id },
       data: {
         companyName: data.companyName?.trim(),
         role: data.role?.trim(),
@@ -203,10 +212,10 @@ export class JobService {
   }
 
   async deleteJob(userId: string, id: string): Promise<void> {
-    await this.getJobById(userId, id);
+    const job = await this.getJobById(userId, id);
 
     await prisma.jobApplication.delete({
-      where: { id },
+      where: { id: job.id },
     });
   }
 
@@ -220,17 +229,17 @@ export class JobService {
   async updateJobStatus(userId: string, id: string, status: $Enums.ApplicationStatus) {
     this.assertValidStatus(status);
 
-    await this.getJobById(userId, id);
+    const job = await this.getJobById(userId, id);
 
     return prisma.jobApplication.update({
-      where: { id },
+      where: { id: job.id },
       data: { status },
     });
   }
 
   async updateJobNote(userId: string, id: string, notes: string) {
     // We get the job to ensure it belongs to the user and exists
-    await this.getJobById(userId, id);
+    const job = await this.getJobById(userId, id);
 
     const cleanNotes = typeof notes === "string" ? notes.trim() : "";
     if (cleanNotes.length > 2000) {
@@ -238,7 +247,7 @@ export class JobService {
     }
 
     return prisma.jobApplication.update({
-      where: { id },
+      where: { id: job.id },
       data: { notes: cleanNotes || null },
     });
   }
@@ -254,7 +263,7 @@ export class JobService {
       : `[ARCHIVED on ${new Date().toISOString()}]\n${existingNotes}`;
 
     return prisma.jobApplication.update({
-      where: { id },
+      where: { id: job.id },
       data: { 
         status: "WITHDRAWN", // Using a valid status from the schema as archive state
         notes: archivedNote 
@@ -815,7 +824,7 @@ export class JobService {
     const updatedNotes = (job.notes || "") + "\n" + interviewNote;
 
     return prisma.jobApplication.update({
-      where: { id },
+      where: { id: job.id },
       data: {
         status: "INTERVIEW",
         notes: updatedNotes.trim()
@@ -850,7 +859,7 @@ export class JobService {
     const updatedNotes = (job.notes || "") + "\n" + feedbackEntry;
 
     return prisma.jobApplication.update({
-      where: { id },
+      where: { id: job.id },
       data: {
         notes: updatedNotes.trim()
       }
@@ -889,7 +898,7 @@ export class JobService {
     const updatedNotes = (job.notes || "") + "\n" + contactInfo;
 
     return prisma.jobApplication.update({
-      where: { id },
+      where: { id: job.id },
       data: {
         notes: updatedNotes.trim()
       }
@@ -927,7 +936,7 @@ export class JobService {
     
     // We restore it to SAVED status so they can resume application process
     const restoredJob = await prisma.jobApplication.update({
-      where: { id },
+      where: { id: job.id },
       data: { status: "SAVED" }
     });
 
