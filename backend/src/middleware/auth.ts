@@ -48,7 +48,11 @@ export const authenticate = (
 ): void => {
   const authHeader = req.headers.authorization;
 
-  if (!authHeader || !/^bearer\s/i.test(authHeader)) {
+  if (
+    typeof authHeader !== "string" ||
+    /[\u0000-\u0008\u000A-\u001F\u007F]/.test(authHeader) ||
+    !/^bearer[ \t]/i.test(authHeader)
+  ) {
     return next(ApiError.unauthorized("Authentication required: Missing or invalid authorization header format"));
   }
 
@@ -142,8 +146,17 @@ export const optionalAuthenticate = (
  * upgrades) accept exactly the same header shape.
  */
 export const extractBearerToken = (header: string | undefined): string | null => {
-  if (typeof header !== "string" || !/^bearer\s/i.test(header)) return null;
-  const token = header.replace(/^bearer\s+/i, "").trim();
+  // Only spaces and tabs may separate the scheme from the credential; CR/LF
+  // and other control characters could smuggle a second header line or
+  // malformed credential past upstream parsers.
+  if (
+    typeof header !== "string" ||
+    /[\u0000-\u0008\u000A-\u001F\u007F]/.test(header) ||
+    !/^bearer[ \t]/i.test(header)
+  ) {
+    return null;
+  }
+  const token = header.replace(/^bearer[ \t]+/i, "").trim();
   if (!token || token.length > MAX_BEARER_TOKEN_LENGTH) return null;
   // Embedded whitespace means the header carried extra segments; a JWT never
   // contains spaces, so reject rather than passing a malformed credential on.
@@ -158,7 +171,7 @@ export const extractBearerToken = (header: string | undefined): string | null =>
  * @returns A signed JWT string
  */
 export const generateToken = (userId: string): string => {
-  const cleanUserId = userId?.trim();
+  const cleanUserId = typeof userId === "string" ? userId.trim() : "";
   if (!cleanUserId) {
     // Signing a token for a blank id would produce an unusable, confusing
     // credential; fail at the source rather than at verify time.
@@ -176,6 +189,9 @@ export const generateToken = (userId: string): string => {
 export const inspectToken = (
   token: string
 ): { decoded: string | jwt.JwtPayload | null; isValid: boolean; expired: boolean } => {
+  if (typeof token !== "string") {
+    return { decoded: null, isValid: false, expired: false };
+  }
   try {
     const decoded = jwt.verify(token, config.jwtSecret, {
       algorithms: ["HS256"],
@@ -202,7 +218,10 @@ export const isAdminUser = (
 ): boolean => {
   if (typeof userId !== "string") return false;
   const cleanUserId = userId.trim();
-  return Boolean(cleanUserId) && allowlist.includes(cleanUserId);
+  if (!cleanUserId) return false;
+  return allowlist.some(
+    (entry) => typeof entry === "string" && entry.trim() === cleanUserId
+  );
 };
 
 /**
