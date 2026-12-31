@@ -133,6 +133,11 @@ describe("JobService.getFollowUpDigest", () => {
     const service = new JobService();
     await expectApiError(() => service.getFollowUpDigest("user-1", 0), 400);
     await expectApiError(() => service.getFollowUpDigest("user-1", Number.NaN), 400);
+    await expectApiError(
+      () => service.getFollowUpDigest("user-1", Number.POSITIVE_INFINITY),
+      400,
+    );
+    await expectApiError(() => service.getFollowUpDigest("user-1", -30), 400);
     assert.equal(queried, false);
   });
 

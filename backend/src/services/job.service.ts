@@ -944,6 +944,10 @@ export class JobService {
   }
 
   async archiveOldApplications(userId: string, olderThanDays: number = 30) {
+    if (!Number.isInteger(olderThanDays) || olderThanDays < 1) {
+      throw ApiError.badRequest("olderThanDays must be a positive integer.");
+    }
+
     const cutoffDate = daysAgo(olderThanDays);
 
     const oldJobs = await prisma.jobApplication.findMany({
@@ -1200,12 +1204,13 @@ ${userName}`;
   }
 
   async getJobSalaryEstimates(userId: string, role: string) {
-    if (!role || role.trim() === "") {
+    const cleanRole = typeof role === "string" ? role.trim() : "";
+    if (!cleanRole) {
       throw ApiError.badRequest("Role is required to fetch salary estimates.");
     }
 
     // Mock retrieving salary estimates based on role
-    const roleLower = role.toLowerCase();
+    const roleLower = cleanRole.toLowerCase();
     let baseSalary = 100000;
     if (roleLower.includes("senior")) {
       baseSalary = 150000;
@@ -1219,7 +1224,7 @@ ${userName}`;
     const maxSalary = baseSalary * 1.25;
 
     return {
-      role,
+      role: cleanRole,
       userId,
       estimatedRange: {
         min: `$${minSalary.toLocaleString()}`,
@@ -1228,7 +1233,7 @@ ${userName}`;
       },
       confidence: "High",
       dataSource: "Aggregated market data from similar roles",
-      message: `The median estimated salary for ${role} is $${baseSalary.toLocaleString()}`
+      message: `The median estimated salary for ${cleanRole} is $${baseSalary.toLocaleString()}`
     };
   }
 
@@ -1808,6 +1813,10 @@ ${userName}`;
   }
 
   async getDemandedSkillsReport(userId: string, limit: number = 15) {
+    if (!Number.isInteger(limit) || limit < 1) {
+      throw ApiError.badRequest("limit must be a positive integer.");
+    }
+
     // Count the total in the database and bound the scan: tallying every
     // completed analysis in memory is unbounded for heavy users, while the
     // report only needs the most recent analyses.

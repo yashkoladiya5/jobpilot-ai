@@ -81,6 +81,19 @@ describe("JobService.getJobSalaryEstimates", () => {
     const service = new JobService();
     await expectApiError(() => service.getJobSalaryEstimates("user-1", "   "), 400);
   });
+
+  it("trims the echoed role and rejects non-string role values", async () => {
+    const service = new JobService();
+    const result = await service.getJobSalaryEstimates("user-1", "  Senior Engineer  ");
+
+    assert.equal(result.role, "Senior Engineer");
+    assert.match(result.message, /median estimated salary for Senior Engineer is \$150,000/);
+
+    await expectApiError(
+      () => service.getJobSalaryEstimates("user-1", 123 as unknown as string),
+      400,
+    );
+  });
 });
 
 describe("JobService.getJobSalaryInsights", () => {

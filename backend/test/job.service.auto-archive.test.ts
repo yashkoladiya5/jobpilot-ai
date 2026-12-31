@@ -2,6 +2,7 @@ import test, { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import prisma from "../src/config/prisma";
 import { JobService } from "../src/services/job.service";
+import { ApiError } from "../src/utils/ApiError";
 
 interface Delegate {
   findMany: (args: unknown) => Promise<unknown[]>;
@@ -145,6 +146,31 @@ describe("JobService.archiveOldApplications", () => {
     assert.equal(result.count, 2);
     assert.deepEqual(result.jobIds, ["job-1", "job-2"]);
     assert.match(result.message, /older than 60 days/);
+  });
+
+  it("rejects non-positive, fractional, and non-finite windows before querying", async () => {
+    let queried = false;
+    delegate.findMany = async () => {
+      queried = true;
+      return [];
+    };
+    delegate.updateMany = async () => {
+      queried = true;
+      return { count: 0 };
+    };
+
+    const service = new JobService();
+    for (const days of [0, -5, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await assert.rejects(
+        () => service.archiveOldApplications("user-1", days),
+        (error: unknown) => {
+          assert.ok(error instanceof ApiError);
+          assert.equal(error.statusCode, 400);
+          return true;
+        },
+      );
+    }
+    assert.equal(queried, false);
   });
 
   it("returns a zero result without updating when nothing is old enough", async () => {

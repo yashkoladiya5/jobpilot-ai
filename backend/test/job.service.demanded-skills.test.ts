@@ -2,6 +2,7 @@ import test, { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import prisma from "../src/config/prisma";
 import { JobService } from "../src/services/job.service";
+import { ApiError } from "../src/utils/ApiError";
 
 interface AnalysisDelegate {
   count: (args: unknown) => Promise<number>;
@@ -88,6 +89,31 @@ describe("JobService.getDemandedSkillsReport", () => {
       result.topSkills.map((entry) => entry.skill),
       ["graphql", "node.js"],
     );
+  });
+
+  it("rejects invalid limits before querying the analysis table", async () => {
+    let queried = false;
+    delegate.count = async () => {
+      queried = true;
+      return 0;
+    };
+    delegate.findMany = async () => {
+      queried = true;
+      return [];
+    };
+
+    const service = new JobService();
+    for (const limit of [0, -3, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await assert.rejects(
+        () => service.getDemandedSkillsReport("user-1", limit),
+        (error: unknown) => {
+          assert.ok(error instanceof ApiError);
+          assert.equal(error.statusCode, 400);
+          return true;
+        },
+      );
+    }
+    assert.equal(queried, false);
   });
 
   it("returns an empty report and guidance when no completed analyses exist", async () => {
