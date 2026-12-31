@@ -51,7 +51,12 @@ class _JobsListScreenState extends State<JobsListScreen> {
   /// re-filter and re-sort the whole list on every keystroke.
   void _onSearchChanged(String value) {
     final query = value.trim();
-    if (query == _appliedQuery) return;
+    if (query == _appliedQuery) {
+      // A pending debounce from a different query must not fire after the
+      // user has already typed their way back to the applied search term.
+      _searchDebouncer.cancel();
+      return;
+    }
     if (query.isEmpty) {
       _searchDebouncer.cancel();
       setState(() => _appliedQuery = '');
