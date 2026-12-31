@@ -16,7 +16,10 @@ const parseIntegerLike = (value: unknown): number | null => {
   const raw = Array.isArray(value) ? value[value.length - 1] : value;
   if (typeof raw !== "string" && typeof raw !== "number") return null;
   const text = String(raw).trim();
-  if (!/^-?\d+$/.test(text) || text.length > 16) return null;
+  if (!/^-?\d+$/.test(text)) return null;
+  const digits = text.startsWith("-") ? text.slice(1) : text;
+  // 16 digits covers MAX_SAFE_INTEGER; the optional sign sits outside it.
+  if (digits.length > 16) return null;
   const parsed = Number(text);
   return Number.isSafeInteger(parsed) ? parsed : null;
 };
@@ -203,7 +206,7 @@ export const sanitizeHeaderValue = (
 export const isSafeHttpUrl = (value: unknown): value is string => {
   if (typeof value !== "string") return false;
   const raw = value.trim();
-  if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) return false;
+  if (!raw || /\s/.test(raw) || /[\u0000-\u001f\u007f-\u009f]/.test(raw)) return false;
   try {
     const url = new URL(raw);
     return (

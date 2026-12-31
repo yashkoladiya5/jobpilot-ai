@@ -52,7 +52,12 @@ const redactValue = (value: unknown, depth = 0): unknown => {
   if (typeof value === "string") return truncateLogString(value);
   if (Array.isArray(value)) return value.map((item) => redactValue(item, depth + 1));
   if (value instanceof Date) return value.toISOString();
-  if (value instanceof Error) return { name: value.name, message: value.message };
+  if (value instanceof Error) {
+    return {
+      name: truncateLogString(value.name),
+      message: truncateLogString(value.message),
+    };
+  }
   if (value && typeof value === "object") {
     const source = value as Record<string, unknown>;
     const result: Record<string, unknown> = {};

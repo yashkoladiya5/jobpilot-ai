@@ -21,7 +21,8 @@ export const pageWindow = (
   limit: number,
   maxLimit = 100
 ): PageWindow => {
-  const safeMax = Number.isFinite(maxLimit) && maxLimit > 0 ? Math.floor(maxLimit) : 100;
+  const flooredMax = Math.floor(maxLimit);
+  const safeMax = Number.isFinite(maxLimit) && flooredMax >= 1 ? flooredMax : 100;
   const safePage =
     Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
   const safeLimit =
@@ -43,8 +44,12 @@ export const pageWindow = (
 /** Total page count for `total` rows at `limit` per page (minimum 1). */
 export const totalPages = (total: number, limit: number): number => {
   if (!Number.isFinite(total) || total <= 0) return 1;
+  const rows = Math.floor(total);
+  if (rows <= 0) return 1;
   if (!Number.isFinite(limit) || limit <= 0) return 1;
-  return Math.ceil(total / limit);
+  const perPage = Math.floor(limit);
+  if (perPage <= 0) return 1;
+  return Math.ceil(rows / perPage);
 };
 
 /** Navigation metadata block for a paginated list response. */
