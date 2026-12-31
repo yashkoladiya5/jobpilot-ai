@@ -38,17 +38,28 @@ export const widgetPreferencesSchema = z.object({
 
 export const snoozeNotificationsSchema = z.object({
   body: z.object({
-    snoozeDays: z.coerce
-      .number()
-      .int("snoozeDays must be a whole number")
-      .min(1, "snoozeDays must be at least 1")
-      .max(365, "snoozeDays must not exceed 365"),
+    // Only strings and numbers can be coerced safely: `z.coerce.number(true)`
+    // would otherwise turn a JSON boolean into a one-day snooze.
+    snoozeDays: z.preprocess(
+      (value) =>
+        typeof value === "string" || typeof value === "number"
+          ? value
+          : Number.NaN,
+      z.coerce
+        .number()
+        .int("snoozeDays must be a whole number")
+        .min(1, "snoozeDays must be at least 1")
+        .max(365, "snoozeDays must not exceed 365"),
+    ),
   }),
 });
 
 export const dashboardActivityQuerySchema = z.object({
   query: z.object({
-    limit: z.coerce.number().int().min(1).max(100).optional(),
+    limit: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(100).optional(),
+    ),
   }),
 });
 

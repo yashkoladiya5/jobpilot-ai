@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidIsoDateString, parseIsoDate } from "../utils/dates";
+import { emptyToUndefined } from "./shared";
 
 /**
  * Query schemas for analytics endpoints that accept parameters. Reads without
@@ -53,24 +54,30 @@ const isWithinCustomRangeWindow = (startDate?: string, endDate?: string): boolea
 /** POST /analytics/monthly-funnel-trend */
 export const monthlyFunnelQuerySchema = z.object({
   query: z.object({
-    months: z.coerce
-      .number()
-      .int("months must be a whole number")
-      .min(1, "months must be at least 1")
-      .max(24, "months must not exceed 24")
-      .optional(),
+    months: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number()
+        .int("months must be a whole number")
+        .min(1, "months must be at least 1")
+        .max(24, "months must not exceed 24")
+        .optional(),
+    ),
   }),
 });
 
 /** GET /analytics/follow-up-due — bounds the idle-days window. */
 export const followUpDueQuerySchema = z.object({
   query: z.object({
-    days: z.coerce
-      .number()
-      .int("days must be a whole number")
-      .min(1, "days must be at least 1")
-      .max(90, "days must not exceed 90")
-      .optional(),
+    days: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number()
+        .int("days must be a whole number")
+        .min(1, "days must be at least 1")
+        .max(90, "days must not exceed 90")
+        .optional(),
+    ),
   }),
 });
 
