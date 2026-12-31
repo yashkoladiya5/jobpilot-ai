@@ -1,3 +1,34 @@
+int _asInt(Object? value, {int fallback = 0}) {
+  if (value is int) return value;
+  if (value is num && value.isFinite) return value.toInt();
+  if (value is String) {
+    final trimmed = value.trim();
+    final parsed = int.tryParse(trimmed);
+    if (parsed != null) return parsed;
+    final asDouble = double.tryParse(trimmed);
+    if (asDouble != null && asDouble.isFinite) return asDouble.toInt();
+  }
+  return fallback;
+}
+
+double _asDouble(Object? value, {double fallback = 0}) {
+  if (value is num && value.isFinite) return value.toDouble();
+  if (value is String) {
+    final parsed = double.tryParse(value.trim());
+    if (parsed != null && parsed.isFinite) return parsed;
+  }
+  return fallback;
+}
+
+Map<String, dynamic> _stringKeyedMap(Object? raw) {
+  if (raw is! Map) return const <String, dynamic>{};
+  final result = <String, dynamic>{};
+  raw.forEach((key, value) {
+    if (key is String) result[key] = value;
+  });
+  return result;
+}
+
 class PipelineAnalytics {
   final int totalApplications;
   final List<StatusCount> byStatus;
@@ -17,12 +48,12 @@ class PipelineAnalytics {
 
   factory PipelineAnalytics.fromJson(Map<String, dynamic> json) =>
       PipelineAnalytics(
-        totalApplications: json['totalApplications'] as int? ?? 0,
+        totalApplications: _asInt(json['totalApplications']),
         byStatus: _mapList(json['byStatus'], StatusCount.fromJson),
         conversionRates: ConversionRates.fromJson(
-            json['conversionRates'] as Map<String, dynamic>? ?? {}),
-        averageDaysInPipeline:
-            (json['averageDaysInPipeline'] as num?)?.toDouble() ?? 0,
+          _stringKeyedMap(json['conversionRates']),
+        ),
+        averageDaysInPipeline: _asDouble(json['averageDaysInPipeline']),
         topCompanies: _mapList(json['topCompanies'], CompanyCount.fromJson),
         monthlyTrend: _mapList(json['monthlyTrend'], MonthlyTrend.fromJson),
       );
@@ -36,7 +67,7 @@ class PipelineAnalytics {
     if (raw is! List) return const [];
     return raw
         .whereType<Map>()
-        .map((e) => fromJson(Map<String, dynamic>.from(e)))
+        .map((e) => fromJson(_stringKeyedMap(e)))
         .toList(growable: false);
   }
 
@@ -126,8 +157,8 @@ class StatusCount {
 
   factory StatusCount.fromJson(Map<String, dynamic> json) => StatusCount(
         status: json['status'] is String ? json['status'] as String : '',
-        count: (json['count'] as num?)?.toInt() ?? 0,
-        percentage: (json['percentage'] as num?)?.toDouble() ?? 0,
+        count: _asInt(json['count']),
+        percentage: _asDouble(json['percentage']),
       );
 }
 
@@ -144,12 +175,9 @@ class ConversionRates {
 
   factory ConversionRates.fromJson(Map<String, dynamic> json) =>
       ConversionRates(
-        appliedToInterview:
-            (json['appliedToInterview'] as num?)?.toDouble() ?? 0,
-        interviewToOffer:
-            (json['interviewToOffer'] as num?)?.toDouble() ?? 0,
-        overallSuccessRate:
-            (json['overallSuccessRate'] as num?)?.toDouble() ?? 0,
+        appliedToInterview: _asDouble(json['appliedToInterview']),
+        interviewToOffer: _asDouble(json['interviewToOffer']),
+        overallSuccessRate: _asDouble(json['overallSuccessRate']),
       );
 }
 
@@ -161,7 +189,7 @@ class CompanyCount {
 
   factory CompanyCount.fromJson(Map<String, dynamic> json) => CompanyCount(
         company: json['company'] is String ? json['company'] as String : '',
-        count: (json['count'] as num?)?.toInt() ?? 0,
+        count: _asInt(json['count']),
       );
 }
 
@@ -180,9 +208,9 @@ class MonthlyTrend {
 
   factory MonthlyTrend.fromJson(Map<String, dynamic> json) => MonthlyTrend(
         month: json['month'] is String ? json['month'] as String : '',
-        applications: (json['applications'] as num?)?.toInt() ?? 0,
-        interviews: (json['interviews'] as num?)?.toInt() ?? 0,
-        offers: (json['offers'] as num?)?.toInt() ?? 0,
+        applications: _asInt(json['applications']),
+        interviews: _asInt(json['interviews']),
+        offers: _asInt(json['offers']),
       );
 }
 
@@ -199,9 +227,11 @@ class TimelineEntry {
 
   factory TimelineEntry.fromJson(Map<String, dynamic> json) => TimelineEntry(
         week: json['week'] as String? ?? '',
-        count: json['count'] as int? ?? 0,
-        statuses: (json['statuses'] as Map?)
-                ?.map((k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0)) ??
-            {},
+        count: _asInt(json['count']),
+        statuses: json['statuses'] is Map
+            ? (json['statuses'] as Map).map(
+                (key, value) => MapEntry(key.toString(), _asInt(value)),
+              )
+            : <String, int>{},
       );
 }

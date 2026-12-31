@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
+import 'package:jobpilot_ai/core/errors/dio_error_mapper.dart';
 import 'package:jobpilot_ai/core/errors/exceptions.dart';
 import 'package:jobpilot_ai/core/network/dio_client.dart';
 
@@ -106,11 +107,9 @@ class RetryInterceptor extends Interceptor {
       case DioExceptionType.connectionError:
         return true;
       case DioExceptionType.badResponse:
-        final status = err.response?.statusCode;
-        return status == 429 ||
-            status == 502 ||
-            status == 503 ||
-            status == 504;
+        // Share the status policy with the repository mapper so 408 and all
+        // 5xx responses are retried consistently for idempotent GETs.
+        return isRetryableStatusCode(err.response?.statusCode);
       case DioExceptionType.unknown:
         return err.error is SocketException ||
             err.message?.contains('SocketException') == true;
@@ -390,11 +389,14 @@ String? extractBackendMessage(DioException err) {
       return error.trim();
     }
     final errors = data['errors'];
-    if (errors is List && errors.isNotEmpty) {
-      final first = errors.first;
-      if (first is Map && first['message'] is String) {
-        final firstMessage = (first['message'] as String).trim();
-        if (firstMessage.isNotEmpty) return firstMessage;
+    if (errors is List) {
+      for (final entry in errors) {
+        if (entry is Map) {
+          final entryMessage = entry['message'];
+          if (entryMessage is String && entryMessage.trim().isNotEmpty) {
+            return entryMessage.trim();
+          }
+        }
       }
     }
   }
