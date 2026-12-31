@@ -288,6 +288,7 @@ export class DashboardService {
     // Mock recommendations based on user's active applications
     const applications = await prisma.jobApplication.findMany({
       where: { userId },
+      orderBy: { createdAt: "desc" },
       select: { role: true },
       take: 5
     });
@@ -370,7 +371,9 @@ export class DashboardService {
       thisWeekByStatus.find((row) => row.status === status)?._count._all ?? 0;
     const changePercentage = lastWeekCount > 0
       ? Math.round(((thisWeekCount - lastWeekCount) / lastWeekCount) * 100)
-      : 100;
+      : thisWeekCount > 0
+        ? 100
+        : 0;
 
     return {
       timeframe: "Last 7 days",
@@ -617,7 +620,7 @@ export class DashboardService {
     // Real streak computed from actual application days.
     const currentStreak = this.computeCurrentStreak(activeDays);
 
-    const consistencyScore = Math.round((activeDays.size / 30) * 100);
+    const consistencyScore = clampNumber(Math.round((activeDays.size / 30) * 100), 0, 100);
 
     let message = "Keep it up! Consistent applying yields the best results.";
     if (consistencyScore > 50) message = "You're extremely consistent! Great job.";
@@ -965,6 +968,7 @@ export class DashboardService {
         status: { in: [ApplicationStatus.APPLIED, ApplicationStatus.INTERVIEW] },
       },
       select: { id: true, companyName: true, role: true, status: true },
+      orderBy: { updatedAt: "desc" },
       take: 5
     });
 
@@ -1082,6 +1086,7 @@ export class DashboardService {
         status: ApplicationStatus.INTERVIEW
       },
       select: { companyName: true, role: true },
+      orderBy: { updatedAt: "desc" },
       take: 1
     });
 
