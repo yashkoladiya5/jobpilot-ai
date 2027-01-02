@@ -158,6 +158,23 @@ describe("InterviewService.generateQuestions", () => {
     assert.equal(failedData?.status, "FAILED");
   });
 
+  it("marks the session FAILED when generation throws unexpectedly", async () => {
+    jobDelegate.findFirst = async () => job();
+    sessionDelegate.create = async () => ({ id: "sess-1" });
+    let failedData: Record<string, unknown> | undefined;
+    sessionDelegate.update = async (args) => {
+      failedData = (args as { data: Record<string, unknown> }).data;
+      return {};
+    };
+    geminiClient.generateStructuredResponse = async () => {
+      throw new Error("socket hang up");
+    };
+
+    const service = new InterviewService();
+    await expectApiError(() => service.generateQuestions("user-1", "job-1"), 500);
+    assert.equal(failedData?.status, "FAILED");
+  });
+
   it("returns 404 for a foreign job without creating a session", async () => {
     jobDelegate.findFirst = async () => null;
     let created = false;

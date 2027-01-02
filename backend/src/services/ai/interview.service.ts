@@ -77,6 +77,18 @@ export class InterviewService {
     }>;
   }
 
+  /** Best-effort FAILED status update; never masks the original failure. */
+  private async markSessionFailed(sessionId: string): Promise<void> {
+    try {
+      await prisma.interviewSession.update({
+        where: { id: sessionId },
+        data: { status: "FAILED" },
+      });
+    } catch {
+      // Swallow cleanup errors so the caller still sees the original failure.
+    }
+  }
+
   async generateQuestions(userId: string, jobId: string) {
     const job = await this.requireInterviewJob(userId, jobId, true);
 
@@ -99,13 +111,18 @@ export class InterviewService {
       resumeText
     );
 
-    const response = await generateStructuredResponse(prompt, interviewQuestionsSchema);
+    let response;
+    try {
+      response = await generateStructuredResponse(prompt, interviewQuestionsSchema);
+    } catch {
+      // An unexpected client failure must not leave the session stuck in
+      // PROCESSING forever; mark it failed before surfacing a clean 500.
+      await this.markSessionFailed(session.id);
+      throw ApiError.internal("Interview generation was interrupted. Please try again.");
+    }
 
     if (!response.success || !response.data) {
-      await prisma.interviewSession.update({
-        where: { id: session.id },
-        data: { status: "FAILED" },
-      });
+      await this.markSessionFailed(session.id);
       throw ApiError.internal(response.error || "Failed to generate questions");
     }
 
@@ -119,28 +136,36 @@ export class InterviewService {
 
     const totalQuestions = allQuestions.length;
 
-    await prisma.interviewSession.update({
-      where: { id: session.id },
-      data: {
-        status: "COMPLETED",
-        hrQuestions: response.data.hrQuestions,
-        technicalQuestions: response.data.technicalQuestions,
-        behavioralQuestions: response.data.behavioralQuestions,
-        followUpQuestions: response.data.followUpQuestions,
-        totalQuestions,
-        rawResponse: toRawResponseJson(response.rawResponse),
-      },
-    });
+    try {
+      await prisma.interviewSession.update({
+        where: { id: session.id },
+        data: {
+          status: "COMPLETED",
+          hrQuestions: response.data.hrQuestions,
+          technicalQuestions: response.data.technicalQuestions,
+          behavioralQuestions: response.data.behavioralQuestions,
+          followUpQuestions: response.data.followUpQuestions,
+          totalQuestions,
+          rawResponse: toRawResponseJson(response.rawResponse),
+        },
+      });
 
-    // Bulk-insert all questions in one query instead of one create per question.
-    await prisma.interviewQuestion.createMany({
-      data: allQuestions.map((q) => ({
-        sessionId: session.id,
-        category: q.category,
-        question: q.question,
-        orderIndex: q.orderIndex,
-      })),
-    });
+      // Bulk-insert all questions in one query instead of one create per question.
+      await prisma.interviewQuestion.createMany({
+        data: allQuestions.map((q) => ({
+          sessionId: session.id,
+          category: q.category,
+          question: q.question,
+          orderIndex: q.orderIndex,
+        })),
+      });
+    } catch (error) {
+      // Roll the session back to FAILED if persistence fails midway so it is
+      // not reported as COMPLETED with missing questions.
+      await this.markSessionFailed(session.id);
+      if (error instanceof ApiError) throw error;
+      throw ApiError.internal("Failed to save generated interview questions");
+    }
 
     return prisma.interviewSession.findUnique({
       where: { id: session.id },
