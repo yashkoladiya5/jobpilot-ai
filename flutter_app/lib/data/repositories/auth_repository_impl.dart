@@ -41,6 +41,10 @@ class AuthRepositoryImpl implements AuthRepository {
       return const Left(
         Failure.serverFailure(message: 'Malformed authentication response'),
       );
+    } catch (_) {
+      return const Left(
+        Failure.unknownFailure(message: 'Unexpected error during authentication'),
+      );
     }
   }
 
@@ -65,6 +69,10 @@ class AuthRepositoryImpl implements AuthRepository {
     } on TypeError {
       return const Left(
         Failure.serverFailure(message: 'Malformed authentication response'),
+      );
+    } catch (_) {
+      return const Left(
+        Failure.unknownFailure(message: 'Unexpected error during registration'),
       );
     }
   }
@@ -123,7 +131,9 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     } catch (_) {
       return const Left(
-        Failure.cacheFailure(message: 'Failed to save session data'),
+        Failure.unknownFailure(
+          message: 'Unexpected error while processing authentication response',
+        ),
       );
     }
   }
@@ -143,7 +153,13 @@ class AuthRepositoryImpl implements AuthRepository {
       if (user == null) {
         return const Left(Failure.serverFailure(message: 'No user data returned'));
       }
-      await _localDataSource.saveUserData(jsonEncode(user.toJson()));
+      try {
+        await _localDataSource.saveUserData(jsonEncode(user.toJson()));
+      } catch (_) {
+        return const Left(
+          Failure.cacheFailure(message: 'Failed to cache profile data'),
+        );
+      }
       return Right(user);
     } on DioException catch (e) {
       return Left(mapDioError(e, fallbackMessage: 'An unexpected network error occurred'));
@@ -159,7 +175,7 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     } catch (_) {
       return const Left(
-        Failure.cacheFailure(message: 'Failed to cache profile data'),
+        Failure.unknownFailure(message: 'Unexpected error while loading profile'),
       );
     }
   }

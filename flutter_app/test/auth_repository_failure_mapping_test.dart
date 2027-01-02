@@ -255,4 +255,21 @@ void main() {
 
     expect(await repository.isAuthenticated(), isFalse);
   });
+
+  test('login maps an unexpected remote error instead of rethrowing',
+      () async {
+    remote.loginError = StateError('unexpected transport bug');
+
+    final result = await repository.login('alex@example.com', 'pw');
+
+    expect(
+      result,
+      isA<Left<Failure, User>>().having(
+        (left) => left.value.userMessage,
+        'message',
+        'Unexpected error during authentication',
+      ),
+    );
+    expect(local.token, isNull);
+  });
 }
