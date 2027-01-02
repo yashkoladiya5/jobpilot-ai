@@ -255,17 +255,49 @@ export const jobIdParamSchema = z.object({
  * field the controller reads must be declared here: the validation middleware
  * writes the parsed query back, which strips unknown keys.
  */
+/**
+ * Lower-cases and trims lower-case enum-like query values so `?sortOrder=%20ASC%20`
+ * and `?remoteOnly=TRUE` are accepted consistently with `status` normalization.
+ */
+const normalizeQueryEnum = (value: unknown): unknown =>
+  typeof value === "string" ? value.trim().toLowerCase() : value;
+
+const SORT_FIELDS = [
+  "appliedDate",
+  "companyName",
+  "status",
+  "createdAt",
+] as const;
+
+/** Case-insensitive match back to the canonical camelCase sort field. */
+const normalizeSortBy = (value: unknown): unknown => {
+  if (typeof value !== "string") return value;
+  const lowered = value.trim().toLowerCase();
+  return (
+    SORT_FIELDS.find((field) => field.toLowerCase() === lowered) ?? lowered
+  );
+};
+
 export const jobListQuerySchema = z.object({
   query: z
     .object({
       search: optionalTrimmedText(120, "Search"),
       status: jobStatusValue.optional(),
       location: optionalTrimmedText(160, "Location"),
-      remoteOnly: z.enum(["true", "false", "1", "0"]).optional(),
+      remoteOnly: z
+        .preprocess(normalizeQueryEnum, z.enum(["true", "false", "1", "0"]))
+        .optional(),
       dateFrom: optionalDateFilter("dateFrom"),
       dateTo: optionalDateFilter("dateTo"),
-      sortBy: z.enum(["appliedDate", "companyName", "status", "createdAt"]).optional(),
-      sortOrder: z.enum(["asc", "desc"]).optional(),
+      sortBy: z
+        .preprocess(
+          normalizeSortBy,
+          z.enum(["appliedDate", "companyName", "status", "createdAt"]),
+        )
+        .optional(),
+      sortOrder: z
+        .preprocess(normalizeQueryEnum, z.enum(["asc", "desc"]))
+        .optional(),
       page: optionalInt(1, 500, "page must be a whole number"),
       limit: optionalInt(1, 100, "limit must be a whole number"),
     })

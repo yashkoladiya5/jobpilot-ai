@@ -84,3 +84,32 @@ describe("Job validator strict integer coercion", () => {
     if (digest.success) assert.equal(digest.data.query.quietDays, 30);
   });
 });
+
+describe("jobListQuerySchema enum normalization edge cases", () => {
+  it("rejects unknown values after normalization", () => {
+    for (const query of [
+      { remoteOnly: "TRUE!" },
+      { remoteOnly: "yes" },
+      { sortBy: "updatedAt" },
+      { sortBy: "applied_date" },
+      { sortOrder: "up" },
+      { sortOrder: "ascending" },
+    ]) {
+      assert.equal(
+        jobListQuerySchema.safeParse({ query }).success,
+        false,
+        JSON.stringify(query),
+      );
+    }
+  });
+
+  it("rejects blank enum strings instead of silently dropping them", () => {
+    for (const key of ["remoteOnly", "sortBy", "sortOrder"] as const) {
+      assert.equal(
+        jobListQuerySchema.safeParse({ query: { [key]: "   " } }).success,
+        false,
+        key,
+      );
+    }
+  });
+});

@@ -104,6 +104,22 @@ describe("Job Validators Unit Tests", () => {
     }
   });
 
+  it("jobListQuerySchema normalizes enum filter casing and whitespace", () => {
+    const parsed = jobListQuerySchema.safeParse({
+      query: {
+        remoteOnly: " TRUE ",
+        sortBy: " AppliedDate ",
+        sortOrder: " DESC ",
+      },
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.equal(parsed.data.query.remoteOnly, "true");
+      assert.equal(parsed.data.query.sortBy, "appliedDate");
+      assert.equal(parsed.data.query.sortOrder, "desc");
+    }
+  });
+
   it("jobListQuerySchema rejects oversized limits and unknown sort keys", () => {
     assert.equal(
       jobListQuerySchema.safeParse({ query: { limit: "5000" } }).success,
