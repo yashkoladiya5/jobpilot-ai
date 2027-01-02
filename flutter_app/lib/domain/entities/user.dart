@@ -51,14 +51,18 @@ class User with _$User {
   bool get needsEmailVerification => !isEmailVerified;
 
   /// Masked email for low-sensitivity surfaces, e.g. "y***@example.com".
-  /// Falls back to the raw value when it is not a recognizable address.
+  /// Falls back to the raw value when it is not a recognizable address, and
+  /// hides the entire local part when it is a single character (revealing it
+  /// would expose the whole local part).
   String get maskedEmail {
     final value = email.trim();
     final at = value.lastIndexOf('@');
     if (at <= 0 || at == value.length - 1) return value;
     final local = value.substring(0, at);
     final domain = value.substring(at);
-    final visible = String.fromCharCodes(local.runes.take(1));
+    final localRunes = local.runes.toList(growable: false);
+    if (localRunes.length < 2) return '***$domain';
+    final visible = String.fromCharCodes(localRunes.take(1));
     return '$visible***$domain';
   }
 }

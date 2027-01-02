@@ -29,22 +29,38 @@ class CoverLetter {
     required this.createdAt,
   });
 
-  factory CoverLetter.fromJson(Map<String, dynamic> json) => CoverLetter(
-        id: json['id'] as String,
-        resumeId: json['resumeId'] as String? ?? '',
-        resumeFileName: json['resumeFileName'] as String? ??
-            ((json['resume'] as Map<String, dynamic>?)?['fileName']
-                    as String?) ??
-            '',
-        jobId: json['jobId'] as String?,
-        jobDescription: json['jobDescription'] as String? ?? '',
-        tone: json['tone'] as String? ?? 'professional',
-        coverLetterText: json['coverLetterText'] as String? ?? '',
-        status: json['status'] as String? ?? 'COMPLETED',
-        createdAt:
-            DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-                DateTime.now(),
-      );
+  factory CoverLetter.fromJson(Map<String, dynamic> json) {
+    final nestedResume = json['resume'];
+    final nestedFileName = nestedResume is Map &&
+            nestedResume['fileName'] is String
+        ? nestedResume['fileName'] as String
+        : '';
+    final rawFileName = json['resumeFileName'];
+    return CoverLetter(
+      id: _asString(json['id']),
+      resumeId: _asString(json['resumeId']),
+      resumeFileName: rawFileName is String ? rawFileName : nestedFileName,
+      jobId: json['jobId'] is String ? json['jobId'] as String : null,
+      jobDescription: _asString(json['jobDescription']),
+      tone: _asStringOr(json['tone'], 'professional'),
+      coverLetterText: _asString(json['coverLetterText']),
+      status: _asStringOr(json['status'], 'COMPLETED'),
+      createdAt: _parseDate(json['createdAt']),
+    );
+  }
+
+  static String _asString(Object? value) => value is String ? value : '';
+
+  static String _asStringOr(Object? value, String fallback) =>
+      value is String ? value : fallback;
+
+  static DateTime _parseDate(Object? value) {
+    if (value is String) {
+      final parsed = DateTime.tryParse(value.trim());
+      if (parsed != null) return parsed;
+    }
+    return DateTime.now();
+  }
 
   /// Whether generation has finished and the letter is ready to use.
   bool get isReady => status.toUpperCase() == 'COMPLETED';

@@ -1,12 +1,18 @@
 int _asInt(Object? value, {int fallback = 0}) {
-  if (value is int) return value;
-  if (value is num && value.isFinite) return value.toInt();
+  // Counts cannot be negative; upstream inconsistencies fall back instead of
+  // rendering negative volumes or inflating aggregate pipeline totals.
+  if (value is int) return value >= 0 ? value : fallback;
+  if (value is num && value.isFinite) {
+    return value >= 0 ? value.toInt() : fallback;
+  }
   if (value is String) {
     final trimmed = value.trim();
     final parsed = int.tryParse(trimmed);
-    if (parsed != null) return parsed;
+    if (parsed != null) return parsed >= 0 ? parsed : fallback;
     final asDouble = double.tryParse(trimmed);
-    if (asDouble != null && asDouble.isFinite) return asDouble.toInt();
+    if (asDouble != null && asDouble.isFinite) {
+      return asDouble >= 0 ? asDouble.toInt() : fallback;
+    }
   }
   return fallback;
 }
@@ -226,7 +232,7 @@ class TimelineEntry {
   });
 
   factory TimelineEntry.fromJson(Map<String, dynamic> json) => TimelineEntry(
-        week: json['week'] as String? ?? '',
+        week: json['week'] is String ? json['week'] as String : '',
         count: _asInt(json['count']),
         statuses: json['statuses'] is Map
             ? (json['statuses'] as Map).map(

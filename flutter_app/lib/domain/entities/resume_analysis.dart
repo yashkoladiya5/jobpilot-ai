@@ -29,28 +29,61 @@ class ResumeAnalysis {
     required this.createdAt,
   });
 
-  factory ResumeAnalysis.fromJson(Map<String, dynamic> json) => ResumeAnalysis(
-        id: json['id'] as String? ?? '',
-        resumeId: json['resumeId'] as String? ?? '',
-        resumeFileName: json['resumeFileName'] as String? ??
-            ((json['resume'] as Map<String, dynamic>?)?['fileName'] as String?) ?? '',
-        atsScore: (json['atsScore'] as num?)?.toInt() ?? 0,
-        strengths: _stringList(json['strengths']),
-        weaknesses: _stringList(json['weaknesses']),
-        missingKeywords: _stringList(json['missingKeywords']),
-        suggestions: _stringList(json['suggestions']),
-        experienceSummary: json['experienceSummary'] as String? ?? '',
-        skillsSummary: json['skillsSummary'] as String? ?? '',
-        recruiterFeedback: json['recruiterFeedback'] as String? ?? '',
-        createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-            DateTime.now(),
-      );
+  factory ResumeAnalysis.fromJson(Map<String, dynamic> json) {
+    final nestedResume = json['resume'];
+    final nestedFileName = nestedResume is Map &&
+            nestedResume['fileName'] is String
+        ? nestedResume['fileName'] as String
+        : '';
+    final rawFileName = json['resumeFileName'];
+    return ResumeAnalysis(
+      id: _asString(json['id']),
+      resumeId: _asString(json['resumeId']),
+      resumeFileName: rawFileName is String ? rawFileName : nestedFileName,
+      atsScore: _parseScore(json['atsScore']),
+      strengths: _stringList(json['strengths']),
+      weaknesses: _stringList(json['weaknesses']),
+      missingKeywords: _stringList(json['missingKeywords']),
+      suggestions: _stringList(json['suggestions']),
+      experienceSummary: _asString(json['experienceSummary']),
+      skillsSummary: _asString(json['skillsSummary']),
+      recruiterFeedback: _asString(json['recruiterFeedback']),
+      createdAt: _parseDate(json['createdAt']),
+    );
+  }
 
-  /// Normalizes a loosely-typed payload array to strings, dropping missing or
-  /// non-string entries so a partial AI payload degrades to an empty list
-  /// instead of throwing.
-  static List<String> _stringList(Object? raw) =>
-      raw is List ? raw.whereType<String>().toList(growable: false) : const <String>[];
+  static String _asString(Object? value) => value is String ? value : '';
+
+  static int _parseScore(Object? value) {
+    if (value is int) return value;
+    if (value is num && value.isFinite) return value.toInt();
+    if (value is String) {
+      final parsed = int.tryParse(value.trim());
+      if (parsed != null) return parsed;
+      final asDouble = double.tryParse(value.trim());
+      if (asDouble != null && asDouble.isFinite) return asDouble.toInt();
+    }
+    return 0;
+  }
+
+  static DateTime _parseDate(Object? value) {
+    if (value is String) {
+      final parsed = DateTime.tryParse(value.trim());
+      if (parsed != null) return parsed;
+    }
+    return DateTime.now();
+  }
+
+  /// Normalizes a loosely-typed payload array to strings, dropping missing,
+  /// blank, or non-string entries so a partial AI payload degrades to an empty
+  /// list instead of throwing.
+  static List<String> _stringList(Object? raw) => raw is List
+      ? raw
+          .whereType<String>()
+          .map((value) => value.trim())
+          .where((value) => value.isNotEmpty)
+          .toList(growable: false)
+      : const <String>[];
 
   /// Returns whether the ATS score is considered excellent (>= 80).
   bool get isExcellentScore => atsScore >= 80;
