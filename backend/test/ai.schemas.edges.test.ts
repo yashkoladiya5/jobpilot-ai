@@ -207,5 +207,9 @@ describe("AI schema cross-field edge cases", () => {
     assert.equal(optionalLabelSchema.parse("  label  "), "label");
     assert.equal(dedupedStrings(1, 10, 2).safeParse("not-an-array").success, false);
     assert.equal(dedupedStrings(1, 10, 2).safeParse(["ok", 5]).success, false);
+    assert.deepEqual(
+      dedupedStrings(1, 10, 2).parse(["", "ok", "  ", "OK"]),
+      ["ok"],
+    );
   });
 });

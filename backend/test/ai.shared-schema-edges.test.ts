@@ -23,6 +23,13 @@ describe("Shared AI schema edge cases", () => {
     assert.equal(schema.safeParse([123]).success, false);
   });
 
+  it("dedupedStrings drops blank entries before applying min length", () => {
+    const schema = dedupedStrings(3, 12, 5);
+    assert.deepEqual(schema.parse(["", "  ", "  lead ", "growth"]), ["lead", "growth"]);
+    assert.deepEqual(schema.parse(["   ", ""]), []);
+    assert.equal(schema.safeParse(["", 42]).success, false);
+  });
+
   it("dedupedStrings preserves the first spelling and original order", () => {
     const schema = dedupedStrings(1, 20, 5);
     assert.deepEqual(schema.parse(["TypeScript", "node", "typescript", "NODE"]), [

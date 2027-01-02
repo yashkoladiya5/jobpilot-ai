@@ -13,6 +13,8 @@ describe("Shared AI Schema Helpers", () => {
       " React ",
       "react",
       "Node",
+      "",
+      "   ",
     ]);
     assert.deepEqual(parsed, ["React", "Node"]);
   });

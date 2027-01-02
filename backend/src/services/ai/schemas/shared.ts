@@ -14,23 +14,36 @@ export const dedupedStrings = (
   maxItems: number
 ) =>
   z
-    .array(z.string().trim().min(minLength).max(maxLength))
-    .transform((items) => {
-      const seen = new Set<string>();
-      const result: string[] = [];
-      for (const item of items) {
-        const key = item.toLowerCase();
-        if (seen.has(key)) continue;
-        seen.add(key);
-        result.push(item);
-      }
-      return result;
-    })
-    // Apply the item cap after deduplication: repeated entries from the model
-    // collapse to one item, so counting raw input would reject valid payloads.
-    .refine((items) => items.length <= maxItems, {
-      message: `Too many items: maximum ${maxItems} allowed`,
-    });
+    // Models frequently emit blank list entries ("" / "   "); drop those
+    // before length validation so they do not fail the whole payload, while
+    // still rejecting non-string entries.
+    .array(z.unknown())
+    .transform((items) =>
+      items.filter(
+        (item) => !(typeof item === "string" && item.trim().length === 0)
+      )
+    )
+    .pipe(
+      z
+        .array(z.string().trim().min(minLength).max(maxLength))
+        .transform((items) => {
+          const seen = new Set<string>();
+          const result: string[] = [];
+          for (const item of items) {
+            const key = item.toLowerCase();
+            if (seen.has(key)) continue;
+            seen.add(key);
+            result.push(item);
+          }
+          return result;
+        })
+        // Apply the item cap after deduplication: repeated entries from the
+        // model collapse to one item, so counting raw input would reject
+        // valid payloads.
+        .refine((items) => items.length <= maxItems, {
+          message: `Too many items: maximum ${maxItems} allowed`,
+        })
+    );
 
 /** Reusable 0-100 score schema for every AI-generated metric. */
 export const scoreSchema = z.number().min(0).max(100);
