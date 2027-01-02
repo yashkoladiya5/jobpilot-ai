@@ -44,6 +44,21 @@ describe("Salary display formatting", () => {
       "$12.5k – $17.5k",
     );
   });
+
+  it("promotes million and billion figures instead of rendering thousands", () => {
+    assert.equal(formatSalaryRange({ min: 1_000_000, max: 1_000_000 }), "$1M");
+    assert.equal(
+      formatSalaryRange({ min: 1_200_000, max: 1_500_000 }),
+      "$1.2M – $1.5M",
+    );
+    assert.equal(formatSalaryRange({ min: 2_000_000_000, max: 2_000_000_000 }), "$2B");
+  });
+
+  it("never renders negative or non-finite bounds as currency", () => {
+    assert.equal(formatSalaryRange({ min: -1, max: 0 }), "$0");
+    assert.equal(formatSalaryRange({ min: Number.NaN, max: 1000 }), "$0 – $1k");
+    assert.equal(formatSalaryRange({ min: Number.POSITIVE_INFINITY, max: 500 }), "$0 – $500");
+  });
 });
 
 describe("Salary range overlap", () => {

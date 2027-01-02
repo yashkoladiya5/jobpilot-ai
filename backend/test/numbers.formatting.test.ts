@@ -34,6 +34,12 @@ describe("Number formatting and clamping helpers", () => {
     assert.equal(parseClampedInt(undefined, 1, 10, 3), 3);
   });
 
+  it("parseClampedInt normalizes swapped bounds", () => {
+    assert.equal(parseClampedInt("5", 10, 1, 3), 5);
+    assert.equal(parseClampedInt("0", 10, 1, 3), 1);
+    assert.equal(parseClampedInt("99", 10, 1, 3), 10);
+  });
+
   it("parseNonNegativeInt falls back for absent, garbage, and negative values", () => {
     assert.equal(parseNonNegativeInt("7"), 7);
     assert.equal(parseNonNegativeInt("0"), 0);

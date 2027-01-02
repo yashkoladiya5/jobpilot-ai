@@ -112,7 +112,10 @@ export const parseClampedInt = (
   fallback: number
 ): number => {
   const parsed = parseIntWithDefault(value, fallback);
-  return Math.min(max, Math.max(min, parsed));
+  // Normalize swapped bounds so callers still get a deterministic clamp.
+  const low = Math.min(min, max);
+  const high = Math.max(min, max);
+  return Math.min(high, Math.max(low, parsed));
 };
 
 /**
@@ -154,7 +157,12 @@ export const parseCurrency = (value: unknown, fallback = 0): number => {
   if (value === undefined || value === null) return fallback;
   const raw = String(value).trim();
   if (!raw) return fallback;
-  let cleaned = raw.replace(CURRENCY_SYMBOLS, "").replace(/\s/g, "");
+  let cleaned = raw
+    .replace(CURRENCY_SYMBOLS, "")
+    .replace(/\s/g, "")
+    // Treat the typographic minus (U+2212) like an ASCII hyphen so pasted
+    // figures from spreadsheets/documents parse instead of falling back.
+    .replace(/\u2212/g, "-");
   let negative = false;
   if (cleaned.startsWith("(") && cleaned.endsWith(")")) {
     negative = true;

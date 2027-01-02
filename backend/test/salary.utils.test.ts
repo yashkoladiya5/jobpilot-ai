@@ -56,4 +56,20 @@ describe("Salary parsing helpers", () => {
     });
     assert.equal(parseSalaryBounds(undefined), null);
   });
+
+  it("supports million and billion suffixes", () => {
+    assert.deepEqual(parseSalaryFigures("$1.2M - $1.5M"), [1200000, 1500000]);
+    assert.deepEqual(parseSalaryFigures("$2m base"), [2000000]);
+    assert.deepEqual(parseSalaryFigures("$1B - $1.25b"), [1000000000, 1250000000]);
+    assert.deepEqual(parseSalaryBounds("$900k – $1.1M"), {
+      min: 900000,
+      max: 1100000,
+    });
+  });
+
+  it("does not read a suffix out of a following word", () => {
+    assert.deepEqual(parseSalaryFigures("5 km commute"), [5000]);
+    assert.deepEqual(parseSalaryFigures("120k salary"), [120000]);
+    assert.deepEqual(parseSalaryFigures("120 kb size"), [120000]);
+  });
 });
