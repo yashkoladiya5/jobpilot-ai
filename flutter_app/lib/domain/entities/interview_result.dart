@@ -16,25 +16,52 @@ class InterviewResult {
   factory InterviewResult.fromJson(Map<String, dynamic> json) {
     final rawCategories = json['categoryScores'];
     return InterviewResult(
-      overallScore: (json['overallScore'] as num?)?.toDouble() ?? 0,
-      // Non-numeric category values are dropped rather than coerced to 0 so
-      // they cannot drag the average down with fake zeros.
+      overallScore: _parseScore(json['overallScore']),
+      // Non-numeric or non-finite category values are dropped rather than
+      // coerced to 0 so they cannot drag the average down with fake zeros.
       categoryScores: rawCategories is Map
           ? Map.fromEntries(rawCategories.entries
-              .where((entry) => entry.value is num)
-              .map((entry) =>
-                  MapEntry('${entry.key}', (entry.value as num).toDouble())))
+              .map((entry) {
+                final score = _parseCategoryScore(entry.value);
+                return score == null
+                    ? null
+                    : MapEntry<String, double>('${entry.key}', score);
+              })
+              .whereType<MapEntry<String, double>>())
           : const <String, double>{},
       strengths: _stringList(json['strengths']),
       improvementAreas: _stringList(json['improvements']),
-      summary: json['summary'] as String? ?? '',
+      summary: json['summary'] is String ? json['summary'] as String : '',
     );
   }
 
-  /// Normalizes a loosely-typed payload array to strings, dropping missing or
-  /// non-string entries instead of throwing inside the bloc.
-  static List<String> _stringList(Object? raw) =>
-      raw is List ? raw.whereType<String>().toList(growable: false) : const <String>[];
+  static double _parseScore(Object? value) {
+    if (value is num) return value.isFinite ? value.toDouble() : 0;
+    if (value is String) {
+      final parsed = double.tryParse(value.trim());
+      if (parsed != null && parsed.isFinite) return parsed;
+    }
+    return 0;
+  }
+
+  static double? _parseCategoryScore(Object? value) {
+    if (value is num) return value.isFinite ? value.toDouble() : null;
+    if (value is String) {
+      final parsed = double.tryParse(value.trim());
+      if (parsed != null && parsed.isFinite) return parsed;
+    }
+    return null;
+  }
+
+  /// Normalizes a loosely-typed payload array to strings, dropping missing,
+  /// blank, or non-string entries instead of throwing inside the bloc.
+  static List<String> _stringList(Object? raw) => raw is List
+      ? raw
+          .whereType<String>()
+          .map((value) => value.trim())
+          .where((value) => value.isNotEmpty)
+          .toList(growable: false)
+      : const <String>[];
 
   /// Whole-number score suitable for direct display (0-100). The API already
   /// reports a 0-100 score (the session summary ends in "/100"), so it is

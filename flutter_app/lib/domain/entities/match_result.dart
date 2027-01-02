@@ -14,18 +14,36 @@ class MatchResult {
   });
 
   factory MatchResult.fromJson(Map<String, dynamic> json) => MatchResult(
-        matchScore: (json['matchScore'] as num?)?.toDouble() ?? 0,
+        matchScore: _parseScore(json['matchScore']),
         matchedSkills: _stringList(json['matchedSkills']),
         missingSkills: _stringList(json['missingSkills']),
         priorityImprovements: _stringList(json['priorityImprovements']),
         interviewRiskAreas: _stringList(json['interviewRiskAreas']),
       );
 
+  /// Accepts numeric or numeric-string scores and throws a [FormatException]
+  /// for non-numeric present values so the bloc can surface a friendly error
+  /// instead of rendering a misleading 0% match.
+  static double _parseScore(Object? value) {
+    if (value == null) return 0;
+    if (value is num && value.isFinite) return value.toDouble();
+    if (value is String) {
+      final parsed = double.tryParse(value.trim());
+      if (parsed != null && parsed.isFinite) return parsed;
+    }
+    throw const FormatException('Invalid match score in match result payload');
+  }
+
   /// Normalizes a loosely-typed payload array to strings, dropping missing or
   /// non-string entries so a partial AI payload degrades to an empty list
   /// instead of throwing inside the bloc.
-  static List<String> _stringList(Object? raw) =>
-      raw is List ? raw.whereType<String>().toList(growable: false) : const <String>[];
+  static List<String> _stringList(Object? raw) => raw is List
+      ? raw
+          .whereType<String>()
+          .map((value) => value.trim())
+          .where((value) => value.isNotEmpty)
+          .toList(growable: false)
+      : const <String>[];
 
   /// Whole-number score suitable for direct display (0-100). The API already
   /// reports a 0-100 score, so it is only clamped — multiplying by 100 here

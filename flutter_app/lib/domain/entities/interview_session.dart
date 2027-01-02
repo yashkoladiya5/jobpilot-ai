@@ -79,28 +79,57 @@ class InterviewSession {
   });
 
   factory InterviewSession.fromJson(Map<String, dynamic> json) {
-    final questions = (json['questions'] as List?)
-            ?.whereType<Map>()
-            .map((e) =>
-                InterviewQuestion.fromJson(Map<String, dynamic>.from(e)))
-            .toList(growable: false) ??
-        const <InterviewQuestion>[];
+    final rawQuestions = json['questions'];
+    final questions = (rawQuestions is List ? rawQuestions : const <Object?>[])
+        .whereType<Map>()
+        .map((e) =>
+            InterviewQuestion.fromJson(Map<String, dynamic>.from(e)))
+        .toList(growable: false);
+    final parsedTotal = _parseNonNegativeInt(json['totalQuestions']);
+    final parsedAnswered = _parseNonNegativeInt(json['answeredQuestions']);
     return InterviewSession(
-      id: json['id'] as String? ?? '',
-      companyName: json['companyName'] as String? ?? '',
-      role: json['role'] as String? ?? '',
-      status: json['status'] as String? ?? '',
+      id: _asString(json['id']),
+      companyName: _asString(json['companyName']),
+      role: _asString(json['role']),
+      status: _asString(json['status']),
       // Derive the counts from the questions themselves when the payload
       // omits them, so progress never divides by a missing total.
-      totalQuestions:
-          (json['totalQuestions'] as num?)?.toInt() ?? questions.length,
-      answeredQuestions: (json['answeredQuestions'] as num?)?.toInt() ??
-          questions.where((q) => q.isAnswered).length,
-      score: (json['score'] as num?)?.toDouble(),
+      totalQuestions: parsedTotal ?? questions.length,
+      answeredQuestions:
+          parsedAnswered ?? questions.where((q) => q.isAnswered).length,
+      score: _parseNullableScore(json['score']),
       questions: questions,
-      createdAt:
-          DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+      createdAt: _parseDate(json['createdAt']),
     );
+  }
+
+  static String _asString(Object? value) => value is String ? value : '';
+
+  static int? _parseNonNegativeInt(Object? value) {
+    if (value is int) return value >= 0 ? value : null;
+    if (value is num && value.isFinite && value >= 0) return value.toInt();
+    if (value is String) {
+      final parsed = int.tryParse(value.trim());
+      if (parsed != null && parsed >= 0) return parsed;
+    }
+    return null;
+  }
+
+  static double? _parseNullableScore(Object? value) {
+    if (value is num) return value.isFinite ? value.toDouble() : null;
+    if (value is String) {
+      final parsed = double.tryParse(value.trim());
+      if (parsed != null && parsed.isFinite) return parsed;
+    }
+    return null;
+  }
+
+  static DateTime _parseDate(Object? value) {
+    if (value is String) {
+      final parsed = DateTime.tryParse(value.trim());
+      if (parsed != null) return parsed;
+    }
+    return DateTime.now();
   }
 
   /// True when the session has been fully answered and scored.

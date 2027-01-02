@@ -28,25 +28,48 @@ class JobAnalysis {
   });
 
   factory JobAnalysis.fromJson(Map<String, dynamic> json) => JobAnalysis(
-        id: json['id'] as String? ?? '',
-        jobId: json['jobId'] as String?,
-        jobTitle: json['jobTitle'] as String?,
-        description: json['jobDescription'] as String? ?? '',
-        analyzedAt: DateTime.tryParse(json['analyzedAt'] as String? ?? '') ??
-            DateTime.now(),
+        id: _asString(json['id']),
+        jobId: json['jobId'] is String ? json['jobId'] as String : null,
+        jobTitle: json['jobTitle'] is String ? json['jobTitle'] as String : null,
+        description: _asString(json['jobDescription']),
+        analyzedAt: _parseDate(json['analyzedAt']),
         requiredSkills: _stringList(json['requiredSkills']),
         preferredSkills: _stringList(json['preferredSkills']),
-        experienceRequired: json['experienceRequired'] as String? ?? '',
+        experienceRequired: _asString(json['experienceRequired']),
         missingSkills: _stringList(json['missingSkills']),
-        matchScore: (json['resumeMatchScore'] as num?)?.toDouble() ?? 0,
+        matchScore: _parseScore(json['resumeMatchScore']),
         recommendations: _stringList(json['recommendedChanges']),
       );
 
-  /// Normalizes a loosely-typed payload array to strings, dropping missing or
-  /// non-string entries so a partial AI payload degrades to an empty list
-  /// instead of throwing.
-  static List<String> _stringList(Object? raw) =>
-      raw is List ? raw.whereType<String>().toList(growable: false) : const <String>[];
+  static String _asString(Object? value) => value is String ? value : '';
+
+  static DateTime _parseDate(Object? value) {
+    if (value is String) {
+      final parsed = DateTime.tryParse(value.trim());
+      if (parsed != null) return parsed;
+    }
+    return DateTime.now();
+  }
+
+  static double _parseScore(Object? value) {
+    if (value is num) return value.isFinite ? value.toDouble() : 0;
+    if (value is String) {
+      final parsed = double.tryParse(value.trim());
+      if (parsed != null && parsed.isFinite) return parsed;
+    }
+    return 0;
+  }
+
+  /// Normalizes a loosely-typed payload array to strings, dropping missing,
+  /// blank, or non-string entries so a partial AI payload degrades to an empty
+  /// list instead of throwing.
+  static List<String> _stringList(Object? raw) => raw is List
+      ? raw
+          .whereType<String>()
+          .map((value) => value.trim())
+          .where((value) => value.isNotEmpty)
+          .toList(growable: false)
+      : const <String>[];
 
   /// Whole-number match score suitable for direct display (0-100). Clamped so
   /// an out-of-range AI value cannot overflow score rings or progress bars.
