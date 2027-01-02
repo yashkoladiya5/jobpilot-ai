@@ -33,11 +33,15 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     on<LoadInterviewResult>(_onLoadResult);
   }
 
+  /// True while any interview request is in flight.
+  bool get _isBusy =>
+      state is InterviewLoading || state is InterviewAnswerSubmitting;
+
   Future<void> _onLoadSessions(
     LoadInterviewSessions event,
     Emitter<InterviewState> emit,
   ) async {
-    if (state is InterviewLoading) return;
+    if (_isBusy) return;
     emit(InterviewLoading());
     final result = await _getSessionsUseCase();
     if (emit.isDone) return;
@@ -56,7 +60,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
       emit(InterviewError('Session id is required'));
       return;
     }
-    if (state is InterviewLoading) return;
+    if (_isBusy) return;
     emit(InterviewLoading());
     final result = await _getSessionUseCase(id);
     if (emit.isDone) return;
@@ -81,11 +85,19 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
     SubmitAnswer event,
     Emitter<InterviewState> emit,
   ) async {
-    if (state is InterviewAnswerSubmitting) return;
+    if (_isBusy) return;
     final sessionId = event.sessionId.trim();
     final questionId = event.questionId.trim();
     final answer = event.answer.trim();
-    if (sessionId.isEmpty || questionId.isEmpty || answer.isEmpty) {
+    if (sessionId.isEmpty) {
+      emit(InterviewError('Session id is required'));
+      return;
+    }
+    if (questionId.isEmpty) {
+      emit(InterviewError('Question id is required'));
+      return;
+    }
+    if (answer.isEmpty) {
       emit(InterviewError('Answer cannot be empty'));
       return;
     }
@@ -117,7 +129,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
       emit(InterviewError('Session id is required'));
       return;
     }
-    if (state is InterviewLoading) return;
+    if (_isBusy) return;
     emit(InterviewLoading());
     final result = await _completeUseCase(id);
     if (emit.isDone) return;
@@ -145,7 +157,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
       emit(InterviewError('Session id is required'));
       return;
     }
-    if (state is InterviewLoading) return;
+    if (_isBusy) return;
     emit(InterviewLoading());
     // Start both requests before awaiting either: they are independent, so
     // running them concurrently halves the wait on the result screen.
@@ -165,7 +177,7 @@ class InterviewBloc extends Bloc<InterviewEvent, InterviewState> {
   }
 
   /// True while any interview request is in flight.
-  bool get isBusy => state is InterviewLoading || state is InterviewAnswerSubmitting;
+  bool get isBusy => _isBusy;
 
   /// The session currently in focus, if any.
   InterviewSession? get activeSession => state.activeSession;

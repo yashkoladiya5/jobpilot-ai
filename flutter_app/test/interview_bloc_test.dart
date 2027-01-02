@@ -110,6 +110,19 @@ void main() {
   );
 
   blocTest<InterviewBloc, InterviewState>(
+    'SubmitAnswer rejects a blank question id with a specific message',
+    build: () => bloc,
+    act: (bloc) => bloc.add(const SubmitAnswer('s1', '  ', 'A valid answer body')),
+    expect: () => [
+      isA<InterviewError>()
+          .having((s) => s.message, 'message', 'Question id is required'),
+    ],
+    verify: (_) {
+      verifyNever(() => repository.submitAnswer(any(), any()));
+    },
+  );
+
+  blocTest<InterviewBloc, InterviewState>(
     'SubmitAnswer rejects empty fields without submitting',
     build: () => bloc,
     act: (bloc) =>
