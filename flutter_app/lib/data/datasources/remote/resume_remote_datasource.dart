@@ -22,11 +22,13 @@ String _extensionOfPath(String filePath) {
 
 /// Strips directory components and control characters from an upload name so
 /// the server never receives a device path or header-injection bytes.
-String _safeUploadName(String filePath) {
+String sanitizeUploadName(String filePath) {
   final baseName = filePath
       .split(RegExp(r'[/\\]'))
       .last
-      .replaceAll(RegExp(r'[\u0000-\u001f\u007f]'), '')
+      // Strip C0 and C1 control bytes: the backend rejects file names that
+      // contain either range, so sanitizing only C0 still failed uploads.
+      .replaceAll(RegExp(r'[\u0000-\u001f\u007f-\u009f]'), '')
       .trim();
   return baseName.isEmpty ? 'resume' : baseName;
 }
@@ -68,7 +70,7 @@ class ResumeRemoteDataSource {
       filePath,
       // Send only the sanitized base name so server-side storage does not
       // inherit the device's absolute path or platform-specific separators.
-      filename: _safeUploadName(filePath),
+      filename: sanitizeUploadName(filePath),
       contentType: contentType,
     );
     if (file.length > AppConstants.maxResumeFileSizeBytes) {
@@ -98,6 +100,9 @@ class ResumeRemoteDataSource {
 
   Future<Map<String, dynamic>> setPrimaryResume(String id) async {
     final trimmed = id.trim();
+    if (trimmed.isEmpty) {
+      throw const ValidationException(message: 'Resume id is required');
+    }
     final response =
         await _dioClient.patch(ApiConstants.resumeSetPrimary(trimmed));
     return asJsonMap(response.data, endpoint: ApiConstants.resumes);
@@ -105,6 +110,9 @@ class ResumeRemoteDataSource {
 
   Future<Map<String, dynamic>> deleteResume(String id) async {
     final trimmed = id.trim();
+    if (trimmed.isEmpty) {
+      throw const ValidationException(message: 'Resume id is required');
+    }
     final response = await _dioClient.delete(ApiConstants.resumeDetail(trimmed));
     return asJsonMapOrEmptySuccess(response.data, endpoint: ApiConstants.resumes);
   }

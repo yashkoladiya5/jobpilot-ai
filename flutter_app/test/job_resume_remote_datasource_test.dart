@@ -38,6 +38,18 @@ void main() {
       expect(request.path, ApiConstants.jobDetail('job-1'));
     });
 
+    test('job id endpoints reject blank ids without sending a request',
+        () async {
+      for (final call in <Future<void> Function()>[
+        () => dataSource.getJobById('   '),
+        () => dataSource.updateJob('', {'status': 'APPLIED'}),
+        () => dataSource.deleteJob('\t'),
+      ]) {
+        await expectLater(call(), throwsA(isA<ValidationException>()));
+      }
+      expect(client.requests, isEmpty);
+    });
+
     test('updateJob trims the id and sends a PUT with the payload', () async {
       await dataSource.updateJob(' job-1 ', {'status': 'APPLIED'});
 
@@ -113,6 +125,18 @@ void main() {
       final request = client.requests.single;
       expect(request.method, 'PATCH');
       expect(request.path, ApiConstants.resumeSetPrimary('res-1'));
+    });
+
+    test('setPrimaryResume and deleteResume reject blank ids', () async {
+      await expectLater(
+        dataSource.setPrimaryResume('   '),
+        throwsA(isA<ValidationException>()),
+      );
+      await expectLater(
+        dataSource.deleteResume(''),
+        throwsA(isA<ValidationException>()),
+      );
+      expect(client.requests, isEmpty);
     });
 
     test('deleteResume trims the id and accepts an empty success body',

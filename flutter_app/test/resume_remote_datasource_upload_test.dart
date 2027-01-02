@@ -90,6 +90,17 @@ void main() {
       expect(form.files.single.value.filename, 'nested_resume.pdf');
     });
 
+    test('strips C1 control characters from the multipart filename', () async {
+      final file = createFile('cv\u0085.pdf');
+      final client = FakeDioClient();
+      final dataSource = ResumeRemoteDataSource(client);
+
+      await dataSource.uploadResume(file.path);
+
+      final form = client.requests.single.data! as FormData;
+      expect(form.files.single.value.filename, 'cv.pdf');
+    });
+
     test('rejects a file larger than the upload limit', () async {
       final file = createFile(
         'oversized.pdf',

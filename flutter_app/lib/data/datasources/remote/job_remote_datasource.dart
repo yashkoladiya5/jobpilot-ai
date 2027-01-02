@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 import 'package:jobpilot_ai/core/constants/api_constants.dart';
 import 'package:jobpilot_ai/core/constants/app_constants.dart';
+import 'package:jobpilot_ai/core/errors/exceptions.dart';
 import 'package:jobpilot_ai/core/network/dio_client.dart';
 import 'package:jobpilot_ai/data/datasources/remote/response_parser.dart';
 
@@ -20,8 +21,16 @@ class JobRemoteDataSource {
     return asJsonMap(response.data, endpoint: ApiConstants.jobs);
   }
 
-  Future<Map<String, dynamic>> getJobById(String id) async {
+  String _requireJobId(String id) {
     final trimmed = id.trim();
+    if (trimmed.isEmpty) {
+      throw const ValidationException(message: 'Job id is required');
+    }
+    return trimmed;
+  }
+
+  Future<Map<String, dynamic>> getJobById(String id) async {
+    final trimmed = _requireJobId(id);
     final response =
         await _dioClient.get(ApiConstants.jobDetail(trimmed));
     return asJsonMap(response.data, endpoint: ApiConstants.jobs);
@@ -34,14 +43,14 @@ class JobRemoteDataSource {
 
   Future<Map<String, dynamic>> updateJob(
       String id, Map<String, dynamic> data) async {
-    final trimmed = id.trim();
+    final trimmed = _requireJobId(id);
     final response =
         await _dioClient.put(ApiConstants.jobDetail(trimmed), data: data);
     return asJsonMap(response.data, endpoint: ApiConstants.jobs);
   }
 
   Future<Map<String, dynamic>> deleteJob(String id) async {
-    final trimmed = id.trim();
+    final trimmed = _requireJobId(id);
     final response = await _dioClient.delete(ApiConstants.jobDetail(trimmed));
     return asJsonMapOrEmptySuccess(response.data, endpoint: ApiConstants.jobs);
   }
