@@ -20,6 +20,9 @@ interface GeminiResponse<T> {
  */
 export const isTransientGeminiError = (message: string): boolean => {
   const text = message.toLowerCase();
+  // Match status codes as standalone numbers so a token count like "1500"
+  // or "5000 records" is not mistaken for an HTTP 500 response.
+  if (/\b(?:429|5\d{2})\b/.test(text)) return true;
   const transientMarkers = [
     'timeout',
     'timed out',
@@ -27,18 +30,15 @@ export const isTransientGeminiError = (message: string): boolean => {
     'etimedout',
     'econnrefused',
     'enotfound',
+    'eai_again',
     'socket hang up',
     'network',
     'fetch failed',
     'rate limit',
-    '429',
-    '500',
-    '502',
-    '503',
-    '504',
     'overloaded',
     'unavailable',
     'internal',
+    'deadline exceeded',
   ];
   return transientMarkers.some((marker) => text.includes(marker));
 };
@@ -220,42 +220,55 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
  * prose never breaks the parse. Exported for unit testing.
  */
 export function extractJson(text: string): string | null {
-  // Try to extract from markdown code block first
-  const codeBlockMatch = text.match(/```\s*(?:json)?\s*([\s\S]*?)```/i);
-  if (codeBlockMatch) {
-    return codeBlockMatch[1].trim();
+  // Prefer a fenced block that actually contains parseable JSON. The model
+  // sometimes emits an explanatory code block (e.g. a shell snippet) before
+  // the real JSON block; returning the first fence blindly broke parsing.
+  const fences = Array.from(text.matchAll(/```\s*(?:json)?\s*([\s\S]*?)```/gi));
+  for (const fence of fences) {
+    const candidate = fence[1].trim();
+    if (!candidate) continue;
+    try {
+      JSON.parse(candidate);
+      return candidate;
+    } catch {
+      // Not JSON; keep scanning later fences / prose.
+    }
   }
-  // Otherwise, find the first balanced JSON object. A naive /{[\s\S]*}/ would
-  // greedily swallow any trailing prose after the closing brace, breaking parse.
+  // Find the first balanced JSON object. A naive /{[\s\S]*}/ would greedily
+  // swallow any trailing prose after the closing brace, breaking parse.
   const start = text.indexOf("{");
-  if (start === -1) {
-    return null;
+  if (start !== -1) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < text.length; i++) {
+      const ch = text[i];
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (ch === "\\") {
+          escaped = true;
+        } else if (ch === '"') {
+          inString = false;
+        }
+        continue;
+      }
+      if (ch === '"') {
+        inString = true;
+      } else if (ch === "{") {
+        depth++;
+      } else if (ch === "}") {
+        depth--;
+        if (depth === 0) {
+          return text.slice(start, i + 1);
+        }
+      }
+    }
   }
-  let depth = 0;
-  let inString = false;
-  let escaped = false;
-  for (let i = start; i < text.length; i++) {
-    const ch = text[i];
-    if (inString) {
-      if (escaped) {
-        escaped = false;
-      } else if (ch === "\\") {
-        escaped = true;
-      } else if (ch === '"') {
-        inString = false;
-      }
-      continue;
-    }
-    if (ch === '"') {
-      inString = true;
-    } else if (ch === "{") {
-      depth++;
-    } else if (ch === "}") {
-      depth--;
-      if (depth === 0) {
-        return text.slice(start, i + 1);
-      }
-    }
+  // Preserve the legacy contract: a response that only contains an empty or
+  // malformed fence returns its raw (trimmed) contents rather than null.
+  if (fences.length > 0) {
+    return fences[0][1].trim();
   }
   return null;
 }

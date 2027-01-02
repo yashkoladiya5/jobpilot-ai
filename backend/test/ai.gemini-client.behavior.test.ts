@@ -76,6 +76,18 @@ describe("Gemini client generateStructuredResponse runtime behavior", () => {
     assert.equal(result.rawResponse, '{"score": 88}');
   });
 
+  it("extracts the structured payload from the JSON fence after prose code", async () => {
+    setup();
+    generateContent = async () =>
+      respond('Example:\n```sh\necho hi\n```\n```json\n{"score": 73}\n```');
+    const schema = z.object({ score: z.number().min(0).max(100) });
+
+    const result = await generateStructuredResponse("Analyze this", schema);
+
+    assert.equal(result.success, true);
+    assert.deepEqual(result.data, { score: 73 });
+  });
+
   it("returns the block reason without retrying a blocked prompt", async () => {
     setup();
     let calls = 0;

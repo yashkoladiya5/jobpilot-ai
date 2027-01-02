@@ -18,6 +18,22 @@ describe("extractJson", () => {
     assert.equal(extractJson(text), '{"first": 1}');
   });
 
+  it("skips non-JSON fences and returns the first parseable JSON block", () => {
+    const text =
+      'Plan:\n```sh\ncurl https://api.test\n```\nResult:\n```json\n{"score": 91}\n```';
+    assert.equal(extractJson(text), '{"score": 91}');
+  });
+
+  it("falls back to prose JSON when every fence is non-JSON", () => {
+    const text = '```text\nnot json\n```\nFinal: {"score": 77}';
+    assert.equal(extractJson(text), '{"score": 77}');
+  });
+
+  it("keeps malformed fenced output rather than returning null", () => {
+    const text = '```json\n{"score": \n```';
+    assert.equal(extractJson(text), '{"score":');
+  });
+
   it("falls back to the first balanced object when there is no fence", () => {
     const text = 'Sure! {"overallScore": 78, "strengths": ["clear"]} I hope that helps.';
     assert.equal(extractJson(text), '{"overallScore": 78, "strengths": ["clear"]}');

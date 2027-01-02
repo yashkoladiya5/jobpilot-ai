@@ -68,6 +68,14 @@ describe("Gemini client edge cases", () => {
     assert.equal(isTransientGeminiError("invalid argument"), false);
   });
 
+  it("does not treat token counts as transient status codes", () => {
+    assert.equal(isTransientGeminiError("1500 tokens used"), false);
+    assert.equal(isTransientGeminiError("5000 records rejected"), false);
+    assert.equal(isTransientGeminiError("HTTP 500 returned"), true);
+    assert.equal(isTransientGeminiError("status=429"), true);
+    assert.equal(isTransientGeminiError("deadline exceeded"), true);
+  });
+
   it("wraps only truthy raw responses", () => {
     assert.deepEqual(toRawResponseJson("{}"), { text: "{}" });
     assert.equal(toRawResponseJson(undefined), undefined);
