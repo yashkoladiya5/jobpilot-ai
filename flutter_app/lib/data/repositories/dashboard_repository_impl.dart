@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:jobpilot_ai/core/errors/dio_error_mapper.dart';
+import 'package:jobpilot_ai/core/errors/exceptions.dart';
 import 'package:jobpilot_ai/core/errors/failures.dart';
 import 'package:jobpilot_ai/data/datasources/remote/dashboard_remote_datasource.dart';
 import 'package:jobpilot_ai/data/models/api_response_model.dart';
@@ -89,6 +90,35 @@ class DashboardRepositoryImpl implements DashboardRepository {
       }
       return const Left(
         Failure.serverFailure(message: 'Invalid stats response from the server'),
+      );
+    } on ServerException catch (e) {
+      // The remote datasource throws ServerException when the envelope itself
+      // is malformed; treat it like any other invalid payload instead of
+      // letting it escape the repository.
+      final cached = _cachedStats;
+      if (cached != null) {
+        return Right(cached);
+      }
+      return Left(
+        Failure.serverFailure(
+          message: e.userMessage.isEmpty
+              ? 'Invalid stats response from the server'
+              : e.userMessage,
+        ),
+      );
+    } on TypeError {
+      final cached = _cachedStats;
+      if (cached != null) {
+        return Right(cached);
+      }
+      return const Left(
+        Failure.serverFailure(message: 'Invalid stats response from the server'),
+      );
+    } catch (_) {
+      return const Left(
+        Failure.unknownFailure(
+          message: 'Unexpected error while loading dashboard statistics',
+        ),
       );
     }
   }

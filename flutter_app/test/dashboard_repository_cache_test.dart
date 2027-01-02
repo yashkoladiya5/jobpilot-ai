@@ -134,4 +134,17 @@ void main() {
       ),
     );
   });
+
+  test('a malformed refresh keeps serving the last good snapshot', () async {
+    await repository.getStats();
+    dataSource.error = const FormatException('bad shape');
+
+    final result = await repository.refreshStats();
+
+    expect(result.isRight(), isTrue);
+    expect(
+      result.getOrElse(() => throw StateError('no stats')).totalApplications,
+      14,
+    );
+  });
 }
