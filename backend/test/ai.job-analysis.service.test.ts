@@ -149,4 +149,18 @@ describe("JobAnalysisService.rewriteCoverLetterTone", () => {
       400,
     );
   });
+
+  it("echoes a bounded preview of the letter rather than the guard text", async () => {
+    const service = new JobAnalysisService();
+    const result = await service.rewriteCoverLetterTone(
+      "user-1",
+      letter,
+      "formal",
+    );
+    assert.ok(
+      result.rewrittenCoverLetter.includes(
+        `based on the prompt: ${letter.substring(0, 50)}...`,
+      ),
+    );
+  });
 });
