@@ -49,4 +49,30 @@ describe("Caught-error logging helper", () => {
     assert.equal(nested.accessToken, "[redacted]");
     assert.equal(nested.safe, "kept");
   });
+
+  it("redacts tokens embedded in the caught error message and stack", async () => {
+    const error = new Error(
+      "GET https://api.test/jobs?access_token=secret-token failed",
+    );
+    error.stack = `Error: request failed\n    at https://api.test?token=secret-token`;
+    const calls = await captureErrorLog(() => logCaughtError("Fetch", error));
+
+    assert.equal(
+      calls[0][0],
+      "Fetch: GET https://api.test/jobs?access_token=[redacted] failed",
+    );
+    const meta = calls[0][1] as Record<string, unknown>;
+    assert.equal(String(meta.stack).includes("secret-token"), false);
+    assert.ok(String(meta.stack).includes("token=[redacted]"));
+  });
+
+  it("redacts token-like text when a string throwable is logged", async () => {
+    const calls = await captureErrorLog(() =>
+      logCaughtError("Proxy", "upstream rejected Bearer eyJhbGciOiJ.eyJzdWIi.sig"),
+    );
+    assert.equal(
+      calls[0][0],
+      "Proxy: upstream rejected Bearer [redacted]",
+    );
+  });
 });

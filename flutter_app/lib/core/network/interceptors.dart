@@ -186,6 +186,18 @@ class LoggingInterceptor extends Interceptor {
 
   static const _maxLoggedStringLength = 500;
 
+  static final RegExp _bearerPattern = RegExp(
+    r'\b(Bearer)\s+[A-Za-z0-9._~+/=-]+',
+    caseSensitive: false,
+  );
+  static final RegExp _jwtPattern = RegExp(
+    r'\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*',
+  );
+  static final RegExp _secretAssignmentPattern = RegExp(
+    r'\b(token|access_token|refresh_token|id_token|password|passwd|secret|api[_-]?key|apikey|authorization)\s*=\s*([^&\s,"' "'" r']+)',
+    caseSensitive: false,
+  );
+
   /// True when [key] names a credential-bearing field. Substring matching
   /// covers variants like `access_token`, `refreshToken`, `x-api-key`, and
   /// `passwordConfirmation` that exact matching missed.
@@ -194,6 +206,20 @@ class LoggingInterceptor extends Interceptor {
     final normalized = key.toString().toLowerCase();
     return _sensitivePatterns.any(normalized.contains);
   }
+
+  /// Masks token-like substrings embedded in free-form text (URLs, error
+  /// messages, headers) where there is no map key to match on.
+  @visibleForTesting
+  String redactSensitiveText(String value) => value
+      .replaceAll(_jwtPattern, '[redacted]')
+      .replaceAllMapped(
+        _bearerPattern,
+        (match) => '${match.group(1)} [redacted]',
+      )
+      .replaceAllMapped(
+        _secretAssignmentPattern,
+        (match) => '${match.group(1)}=[redacted]',
+      );
 
   /// Redacts credential fields and truncates oversized strings so tokens,
   /// passwords, and large bodies never reach logs.
@@ -208,8 +234,12 @@ class LoggingInterceptor extends Interceptor {
       );
     }
     if (data is List) return data.map(redactForLogging).toList();
-    if (data is String && data.length > _maxLoggedStringLength) {
-      return '${data.substring(0, _maxLoggedStringLength)}…[truncated]';
+    if (data is String) {
+      final redacted = redactSensitiveText(data);
+      if (redacted.length > _maxLoggedStringLength) {
+        return '${redacted.substring(0, _maxLoggedStringLength)}…[truncated]';
+      }
+      return redacted;
     }
     return data;
   }
@@ -251,7 +281,8 @@ class LoggingInterceptor extends Interceptor {
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (kDebugMode) {
       developer.log(
-        '[HTTP] ERROR: ${err.type} - ${err.message} '
+        '[HTTP] ERROR: ${err.type} - '
+        '${redactSensitiveText(err.message ?? '')} '
         '(${_requestId(err.requestOptions)})',
       );
     }

@@ -35,6 +35,29 @@ const SENSITIVE_KEY_PATTERNS = [
 /** Longest string value kept verbatim in a log line before truncation. */
 const MAX_LOG_STRING_LENGTH = 2000;
 
+/**
+ * Credential-shaped substrings that must be masked even inside free-form log
+ * messages (error strings, URLs, headers) where there is no key to match on.
+ */
+const REDACTED_VALUE = "[redacted]";
+const BEARER_PATTERN = /\b(Bearer)\s+[A-Za-z0-9._~+/=-]+/gi;
+const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
+const SECRET_ASSIGNMENT_PATTERN =
+  /\b(token|access_token|refresh_token|id_token|password|passwd|secret|api[_-]?key|apikey|authorization)\s*=\s*([^&\s,"']+)/gi;
+
+/**
+ * Masks token-like values embedded in a string so logs never persist a full
+ * credential even when it arrived inside a URL or an error message.
+ */
+export const redactSensitiveText = (value: string): string =>
+  value
+    .replace(JWT_PATTERN, REDACTED_VALUE)
+    .replace(BEARER_PATTERN, (_match, scheme: string) => `${scheme} ${REDACTED_VALUE}`)
+    .replace(
+      SECRET_ASSIGNMENT_PATTERN,
+      (_match, key: string) => `${key}=${REDACTED_VALUE}`,
+    );
+
 const isSensitiveKey = (key: string): boolean => {
   const normalized = key.toLowerCase();
   return SENSITIVE_KEY_PATTERNS.some((pattern) => normalized.includes(pattern));
@@ -49,13 +72,15 @@ const truncateLogString = (value: string): string =>
 /** Recursively replaces credential-bearing values with a fixed redaction marker. */
 const redactValue = (value: unknown, depth = 0): unknown => {
   if (depth > 6) return "[truncated]";
-  if (typeof value === "string") return truncateLogString(value);
+  if (typeof value === "string") {
+    return truncateLogString(redactSensitiveText(value));
+  }
   if (Array.isArray(value)) return value.map((item) => redactValue(item, depth + 1));
   if (value instanceof Date) return value.toISOString();
   if (value instanceof Error) {
     return {
       name: truncateLogString(value.name),
-      message: truncateLogString(value.message),
+      message: truncateLogString(redactSensitiveText(value.message)),
     };
   }
   if (value && typeof value === "object") {
@@ -108,11 +133,11 @@ export const logger = winston.createLogger({
 export const logCaughtError = (context: string, error: unknown, meta?: Record<string, unknown>): void => {
   const safeMeta = meta ? sanitizeLogMeta(meta) : undefined;
   if (error instanceof Error) {
-    logger.error(`${context}: ${error.message}`, {
+    logger.error(`${context}: ${redactSensitiveText(error.message)}`, {
       ...(safeMeta ?? {}),
-      stack: error.stack,
+      stack: error.stack ? redactSensitiveText(error.stack) : error.stack,
     });
   } else {
-    logger.error(`${context}: ${String(error)}`, safeMeta);
+    logger.error(`${context}: ${redactSensitiveText(String(error))}`, safeMeta);
   }
 };
