@@ -21,7 +21,10 @@ const parseIntegerLike = (value: unknown): number | null => {
   // 16 digits covers MAX_SAFE_INTEGER; the optional sign sits outside it.
   if (digits.length > 16) return null;
   const parsed = Number(text);
-  return Number.isSafeInteger(parsed) ? parsed : null;
+  if (!Number.isSafeInteger(parsed)) return null;
+  // "-0" parses to negative zero; normalize so callers comparing/stringifying
+  // query values never observe a signed zero.
+  return Object.is(parsed, -0) ? 0 : parsed;
 };
 
 export const requireStringArray = (
@@ -102,11 +105,14 @@ export const parsePagination = (
  * for absent values and throwing a 400 for values that parse to Invalid Date.
  */
 export const parseOptionalDateParam = (value: unknown, fieldName: string): Date | null => {
-  if (value === undefined || value === null || value === "") return null;
-  if (typeof value !== "string") {
+  // Repeated query params arrive as arrays; use the last value like the other
+  // query helpers instead of rejecting an otherwise-valid date request.
+  const candidate = Array.isArray(value) ? value[value.length - 1] : value;
+  if (candidate === undefined || candidate === null || candidate === "") return null;
+  if (typeof candidate !== "string") {
     throw ApiError.badRequest(`${fieldName} must be a date string`);
   }
-  const parsed = parseIsoDate(value);
+  const parsed = parseIsoDate(candidate);
   if (!parsed) {
     throw ApiError.badRequest(`${fieldName} is not a valid date`);
   }

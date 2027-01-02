@@ -53,4 +53,13 @@ describe("Request extended helpers", () => {
     const parsed = parseOptionalDateParam("2025-05-01", "From");
     assert.equal(parsed?.toISOString(), "2025-05-01T00:00:00.000Z");
   });
+
+  it("parseOptionalDateParam uses the last value of repeated query params", () => {
+    const parsed = parseOptionalDateParam(
+      ["2025-01-01", "2025-06-15T10:00:00Z"],
+      "From",
+    );
+    assert.ok(parsed instanceof Date);
+    assert.equal(parsed.toISOString(), "2025-06-15T10:00:00.000Z");
+  });
 });

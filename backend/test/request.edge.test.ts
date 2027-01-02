@@ -30,6 +30,12 @@ describe("Request helper boundary edge cases", () => {
     assert.equal(parseQueryInt("-90071992547409910", 7), 7);
   });
 
+  it("normalizes negative zero query values to plain zero", () => {
+    const parsed = parseQueryInt("-0", 9);
+    assert.equal(parsed, 0);
+    assert.equal(Object.is(parsed, -0), false);
+  });
+
   it("rejects whitespace, C1 controls, and malformed URLs in isSafeHttpUrl", () => {
     assert.equal(isSafeHttpUrl("https://example.com/jobs"), true);
     assert.equal(isSafeHttpUrl(" https://example.com/jobs "), true);

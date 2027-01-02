@@ -254,6 +254,11 @@ export const formatCompactNumber = (value: number): string => {
   if (absolute >= 1_000) {
     return `${sign}${formatDecimal(absolute / 1_000, 1).replace(/\.0$/, '')}k`;
   }
+  // Promote at the rounding boundary for plain numbers too, so 999.6 renders
+  // as "1k" instead of "1000".
+  if (absolute >= 999.5) {
+    return `${sign}${formatDecimal(absolute / 1_000, 1).replace(/\.0$/, '')}k`;
+  }
   // A sub-unit negative (e.g. -0.4) rounds to zero; never render "-0".
   const rounded = Math.round(absolute);
   return rounded === 0 ? "0" : `${sign}${rounded}`;

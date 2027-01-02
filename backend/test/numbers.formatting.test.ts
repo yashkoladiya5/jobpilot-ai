@@ -1,6 +1,7 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  formatCompactNumber,
   formatDecimal,
   parseClampedInt,
   parseNonNegativeInt,
@@ -24,6 +25,15 @@ describe("Number formatting and clamping helpers", () => {
     assert.equal(roundNumber(-0.4), 0);
     assert.ok(!Object.is(roundNumber(-0.4), -0));
     assert.equal(roundNumber(1.6, -1), 2);
+  });
+
+  it("formatCompactNumber promotes values at the unit rounding boundary", () => {
+    assert.equal(formatCompactNumber(999), "999");
+    assert.equal(formatCompactNumber(999.4), "999");
+    assert.equal(formatCompactNumber(999.5), "1k");
+    assert.equal(formatCompactNumber(999.6), "1k");
+    assert.equal(formatCompactNumber(-999.6), "-1k");
+    assert.equal(formatCompactNumber(1_260), "1.3k");
   });
 
   it("parseClampedInt clamps parsed values into the inclusive range", () => {
