@@ -102,7 +102,22 @@ void main() {
     );
 
     blocTest<DashboardBloc, DashboardState>(
-      'RefreshDashboard keeps loaded stats visible and emits updated stats',
+      'LoadDashboard is ignored while another load is in flight',
+      seed: () => const DashboardLoading(),
+      build: () {
+        final repo = CountingDashboardRepository();
+        capturedRepo = repo;
+        return DashboardBloc(getStatsUseCase: GetStatsUseCase(repo));
+      },
+      act: (bloc) => bloc.add(const LoadDashboard()),
+      expect: () => <DashboardState>[],
+      verify: (_) {
+        expect(capturedRepo!.calls, 0);
+      },
+    );
+
+  blocTest<DashboardBloc, DashboardState>(
+    'RefreshDashboard keeps loaded stats visible and emits updated stats',
       seed: () => const DashboardLoaded(testStats),
       build: () {
         final repo = CountingDashboardRepository();
