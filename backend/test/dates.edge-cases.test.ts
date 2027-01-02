@@ -66,6 +66,23 @@ describe("Date parsing and UTC bucketing edge cases", () => {
     assert.equal(elapsedDays(new Date(NaN), start), 1);
   });
 
+  it("elapsedDays counts UTC day boundaries across short midnight spans", () => {
+    assert.equal(
+      elapsedDays(
+        new Date("2026-03-10T23:00:00.000Z"),
+        new Date("2026-03-11T01:00:00.000Z"),
+      ),
+      1,
+    );
+    assert.equal(
+      elapsedDays(
+        new Date("2026-03-10T23:00:00.000Z"),
+        new Date("2026-03-12T01:00:00.000Z"),
+      ),
+      2,
+    );
+  });
+
   it("UTC day/month/week starts return invalid dates unchanged", () => {
     const invalid = new Date(NaN);
     assert.equal(Number.isNaN(startOfDayUtc(invalid).getTime()), true);

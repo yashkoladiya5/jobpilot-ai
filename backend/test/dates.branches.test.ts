@@ -81,6 +81,14 @@ describe("Date helper uncovered branches", () => {
     assert.equal(inclusiveDaySpan(new Date("2026-01-03T00:00:00Z"), start), 1);
     assert.equal(inclusiveDaySpan(start, new Date("2026-01-02T00:00:00Z")), 2);
     assert.equal(inclusiveDaySpan(new Date(Number.NaN), start), 1);
+    // Evening-to-morning spans still touch two UTC calendar days.
+    assert.equal(
+      inclusiveDaySpan(
+        new Date("2026-01-01T23:30:00Z"),
+        new Date("2026-01-02T00:30:00Z"),
+      ),
+      2,
+    );
   });
 
   it("clampDate ignores invalid bounds and keeps invalid input invalid", () => {

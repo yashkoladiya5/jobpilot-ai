@@ -144,7 +144,11 @@ export const addUtcDays = (date: Date, days: number): Date => {
  */
 export const elapsedDays = (from: Date, to: Date = new Date()): number => {
   if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return 1;
-  const diff = Math.floor((to.getTime() - from.getTime()) / MS_PER_DAY);
+  // Compare UTC day starts so a span that crosses midnight counts as a full
+  // day even when fewer than 24 hours elapsed (e.g. 23:00 -> 01:00).
+  const diff = Math.floor(
+    (startOfDayUtc(to).getTime() - startOfDayUtc(from).getTime()) / MS_PER_DAY
+  );
   return Math.max(1, Number.isFinite(diff) ? diff : 1);
 };
 
@@ -194,7 +198,11 @@ export const isSameDayUtc = (a: Date, b: Date): boolean => {
  */
 export const inclusiveDaySpan = (from: Date, to: Date): number => {
   if (!isValidDate(from) || !isValidDate(to)) return 1;
-  const diff = Math.floor((to.getTime() - from.getTime()) / MS_PER_DAY);
+  // Day boundaries are compared on the UTC calendar: an evening-to-morning
+  // span touches two calendar days even though it is only a few hours long.
+  const diff = Math.floor(
+    (startOfDayUtc(to).getTime() - startOfDayUtc(from).getTime()) / MS_PER_DAY
+  );
   return Math.max(1, Number.isFinite(diff) ? diff + 1 : 1);
 };
 

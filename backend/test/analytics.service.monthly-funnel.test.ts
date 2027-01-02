@@ -22,8 +22,12 @@ afterEach(() => {
   userDelegate.findUnique = originalUserFindUnique;
 });
 
-const monthKeyUtc = (year: number, monthIndex: number) =>
-  `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+const monthKeyUtc = (year: number, monthIndex: number) => {
+  // Normalize through Date.UTC so a month index below 0 (e.g. January - 1)
+  // rolls into December of the previous year instead of yielding "2027-00".
+  const date = new Date(Date.UTC(year, monthIndex, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+};
 
 describe("AnalyticsService.getMonthlyFunnelTrend", () => {
   it("rejects non-integer and out-of-range month windows before querying", async () => {
