@@ -23,7 +23,11 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     LoadPipelineAnalytics event,
     Emitter<AnalyticsState> emit,
   ) async {
-    final isAlreadyLoaded = state is AnalyticsLoaded;
+    final currentState = state;
+    // Ignore duplicate pipeline loads while the initial cold load is running.
+    // Warm reloads stay allowed because they also clear a refresh spinner.
+    if (currentState is AnalyticsLoading) return;
+    final isAlreadyLoaded = currentState is AnalyticsLoaded;
     if (!isAlreadyLoaded) emit(const AnalyticsLoading());
     
     final result = await _getPipeline();
@@ -40,7 +44,14 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       },
       (analytics) {
         if (state is AnalyticsLoaded) {
-          emit((state as AnalyticsLoaded).copyWith(analytics: analytics));
+          // Clear the spinner on success too; otherwise a warm reload started
+          // while refreshing would leave the indicator stuck forever.
+          emit(
+            (state as AnalyticsLoaded).copyWith(
+              analytics: analytics,
+              isRefreshing: false,
+            ),
+          );
         } else {
           emit(AnalyticsLoaded(analytics: analytics));
         }
@@ -53,7 +64,9 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     Emitter<AnalyticsState> emit,
   ) async {
     final currentState = state;
+    if (currentState is AnalyticsLoading) return;
     if (currentState is AnalyticsLoaded) {
+      if (currentState.isRefreshing) return;
       emit(currentState.copyWith(isRefreshing: true));
       final timelineResult = await _getTimeline();
       if (emit.isDone) return;
@@ -91,7 +104,9 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     Emitter<AnalyticsState> emit,
   ) async {
     final current = state;
-    // Ignore duplicate refreshes triggered by rapid pull-to-refresh gestures.
+    // Ignore duplicate refreshes triggered by rapid pull-to-refresh gestures
+    // or while an initial cold load is still in flight.
+    if (current is AnalyticsLoading) return;
     if (current is AnalyticsLoaded && current.isRefreshing) return;
     final hadData = current is AnalyticsLoaded;
     if (!hadData) {

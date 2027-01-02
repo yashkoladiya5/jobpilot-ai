@@ -108,6 +108,24 @@ void main() {
   );
 
   blocTest<AnalyticsBloc, AnalyticsState>(
+    'warm pipeline success clears a pre-existing refresh spinner',
+    seed: () => AnalyticsLoaded(
+      analytics: _pipeline(3),
+      isRefreshing: true,
+    ),
+    setUp: () {
+      repository.pipelineResult = Right(_pipeline(8));
+    },
+    build: () => bloc,
+    act: (bloc) => bloc.add(const LoadPipelineAnalytics()),
+    expect: () => [
+      isA<AnalyticsLoaded>()
+          .having((s) => s.analytics.totalApplications, 'total', 8)
+          .having((s) => s.isRefreshing, 'refreshing', false),
+    ],
+  );
+
+  blocTest<AnalyticsBloc, AnalyticsState>(
     'warm pipeline failure clears the refresh spinner and keeps data',
     seed: () => AnalyticsLoaded(
       analytics: _pipeline(3),
