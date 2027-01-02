@@ -78,6 +78,12 @@ describe("ResumeService.uploadResume", () => {
     const longName = `${"a".repeat(400)}.pdf`;
     await service.uploadResume("user-1", uploadFile({ originalname: longName }));
     assert.equal((createArgs?.data.fileName as string).length, 255);
+
+    await service.uploadResume(
+      "user-1",
+      uploadFile({ originalname: "cv\u0085\u009b.pdf" }),
+    );
+    assert.equal(createArgs?.data.fileName, "cv.pdf");
   });
 
   it("removes the stored upload when the database insert fails", async () => {

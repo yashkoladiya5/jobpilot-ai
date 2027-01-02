@@ -36,12 +36,13 @@ export class ResumeService {
     // Make the first uploaded resume primary by default
     const count = await prisma.resume.count({ where: { userId } });
 
-    // Strip control characters and bound the stored display name; the on-disk
-    // name is already replaced with a UUID by multer.
-    const displayName = (file.originalname || "resume")
-      .replace(/[\u0000-\u001f\u007f]/g, "")
-      .trim()
-      .slice(0, 255) || "resume";
+    // Strip C0/C1 control characters and bound the stored display name by
+    // Unicode code points (so truncation never leaves a lone surrogate); the
+    // on-disk name is already replaced with a UUID by multer.
+    const cleanedName = (file.originalname || "resume")
+      .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
+      .trim();
+    const displayName = Array.from(cleanedName).slice(0, 255).join("") || "resume";
 
     try {
       return await prisma.resume.create({
