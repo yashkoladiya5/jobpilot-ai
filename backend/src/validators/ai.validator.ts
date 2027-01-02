@@ -68,14 +68,45 @@ export const aiJobIdParamSchema = z.object({
 });
 
 /**
+ * Accepts a number or plain decimal string, treating a blank string as
+ * omitted. Booleans, arrays, hex/exponent strings and other values that
+ * `z.coerce.number()` would silently convert stay invalid.
+ */
+const parseListQueryInt = (value: unknown): unknown => {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed === "") return undefined;
+    if (/^-?\d+(?:\.\d+)?$/.test(trimmed)) return Number(trimmed);
+    return value;
+  }
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  return value;
+};
+
+const listQueryInt = (
+  label: string,
+  min: number,
+  max: number,
+) =>
+  z.preprocess(
+    parseListQueryInt,
+    z
+      .number({ invalid_type_error: `${label} must be a whole number` })
+      .int(`${label} must be a whole number`)
+      .min(min, `${label} must be at least ${min}`)
+      .max(max, `${label} must not exceed ${max}`)
+      .optional(),
+  );
+
+/**
  * Shared query schema for AI history/list endpoints (resume analyses, job
  * analyses, cover letters, interview sessions). `limit` is capped so a client
  * cannot request an unbounded list, and `page` stays 1-based.
  */
 export const aiListQuerySchema = z.object({
   query: z.object({
-    page: z.coerce.number().int().min(1).max(500).optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional(),
+    page: listQueryInt("page", 1, 500),
+    limit: listQueryInt("limit", 1, 100),
   }),
 });
 

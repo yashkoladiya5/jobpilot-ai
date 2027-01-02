@@ -253,13 +253,14 @@ describe("AI validator optional and boundary field branches", () => {
       { page: "-1" },
       { limit: "0" },
       { page: "1.0", limit: "1.0" },
+      { page: "0x10" },
+      { limit: "1e1" },
+      { page: " 7 " },
     ]) {
       const parsed = aiListQuerySchema.safeParse({ query });
-      assert.equal(
-        parsed.success,
-        query.page === "1.0",
-        JSON.stringify(query),
-      );
+      const shouldPass =
+        query.page === "1.0" || query.page === " 7 ";
+      assert.equal(parsed.success, shouldPass, JSON.stringify(query));
     }
   });
 });

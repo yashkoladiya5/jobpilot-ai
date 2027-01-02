@@ -113,6 +113,7 @@ describe("AI Request Validators Unit Tests", () => {
     assert.equal(aiListQuerySchema.safeParse({ query: { page: "501" } }).success, false);
     assert.equal(aiListQuerySchema.safeParse({ query: { limit: "101" } }).success, false);
     assert.equal(aiListQuerySchema.safeParse({ query: { limit: "1.5" } }).success, false);
+    assert.equal(aiListQuerySchema.safeParse({ query: { page: "1e2" } }).success, false);
   });
 
   it("salaryNegotiationSchema enforces finite bounds and a positive offer", () => {
