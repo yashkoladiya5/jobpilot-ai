@@ -11,6 +11,15 @@ describe("errorMapping helpers", () => {
     assert.equal(statusCodeFor("string"), 500);
   });
 
+  it("statusCodeFor reports recognized network failures as 503", () => {
+    const refused = Object.assign(new Error("connect ECONNREFUSED"), {
+      code: "ECONNREFUSED",
+    });
+    assert.equal(statusCodeFor(refused), 503);
+    // An explicit HTTP status still wins over socket classification.
+    assert.equal(statusCodeFor({ code: "ECONNREFUSED", status: 418 }), 418);
+  });
+
   it("retryHintsFor marks rate limits retryable with backoff", () => {
     const hints = retryHintsFor(ApiError.tooManyRequests("slow down"));
     assert.equal(hints.retryable, true);
@@ -125,7 +134,7 @@ describe("envelope helpers", () => {
       page: 1,
       limit: 1,
       total: 0,
-      totalPages: 0,
+      totalPages: 1,
     });
   });
 

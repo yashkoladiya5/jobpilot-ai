@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { networkFailureFor } from "../src/utils/errorMapping";
+import { networkFailureFor, statusCodeFor } from "../src/utils/errorMapping";
 
 describe("networkFailureFor", () => {
   it("recognizes a refused connection", () => {
@@ -25,5 +25,12 @@ describe("networkFailureFor", () => {
     assert.equal(networkFailureFor(null), null);
     assert.equal(networkFailureFor("ECONNREFUSED"), null);
     assert.equal(networkFailureFor({ code: 42 }), null);
+  });
+
+  it("maps every recognized network code to a retryable 503 status", () => {
+    for (const code of ["ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH", "EAI_AGAIN"]) {
+      assert.equal(statusCodeFor({ code }), 503, code);
+    }
+    assert.equal(statusCodeFor({ code: "ENOENT" }), 500);
   });
 });

@@ -35,8 +35,15 @@ const correlationIdFor = (req: Request): string => {
   return incoming && REQUEST_ID_PATTERN.test(incoming) ? incoming : randomUUID();
 };
 
+/**
+ * Log-safe request path: query strings are dropped and control bytes are
+ * stripped so a crafted URL cannot forge log lines or bloat log entries.
+ */
 const safePath = (req: Request): string =>
-  (req.originalUrl || req.url || "").split("?")[0];
+  (req.originalUrl || req.url || "")
+    .split("?")[0]
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .slice(0, 200);
 
 /**
  * Global error handling middleware for the Express application.
@@ -138,6 +145,11 @@ export const errorHandler = (
       prismaMeta: sanitizeLogMeta({ meta: err.meta ?? null }).meta,
     });
     if (mapped) {
+      // Temporary database unavailability gets the same Retry-After hint as
+      // other retryable 5xx responses so clients back off consistently.
+      if (mapped.statusCode === 503) {
+        res.setHeader("Retry-After", "10");
+      }
       sendError(mapped.statusCode, mapped.message);
       return;
     }

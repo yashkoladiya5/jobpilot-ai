@@ -47,6 +47,9 @@ export const statusCodeFor = (error: unknown): number => {
         return value;
       }
     }
+    // Keep metrics/logging aligned with the error handler, which turns
+    // recognized socket/DNS failures into retryable 503 responses.
+    if (networkFailureFor(error)) return 503;
   }
   return 500;
 };

@@ -279,6 +279,17 @@ describe("errorHandler middleware additional mappings", () => {
     assert.equal(envelopeOf(unknownResult.response).message, "Internal Server Error");
   });
 
+  it("adds a Retry-After hint when Prisma reports temporary unavailability", () => {
+    const poolTimeout = new Prisma.PrismaClientKnownRequestError(
+      "Timed out fetching a connection",
+      { code: "P2024", clientVersion: "test" },
+    );
+    const result = run(poolTimeout, makeRequest());
+    assert.equal(result.response.statusCode, 503);
+    assert.equal(result.response.headers["retry-after"], "10");
+    assert.match(envelopeOf(result.response).message, /temporarily unavailable/i);
+  });
+
   it("maps malformed URI and named validation errors to 400", () => {
     const uri = new URIError("URI malformed");
     const uriResult = run(uri, makeRequest());
