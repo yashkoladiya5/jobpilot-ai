@@ -58,8 +58,15 @@ int asIntField(Map<String, dynamic> json, String key, {int fallback = 0}) {
   if (value is int && value >= 0) return value;
   if (value is num && value.isFinite && value >= 0) return value.toInt();
   if (value is String) {
-    final parsed = int.tryParse(value.trim());
+    final trimmed = value.trim();
+    final parsed = int.tryParse(trimmed);
     if (parsed != null && parsed >= 0) return parsed;
+    // Some serializers emit integral doubles as strings ("12.0"); accept them
+    // while still rejecting fractional/negative/non-finite values.
+    final asDouble = double.tryParse(trimmed);
+    if (asDouble != null && asDouble.isFinite && asDouble >= 0) {
+      return asDouble.toInt();
+    }
   }
   return fallback;
 }

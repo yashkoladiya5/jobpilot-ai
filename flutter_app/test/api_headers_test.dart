@@ -38,6 +38,30 @@ void main() {
     );
   });
 
+  test('hasBearerToken matches the scheme case-insensitively and rejects spaces',
+      () {
+    expect(
+      ApiHeaders.hasBearerToken(const {ApiHeaders.authorization: 'bearer abc'}),
+      isTrue,
+    );
+    expect(
+      ApiHeaders.hasBearerToken(const {ApiHeaders.authorization: 'BEARER  abc  '}),
+      isTrue,
+    );
+    expect(
+      ApiHeaders.hasBearerToken(
+        const {ApiHeaders.authorization: 'Bearer abc def'},
+      ),
+      isFalse,
+    );
+    expect(
+      ApiHeaders.hasBearerToken(
+        const {ApiHeaders.authorization: 'Bearer abc\tdef'},
+      ),
+      isFalse,
+    );
+  });
+
   test('paged job URLs clamp unsafe pagination values', () {
     final url = ApiConstants.jobsPaged(page: 0, limit: 1000);
     expect(url, contains('page=1'));

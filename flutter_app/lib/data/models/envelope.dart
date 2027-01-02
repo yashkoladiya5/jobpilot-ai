@@ -14,7 +14,17 @@ import 'package:jobpilot_ai/data/models/api_response_model.dart';
 
 Map<String, dynamic> parseJsonMap(dynamic data) {
   if (data is Map<String, dynamic>) return data;
-  if (data is Map) return Map<String, dynamic>.from(data);
+  if (data is Map) {
+    try {
+      return Map<String, dynamic>.from(data);
+    } on TypeError {
+      // Normalize non-string keys into FormatException so repository guards
+      // report an invalid server response instead of an unknown error.
+      throw const FormatException(
+        'Expected JSON object keys to be strings in the response data',
+      );
+    }
+  }
   throw const FormatException('Expected a JSON object in the response data');
 }
 
@@ -25,10 +35,17 @@ List<T> parseJsonList<T>(
   if (data is! List) {
     throw const FormatException('Expected a JSON array in the response data');
   }
-  return data
-      .whereType<Map>()
-      .map((item) => fromJson(Map<String, dynamic>.from(item)))
-      .toList();
+  final result = <T>[];
+  for (final item in data.whereType<Map>()) {
+    try {
+      result.add(fromJson(Map<String, dynamic>.from(item)));
+    } on TypeError {
+      throw const FormatException(
+        'Expected JSON object keys to be strings in the response data',
+      );
+    }
+  }
+  return result;
 }
 
 T parseJsonObject<T>(

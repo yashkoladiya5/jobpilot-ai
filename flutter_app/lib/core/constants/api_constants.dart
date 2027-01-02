@@ -137,11 +137,19 @@ class ApiHeaders {
   }
 
   /// True when [headers] carries a non-blank bearer token, used by tests and
-  /// interceptors to decide whether a session is attached.
+  /// interceptors to decide whether a session is attached. The auth scheme is
+  /// matched case-insensitively per RFC 7235, and tokens containing embedded
+  /// whitespace are rejected as malformed.
   static bool hasBearerToken(Map<String, String> headers) {
     final value = headers[authorization];
-    if (value == null || !value.startsWith('Bearer ')) return false;
-    return value.substring(7).trim().isNotEmpty;
+    if (value == null) return false;
+    final trimmed = value.trim();
+    if (trimmed.length <= 7 ||
+        trimmed.substring(0, 7).toLowerCase() != 'bearer ') {
+      return false;
+    }
+    final token = trimmed.substring(7).trim();
+    return token.isNotEmpty && !RegExp(r'\s').hasMatch(token);
   }
 
   /// Versions the API envelope so future response-shape changes can be

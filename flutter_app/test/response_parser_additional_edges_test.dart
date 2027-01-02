@@ -66,6 +66,35 @@ void main() {
     expect(asDoubleField(json, 'bool', fallback: 9), 9);
   });
 
+  test('asIntField parses integral doubles and rejects fractional or negative',
+      () {
+    final json = {
+      'int': 7,
+      'double': 4.9,
+      'stringDouble': ' 12.0 ',
+      'fractionalString': '12.7',
+      'negative': '-3',
+      'negativeDouble': -1.0,
+      'infinity': 'Infinity',
+      'nan': 'NaN',
+      'bool': true,
+      'blank': '  ',
+      'list': [1],
+    };
+    expect(asIntField(json, 'int'), 7);
+    expect(asIntField(json, 'double'), 4);
+    expect(asIntField(json, 'stringDouble'), 12);
+    expect(asIntField(json, 'fractionalString'), 12);
+    expect(asIntField(json, 'negative', fallback: 5), 5);
+    expect(asIntField(json, 'negativeDouble', fallback: 5), 5);
+    expect(asIntField(json, 'infinity', fallback: 5), 5);
+    expect(asIntField(json, 'nan', fallback: 5), 5);
+    expect(asIntField(json, 'bool', fallback: 5), 5);
+    expect(asIntField(json, 'blank', fallback: 5), 5);
+    expect(asIntField(json, 'list', fallback: 5), 5);
+    expect(asIntField(json, 'missing', fallback: 5), 5);
+  });
+
   test('asBoolField handles negative numbers and trims string variants', () {
     final json = {
       'neg': -2,

@@ -182,6 +182,23 @@ void main() {
       );
     });
 
+    test('parseJsonMap and parseJsonList normalize non-string keys to FormatException',
+        () {
+      expect(
+        () => parseJsonMap(<dynamic, dynamic>{1: 'value'}),
+        throwsFormatException,
+      );
+      expect(
+        () => parseJsonList(
+          [
+            <dynamic, dynamic>{1: 'value'},
+          ],
+          (json) => json,
+        ),
+        throwsFormatException,
+      );
+    });
+
     test('wrapEnvelopeVoid returns right on a successful envelope', () {
       final result = wrapEnvelopeVoid(
         {'success': true, 'message': 'ok', 'data': null},
