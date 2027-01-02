@@ -8,6 +8,7 @@ import { errorHandler } from "./middleware/errorHandler";
 import { config } from "./config";
 import { logger } from "./utils/logger";
 import { apiLimiter } from "./middleware/rateLimiter";
+import { ApiError } from "./utils/ApiError";
 import prisma, { checkDatabaseConnection } from "./config/prisma";
 
 // Load environment variables from the .env file
@@ -34,7 +35,8 @@ const app = express();
 app.disable("x-powered-by");
 
 // Honour proxy headers (ALB/Heroku) so rate limiting and logs see real IPs.
-app.set("trust proxy", 1);
+// `TRUST_PROXY` can tune this (or disable it) when deployment topology differs.
+app.set("trust proxy", config.trustProxy);
 
 // Minimal hardening headers that require no extra dependency.
 app.use((_req, res, next) => {
@@ -66,7 +68,9 @@ app.use(cors({
           callback(null, true);
           return;
         }
-        callback(new Error("Origin is not allowed by CORS"));
+        // Surface a deliberate 403 through the error handler instead of an
+        // unhandled Error that would be logged and reported as a 500.
+        callback(ApiError.forbidden("Origin is not allowed by CORS"));
       },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
