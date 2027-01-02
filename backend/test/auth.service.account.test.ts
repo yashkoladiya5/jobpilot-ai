@@ -555,6 +555,14 @@ describe("AuthService registration and login", () => {
       () => service.login("missing@example.com", "OldPass123!"),
       401,
     );
+    await expectApiError(
+      () => service.login("user@example.com", "A".repeat(129)),
+      400,
+    );
+    await expectApiError(
+      () => service.login("user@example.com", "Secret\u0000Pass1!"),
+      400,
+    );
   });
 });
 

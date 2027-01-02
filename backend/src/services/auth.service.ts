@@ -141,6 +141,15 @@ export class AuthService {
     if (typeof password !== "string" || password.length === 0) {
       throw ApiError.badRequest("Password is required for login");
     }
+    // Bound and screen the password before running bcrypt: an oversized or
+    // control-character payload can never match a password registered under
+    // the policy and would otherwise burn hashing CPU on every attempt.
+    if (password.length > 128) {
+      throw ApiError.badRequest("Password must not exceed 128 characters");
+    }
+    if (/[\u0000-\u001f\u007f]/.test(password)) {
+      throw ApiError.badRequest("Password contains invalid characters");
+    }
     const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
 
     // Always run one bcrypt comparison, even for unknown emails, so response
