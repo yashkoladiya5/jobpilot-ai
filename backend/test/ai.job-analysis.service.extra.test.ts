@@ -113,6 +113,17 @@ describe("JobAnalysisService.estimateSeniority", () => {
     const service = new JobAnalysisService();
     await expectApiError(() => service.estimateSeniority("user-1", "   "), 400);
   });
+
+  it("does not treat internal or misleading text as intern/lead cues", async () => {
+    const service = new JobAnalysisService();
+    const result = await service.estimateSeniority(
+      "user-1",
+      "Build internal tooling and write misleading dashboards for the team.",
+    );
+    assert.equal(result.matchedSignals.includes("intern"), false);
+    assert.equal(result.matchedSignals.includes("lead"), false);
+    assert.equal(result.estimatedLevel, "entry");
+  });
 });
 
 describe("JobAnalysisService.generateResignationLetter", () => {
@@ -207,5 +218,17 @@ describe("JobAnalysisService.scoreRemoteFriendliness", () => {
   it("rejects blank descriptions", async () => {
     const service = new JobAnalysisService();
     await expectApiError(() => service.scoreRemoteFriendliness("user-1", ""), 400);
+  });
+
+  it("does not count remote-looking substrings as remote signals", async () => {
+    const service = new JobAnalysisService();
+    const result = await service.scoreRemoteFriendliness(
+      "user-1",
+      "An extraordinary role with remoter islands and hybridized process.",
+    );
+    assert.equal(result.positiveSignalsFound.includes("remote"), false);
+    assert.equal(result.positiveSignalsFound.includes("hybrid"), false);
+    assert.equal(result.score, 30);
+    assert.equal(result.label, "office-based");
   });
 });

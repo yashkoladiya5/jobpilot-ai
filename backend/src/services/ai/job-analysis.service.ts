@@ -16,6 +16,16 @@ import { SUPPORTED_COVER_LETTER_TONES } from "../../constants";
 import { z } from "zod";
 
 /**
+ * Tests whether `cue` appears in `text` as a whole word/phrase. Substring
+ * checks previously let "intern" match "internal", "lead" match "misleading",
+ * and "onsite" match unrelated text, skewing seniority/remote scores.
+ */
+const containsCue = (text: string, cue: string): boolean => {
+  const escaped = cue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:^|[^a-z0-9])${escaped}(?=$|[^a-z0-9])`).test(text);
+};
+
+/**
  * Service for analyzing job descriptions using AI to extract key skills and requirements.
  */
 export class JobAnalysisService {
@@ -331,6 +341,7 @@ Format the output as a clean, ready-to-use email template.`;
     const positiveSignals: Record<string, number> = {
       "fully remote": 40,
       "remote": 25,
+      "remotely": 25,
       "work from home": 20,
       "wfh": 20,
       "distributed team": 15,
@@ -354,14 +365,14 @@ Format the output as a clean, ready-to-use email template.`;
     let raw = 0;
     const matched: string[] = [];
     for (const [signal, weight] of Object.entries(positiveSignals)) {
-      if (text.includes(signal)) {
+      if (containsCue(text, signal)) {
         raw += weight;
         matched.push(signal);
       }
     }
     const conflicts: string[] = [];
     for (const [signal, weight] of Object.entries(negativeSignals)) {
-      if (text.includes(signal)) {
+      if (containsCue(text, signal)) {
         raw -= weight;
         conflicts.push(signal);
       }
@@ -404,7 +415,7 @@ Format the output as a clean, ready-to-use email template.`;
     const matchedCues: string[] = [];
     for (const signal of levelSignals) {
       for (const cue of signal.cues) {
-        if (text.includes(cue)) {
+        if (containsCue(text, cue)) {
           score += signal.weight;
           matched += 1;
           matchedCues.push(cue);
