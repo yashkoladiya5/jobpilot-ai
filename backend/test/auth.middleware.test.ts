@@ -346,4 +346,25 @@ describe("optionalAuthenticate middleware", () => {
     const stringPayload = jwt.sign("anonymous", config.jwtSecret);
     assert.equal(runOptionalAuth(`Bearer ${stringPayload}`).user, undefined);
   });
+
+  it("flags a near-expiry optional token without requiring auth", () => {
+    const token = jwt.sign(
+      { userId: "user-1", ver: AUTH_TOKEN_VERSION },
+      config.jwtSecret,
+      { expiresIn: 600 },
+    );
+    const req = makeRequest({ authorization: `Bearer ${token}` });
+    const res = new FakeResponse();
+    let error: unknown;
+    optionalAuthenticate(
+      req,
+      res as unknown as Response,
+      ((err?: unknown) => {
+        error = err;
+      }) as NextFunction,
+    );
+    assert.equal(error, undefined);
+    assert.deepEqual((req as { user?: { id: string } }).user, { id: "user-1" });
+    assert.equal(res.headers["x-token-expiring-soon"], "true");
+  });
 });

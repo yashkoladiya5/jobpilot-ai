@@ -119,4 +119,44 @@ describe("authenticate near-expiry boundary", () => {
     assert.equal(result.error, undefined);
     assert.equal(result.headers["x-token-expiring-soon"], undefined);
   });
+
+  it("mirrors the near-expiry warning header on optional authentication", () => {
+    const token = jwt.sign(
+      { userId: "user-1", ver: AUTH_TOKEN_VERSION },
+      config.jwtSecret,
+      { expiresIn: 600 },
+    );
+    const req = makeRequest(`Bearer ${token}`);
+    const res = new FakeResponse();
+    let nextCalled = false;
+    optionalAuthenticate(
+      req,
+      res as unknown as Response,
+      (() => {
+        nextCalled = true;
+      }) as NextFunction,
+    );
+    assert.equal(nextCalled, true);
+    assert.equal(res.headers["x-token-expiring-soon"], "true");
+    assert.deepEqual((req as { user?: { id: string } }).user, { id: "user-1" });
+  });
+
+  it("tolerates a minimal response double without setHeader", () => {
+    const token = jwt.sign(
+      { userId: "user-1", ver: AUTH_TOKEN_VERSION },
+      config.jwtSecret,
+      { expiresIn: 600 },
+    );
+    const req = makeRequest(`Bearer ${token}`);
+    let nextCalled = false;
+    optionalAuthenticate(
+      req,
+      {} as unknown as Response,
+      (() => {
+        nextCalled = true;
+      }) as NextFunction,
+    );
+    assert.equal(nextCalled, true);
+    assert.deepEqual((req as { user?: { id: string } }).user, { id: "user-1" });
+  });
 });

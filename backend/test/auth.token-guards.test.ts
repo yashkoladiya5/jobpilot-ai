@@ -65,4 +65,35 @@ describe("Token lifetime and generation guards", () => {
     assert.equal(empty.isValid, false);
     assert.equal(empty.expired, false);
   });
+
+  it("rejects whitespace-bearing and oversized tokens before verification", () => {
+    for (const token of [
+      "header.payload.sig trailing",
+      "header\npayload.sig",
+      "a".repeat(8193),
+    ]) {
+      const result = inspectToken(token);
+      assert.equal(result.decoded, null);
+      assert.equal(result.isValid, false);
+      assert.equal(result.expired, false);
+    }
+  });
+
+  it("wraps signing failures caused by a malformed expiry config", () => {
+    const original = config.jwtExpiresIn;
+    try {
+      config.jwtExpiresIn = "not-a-duration";
+      assert.throws(
+        () => generateToken("user-1"),
+        (error: unknown) => {
+          assert.ok(error instanceof ApiError);
+          assert.equal(error.statusCode, 500);
+          assert.match(error.message, /Failed to issue authentication token/);
+          return true;
+        },
+      );
+    } finally {
+      config.jwtExpiresIn = original;
+    }
+  });
 });

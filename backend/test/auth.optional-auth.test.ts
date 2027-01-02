@@ -73,4 +73,31 @@ describe("optionalAuthenticate additional branches", () => {
       assert.equal(result.user, undefined);
     }
   });
+
+  it("records an expiry warning only for near-expiry valid tokens", () => {
+    const runWithHeaders = (expiresIn: number) => {
+      const headers: Record<string, string> = {};
+      const res = {
+        setHeader: (name: string, value: string) => {
+          headers[name.toLowerCase()] = value;
+        },
+      } as Response;
+      const token = jwt.sign(
+        { userId: "user-7", ver: 1 },
+        config.jwtSecret,
+        { expiresIn },
+      );
+      const req = {
+        headers: { authorization: `Bearer ${token}` },
+      } as unknown as Request;
+      optionalAuthenticate(req, res, (() => {}) as NextFunction);
+      return headers;
+    };
+
+    assert.equal(runWithHeaders(600)['x-token-expiring-soon'], "true");
+    assert.equal(
+      runWithHeaders(3600 + 60)['x-token-expiring-soon'],
+      undefined,
+    );
+  });
 });

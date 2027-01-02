@@ -111,7 +111,7 @@ export const AUTH_TOKEN_VERSION = 1;
  */
 export const optionalAuthenticate = (
   req: Request,
-  _res: Response,
+  res: Response,
   next: NextFunction
 ): void => {
   const token = extractBearerToken(req.headers.authorization);
@@ -131,6 +131,15 @@ export const optionalAuthenticate = (
       const hasExpiry = typeof payload.exp === "number" && Number.isFinite(payload.exp);
       if (versionOk && userId && hasExpiry) {
         (req as AuthenticatedRequest).user = { id: userId };
+        // Mirror `authenticate`: near-expiry tokens get a warning header so
+        // clients on blended public/private endpoints can refresh in time.
+        if (
+          isTokenExpiringSoon(payload.exp) &&
+          res &&
+          typeof res.setHeader === "function"
+        ) {
+          res.setHeader("X-Token-Expiring-Soon", "true");
+        }
       }
     }
   } catch {
@@ -177,9 +186,15 @@ export const generateToken = (userId: string): string => {
     // credential; fail at the source rather than at verify time.
     throw ApiError.internal("Cannot issue an authentication token without a user id");
   }
-  return jwt.sign({ userId: cleanUserId, ver: AUTH_TOKEN_VERSION }, config.jwtSecret, {
-    expiresIn: config.jwtExpiresIn as jwt.SignOptions["expiresIn"],
-  });
+  try {
+    return jwt.sign({ userId: cleanUserId, ver: AUTH_TOKEN_VERSION }, config.jwtSecret, {
+      expiresIn: config.jwtExpiresIn as jwt.SignOptions["expiresIn"],
+    });
+  } catch {
+    // A malformed JWT_EXPIRES_IN is a server configuration error; surface it
+    // as a deliberate 500 API error rather than a raw jsonwebtoken exception.
+    throw ApiError.internal("Failed to issue authentication token");
+  }
 };
 
 /**
@@ -189,7 +204,13 @@ export const generateToken = (userId: string): string => {
 export const inspectToken = (
   token: string
 ): { decoded: string | jwt.JwtPayload | null; isValid: boolean; expired: boolean } => {
-  if (typeof token !== "string") {
+  // Reject structurally impossible credentials before handing them to the
+  // verifier: JWTs never contain whitespace/control bytes and are bounded.
+  if (
+    typeof token !== "string" ||
+    token.length > MAX_BEARER_TOKEN_LENGTH ||
+    /[\u0000-\u0020\u007f]/.test(token)
+  ) {
     return { decoded: null, isValid: false, expired: false };
   }
   try {
