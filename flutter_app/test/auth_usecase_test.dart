@@ -127,6 +127,17 @@ void main() {
       expect(tooLongName.isLeft(), isTrue);
     });
 
+    test('rejects control characters in name, email and password', () async {
+      final cases = [
+        await registerUseCase('user@test.com', 'ValidP@ss123', 'Jo\u0000rdan'),
+        await registerUseCase('us\u0001er@test.com', 'ValidP@ss123', 'Jordan'),
+        await registerUseCase('user@test.com', 'ValidP\u0000ss123', 'Jordan'),
+      ];
+      for (final result in cases) {
+        expect(result.isLeft(), isTrue);
+      }
+    });
+
     test('returns User when input criteria are satisfied', () async {
       final result = await registerUseCase('newuser@domain.com', 'ValidP@ss123', 'Jordan');
       expect(result.isRight(), isTrue);

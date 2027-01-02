@@ -117,6 +117,22 @@ void main() {
     );
 
     blocTest<AuthBloc, AuthState>(
+      'rejects control characters rejected by the login usecase',
+      build: () => bloc,
+      act: (bloc) => bloc.add(const LoginSubmitted(
+        email: 'user\u0001@example.com',
+        password: 'Secret123!',
+      )),
+      expect: () => [
+        isA<AuthLoading>(),
+        const AuthError(message: 'Please provide a valid email address'),
+      ],
+      verify: (_) {
+        expect(repository.loginCalls, 0);
+      },
+    );
+
+    blocTest<AuthBloc, AuthState>(
       'normalizes the email before logging in',
       build: () => bloc,
       act: (bloc) => bloc.add(const LoginSubmitted(

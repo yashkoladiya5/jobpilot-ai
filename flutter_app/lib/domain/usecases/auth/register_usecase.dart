@@ -19,7 +19,9 @@ class RegisterUseCase {
     final trimmedName = name.trim();
 
     final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-    if (!emailPattern.hasMatch(normalizedEmail) || normalizedEmail.length > 254) {
+    if (!emailPattern.hasMatch(normalizedEmail) ||
+        normalizedEmail.length > 254 ||
+        RegExp(r'[\u0000-\u001f\u007f]').hasMatch(normalizedEmail)) {
       return const Left(Failure.validationFailure(
         message: 'Please provide a valid email address',
       ));
@@ -34,15 +36,32 @@ class RegisterUseCase {
         message: 'Password must not exceed 128 characters',
       ));
     }
+    if (RegExp(r'[\u0000-\u001f\u007f]').hasMatch(password)) {
+      return const Left(Failure.validationFailure(
+        message: 'Password contains invalid characters',
+      ));
+    }
+    if (password != password.trim()) {
+      return const Left(Failure.validationFailure(
+        message: 'Password must not start or end with spaces',
+      ));
+    }
     if (!RegExp(r'[A-Za-z]').hasMatch(password) ||
         !RegExp(r'[0-9]').hasMatch(password)) {
       return const Left(Failure.validationFailure(
         message: 'Password must contain at least one letter and one number',
       ));
     }
-    if (!RegExp(r'[^A-Za-z0-9\s]').hasMatch(password)) {
+    // Match the backend special-character set exactly: other non-ASCII
+    // symbols or control characters do not satisfy the policy.
+    if (!RegExp(r'[!@#$%^&*(),.?":{}|<>\[\]\\/~`_+\-=|;]').hasMatch(password)) {
       return const Left(Failure.validationFailure(
         message: 'Password must contain at least one special character',
+      ));
+    }
+    if (RegExp(r'[\u0000-\u001f\u007f-\u009f]').hasMatch(trimmedName)) {
+      return const Left(Failure.validationFailure(
+        message: 'Name contains invalid characters',
       ));
     }
     final nameLength = trimmedName.runes.length;
