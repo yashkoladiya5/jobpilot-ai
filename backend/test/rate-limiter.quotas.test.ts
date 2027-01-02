@@ -6,6 +6,7 @@ import {
   aiLimiter,
   uploadLimiter,
 } from "../src/middleware/rateLimiter";
+import { CachePresets } from "../src/utils/cache";
 
 class FakeResponse extends EventEmitter {
   statusCode = 200;
@@ -70,7 +71,7 @@ describe("Non-auth rate limiters count successful responses", () => {
     const passed = await runRequest(uploadLimiter, makeRequest({ ip }), blocked);
     assert.equal(passed, false);
     assert.equal(blocked.statusCode, 429);
-    assert.equal(blocked.headers["cache-control"], "no-store");
+    assert.equal(blocked.headers["cache-control"], CachePresets.noStore);
     assert.deepEqual(blocked.body, {
       success: false,
       message: RATE_LIMITS.upload.message,
@@ -104,7 +105,7 @@ describe("Non-auth rate limiters count successful responses", () => {
       false,
     );
     assert.equal(userBlocked.statusCode, 429);
-    assert.equal(userBlocked.headers["cache-control"], "no-store");
+    assert.equal(userBlocked.headers["cache-control"], CachePresets.noStore);
 
     const ipAllowed = new FakeResponse();
     assert.equal(

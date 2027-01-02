@@ -2,6 +2,7 @@ import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { authLimiter, RATE_LIMITS } from "../src/middleware/rateLimiter";
+import { CachePresets } from "../src/utils/cache";
 
 /**
  * Minimal Express response stand-in. express-rate-limit v7 listens for
@@ -106,7 +107,13 @@ describe("Auth rate limiter middleware", () => {
       data: null,
     });
     // A 429 must never be cached by an intermediary.
-    assert.equal(response.headers["cache-control"], "no-store");
+    assert.equal(response.headers["cache-control"], CachePresets.noStore);
+    assert.equal(response.headers["pragma"], "no-cache");
+    assert.equal(response.headers["expires"], "0");
+    assert.equal(
+      response.headers["retry-after"],
+      String(Math.ceil(RATE_LIMITS.auth.windowMs / 1000)),
+    );
   });
 
   it("never consumes quota for CORS preflight requests", async () => {
@@ -219,6 +226,15 @@ describe("Auth rate limiter middleware", () => {
       const response = new FakeResponse();
       const passed = await runRequest(
         makeRequest({ method: "GET", path: "/health", ip }),
+        response,
+      );
+      assert.equal(passed, true);
+    }
+    // Readiness probes are skipped for the same reason.
+    for (let i = 0; i < RATE_LIMITS.auth.max * 2; i++) {
+      const response = new FakeResponse();
+      const passed = await runRequest(
+        makeRequest({ method: "GET", path: "/ready", ip }),
         response,
       );
       assert.equal(passed, true);

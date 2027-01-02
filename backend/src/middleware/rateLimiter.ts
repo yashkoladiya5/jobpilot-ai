@@ -1,5 +1,6 @@
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { Request } from "express";
+import { applyNoStore } from "../utils/cache";
 
 interface RateLimitConfig {
   windowMs: number;
@@ -14,9 +15,14 @@ interface RateLimitConfig {
  * Keys are namespaced so a user id can never collide with an IP bucket, and
  * blank ids fall back to the IP instead of sharing a single empty-user quota.
  */
+const MAX_QUOTA_KEY_LENGTH = 128;
+
 const quotaKey = (req: Request): string => {
   const rawUserId = (req as Request & { user?: { id?: unknown } }).user?.id;
-  const userId = typeof rawUserId === "string" ? rawUserId.trim() : "";
+  const userId =
+    typeof rawUserId === "string"
+      ? rawUserId.trim().slice(0, MAX_QUOTA_KEY_LENGTH)
+      : "";
   if (userId) return `user:${userId}`;
   const rawIp = req.ip;
   const ip = typeof rawIp === "string" && rawIp.trim() ? rawIp.trim() : "unknown";
@@ -36,15 +42,25 @@ const createLimiter = ({
     legacyHeaders: false,
     skipSuccessfulRequests,
     keyGenerator: quotaKey,
-    // CORS preflight requests are browser-generated and health probes come
-    // from load balancers/monitors — neither is user traffic, so neither may
-    // consume a quota or trigger a 429 that real requests then inherit.
-    skip: (req) => req.method === "OPTIONS" || req.path === "/health",
+    // CORS preflight requests are browser-generated and health/readiness probes
+    // come from load balancers/monitors — neither is user traffic, so neither
+    // may consume a quota or trigger a 429 that real requests then inherit.
+    skip: (req) =>
+      req.method === "OPTIONS" ||
+      req.path === "/health" ||
+      req.path === "/ready",
     message: { success: false, message, errors: null, meta: null, data: null },
     // Keep a rejection response consistent with the rest of the error
-    // envelope, including no-store so a 429 is never cached.
-    handler: (req, res, next, options) => {
-      res.setHeader("Cache-Control", "no-store");
+    // envelope, including no-store and a Retry-After hint so clients know
+    // exactly how long to wait instead of retrying immediately.
+    handler: (_req, res, _next, options) => {
+      applyNoStore(res);
+      const windowMs = (options as { windowMs?: unknown }).windowMs;
+      const retryAfterSeconds =
+        typeof windowMs === "number"
+          ? retryAfterSecondsForWindow(windowMs)
+          : 60;
+      res.setHeader("Retry-After", String(retryAfterSeconds));
       res.status(options.statusCode).json(options.message);
     },
   });
@@ -57,6 +73,12 @@ const HOUR = 60 * MINUTE;
  * makes limits auditable at a glance and lets the same values drive user-facing
  * copy ("try again after an hour") without drift.
  */
+/** Whole-second Retry-After hint for a rate-limit window (defaults to 60s). */
+export const retryAfterSecondsForWindow = (windowMs: number): number =>
+  Number.isFinite(windowMs) && windowMs > 0
+    ? Math.max(1, Math.ceil(windowMs / 1000))
+    : 60;
+
 export const RATE_LIMITS = {
   auth: {
     windowMs: 15 * MINUTE,

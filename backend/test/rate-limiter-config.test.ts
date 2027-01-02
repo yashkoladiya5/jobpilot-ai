@@ -1,6 +1,9 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { RATE_LIMITS } from "../src/middleware/rateLimiter";
+import {
+  RATE_LIMITS,
+  retryAfterSecondsForWindow,
+} from "../src/middleware/rateLimiter";
 import { jobListQuerySchema } from "../src/validators/job.validator";
 
 describe("Rate limit configuration", () => {
@@ -20,6 +23,17 @@ describe("Rate limit configuration", () => {
   it("uploads and AI calls use an hourly window", () => {
     assert.equal(RATE_LIMITS.upload.windowMs, 60 * 60 * 1000);
     assert.equal(RATE_LIMITS.ai.windowMs, 60 * 60 * 1000);
+  });
+
+  it("converts every window into a whole-second Retry-After hint", () => {
+    for (const [name, limit] of Object.entries(RATE_LIMITS)) {
+      const seconds = retryAfterSecondsForWindow(limit.windowMs);
+      assert.ok(Number.isInteger(seconds) && seconds > 0, name);
+      assert.equal(seconds, Math.ceil(limit.windowMs / 1000), name);
+    }
+    assert.equal(retryAfterSecondsForWindow(0), 60);
+    assert.equal(retryAfterSecondsForWindow(Number.NaN), 60);
+    assert.equal(retryAfterSecondsForWindow(-5), 60);
   });
 });
 

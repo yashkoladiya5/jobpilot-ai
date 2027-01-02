@@ -111,4 +111,23 @@ describe("Rate limiter quota key normalization", () => {
       false,
     );
   });
+
+  it("bounds oversized user ids before using them as quota keys", async () => {
+    const prefix = "u".repeat(128);
+    for (let i = 0; i < RATE_LIMITS.auth.max; i++) {
+      await sendFailed(
+        makeRequest({ ip: "10.0.0.99", user: { id: `${prefix}-one` } }),
+      );
+    }
+
+    const colliding = new FakeResponse();
+    assert.equal(
+      await runRequest(
+        makeRequest({ ip: "10.0.0.99", user: { id: `${prefix}-two` } }),
+        colliding,
+      ),
+      false,
+      "ids sharing the bounded prefix share the quota bucket",
+    );
+  });
 });
