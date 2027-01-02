@@ -190,11 +190,12 @@ export const topBy = <T>(
   const limit = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
   if (limit === 0) return [];
   // Score each item once instead of re-invoking valueFn on every comparison
-  // (O(n) calls rather than O(n log n)).
+  // (O(n) calls rather than O(n log n)). Ties break by original index so the
+  // top-N result is deterministic regardless of engine sort behavior.
   return items
-    .map((item) => ({ item, score: valueFn(item) }))
+    .map((item, index) => ({ item, index, score: valueFn(item) }))
     .filter((entry) => Number.isFinite(entry.score))
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => (b.score - a.score) || (a.index - b.index))
     .slice(0, limit)
     .map((entry) => entry.item);
 };

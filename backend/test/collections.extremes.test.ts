@@ -44,4 +44,18 @@ describe("Collection extremes and dedupe helpers", () => {
     );
     assert.deepEqual(uniqueBy([], (row: { id: string }) => row.id), []);
   });
+
+  it("maxBy and minBy keep the first item on tied scores", () => {
+    const rows = [
+      { name: "first", score: 5 },
+      { name: "second", score: 5 },
+    ];
+    assert.equal(maxBy(rows, (row) => row.score)?.name, "first");
+    assert.equal(minBy(rows, (row) => row.score)?.name, "first");
+  });
+
+  it("sumBy ignores infinite values as well as NaN", () => {
+    const rows = [{ amount: 4 }, { amount: Number.POSITIVE_INFINITY }, { amount: 1 }];
+    assert.equal(sumBy(rows, (row) => row.amount), 5);
+  });
 });

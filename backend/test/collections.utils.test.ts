@@ -76,4 +76,14 @@ describe("Collections indexBy helper", () => {
     assert.equal(entries["toString"].value, 3);
     assert.equal(Object.getPrototypeOf(indexed), Object.prototype);
   });
+
+  it("topBy keeps a single tied item when the limit is one", async () => {
+    const { topBy } = await import("../src/utils/collections");
+    const rows = [
+      { id: "first", score: 10 },
+      { id: "second", score: 10 },
+    ];
+    assert.deepEqual(topBy(rows, (row) => row.score, 1), [rows[0]]);
+    assert.deepEqual(topBy([], (row: { score: number }) => row.score, 3), []);
+  });
 });

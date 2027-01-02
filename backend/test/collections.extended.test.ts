@@ -37,4 +37,19 @@ describe("Collections extended helpers", () => {
     assert.equal(topBy(rows, (r) => r.score, 5).length, 1);
     assert.deepEqual(topBy(rows, (r) => r.score, 0), []);
   });
+
+  it("topBy does not mutate the input array while ordering ties", () => {
+    const rows = [
+      { name: "a", score: 2 },
+      { name: "b", score: 2 },
+      { name: "c", score: 3 },
+    ];
+    const snapshot = rows.map((row) => row.name);
+    assert.deepEqual(topBy(rows, (r) => r.score, 3).map((r) => r.name), [
+      "c",
+      "a",
+      "b",
+    ]);
+    assert.deepEqual(rows.map((row) => row.name), snapshot);
+  });
 });

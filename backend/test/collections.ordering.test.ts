@@ -30,4 +30,23 @@ describe("Collection paging and ordering helpers", () => {
     const tied = stableSort(rows, () => Number.NaN);
     assert.deepEqual(tied.map((row) => row.id), ["a", "b", "c"]);
   });
+
+  it("stableSort treats non-finite comparator results as ties", () => {
+    const rows = [{ id: "a" }, { id: "b" }, { id: "c" }];
+    const sorted = stableSort(rows, () => Number.POSITIVE_INFINITY);
+    assert.deepEqual(sorted.map((row) => row.id), ["a", "b", "c"]);
+
+    const descending = stableSort(rows, () => -Infinity);
+    assert.deepEqual(descending.map((row) => row.id), ["a", "b", "c"]);
+  });
+
+  it("partition evaluates the predicate once per item", () => {
+    let calls = 0;
+    const [even] = partition([2, 3, 4], (n) => {
+      calls += 1;
+      return n % 2 === 0;
+    });
+    assert.deepEqual(even, [2, 4]);
+    assert.equal(calls, 3);
+  });
 });

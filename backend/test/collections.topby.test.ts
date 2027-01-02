@@ -30,6 +30,27 @@ describe("topBy scoring and truncateWords passthrough", () => {
     assert.deepEqual(topBy(rows, (row) => row.score, 0), []);
   });
 
+  it("topBy breaks score ties by original order", () => {
+    const rows = [
+      { id: "z", score: 5 },
+      { id: "y", score: 7 },
+      { id: "x", score: 5 },
+      { id: "w", score: 7 },
+      { id: "v", score: 5 },
+    ];
+    assert.deepEqual(
+      topBy(rows, (row) => row.score, 4).map((row) => row.id),
+      ["y", "w", "z", "x"],
+    );
+  });
+
+  it("topBy ignores negative, NaN, and non-finite limits", () => {
+    const rows = [{ id: "a", score: 1 }];
+    for (const limit of [-2, Number.NaN, Number.POSITIVE_INFINITY]) {
+      assert.deepEqual(topBy(rows, (row) => row.score, limit), []);
+    }
+  });
+
   it("truncateWords returns text verbatim when it already fits", () => {
     assert.equal(truncateWords("one  two\nthree", 5), "one  two\nthree");
     assert.equal(truncateWords("one  two three", 2), "one two…");
