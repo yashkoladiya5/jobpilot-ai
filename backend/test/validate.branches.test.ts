@@ -105,4 +105,22 @@ describe("validate middleware non-object outputs and root issues", () => {
     assert.equal(formatZodIssues(error, 2.9).errors.length, 2);
     assert.equal(formatZodIssues(error, Number.POSITIVE_INFINITY).errors.length, 10);
   });
+
+  it("merges declared sections from nested intersections", () => {
+    const schema = z.intersection(
+      z.intersection(
+        z.object({ body: z.object({ a: z.string() }) }),
+        z.object({ query: z.object({ q: z.string() }) }),
+      ),
+      z.object({ query: z.object({ page: z.coerce.number().int().min(1) }) }),
+    );
+    const result = run(schema, {
+      body: { a: "ok" },
+      query: { q: "react", page: "2" },
+      params: { id: "untouched" },
+    });
+    assert.equal(result.nextCalled, true);
+    assert.deepEqual(result.request.query, { q: "react", page: 2 });
+    assert.deepEqual(result.request.params, { id: "untouched" });
+  });
 });

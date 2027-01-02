@@ -214,4 +214,25 @@ describe("validate middleware section handling", () => {
     assert.equal(nextCalled, true);
     assert.equal(req.body, "keep");
   });
+
+  it("validates and writes sections declared by intersected schemas only", () => {
+    const schema = z.intersection(
+      z.object({ body: z.object({ name: z.string().trim().min(1) }) }),
+      z.object({ body: z.object({ age: z.coerce.number().int().min(1) }) }),
+    );
+    const req = {
+      body: { name: "  bob  ", age: "30" },
+      params: { id: "kept" },
+      query: { kept: "yes" },
+    } as unknown as Request;
+    const response = new FakeResponse();
+    let nextCalled = false;
+    validate(schema)(req, response as unknown as Response, () => {
+      nextCalled = true;
+    });
+    assert.equal(nextCalled, true);
+    assert.deepEqual(req.body, { name: "bob", age: 30 });
+    assert.deepEqual(req.params, { id: "kept" });
+    assert.deepEqual(req.query, { kept: "yes" });
+  });
 });

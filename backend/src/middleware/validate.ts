@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { ZodEffects, ZodError, ZodIssue, ZodObject, ZodSchema } from "zod";
+import { ZodEffects, ZodError, ZodIntersection, ZodIssue, ZodObject, ZodSchema } from "zod";
 import { applyNoStore } from "../utils/cache";
 import { errorEnvelope } from "../utils/envelope";
 
@@ -92,6 +92,15 @@ const declaredSections = (schema: ZodSchema): readonly RequestSection[] => {
   if (unwrapped instanceof ZodObject) {
     const shape = unwrapped.shape as Record<string, unknown>;
     return REQUEST_SECTIONS.filter((section) => section in shape);
+  }
+  // `A.and(B)` intersects two object schemas; parse every section declared by
+  // either side so a composed schema keeps the same partial-request behavior.
+  if (unwrapped instanceof ZodIntersection) {
+    const left = new Set(declaredSections(unwrapped._def.left));
+    const right = new Set(declaredSections(unwrapped._def.right));
+    return REQUEST_SECTIONS.filter(
+      (section) => left.has(section) || right.has(section)
+    );
   }
   return REQUEST_SECTIONS;
 };

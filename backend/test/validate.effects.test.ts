@@ -128,4 +128,29 @@ describe("validate middleware with effects-wrapped schemas", () => {
     assert.equal(result.nextCalled, false);
     assert.equal(result.response.statusCode, 400);
   });
+
+  it("unwraps refined intersections and writes both declared sections", () => {
+    const schema = z
+      .intersection(
+        z.object({ body: z.object({ name: z.string().trim().min(1) }) }),
+        z.object({ params: z.object({ id: z.string().trim().min(1) }) }),
+      )
+      .refine((value) => value.body.name !== value.params.id, {
+        message: "Name must differ from id",
+      });
+
+    const ok = run(schema, {
+      body: { name: " Alice " },
+      params: { id: "  p1 " },
+      query: { untouched: true },
+    });
+    assert.equal(ok.nextCalled, true);
+    assert.deepEqual(ok.request.body, { name: "Alice" });
+    assert.deepEqual(ok.request.params, { id: "p1" });
+    assert.deepEqual(ok.request.query, { untouched: true });
+
+    const bad = run(schema, { body: { name: "dup" }, params: { id: "dup" } });
+    assert.equal(bad.nextCalled, false);
+    assert.equal(bad.response.statusCode, 400);
+  });
 });
