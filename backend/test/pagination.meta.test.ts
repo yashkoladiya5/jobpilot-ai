@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { buildPageMeta } from "../src/utils/pagination";
+import { paginatedEnvelope } from "../src/utils/envelope";
 
 describe("buildPageMeta", () => {
   it("reports navigation flags for a middle page", () => {
@@ -45,5 +46,26 @@ describe("buildPageMeta", () => {
     assert.equal(meta.totalPages, 1);
     assert.equal(meta.hasNext, false);
     assert.equal(meta.hasPrevious, false);
+  });
+
+  it("agrees with paginatedEnvelope on empty and fractional totals", () => {
+    const emptyMeta = buildPageMeta(1, 10, 0);
+    const emptyEnvelope = paginatedEnvelope([], { page: 1, limit: 10, total: 0 });
+    assert.equal(
+      emptyEnvelope.data?.pagination.totalPages,
+      emptyMeta.totalPages,
+    );
+
+    const fractionalMeta = buildPageMeta(1, 10, 25.9);
+    const fractionalEnvelope = paginatedEnvelope([], {
+      page: 1,
+      limit: 10,
+      total: 25.9,
+    });
+    assert.equal(fractionalMeta.total, 25);
+    assert.equal(
+      fractionalEnvelope.data?.pagination.totalPages,
+      fractionalMeta.totalPages,
+    );
   });
 });

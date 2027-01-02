@@ -129,4 +129,13 @@ describe("Success response cache options", () => {
     );
     assert.equal(ctx.sent.body?.meta, null);
   });
+
+  it("replaces invalid status codes with 200 instead of throwing", () => {
+    for (const bad of [0, 99, 600, 200.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const ctx = makeRes();
+      sendSuccess(ctx.res, bad, "Safe", { ok: true });
+      assert.equal(ctx.sent.status, 200, `statusCode=${String(bad)}`);
+      assert.equal(ctx.sent.body?.success, true);
+    }
+  });
 });

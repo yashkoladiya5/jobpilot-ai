@@ -1,3 +1,5 @@
+import { totalPages } from "./pagination";
+
 /**
  * Success/error envelope helpers mirrored by the Flutter client. Keeping the
  * shape in one place means a field rename cannot silently break one controller
@@ -52,6 +54,8 @@ export const errorEnvelope = (
 /**
  * Wraps paginated data in the success envelope, always returning a numeric
  * `pagination` block so clients can compute page counts without null checks.
+ * Shares the `totalPages` helper with the request-side metadata so an empty
+ * result reports one page in both places (instead of 0 vs 1).
  */
 export const paginatedEnvelope = <T>(
   items: readonly T[],
@@ -68,7 +72,7 @@ export const paginatedEnvelope = <T>(
         page,
         limit,
         total,
-        totalPages: Math.ceil(total / limit),
+        totalPages: totalPages(total, limit),
       },
     },
     message

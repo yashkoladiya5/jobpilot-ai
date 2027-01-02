@@ -146,7 +146,7 @@ describe("Envelope edge cases", () => {
     });
     assert.deepEqual(result.data, {
       items: ["a", "b"],
-      pagination: { page: 1, limit: 1, total: 0, totalPages: 0 },
+      pagination: { page: 1, limit: 1, total: 0, totalPages: 1 },
     });
     const rounded = paginatedEnvelope([], { page: 2.9, limit: 10.9, total: 25.9 });
     assert.deepEqual(rounded.data?.pagination, {

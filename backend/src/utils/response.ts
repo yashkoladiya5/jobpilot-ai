@@ -24,6 +24,12 @@ export const sendSuccess = (
   if (options.noStore) {
     applyNoStore(res);
   }
+  // Only valid HTTP status codes may reach `res.status`; a bad value would
+  // throw inside Express after the handler already started responding.
+  const safeStatus =
+    Number.isInteger(statusCode) && statusCode >= 100 && statusCode <= 599
+      ? statusCode
+      : 200;
   const body: Record<string, unknown> = {
     success: true,
     message,
@@ -32,7 +38,7 @@ export const sendSuccess = (
   if (options.meta !== undefined) {
     body.meta = options.meta;
   }
-  res.status(statusCode).json(body);
+  res.status(safeStatus).json(body);
 };
 
 /** 200 success envelope. */
