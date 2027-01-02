@@ -132,6 +132,10 @@ describe("ResumeAnalysisService.getLatestResumeAnalysis", () => {
 
     assert.equal(latest.id, "ra-9");
     assert.deepEqual(args?.orderBy, { analyzedAt: "desc" });
+    assert.deepEqual(args?.where, {
+      userId: "user-1",
+      analyzedAt: { not: null },
+    });
   });
 
   it("returns 404 when the user has no analyses", async () => {

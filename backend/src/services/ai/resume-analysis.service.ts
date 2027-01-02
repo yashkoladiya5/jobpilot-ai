@@ -96,7 +96,10 @@ export class ResumeAnalysisService {
 
   async getLatestResumeAnalysis(userId: string) {
     const latestAnalysis = await prisma.resumeAnalysis.findFirst({
-      where: { userId },
+      // Pending/failed rows have analyzedAt = null; on PostgreSQL a DESC sort
+      // places NULLs first, so without this filter the endpoint could return
+      // an unfinished analysis instead of the newest completed one.
+      where: { userId, analyzedAt: { not: null } },
       orderBy: { analyzedAt: "desc" },
       include: {
         resume: {
