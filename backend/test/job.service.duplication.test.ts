@@ -20,6 +20,23 @@ afterEach(() => {
 });
 
 describe("JobService.checkApplicationDuplication", () => {
+  it("clamps future timestamps to zero days ago", async () => {
+    const future = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    delegate.count = async () => 1;
+    delegate.findMany = async () => [
+      { id: "app-1", createdAt: future, status: "APPLIED" },
+    ];
+
+    const service = new JobService();
+    const result = await service.checkApplicationDuplication(
+      "user-1",
+      "Acme",
+      "Engineer",
+    );
+
+    assert.match(result.message, /0 days ago/);
+    assert.equal(result.warningLevel, "High");
+  });
   it("rejects a missing company or role before querying", async () => {
     let queried = false;
     delegate.count = async () => {

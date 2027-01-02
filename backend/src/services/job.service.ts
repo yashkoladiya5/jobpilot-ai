@@ -1639,7 +1639,12 @@ ${userName}`;
     let warningLevel = "None";
 
     if (hasDuplicate && recentApp) {
-      const daysSince = Math.floor((Date.now() - recentApp.createdAt.getTime()) / MS_PER_DAY);
+      // Clamp clock-skewed future timestamps so the warning never says
+      // "-1 days ago" while still surfacing the duplicate itself.
+      const daysSince = Math.max(
+        0,
+        Math.floor((Date.now() - recentApp.createdAt.getTime()) / MS_PER_DAY),
+      );
       
       message = `You already applied for ${cleanRole} at ${cleanCompanyName} ${daysSince} days ago (Status: ${recentApp.status}).`;
       warningLevel = daysSince < 30 ? "High" : "Medium";
@@ -2001,10 +2006,16 @@ ${userName}`;
 
     const normalize = (value: string) =>
       value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    // Punctuation-only names normalize to an empty string; fall back to the
+    // lowercased raw value so distinct symbols ("+" vs "*") are not merged.
+    const normalizeKeyPart = (value: string) => {
+      const normalized = normalize(value);
+      return normalized.length > 0 ? normalized : value.trim().toLowerCase();
+    };
 
     const groups = new Map<string, typeof applications>();
     for (const application of applications) {
-      const key = `${normalize(application.companyName)}|${normalize(application.role)}`;
+      const key = `${normalizeKeyPart(application.companyName)}|${normalizeKeyPart(application.role)}`;
       const bucket = groups.get(key);
       if (bucket) bucket.push(application);
       else groups.set(key, [application]);

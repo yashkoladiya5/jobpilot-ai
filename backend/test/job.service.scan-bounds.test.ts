@@ -92,6 +92,31 @@ describe("JobService.detectDuplicateApplications", () => {
     assert.deepEqual(result.duplicates, []);
     assert.match(result.message, /No repeated company/);
   });
+
+  it("keeps punctuation-only company names distinct", async () => {
+    userDelegate.findUnique = async () => existingUser();
+    jobDelegate.findMany = async () => [
+      {
+        id: "a",
+        companyName: "+",
+        role: "Engineer",
+        status: "APPLIED",
+        appliedDate: new Date("2026-01-01T00:00:00Z"),
+      },
+      {
+        id: "b",
+        companyName: "*",
+        role: "Engineer",
+        status: "SAVED",
+        appliedDate: new Date("2026-01-02T00:00:00Z"),
+      },
+    ];
+
+    const service = new JobService();
+    const result = await service.detectDuplicateApplications("user-1");
+
+    assert.equal(result.duplicateGroups, 0);
+  });
 });
 
 describe("JobService.getJobs", () => {
