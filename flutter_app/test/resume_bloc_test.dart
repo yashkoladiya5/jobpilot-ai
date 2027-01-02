@@ -180,4 +180,12 @@ void main() {
       const ResumeError('Resume id is required'),
     ],
   );
+
+  blocTest<ResumeBloc, ResumeState>(
+    'LoadResumes is ignored while a request is already loading',
+    seed: () => const ResumeLoading(),
+    build: () => resumeBloc,
+    act: (bloc) => bloc.add(const LoadResumes()),
+    expect: () => <ResumeState>[],
+  );
 }

@@ -31,6 +31,9 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     LoadResumes event,
     Emitter<ResumeState> emit,
   ) async {
+    // Ignore duplicate loads while another resume request is in flight so
+    // list refreshes cannot race and overwrite newer state.
+    if (state is ResumeLoading) return;
     emit(const ResumeLoading());
     await _loadList(emit);
   }
@@ -39,6 +42,8 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     UploadResume event,
     Emitter<ResumeState> emit,
   ) async {
+    // Ignore any upload event while a resume request is already running.
+    if (state is ResumeLoading) return;
     // Keep the original path casing: lowercasing the whole path would break
     // files with uppercase characters on case-sensitive filesystems (Linux,
     // Android). Only the extension check is case-insensitive.
@@ -57,8 +62,6 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
       ));
       return;
     }
-    // Ignore a second tap while an upload is already in flight.
-    if (state is ResumeLoading) return;
     emit(const ResumeLoading());
     final result = await _uploadResumeUseCase(filePath);
     if (emit.isDone) return;
@@ -75,6 +78,7 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     DeleteResume event,
     Emitter<ResumeState> emit,
   ) async {
+    if (state is ResumeLoading) return;
     final id = event.id.trim();
     if (id.isEmpty) {
       emit(const ResumeError('Resume id is required'));
@@ -96,6 +100,7 @@ class ResumeBloc extends Bloc<ResumeEvent, ResumeState> {
     SetPrimaryResume event,
     Emitter<ResumeState> emit,
   ) async {
+    if (state is ResumeLoading) return;
     final id = event.id.trim();
     if (id.isEmpty) {
       emit(const ResumeError('Resume id is required'));
