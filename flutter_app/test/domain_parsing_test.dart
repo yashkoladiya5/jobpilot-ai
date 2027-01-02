@@ -32,6 +32,10 @@ void main() {
       expect(build('http://example.com/job').hasJobUrl, isTrue);
       expect(build('javascript:alert(1)').hasJobUrl, isFalse);
       expect(build('file:///etc/passwd').hasJobUrl, isFalse);
+      expect(build('https://user:pass@example.com/job').hasJobUrl, isFalse);
+      expect(build('https://exa mple.com/job').hasJobUrl, isFalse);
+      expect(build('https://example.com/job\n').hasJobUrl, isTrue);
+      expect(build('https://example.com/jo\tb').hasJobUrl, isFalse);
       expect(build(null).hasJobUrl, isFalse);
     });
 

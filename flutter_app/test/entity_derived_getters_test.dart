@@ -33,6 +33,8 @@ void main() {
     test('hasJobUrl ignores blank values and isClosed covers terminal stages', () {
       expect(build(jobUrl: 'https://x.dev/job').hasJobUrl, isTrue);
       expect(build(jobUrl: '  ').hasJobUrl, isFalse);
+      expect(build(jobUrl: 'https://me:pw@x.dev/job').hasJobUrl, isFalse);
+      expect(build(jobUrl: 'https://x.dev/job path').hasJobUrl, isFalse);
       expect(build(status: ApplicationStatus.rejected).isClosed, isTrue);
       expect(build(status: ApplicationStatus.withdrawn).isClosed, isTrue);
       expect(build(status: ApplicationStatus.offer).isClosed, isFalse);

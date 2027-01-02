@@ -37,8 +37,12 @@ class JobApplication with _$JobApplication {
   bool get hasJobUrl {
     final raw = jobUrl?.trim();
     if (raw == null || raw.isEmpty) return false;
+    // Reject whitespace/control bytes and embedded credentials, matching the
+    // backend's safe-URL check so the UI never launches a URL the API rejects.
+    if (RegExp(r'[\u0000-\u001f\u007f\s]').hasMatch(raw)) return false;
     final uri = Uri.tryParse(raw);
     if (uri == null || !uri.hasAuthority) return false;
+    if (uri.userInfo.isNotEmpty) return false;
     final scheme = uri.scheme.toLowerCase();
     return scheme == 'http' || scheme == 'https';
   }
@@ -96,6 +100,8 @@ class JobApplication with _$JobApplication {
   /// than [days] days. Useful for nudging users to follow up.
   bool isStale({int days = 14}) {
     if (!isActionable) return false;
+    // A negative threshold is meaningless; never flag an application stale.
+    if (days < 0) return false;
     final last = updatedAt ?? appliedDate;
     return DateTime.now().difference(last).inDays > days;
   }
