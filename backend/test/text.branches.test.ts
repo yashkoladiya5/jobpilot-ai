@@ -55,6 +55,23 @@ describe("Text helper uncovered branches", () => {
     assert.deepEqual(termFrequency("alpha alpha beta", 1.9), [{ term: "alpha", count: 2 }]);
   });
 
+  it("termFrequency trims wrapping punctuation but preserves trailing plus and hash", () => {
+    assert.deepEqual(
+      termFrequency("+++react ... (c#) ---f# c++", 10),
+      [
+        { term: "c#", count: 1 },
+        { term: "c++", count: 1 },
+        { term: "f#", count: 1 },
+        { term: "react", count: 1 },
+      ],
+    );
+  });
+
+  it("truncateWords returns an empty string for whitespace-only input", () => {
+    assert.equal(truncateWords("   \t\n ", 5), "");
+    assert.equal(truncateWords("   ", 0), "");
+  });
+
   it("averageSentenceLength returns zero for blank input and rounds to one decimal", () => {
     assert.equal(averageSentenceLength("   "), 0);
     assert.equal(averageSentenceLength("One two. Three four six."), 2.5);

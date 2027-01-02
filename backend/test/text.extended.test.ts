@@ -1,5 +1,6 @@
 import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { termFrequency } from "../src/utils/text";
 import {
   toSingleLinePreview,
   isBlank,
@@ -57,5 +58,13 @@ describe("Text extended helpers", () => {
     assert.equal(initialsFromName("😀 Ada"), "A");
     assert.equal(initialsFromName("Ada 2"), "A2");
     assert.equal(initialsFromName(42), "?");
+  });
+
+  it("termFrequency counts two-character language and tool names", () => {
+    assert.deepEqual(termFrequency("Go, Go, AI, ML, go", 10), [
+      { term: "go", count: 3 },
+      { term: "ai", count: 1 },
+      { term: "ml", count: 1 },
+    ]);
   });
 });

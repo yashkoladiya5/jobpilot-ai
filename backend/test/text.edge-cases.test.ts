@@ -49,6 +49,14 @@ describe("Text edge cases for sanitization and boundaries", () => {
     assert.deepEqual(termFrequency("react react node", Number.POSITIVE_INFINITY), []);
   });
 
+  it("termFrequency handles short two-letter skills and trailing punctuation", () => {
+    assert.deepEqual(termFrequency("Go go C# c# node.", 10), [
+      { term: "c#", count: 2 },
+      { term: "go", count: 2 },
+      { term: "node", count: 1 },
+    ]);
+  });
+
   it("toTitleCase capitalizes after slashes and keeps last minor words capitalized", () => {
     assert.equal(toTitleCase("ios/android engineer"), "Ios/Android Engineer");
     assert.equal(toTitleCase("what it is for"), "What It Is For");

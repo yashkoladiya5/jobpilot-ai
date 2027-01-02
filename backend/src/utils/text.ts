@@ -47,10 +47,11 @@ export const termFrequency = (text: string, limit = 10): { term: string; count: 
   const counts = new Map<string, number>();
   if (text) {
     for (const raw of text.toLowerCase().split(/[^a-z0-9+#.-]+/)) {
-      // Trim punctuation that only belongs between words ("node.js." should
-      // count as "node.js", while "...and..." must count as "and").
-      const term = raw.replace(/^[.\-+#]+|[.\-+#]+$/g, "");
-      if (term.length < 3 || STOP_WORDS.has(term)) continue;
+      // Trim leading separators and trailing dots/dashes ("node.js." -> "node.js",
+      // "...and..." -> "and") while preserving meaningful trailing symbols in
+      // skill names such as "c++", "c#", and "f#".
+      const term = raw.replace(/^[.\-+#]+/, "").replace(/[.\-]+$/, "");
+      if (term.length < 2 || STOP_WORDS.has(term)) continue;
       // Skip pure numbers/punctuation: they carry no keyword signal.
       if (!/[a-z]/.test(term)) continue;
       counts.set(term, (counts.get(term) ?? 0) + 1);
@@ -85,6 +86,7 @@ export const truncateWords = (text: string, maxWords: number, suffix = "…"): s
   if (max === 0) return "";
 
   const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "";
   if (words.length <= max) return text;
   return `${words.slice(0, max).join(" ")}${suffix}`;
 };

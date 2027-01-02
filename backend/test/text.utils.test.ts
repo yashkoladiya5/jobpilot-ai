@@ -27,6 +27,15 @@ describe("Text Utilities Unit Tests", () => {
     assert.equal(frequencies[0].count, 3);
   });
 
+  it("termFrequency keeps skill symbols such as c++ and c#", () => {
+    const frequencies = termFrequency("C++ C++ C# Go c++", 5);
+    assert.deepEqual(frequencies, [
+      { term: "c++", count: 3 },
+      { term: "c#", count: 1 },
+      { term: "go", count: 1 },
+    ]);
+  });
+
   it("averageSentenceLength calculates average words per sentence", () => {
     const text = "One two three four. Five six.";
     const avg = averageSentenceLength(text);
