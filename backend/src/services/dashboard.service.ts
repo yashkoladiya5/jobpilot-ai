@@ -94,12 +94,17 @@ export class DashboardService {
   }
 
   async getRecentActivityLogs(userId: string, limit: number = 10) {
+    // Bound the limit even when callers bypass the request validator: negative
+    // or non-finite values would otherwise reverse or break the query.
+    const safeLimit = Number.isFinite(limit)
+      ? Math.min(100, Math.max(1, Math.floor(limit)))
+      : 10;
     // A simplified activity log based on job applications for now,
     // in a real app this might aggregate from multiple tables (interviews, resume analysis, etc.)
     const recentJobs = await prisma.jobApplication.findMany({
       where: { userId },
       orderBy: { updatedAt: "desc" },
-      take: limit,
+      take: safeLimit,
       select: {
         id: true,
         companyName: true,
@@ -703,8 +708,14 @@ export class DashboardService {
   async updateNotificationPreferences(userId: string, preferences: { emailWeeklyReport?: boolean, pushDailyGoals?: boolean }) {
     // In a real database, we would have a NotificationPreferences table or JSON column on User.
     // For this mock, we validate the input and return a success response simulating an update.
-    
-    if (typeof preferences.emailWeeklyReport !== "boolean" && typeof preferences.pushDailyGoals !== "boolean") {
+    const flags = [preferences.emailWeeklyReport, preferences.pushDailyGoals];
+    const hasInvalidFlag = flags.some(
+      (value) => value !== undefined && typeof value !== "boolean",
+    );
+    if (hasInvalidFlag) {
+      throw ApiError.badRequest("Preference flags must be boolean values.");
+    }
+    if (!flags.some((value) => typeof value === "boolean")) {
       throw ApiError.badRequest("At least one valid preference flag must be provided.");
     }
 
@@ -803,7 +814,15 @@ export class DashboardService {
   }
 
   async updateWidgetPreferences(userId: string, preferences: { showBurnout?: boolean, showGamification?: boolean, showConsistency?: boolean }) {
-    if (typeof preferences.showBurnout !== "boolean" && typeof preferences.showGamification !== "boolean" && typeof preferences.showConsistency !== "boolean") {
+    const flags = [
+      preferences.showBurnout,
+      preferences.showGamification,
+      preferences.showConsistency,
+    ];
+    if (flags.some((value) => value !== undefined && typeof value !== "boolean")) {
+      throw ApiError.badRequest("Widget preference flags must be boolean values.");
+    }
+    if (!flags.some((value) => typeof value === "boolean")) {
       throw ApiError.badRequest("At least one valid widget preference flag must be provided.");
     }
 

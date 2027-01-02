@@ -300,6 +300,16 @@ describe("DashboardService preference updates", () => {
       pushDailyGoals: true,
     });
     assert.match(result.message, /updated successfully/);
+
+    // A mixed payload with one valid and one invalid flag must be rejected.
+    await expectApiError(
+      () =>
+        service.updateNotificationPreferences("user-1", {
+          emailWeeklyReport: true,
+          pushDailyGoals: "no" as never,
+        }),
+      400,
+    );
   });
 
   it("requires at least one valid widget flag", async () => {
@@ -318,6 +328,15 @@ describe("DashboardService preference updates", () => {
       showGamification: true,
       showConsistency: true,
     });
+
+    await expectApiError(
+      () =>
+        service.updateWidgetPreferences("user-1", {
+          showBurnout: true,
+          showConsistency: 1 as never,
+        }),
+      400,
+    );
   });
 });
 
