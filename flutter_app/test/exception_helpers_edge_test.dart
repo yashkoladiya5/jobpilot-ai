@@ -93,6 +93,11 @@ void main() {
         const CacheException(message: 'no status').isServerError,
         isFalse,
       );
+      expect(
+        const ValidationException(message: 'weird', statusCode: 600)
+            .isServerError,
+        isFalse,
+      );
     });
 
     test('userMessage trims and falls back for blank messages', () {

@@ -142,7 +142,7 @@ String? _backendMessage(DioException e) {
 /// Shared with callers that only have a status code (e.g. cached failures).
 bool isRetryableStatusCode(int? status) {
   if (status == null) return false;
-  return status == 408 || status == 429 || status >= 500;
+  return status == 408 || status == 429 || (status >= 500 && status < 600);
 }
 
 /// True when a transport error is transient and the same request may succeed

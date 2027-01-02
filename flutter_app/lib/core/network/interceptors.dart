@@ -334,6 +334,14 @@ class ErrorInterceptor extends Interceptor {
             rejectWith(
               NotFoundException(message: message, statusCode: statusCode),
             );
+          case 408:
+            rejectWith(
+              TimeoutException(
+                message: backendMessage ??
+                    'The request timed out. Please try again.',
+                statusCode: statusCode,
+              ),
+            );
           case 409:
             rejectWith(
               ConflictException(message: message, statusCode: statusCode),

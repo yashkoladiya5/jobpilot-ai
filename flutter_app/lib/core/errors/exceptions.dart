@@ -32,7 +32,8 @@ abstract class AppException implements Exception {
 
   /// True when the failure originated from the server or an upstream fault.
   bool get isServerError =>
-      this is ServerException || (statusCode != null && statusCode! >= 500);
+      this is ServerException ||
+      (statusCode != null && statusCode! >= 500 && statusCode! < 600);
 
   /// Never-empty copy safe to show to end users.
   String get userMessage {

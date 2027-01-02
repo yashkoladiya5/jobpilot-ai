@@ -61,5 +61,8 @@ void main() {
     expect(isRetryableStatusCode(401), isFalse);
     expect(isRetryableStatusCode(404), isFalse);
     expect(isRetryableStatusCode(200), isFalse);
+    // Only true 5xx statuses are retryable; 600 is not an HTTP error class.
+    expect(isRetryableStatusCode(599), isTrue);
+    expect(isRetryableStatusCode(600), isFalse);
   });
 }
