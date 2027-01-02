@@ -28,6 +28,9 @@ export const RESUME_MIME_EXTENSION_MAP: Readonly<
  */
 export const resumeExtensionOf = (fileName: string): string => {
   if (typeof fileName !== "string") return "";
+  // File names never legitimately contain control bytes; rejecting them
+  // avoids logging/extension spoofing tricks such as "resume.pd\nf".
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(fileName)) return "";
   const trimmed = fileName.trim();
   const lastDot = trimmed.lastIndexOf(".");
   if (lastDot <= 0 || lastDot === trimmed.length - 1) return "";

@@ -150,6 +150,29 @@ describe("Upload file filter", () => {
     assert.equal(logged[0].includes("\n"), false);
     assert.equal(logged[0].includes("\r"), false);
     assert.match(logged[0], /evilname\.pdf/);
-    assert.match(logged[0], /image\/pngINFO forged, ext \.pdf/);
+    assert.match(logged[0], /image\/pngINFO forged\) - Unauthorized format/);
+    // A control-byte filename no longer fabricates a `.pdf` extension.
+    assert.equal(logged[0].includes("ext"), false);
+  });
+
+  it("truncates logged client fields on code-point boundaries", () => {
+    const logged: string[] = [];
+    const warnHost = logger as unknown as { warn: (message: unknown) => unknown };
+    const originalWarn = warnHost.warn;
+    warnHost.warn = (message: unknown) => {
+      logged.push(String(message));
+      return warnHost;
+    };
+    try {
+      // 1 ASCII char + 120 emoji exceeds the 120-code-point bound; a UTF-16
+      // slice would split the 60th emoji and leave a lone surrogate.
+      runFilter("image/png", `a${"😀".repeat(120)}.pdf`);
+    } finally {
+      warnHost.warn = originalWarn;
+    }
+
+    assert.equal(logged.length, 1);
+    assert.match(logged[0], new RegExp(`a${"😀".repeat(119)} \\(image\\/png, ext \\.pdf\\)`));
+    assert.equal(/[\uD800-\uDFFF](?![\uDC00-\uDFFF])/.test(logged[0].replace(/😀/g, "")), false);
   });
 });

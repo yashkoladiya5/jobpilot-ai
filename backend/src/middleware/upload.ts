@@ -22,11 +22,17 @@ export const buildStoredFilename = (originalname: string): string => {
   return `${uuidv4()}${ext}`;
 };
 
-/** Bounds and strips C0/C1 control characters from client-supplied metadata. */
+/**
+ * Bounds and strips C0/C1 control characters from client-supplied metadata.
+ * Truncation counts Unicode code points so a multi-byte character can never be
+ * cut into a lone surrogate that corrupts logs.
+ */
 const sanitizeClientField = (value: unknown, maxLength: number): string =>
-  String(value ?? "")
-    .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
-    .slice(0, maxLength);
+  Array.from(
+    String(value ?? "").replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
+  )
+    .slice(0, maxLength)
+    .join("");
 
 /**
  * Multer file filter: accepts only the resume allowlist and rejects everything

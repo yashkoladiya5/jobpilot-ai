@@ -26,7 +26,11 @@ export const maskEmail = (email: string | null | undefined): string => {
   if (at <= 0) return normalized ? "***" : "";
   const local = normalized.slice(0, at);
   const domain = normalized.slice(at);
-  const visible = Array.from(local).slice(0, 2).join("");
+  const localChars = Array.from(local);
+  // A one-character local part would be fully revealed by keeping the first
+  // two characters, so hide it entirely instead.
+  if (localChars.length < 2) return `***${domain}`;
+  const visible = localChars.slice(0, 2).join("");
   return `${visible}***${domain}`;
 };
 
@@ -48,7 +52,8 @@ export const displayNameFor = (
   const sanitize = (value: unknown): string =>
     Array.from(
       (typeof value === "string" ? value : "")
-        .replace(/[\u0000-\u001f\u007f]/g, "")
+        .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
+        .replace(/\s+/g, " ")
         .trim(),
     )
       .slice(0, 80)

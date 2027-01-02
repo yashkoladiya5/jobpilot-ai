@@ -48,6 +48,13 @@ describe("Shared resume MIME allowlist", () => {
     assert.equal(resumeExtensionOf(42 as unknown as string), "");
   });
 
+  it("resumeExtensionOf rejects file names containing control bytes", () => {
+    assert.equal(resumeExtensionOf("resume.pd\nf"), "");
+    assert.equal(resumeExtensionOf("resume.pdf\u0000"), "");
+    assert.equal(resumeExtensionOf("resume\u009b.pdf"), "");
+    assert.equal(isAllowedResumeFile("application/pdf", "resume.pd\nf"), false);
+  });
+
   it("isResumeExtension matches allowlisted extensions case-insensitively", () => {
     for (const valid of ["resume.pdf", "resume.DOCX", "resume.doc", "notes.TXT"]) {
       assert.equal(isResumeExtension(valid), true, `${valid} should be allowed`);

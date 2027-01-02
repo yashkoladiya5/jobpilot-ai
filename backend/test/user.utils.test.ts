@@ -23,10 +23,17 @@ afterEach(() => {
 describe("User utility helpers", () => {
   it("maskEmail normalizes case and keeps the domain", () => {
     assert.equal(maskEmail("  Ada@Example.COM "), "ad***@example.com");
-    assert.equal(maskEmail("a@example.com"), "a***@example.com");
+    assert.equal(maskEmail("a@example.com"), "***@example.com");
     assert.equal(maskEmail("not-an-email"), "***");
     assert.equal(maskEmail(""), "");
     assert.equal(maskEmail(null), "");
+  });
+
+  it("displayNameFor collapses whitespace and strips C1 controls", () => {
+    assert.equal(
+      displayNameFor("  Ada \t\u009b  Lovelace ", "ada@example.com"),
+      "Ada Lovelace",
+    );
   });
 
   it("maskEmail never splits surrogate pairs", () => {
