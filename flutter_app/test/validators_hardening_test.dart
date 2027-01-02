@@ -47,6 +47,14 @@ void main() {
       expect(Validators.identifier('abc def'), isNotNull);
       expect(Validators.identifier('job-123'), isNull);
     });
+
+    test('rejects URL-unsafe characters the backend id schema disallows', () {
+      expect(Validators.identifier('job/123'), isNotNull);
+      expect(Validators.identifier('../etc'), isNotNull);
+      expect(Validators.identifier('job.123'), isNotNull);
+      expect(Validators.identifier('job#frag'), isNotNull);
+      expect(Validators.identifier('job_123-A'), isNull);
+    });
   });
 
   group('bounded helpers', () {
@@ -60,7 +68,10 @@ void main() {
       expect(Validators.maxLength('😀😀', 1), isNotNull);
       expect(Validators.minLength('😀😀', 2), isNull);
       expect(Validators.multilineText('😀' * 4, maxLength: 4), isNull);
-      expect(Validators.identifier('😀' * 4, maxLength: 4), isNull);
+      // Identifiers are ASCII-only, so an emoji id is rejected regardless of
+      // its code-point length.
+      expect(Validators.identifier('😀' * 4, maxLength: 4), isNotNull);
+      expect(Validators.identifier('a' * 4, maxLength: 4), isNull);
     });
   });
 }

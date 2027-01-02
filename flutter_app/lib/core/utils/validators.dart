@@ -43,10 +43,11 @@ class Validators {
     r'[\u0000-\u0008\u000B\u000C\u000E-\u001F]',
   );
   static final RegExp _salaryNumberRegex = RegExp(r'\d[\d,]*(?:\.\d+)?');
+  static final RegExp _identifierRegex = RegExp(r'^[A-Za-z0-9_-]+$');
   static final RegExp _isoDateParts = RegExp(
     r'^(\d{4})-(\d{2})-(\d{2})'
     r'(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?'
-    r'(?:Z|[+-]\d{2}:?\d{2})?)?$',
+    r'(?:Z|([+-])(\d{2}):?(\d{2}))?)?$',
   );
 
   static String? email(String? value) {
@@ -329,6 +330,13 @@ class Validators {
       return null;
     }
     if (second != null && int.parse(second) > 59) return null;
+    // Validate numeric timezone offsets too: +25:00 or +05:99 are malformed.
+    final offsetHour = match.group(8);
+    final offsetMinute = match.group(9);
+    if (offsetHour != null &&
+        (int.parse(offsetHour) > 23 || int.parse(offsetMinute!) > 59)) {
+      return null;
+    }
     return DateTime.tryParse(trimmed);
   }
 
@@ -396,20 +404,25 @@ class Validators {
     return null;
   }
 
-  /// Validates a pasted resume identifier: non-blank and at most [maxLength]
-  /// visible characters, which mirrors the id length accepted by the backend.
+  /// Validates a pasted resume/job identifier: non-blank, at most [maxLength]
+  /// visible characters, and restricted to the URL-safe characters the backend
+  /// id schema accepts so an invalid id is rejected before the request is sent.
   static String? identifier(String? value, {int maxLength = 64}) {
     if (value == null || value.trim().isEmpty) {
       return 'ID is required';
     }
-    if (value.trim().runes.length > maxLength) {
+    final trimmed = value.trim();
+    if (trimmed.runes.length > maxLength) {
       return 'ID must not exceed $maxLength characters';
     }
-    if (_controlCharsRegex.hasMatch(value.trim())) {
+    if (_controlCharsRegex.hasMatch(trimmed)) {
       return 'ID contains unsupported characters';
     }
-    if (_whitespaceRegex.hasMatch(value.trim())) {
+    if (_whitespaceRegex.hasMatch(trimmed)) {
       return 'ID must not contain spaces';
+    }
+    if (!_identifierRegex.hasMatch(trimmed)) {
+      return 'ID may only contain letters, numbers, hyphens, or underscores';
     }
     return null;
   }
@@ -425,7 +438,7 @@ class Validators {
     if (_multilineControlCharsRegex.hasMatch(value)) {
       return '$fieldName contains unsupported characters';
     }
-    if (value.runes.length > maxLength) {
+    if (maxLength >= 0 && value.runes.length > maxLength) {
       return '$fieldName must not exceed $maxLength characters';
     }
     return null;

@@ -117,5 +117,10 @@ void main() {
         'Text must not exceed 120 characters',
       );
     });
+
+    test('multilineText treats negative maxLength as unbounded', () {
+      expect(Validators.multilineText('hello', maxLength: -1), isNull);
+      expect(Validators.multilineText('hello', maxLength: 0), isNotNull);
+    });
   });
 }

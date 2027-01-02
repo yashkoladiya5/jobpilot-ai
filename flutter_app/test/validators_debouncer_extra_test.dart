@@ -24,6 +24,14 @@ void main() {
         contains('cannot be in the future'),
       );
     });
+
+    test('validates timezone offsets on ISO timestamps', () {
+      expect(Validators.date('2025-01-01T10:00:00+05:30'), isNull);
+      expect(Validators.date('2025-01-01T10:00:00Z'), isNull);
+      expect(Validators.date('2025-01-01T10:00:00+24:00'), contains('valid date'));
+      expect(Validators.date('2025-01-01T10:00:00+05:99'), contains('valid date'));
+      expect(Validators.date('2025-01-01T10:00:00-25:00'), contains('valid date'));
+    });
   });
 
   group('Validators.dateRange', () {
