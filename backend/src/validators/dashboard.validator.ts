@@ -1,5 +1,21 @@
 import { z } from "zod";
-import { emptyToUndefined, idString } from "./shared";
+import { idString } from "./shared";
+
+/**
+ * Accepts a finite number or plain decimal string, treating blank strings as
+ * omitted. Hex/exponent strings, booleans, arrays and objects are passed
+ * through unchanged so the number schema rejects them instead of coercing.
+ */
+const parseStrictNumeric = (value: unknown): unknown => {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed === "") return undefined;
+    if (/^-?\d+(?:\.\d+)?$/.test(trimmed)) return Number(trimmed);
+    return value;
+  }
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  return value;
+};
 
 /**
  * Zod schemas for dashboard preference and notification mutations.
@@ -38,15 +54,12 @@ export const widgetPreferencesSchema = z.object({
 
 export const snoozeNotificationsSchema = z.object({
   body: z.object({
-    // Only strings and numbers can be coerced safely: `z.coerce.number(true)`
-    // would otherwise turn a JSON boolean into a one-day snooze.
+    // Strict parsing rejects booleans, arrays, objects, hex and exponent
+    // strings while still accepting plain numeric strings like " 7 ".
     snoozeDays: z.preprocess(
-      (value) =>
-        typeof value === "string" || typeof value === "number"
-          ? value
-          : Number.NaN,
-      z.coerce
-        .number()
+      parseStrictNumeric,
+      z
+        .number({ invalid_type_error: "snoozeDays must be a whole number" })
         .int("snoozeDays must be a whole number")
         .min(1, "snoozeDays must be at least 1")
         .max(365, "snoozeDays must not exceed 365"),
@@ -57,8 +70,13 @@ export const snoozeNotificationsSchema = z.object({
 export const dashboardActivityQuerySchema = z.object({
   query: z.object({
     limit: z.preprocess(
-      emptyToUndefined,
-      z.coerce.number().int().min(1).max(100).optional(),
+      parseStrictNumeric,
+      z
+        .number({ invalid_type_error: "limit must be a whole number" })
+        .int("limit must be a whole number")
+        .min(1, "limit must be at least 1")
+        .max(100, "limit must not exceed 100")
+        .optional(),
     ),
   }),
 });
@@ -71,9 +89,9 @@ export const dashboardActivityQuerySchema = z.object({
 export const weeklyGoalQuerySchema = z.object({
   query: z.object({
     target: z.preprocess(
-      emptyToUndefined,
-      z.coerce
-        .number()
+      parseStrictNumeric,
+      z
+        .number({ invalid_type_error: "target must be a whole number" })
         .int("target must be a whole number")
         .min(1, "target must be a positive integer.")
         .max(1000, "target must not exceed 1000")

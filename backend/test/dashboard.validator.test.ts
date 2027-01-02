@@ -96,7 +96,7 @@ describe("Dashboard Validators Unit Tests", () => {
       assert.equal(parsed.data.query.target, 25);
     }
 
-    for (const bad of ["0", "-5", "1001", "2.5", "abc", ["1", "2"]]) {
+    for (const bad of ["0", "-5", "1001", "2.5", "abc", ["1", "2"], "0x10", "1e2", true]) {
       assert.equal(
         weeklyGoalQuerySchema.safeParse({ query: { target: bad } }).success,
         false,

@@ -55,6 +55,16 @@ describe("dashboard validator coercion guards", () => {
     }
   });
 
+  it("rejects hex and exponent snooze strings", () => {
+    for (const snoozeDays of ["0x10", "1e2", " 0x7 ", "1.0e1"]) {
+      assert.equal(
+        snoozeNotificationsSchema.safeParse({ body: { snoozeDays } }).success,
+        false,
+        `snoozeDays=${snoozeDays}`,
+      );
+    }
+  });
+
   it("coerces numeric strings for snooze days and keeps the 1..365 contract", () => {
     const parsed = snoozeNotificationsSchema.safeParse({
       body: { snoozeDays: " 7 " },
